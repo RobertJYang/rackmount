@@ -401,4 +401,28 @@ function m.get_tls_version(states)
     return res
 end
 
+local function table_find(tab, val)
+    for i, v in pairs(tab) do
+        if v == val then
+            return i
+        end
+    end
+    return nil
+end
+
+function m.check_login_interface_condition(interfaces, cur_interfaces, pwd, set_pwd_err1, set_pwd_err2)
+    local err = custom_messages.AccountMustResetPassword()
+    err.RelatedProperties = {'#/Oem/{{OemIdentifier}}/LoginInterface'}
+    if table_find(interfaces, "IPMI") == nil or table_find(cur_interfaces, "IPMI") ~= nil then
+        return interfaces
+    end
+    if not pwd or #pwd == 0 then
+        error(err)
+    end
+    if #set_pwd_err1 > 0 or #set_pwd_err2 > 0 then
+        error(err)
+    end
+    return interfaces
+end
+
 return m

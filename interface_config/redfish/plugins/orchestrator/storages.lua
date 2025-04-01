@@ -837,7 +837,7 @@ function m.get_phystatus_list(input)
         for _, x in ipairs(path) do
             data = {}
             obj = mdb.get_object(bus, x, 'bmc.kepler.Systems.Storage.PhyError')
-            data["PHYId"] = obj.PhyId
+            data["PhyId"] = obj.PhyId
             data["InvalidDwordCount"] = obj.InvalidDwordCount
             data["LossDwordSyncCount"] = obj.LossDwordSyncCount
             data["PhyResetProblemCount"] = obj.PhyResetProblemCount
