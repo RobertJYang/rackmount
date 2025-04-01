@@ -1,0 +1,363 @@
+{
+    "Resources": [
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.8.1/fanMode/Readwrite",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "fanMode": "${Statements/GetFanMode()}"
+                    },
+                    "Statements": {
+                        "GetFanMode": {
+                            "Input": "${ProcessingFlow[1]/Destination/CtrlMode}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "Auto",
+                                            "To": "0"
+                                        },
+                                        {
+                                            "Case": "Manual",
+                                            "To": "1,${ProcessingFlow[1]/Destination/TimeOut}"
+                                        },
+                                        {
+                                            "Case": "Mixed",
+                                            "To": "2"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/CoolingConfig",
+                            "Interface": "bmc.kepler.Systems.CoolingConfig",
+                            "Destination": {
+                                "CtrlMode": "CtrlMode",
+                                "TimeOut": "TimeOut"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "fanMode": {
+                                "Type": "string",
+                                "required": true
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "ParseFanMode": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.thermal.parse_fan_mode(ReqBody.fanMode)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/1/CoolingConfig",
+                            "Interface": "bmc.kepler.Systems.CoolingConfig",
+                            "Name": "SetCtrlMode",
+                            "Params": [
+                                "${Statements/ParseFanMode()[1]}",
+                                "${Statements/ParseFanMode()[2]}"
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.8.2/fanLevel/Readwrite",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "fanLevel": "${Statements/GetFanLevel()}"
+                    },
+                    "Statements": {
+                        "GetFanLevel": {
+                            "Input": "${ProcessingFlow[1]/Destination/CtrlMode}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "Auto",
+                                            "To": 255
+                                        },
+                                        {
+                                            "Case": "Manual",
+                                            "To": "${ProcessingFlow[1]/Destination/ManualLevel}"
+                                        },
+                                        {
+                                            "Case": "Mixed",
+                                            "To": 255
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/CoolingConfig",
+                            "Interface": "bmc.kepler.Systems.CoolingConfig",
+                            "Destination": {
+                                "CtrlMode": "CtrlMode",
+                                "ManualLevel": "ManualLevel"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "fanLevel": {
+                                "Type": "integer",
+                                "required": true
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "CheckFanLevel": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.thermal.check_fan_level(ReqBody.fanLevel, ProcessingFlow[1].Destination.LevelPercentRange)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/CoolingConfig",
+                            "Interface": "bmc.kepler.Systems.CoolingConfig",
+                            "Destination": {
+                                "LevelPercentRange": "LevelPercentRange"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/1/CoolingConfig",
+                            "Interface": "bmc.kepler.Systems.CoolingConfig",
+                            "Name": "SetManualLevel",
+                            "Params": [
+                                "0xff",
+                                "${ReqBody/fanLevel}"
+                            ],
+                            "CallIf": {
+                                "${Statements/CheckFanLevel()}": true
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.8.3/fanEntireStatus/Readonly",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "fanEntireStatus": "${Statements/GetFanEntireStatus()}"
+                    },
+                    "Statements": {
+                        "GetFanEntireStatus": {
+                            "Input": "${ProcessingFlow[1]/Destination/Members}",
+                            "Steps": [
+                                {
+                                    "Type": "Suffix-Add",
+                                    "Formula": "/fan"
+                                },
+                                {
+                                    "Type": "Expand"
+                                },
+                                {
+                                    "Type": "Script",
+                                    "Formula": "get_fan_status.lua"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/Thermal/Fans",
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.8.50/fanDescriptionTable/Readonly",
+            "Sequence": [
+                {
+                    "Name": "fanIndex",
+                    "Type": "integer",
+                    "Access": "Readonly",
+                    "Primary": true
+                },
+                {
+                    "Name": "fanSpeed",
+                    "Type": "integer",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "fanPresence",
+                    "Type": "integer",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "fanStatus",
+                    "Type": "integer",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "fanLocation",
+                    "Type": "string",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "fanFunction",
+                    "Type": "string",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "fanDevicename",
+                    "Type": "string",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "fanSpeedRatio",
+                    "Type": "integer",
+                    "Access": "Readonly"
+                }
+            ],
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "Sequence": "${Statements/GetFan()}"
+                    },
+                    "Statements": {
+                        "GetFan": {
+                            "Input": "${ProcessingFlow[1]/Destination/Members}",
+                            "Steps": [
+                                {
+                                    "Type": "Suffix-Add",
+                                    "Formula": "/fan"
+                                },
+                                {
+                                    "Type": "Expand"
+                                },
+                                {
+                                    "Type": "Script",
+                                    "Formula": "get_fan_list.lua"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/Thermal/Fans",
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/FruCtrl",
+                            "Interface": "bmc.kepler.Systems.FruCtrl",
+                            "Destination": {
+                                "Members": "fru_list"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[2]/Destination/fru_list[1]}",
+                            "Interface": "bmc.kepler.Systems.FruCtrl",
+                            "Destination": {
+                                "PowerState": "PowerState"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/Thermal/Fans",
+                            "Interface": "bmc.kepler.Systems.Fans",
+                            "Destination": {
+                                "WorkInStandby": "WorkInStandby"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/bmc/kepler/Systems/:systemid/Thermal/Fans/:fan_id/fan",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "FanId": "${ProcessingFlow[1]/Destination/FanId}",
+                        "IsTwins": "${ProcessingFlow[1]/Destination/IsTwins}",
+                        "RearSpeed": "${ProcessingFlow[1]/Destination/RearSpeed}",
+                        "RearPresence": "${ProcessingFlow[1]/Destination/RearPresence}",
+                        "RearStatus": "${ProcessingFlow[1]/Destination/RearStatus}",
+                        "FrontSpeed": "${ProcessingFlow[1]/Destination/FrontSpeed}",
+                        "FrontPresence": "${ProcessingFlow[1]/Destination/FrontPresence}",
+                        "FrontStatus": "${ProcessingFlow[1]/Destination/FrontStatus}",
+                        "Position": "${ProcessingFlow[1]/Destination/Position}",
+                        "Coefficient": "${ProcessingFlow[1]/Destination/Coefficient}",
+                        "FrontMaxSpeed": "${ProcessingFlow[1]/Destination/FrontMaxSpeed}",
+                        "RearMaxSpeed": "${ProcessingFlow[1]/Destination/RearMaxSpeed}"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/Thermal/Fans/${Uri/fan_id}",
+                            "Interface": "bmc.kepler.Systems.Fan",
+                            "Destination": {
+                                "FanId": "FanId",
+                                "IsTwins": "IsTwins",
+                                "RearSpeed": "RearSpeed",
+                                "RearPresence": "RearPresence",
+                                "RearStatus": "RearStatus",
+                                "FrontSpeed": "FrontSpeed",
+                                "FrontPresence": "FrontPresence",
+                                "FrontStatus": "FrontStatus",
+                                "Position": "Position",
+                                "Coefficient": "Coefficient",
+                                "FrontMaxSpeed": "FrontMaxSpeed",
+                                "RearMaxSpeed": "RearMaxSpeed"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

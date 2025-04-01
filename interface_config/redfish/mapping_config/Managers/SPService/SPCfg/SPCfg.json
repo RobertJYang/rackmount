@@ -1,0 +1,172 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/SPService/SPCfg",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true,
+                        "${ProcessingFlow[2]/Destination/BiosSupport}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#HwSPCfgCollection.HwSPCfgCollection",
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/SPService/SPCfg",
+                        "@odata.type": "#HwSPCfgCollection.HwSPCfgCollection",
+                        "Name": "SP Config Collection",
+                        "Members@odata.count": 1,
+                        "Members": [
+                            {
+                                "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/SPService/SPCfg/1"
+                            }
+                        ]
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Managers.Ums",
+                                {
+                                    "Name": "USB Mass Storage for SP"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Managers.Ums",
+                            "Destination": {
+                                "BiosSupport": "BiosSupport"
+                            },
+                            "CallIf": "CheckUri"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/SPService/SPCfg/:memberid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true,
+                        "${ProcessingFlow[2]/Destination/BiosSupport}": true,
+                        "${Uri/memberid}": "1"
+                    },
+                    "RspBody": "${Statements/GetCfgRsp()}",
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        },
+                        "GetCfgRsp": {
+                            "Input": "${ProcessingFlow[3]/Destination/Result}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": true,
+                                            "To": "${ProcessingFlow[4]/Destination/Content}"
+                                        },
+                                        {
+                                            "Case": false,
+                                            "To": ""
+                                        },
+                                        {
+                                            "To": ""
+                                        }
+                                    ]
+                                },
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.sp.get_cfg_rsp(Uri, Input)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Managers.Ums",
+                                {
+                                    "Name": "USB Mass Storage for SP"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Managers.Ums",
+                            "Destination": {
+                                "BiosSupport": "BiosSupport"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Managers.Ums",
+                            "Name": "CheckFileExist",
+                            "Params": [
+                                7,
+                                "spcfg.json"
+                            ],
+                            "Destination": {
+                                "Result": "Result"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Managers.Ums",
+                            "Name": "ReadFile",
+                            "Params": [
+                                7,
+                                "spcfg.json"
+                            ],
+                            "Destination": {
+                                "Content": "Content"
+                            },
+                            "CallIf": {
+                                "${ProcessingFlow[3]/Destination/Result}": true
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

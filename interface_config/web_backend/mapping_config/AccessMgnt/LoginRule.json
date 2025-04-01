@@ -1,0 +1,208 @@
+{
+    "Resources": [
+        {
+            "Uri": "/UI/Rest/AccessMgnt/LoginRule",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "Count": "${Statements/Count()}",
+                        "Members": "${Statements/LoginRule()}"
+                    },
+                    "Statements": {
+                        "Count": {
+                            "Input": "${ProcessingFlow[1]/Destination/RuleIntfs}",
+                            "Steps": [
+                                {
+                                    "Type": "Count"
+                                }
+                            ]
+                        },
+                        "LoginRule": {
+                            "Input": "${ProcessingFlow[1]/Destination/RuleIntfs}",
+                            "Steps": [
+                                {
+                                    "Type": "Expand",
+                                    "Formula": "1"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/AccountService/Rules",
+                            "Interface": "bmc.kepler.AccountService.Rule",
+                            "Destination": {
+                                "Members": "RuleIntfs"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "ID": {
+                                "Type": "integer",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Range",
+                                        "Formula": [
+                                            0,
+                                            2
+                                        ]
+                                    }
+                                ]
+                            },
+                            "Status": {
+                                "Type": "boolean"
+                            },
+                            "StartTime": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Script",
+                                        "Formula": "return (ReqBody.EndTime == nil and ReqBody.StartTime ~= nil) and error(base_messages.PropertyMissing('EndTime')) or true"
+                                    }
+                                ]
+                            },
+                            "EndTime": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Script",
+                                        "Formula": "return (ReqBody.StartTime == nil and ReqBody.EndTime ~= nil) and error(base_messages.PropertyMissing('StartTime')) or true"
+                                    }
+                                ]
+                            },
+                            "IP": {
+                                "Type": "string"
+                            },
+                            "Mac": {
+                                "Type": "string"
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "RuleId": {
+                            "Input": "${ReqBody/ID}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": 1
+                                        },
+                                        {
+                                            "Case": 1,
+                                            "To": 2
+                                        },
+                                        {
+                                            "Case": 2,
+                                            "To": 3
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "TimeRule": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "access_mgnt/get_time_rule.lua"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/Rules/${Statements/RuleId()}",
+                            "Interface": "bmc.kepler.AccountService.Rule",
+                            "Source": {
+                                "Enabled": "${ReqBody/Status}",
+                                "IpRule": "${ReqBody/IP}",
+                                "MacRule": "${ReqBody/Mac}",
+                                "TimeRule": "${Statements/TimeRule()}"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/bmc/kepler/AccountService/Rules/:id",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "ID": "${Statements/MemberId()}",
+                        "Status": "${ProcessingFlow[1]/Destination/Status}",
+                        "StartTime": "${Statements/StartTime()}",
+                        "EndTime": "${Statements/EndTime()}",
+                        "IP": "${ProcessingFlow[1]/Destination/IP}",
+                        "Mac": "${ProcessingFlow[1]/Destination/Mac}"
+                    },
+                    "Statements": {
+                        "MemberId": {
+                            "Input": "${Uri/id}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "1",
+                                            "To": 0
+                                        },
+                                        {
+                                            "Case": "2",
+                                            "To": 1
+                                        },
+                                        {
+                                            "Case": "3",
+                                            "To": 2
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "StartTime": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "access_mgnt/get_start_time.lua"
+                                }
+                            ]
+                        },
+                        "EndTime": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "access_mgnt/get_end_time.lua"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/Rules/${Uri/id}",
+                            "Interface": "bmc.kepler.AccountService.Rule",
+                            "Destination": {
+                                "Enabled": "Status",
+                                "IpRule": "IP",
+                                "MacRule": "Mac",
+                                "TimeRule": "Time"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

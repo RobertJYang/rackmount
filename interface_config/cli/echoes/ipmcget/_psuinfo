@@ -1,0 +1,48 @@
+{%
+    local get_real_work_mode = {
+        [0] = 'DC',
+        [1] = 'AC',
+        [2] = 'AC/DC',
+        [3] = 'N/A'
+    }
+    echo('Current PSU Information :\n')
+    echo(string.format('%-5s  %-15s  %-20s  %-30s  %-32s  %-12s  %-8s\n', 'Slot', 'Manufacturer', 'Type', 'SN', 'Version', 'Rated Power', 'InputMode'))
+    for _, one_power in pairs(GetPowerList) do
+        local line = string.format('%-5d  %-15s  %-20s  %-30s  %-32s  %-13s %-10s\n', one_power.SlotNumber, one_power.Manufacturer,
+            one_power.Model,one_power.SerialNumber, one_power.FirmwareVersion, one_power.Rate, get_real_work_mode[one_power.PowerSupplyType])
+        echo(line)
+    end
+
+    echo(string.format('\n%-23s :\n', 'Current PSU WorkMode'))
+    echo(string.format('%-23s :\n', 'Actual PSU Status'))
+    -- 支持主备
+    if ActiveStandbySupported == true then
+        if PowerActualWorkingMode == 'Active/Standby' then 
+            echo(string.format('%-23s : Active/Standby\n', '    Work  Mode'))
+            for _, one_power in pairs(GetPowerList) do
+                one_power.SourceType = 1
+                if one_power.SourceType ~= 0 and one_power.WorkMode == 'Enabled' then
+                    echo(string.format('%-23s : PS%d\n', '    Active PSU', one_power.SlotNumber))
+                end
+            end
+        else
+            echo(string.format('%-23s : Load Balancing\n', '    Work Mode'))
+        end
+    end
+    echo(string.format('%-23s :\n', 'Predicted PSU Status'))
+    -- 期待的电源工作模式
+    if PowerWorkingMode == 'Active/Standby' then
+        echo(string.format('%-23s : Active/Standby\n', '    Work  Mode'))
+        for _, expected_active_psu in pairs(ExpectedActivePSU) do
+            echo(string.format('%-23s : PS%d\n', '    Active PSU', expected_active_psu))
+        end
+    else
+        echo(string.format('%-23s : Load Balancing\n', '    Work Mode'))
+    end
+    -- 支持深度休眠
+    if DeepSleepSupported == true then
+        echo(string.format('\n%-23s : %s\n', 'Hibernate Status', DeepSleep))
+    end
+    -- 清除最后一个换行符
+    echo('\b')
+%}

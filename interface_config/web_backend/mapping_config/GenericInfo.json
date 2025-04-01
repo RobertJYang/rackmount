@@ -1,0 +1,548 @@
+{
+    "Resources": [
+        {
+            "Uri": "/UI/Rest/GenericInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "HealthSummary": {
+                            "NumberOfCriticalAlarm": "${ProcessingFlow[8]/Destination/NumberOfCriticalAlarm}",
+                            "NumberOfMajorAlarm": "${ProcessingFlow[8]/Destination/NumberOfMajorAlarm}",
+                            "NumberOfMinorAlarm": "${ProcessingFlow[8]/Destination/NumberOfMinorAlarm}"
+                        },
+                        "PowerState": "${Statements/PowerState()}",
+                        "IndicatorLEDState": "${Statements/IndicatorLEDState()}",
+                        "Copyright": "${ProcessingFlow[7]/Destination/Copyright}",
+                        "CurrentTime": "${Statements/CurrentTime()}",
+                        "LanguageSet": "${Statements/LanguageSet()}",
+                        "SystemLockDownEnabled": "${Statements/GetSystemLockDownEnabled()}",
+                        "FDMSupported": false,
+                        "LicSerSupported": "${Statements/GetMultihostFeaturesCliped()}",
+                        "SmsSupported": "${Statements/GetMultihostFeaturesCliped()}",
+                        "FusionPartSupported": false,
+                        "FanSupported": "${Statements/GetFanSupported()}",
+                        "ArmSupported": true,
+                        "SPSupported": "${Statements/GetMultihostFeaturesCliped()}",
+                        "USBSupported": "${Statements/GetUSBSupported()}",
+                        "PowerDeepSleepSupported": true,
+                        "PowerCappingSupport": true,
+                        "SwiSupported": false,
+                        "SnmpSupported": "${Statements/GetMultihostFeaturesCliped()}",
+                        "CustomizedId": 0,
+                        "CustomeCertFlag": "${Statements/CustomeCertFlag()}",
+                        "KVMSupported": "${Statements/GetMultihostFeaturesCliped()}",
+                        "VMMSupported": "${Statements/GetMultihostFeaturesCliped()}",
+                        "VNCSupported": "${Statements/GetMultihostFeaturesCliped()}",
+                        "PerfSupported": true,
+                        "IPMILANSupported": true,
+                        "TPCMSupported": "${ProcessingFlow[14]/Destination/Presence}",
+                        "VideoScreenshotSupported": true,
+                        "PowerPredictSupported": "${ProcessingFlow[12]/Destination/PowerPredictSupported}",
+                        "MultihostSupported": "${Statements/GetMultihostSupported()}",
+                        "GlobalDomainSupported": "${ProcessingFlow[17]/Destination/GlobalDomainSupported}",
+                        "SensorLocationSupported": "${ProcessingFlow[18]/Destination/SensorLocationSupported}",
+                        "AssetChangeEnabled": "${ProcessingFlow[19]/Destination/Enabled}",
+                        "PowerSupplySupported": "${Statements/GetPowerSupplySupported()}",
+                        "PowerConverterSupported": "${Statements/GetPowerConverterSupported()}",
+                        "DynamicEnergySavingSupported": "${Statements/GetDynamicEnergySavingSupported()}"
+                    },
+                    "Statements": {
+                        "PowerState": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.chassis.getpowerstate()"
+                                }
+                            ]
+                        },
+                        "CurrentTime": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.time.get_sys_time(ProcessingFlow[4].Destination.DateTime, ProcessingFlow[4].Destination.TimeZoneName)"
+                                }
+                            ]
+                        },
+                        "IndicatorLEDState": {
+                            "Input": "${ProcessingFlow[6]/Destination/State}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": "Off"
+                                        },
+                                        {
+                                            "Case": 5,
+                                            "To": "Blinking"
+                                        },
+                                        {
+                                            "Case": 255,
+                                            "To": "Lit"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "CustomeCertFlag": {
+                            "Input": "${ProcessingFlow[9]/Destination/IsDefaultSSLCert}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": false,
+                                            "To": true
+                                        },
+                                        {
+                                            "To": false
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetSystemLockDownEnabled": {
+                            "Input": "${ProcessingFlow[10]/Destination/SystemLockDownStatus}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "Locked",
+                                            "To": true
+                                        },
+                                        {
+                                            "Case": "Unlocked",
+                                            "To": false
+                                        },
+                                        {
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "LanguageSet": {
+                            "Input": "${ProcessingFlow[11]/Destination/LanguageSet}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.utils.unique_array(Input, nil)"
+                                }
+                            ]
+                        },
+                        "GetUSBSupported": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if not ProcessingFlow[13].Destination.Supported or not ProcessingFlow[13].Destination.Presence then return false end return true"
+                                }
+                            ]
+                        },
+                        "GetMultihostSupported": {
+                            "Input": "${ProcessingFlow[15]/Destination/HostType}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "Multihost",
+                                            "To": true
+                                        },
+                                        {
+                                            "To": false
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetMultihostFeaturesCliped": {
+                            "Input": "${ProcessingFlow[15]/Destination/HostType}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "Multihost",
+                                            "To": false
+                                        },
+                                        {
+                                            "To": true
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetFanSupported": {
+                            "Input": "${ProcessingFlow[16]/Destination/DeviceSpecication}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.chassis.get_fan_supported(Input)"
+                                }
+                            ]
+                        },
+                        "GetPowerPath": {
+                            "Input": "${ProcessingFlow[20]/Destination/device_specication_list}",
+                            "Steps": [
+                                {
+                                    "Type": "Suffix-Add",
+                                    "Formula": "/DeviceSpecication"
+                                },
+                                {
+                                    "Type": "Expand",
+                                    "Formula": 1
+                                }
+                            ]
+                        },
+                        "GetPsuCount": {
+                            "Input": "${Statements/GetPowerPath()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/get_psu_count.lua"
+                                }
+                            ]
+                        },
+                        "GetPowerConverterCount": {
+                            "Input": "${Statements/GetPowerPath()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/get_power_converter_count.lua"
+                                }
+                            ]
+                        },
+                        "GetPowerSupplySupported": {
+                            "Input": ["${Statements/GetPsuCount()}","${Statements/GetPowerConverterCount()}"],
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/get_power_supply_supported.lua"
+                                }
+                            ]
+                        },
+                        "GetPowerConverterSupported": {
+                            "Input": "${Statements/GetPowerConverterCount()}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": false
+                                        },
+                                        {
+                                            "To": true
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetDynamicEnergySavingSupported": {
+                            "Input": "${ProcessingFlow[21]/Destination/Supported}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": true,
+                                            "To": true
+                                        },
+                                        {
+                                            "To": false
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/FruCtrl",
+                            "Interface": "bmc.kepler.Systems.FruCtrl",
+                            "Destination": {
+                                "Members": "FruCtrlPaths"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/FruCtrlPaths[1]}",
+                            "Interface": "bmc.kepler.Systems.FruCtrl",
+                            "Destination": {
+                                "PowerState": "PowerState"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Managers",
+                            "Interface": "bmc.kepler.Managers.Time",
+                            "Destination": {
+                                "Members": "TimePaths"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[3]/Destination/TimePaths[1]}",
+                            "Interface": "bmc.kepler.Managers.Time",
+                            "Destination": {
+                                "DateTime": "DateTime",
+                                "TimeZoneName": "TimeZoneName"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.Led",
+                                {
+                                    "Name": "UIDLed"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[5]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.Led",
+                            "Destination": {
+                                "State": "State"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/Contact",
+                            "Interface": "bmc.kepler.Systems.Contact",
+                            "Destination": {
+                                "Copyright": "Copyright"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/Events",
+                            "Interface": "bmc.kepler.Systems.Events",
+                            "Destination": {
+                                "CriticalCount": "NumberOfCriticalAlarm",
+                                "MajorCount": "NumberOfMajorAlarm",
+                                "MinorCount": "NumberOfMinorAlarm"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/CertificateService",
+                            "Interface": "bmc.kepler.CertificateService",
+                            "Destination": {
+                                "IsDefaultSSLCert": "IsDefaultSSLCert"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1",
+                            "Interface": "bmc.kepler.Systems.SystemLockDown",
+                            "Destination": {
+                                "SystemLockDownStatus": "SystemLockDownStatus"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/Product",
+                            "Interface": "bmc.kepler.Systems.Product",
+                            "Destination": {
+                                "LanguageSet": "LanguageSet"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/PowerStrategy",
+                            "Interface": "bmc.kepler.Systems.PowerStrategy",
+                            "Destination": {
+                                "PowerPredictSupported": "PowerPredictSupported"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/LocalOMService",
+                            "Interface": "bmc.kepler.Managers.LocalOMService.USB",
+                            "Destination": {
+                                "Supported": "Supported",
+                                "Presence": "Presence"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/SOC/SecureCore",
+                            "Interface": "bmc.kepler.Managers.SOC.SecureCore.TPCM",
+                            "Destination": {
+                                "Presence": "Presence"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/Multihost",
+                            "Interface": "bmc.kepler.Managers.Multihost",
+                            "Destination": {
+                                "HostType": "HostType"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Chassis/1",
+                            "Interface": "bmc.kepler.Chassis",
+                            "Destination": {
+                                "DeviceSpecication": "DeviceSpecication"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/ProductInfo/FruCtrlCapabilities",
+                            "Interface": "bmc.kepler.ProductInfo.FruCtrlCapabilities",
+                            "Destination": {
+                                "GlobalDomainSupported": "GlobalDomainSupported"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/CoolingConfig",
+                            "Interface": "bmc.kepler.Systems.CoolingConfig",
+                            "Destination": {
+                                "SensorLocationSupported": "SensorLocationSupported"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/Security/Assets",
+                            "Interface": "bmc.kepler.Managers.Security.Assets",
+                            "Destination": {
+                                "Enabled": "Enabled"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Chassis",
+                            "Interface": "bmc.kepler.Chassis",
+                            "Params": [
+                                1
+                            ],
+                            "Destination": {
+                                "Members": "device_specication_list"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Chassis/1/EnergySavingScene",
+                            "Interface": "bmc.kepler.Chassis.EnergySavingScene",
+                            "Destination": {
+                                "Supported": "Supported"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "LockdownAllow": true,
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "IndicatorLEDState": {
+                                "LockdownAllow": true,
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "Lit",
+                                            "Off",
+                                            "Blinking"
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "SetIndicatorLEDState": {
+                            "Input": "${ReqBody/IndicatorLEDState}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "Lit",
+                                            "To": 255
+                                        },
+                                        {
+                                            "Case": "Off",
+                                            "To": 0
+                                        },
+                                        {
+                                            "Case": "Blinking",
+                                            "To": 5
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "SetIndicatorLEDInterval": {
+                            "Input": "${ReqBody/IndicatorLEDState}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "Lit",
+                                            "To": 0
+                                        },
+                                        {
+                                            "Case": "Off",
+                                            "To": 0
+                                        },
+                                        {
+                                            "Case": "Blinking",
+                                            "To": 255
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetUIDPath": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "for _, path in pairs(ProcessingFlow[1].Destination.led_list) do if string.match(path, 'UIDLed') then return path end end"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/Leds",
+                            "Destination": {
+                                "Members": "led_list"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${Statements/GetUIDPath()}",
+                            "Interface": "bmc.kepler.Systems.Led",
+                            "Name": "SetState",
+                            "Params": [
+                                "${Statements/SetIndicatorLEDState()}",
+                                "${Statements/SetIndicatorLEDInterval()}"
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

@@ -1,0 +1,335 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Chassis/:chassisid/PowerSubsystem/Oem/{{OemIdentifier}}/PowerConverters",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#PowerConverterCollection.PowerConverterCollection",
+                        "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/PowerSubsystem/Oem/{{OemIdentifier}}/PowerConverters",
+                        "@odata.type": "#PowerConverterCollection.PowerConverterCollection",
+                        "Name": "Power Converter Collection",
+                        "Members@odata.count": "${Statements/GetPowerConverterCount()}",
+                        "Members": "${Statements/GetPowerConverterList()}"
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.chassisid)"
+                                }
+                            ]
+                        },
+                        "GetPowerConverters": {
+                            "Input": "${ProcessingFlow[2]/Destination/power_mgmt_list}",
+                            "Steps": [
+                                {
+                                    "Type": "Expand",
+                                    "Formula": 1
+                                }
+                            ]
+                        },
+                        "GetGeneralPath": {
+                            "Input": "${ProcessingFlow[1]/Destination/device_specication_list}",
+                            "Steps": [
+                                {
+                                    "Type": "Suffix-Add",
+                                    "Formula": "/DeviceSpecication"
+                                },
+                                {
+                                    "Type": "Expand",
+                                    "Formula": 1
+                                }
+                            ]
+                        },
+                        "GetPowerConverterCount": {
+                            "Input": "${Statements/GetGeneralPath()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Chassis/PowerSubsystem/get_power_converter_count.lua"
+                                }
+                            ]
+                        },
+                        "GetPowerConverterList": {
+                            "Input": "${Statements/GetPowerConverters()}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.power.get_power_converter_list(Input, Uri.chassisid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Chassis",
+                            "Interface": "bmc.kepler.Chassis",
+                            "Params": [
+                                1
+                            ],
+                            "Destination": {
+                                "Members": "device_specication_list"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/PowerMgmt",
+                            "Interface": "bmc.kepler.Systems.PowerMgmt.OnePower",
+                            "Destination": {
+                                "Members": "power_mgmt_list"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Chassis/:chassisid/PowerSubsystem/Oem/{{OemIdentifier}}/PowerConverters/:powerconverterid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true,
+                        "${Statements/IsValidPowerConverterId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#PowerConverter.PowerConverter",
+                        "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/PowerSubsystem/Oem/{{OemIdentifier}}/PowerConverters/${Uri/powerconverterid}",
+                        "@odata.type": "#PowerConverter.v1_0_0.PowerConverter",
+                        "Id": "Power Converter",
+                        "Name": "${ProcessingFlow[2]/Destination/DeviceLocator}",
+                        "Status":{
+                            "State": "Enabled",
+                            "Oem":{
+                                "{{OemIdentifier}}":{
+                                    "Severity": "${Statements/Severity()}"
+                                }
+                            },
+                            "Health": "${Statements/Health()}"
+                        },
+                        "Model": "${ProcessingFlow[2]/Destination/Model}",
+                        "FirmwareVersion": "${ProcessingFlow[2]/Destination/FirmwareVersion}",
+                        "SerialNumber": "${ProcessingFlow[2]/Destination/SerialNumber}",
+                        "Manufacturer": "${ProcessingFlow[2]/Destination/Manufacturer}",
+                        "Protocol": "${ProcessingFlow[2]/Destination/Protocol}",
+                        "OutputVoltage": "${ProcessingFlow[3]/Destination/OutputVoltage}",
+                        "DeviceLocator": "${ProcessingFlow[2]/Destination/DeviceLocator}",
+                        "SlotNumber": "${ProcessingFlow[2]/Destination/SlotNumber}",
+                        "ManufactureDate": "${ProcessingFlow[2]/Destination/ProductionDate}",
+                        "Position": "${ProcessingFlow[2]/Destination/Position}",
+                        "PowerInputWatts": "${ProcessingFlow[3]/Destination/InputPowerWatts}"
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.chassisid)"
+                                }
+                            ]
+                        },
+                        "GetPowerConverters": {
+                            "Input": "${ProcessingFlow[1]/Destination/power_mgmt_list}",
+                            "Steps": [
+                                {
+                                    "Type": "Expand",
+                                    "Formula": 1
+                                }
+                            ]
+                        },
+                        "IsValidPowerConverterId": {
+                            "Input": "${Statements/GetPowerConverters()}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.power.is_valid_power_converter_id(Input, Uri.powerconverterid)"
+                                }
+                            ]
+                        },
+                        "GetPowerConverterPath": {
+                            "Input": "${Statements/GetPowerConverters()}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.power.get_power_converter_by_id(Input, Uri.powerconverterid)"
+                                }
+                            ]
+                        },
+                        "Severity": {
+                            "Input": "${Statements/GetComponentHealth()}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": "Informational"
+                                        },
+                                        {
+                                            "Case": 1,
+                                            "To": "Minor"
+                                        },
+                                        {
+                                            "Case": 2,
+                                            "To": "Major"
+                                        },
+                                        {
+                                            "Case": 3,
+                                            "To": "Critical"
+                                        },
+                                        {
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "Health": {
+                            "Input": "${Statements/GetComponentHealth()}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": "OK"
+                                        },
+                                        {
+                                            "Case": 1,
+                                            "To": "Warning"
+                                        },
+                                        {
+                                            "Case": 2,
+                                            "To": "Warning"
+                                        },
+                                        {
+                                            "Case": 3,
+                                            "To": "Critical"
+                                        },
+                                        {
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetComponentHealth": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.power.get_ps_component_health(ProcessingFlow[2].Destination.SlotNumber)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/PowerMgmt",
+                            "Interface": "bmc.kepler.Systems.PowerMgmt.OnePower",
+                            "Destination": {
+                                "Members": "power_mgmt_list"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${Statements/GetPowerConverterPath()}",
+                            "Interface": "bmc.kepler.Systems.PowerMgmt.OnePower",
+                            "Destination": {
+                                "DeviceLocator": "DeviceLocator",
+                                "Model": "Model",
+                                "FirmwareVersion": "FirmwareVersion",
+                                "SerialNumber": "SerialNumber",
+                                "Manufacturer": "Manufacturer",
+                                "Protocol": "Protocol",
+                                "SlotNumber": "SlotNumber",
+                                "ProductionDate": "ProductionDate",
+                                "Position": "Position"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${Statements/GetPowerConverterPath()}",
+                            "Interface": "bmc.kepler.Systems.PowerMgmt.OnePower.Metrics",
+                            "Destination": {
+                                "OutputVoltage": "OutputVoltage",
+                                "InputPowerWatts": "InputPowerWatts"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/bmc/kepler/Chassis/:chassis_id/DeviceSpecication",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": "${Statements/GetDeviceSpecication()}",
+                    "Statements": {
+                        "GetDeviceSpecication": {
+                            "Input": "${ProcessingFlow[1]/Destination/DeviceSpecication}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": null,
+                                            "To": [
+                                                []
+                                            ]
+                                        },
+                                        {
+                                            "To": "${ProcessingFlow[1]/Destination/DeviceSpecication}"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Chassis/${Uri/chassis_id}",
+                            "Interface": "bmc.kepler.Chassis",
+                            "Destination": {
+                                "DeviceSpecication": "DeviceSpecication"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/bmc/kepler/Systems/1/PowerMgmt/:id",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "SlotNumber": "${ProcessingFlow[1]/Destination/SlotNumber}",
+                        "DeviceLocator": "${ProcessingFlow[1]/Destination/DeviceLocator}",
+                        "Path": "/bmc/kepler/Systems/1/PowerMgmt/${Uri/id}"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/PowerMgmt/${Uri/id}",
+                            "Interface": "bmc.kepler.Systems.PowerMgmt.OnePower",
+                            "Destination": {
+                                "DeviceLocator": "DeviceLocator",
+                                "SlotNumber": "SlotNumber"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

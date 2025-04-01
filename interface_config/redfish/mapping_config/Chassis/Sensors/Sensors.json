@@ -1,0 +1,189 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Chassis/:chassisid/Sensors",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidChassisId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#SensorCollection.SensorCollection",
+                        "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/Sensors",
+                        "@odata.type": "#SensorCollection.SensorCollection",
+                        "Name": "Sensor Collection",
+                        "Members@odata.count": "${Statements/GetSensorsCount()}",
+                        "Members": "${Statements/GetSensors()}",
+                        "Members@odata.nextLink": "${Statements/NextLink()}"
+                    },
+                    "Statements": {
+                        "IsValidChassisId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_chassis_id(Uri.chassisid)"
+                                }
+                            ]
+                        },
+                        "GetSensorsCount":{
+                            "Input": "${ProcessingFlow[1]/Destination/SensorList}",
+                            "Steps": [
+                                {
+                                    "Type": "Count"
+                                }
+                            ]
+                        },
+                        "GetSensors": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.sensor.get_sensors(ProcessingFlow[1].Destination.SensorList, Query.Skip, Query.Top)"
+                                },
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/redfish/v1/Chassis/${Uri/chassisid}/Sensors/"
+                                },
+                                {
+                                    "Type": "L-Pair",
+                                    "Formula": "@odata.id"
+                                }
+                            ]
+                        },
+                        "NextLink": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "get_sensors_entities_nextLink.lua"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Chassis/1/Sensors",
+                            "Interface": "bmc.kepler.Chassis.Sensors",
+                            "Name": "GetSensorList",
+                            "Destination": {
+                                "SensorList": "SensorList"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Chassis/:chassisid/Sensors/:sensorid",
+            "IgnoreEtags": [
+                "Reading"
+            ],
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidChassisId()}": true,
+                        "${Statements/IsValidSensorId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#Sensor.Sensor",
+                        "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/Sensors/${Statements/GetSensorRsp()/SensorId}",
+                        "@odata.type": "#Sensor.v1_10_1.Sensor",
+                        "Id": "${Statements/GetSensorRsp()/SensorId}",
+                        "Name": "${Statements/GetSensorRsp()/SensorName}",
+                        "PhysicalContext": "${Statements/GetSensorRsp()/EntityName}",
+                        "Reading": "${Statements/GetSensorRsp()/Reading}",
+                        "ReadingType": "${Statements/GetSensorRsp()/ReadingType}",
+                        "ReadingUnits": "${Statements/GetSensorRsp()/Unit}",
+                        "Status": {
+                            "Health": "${Statements/GetSensorRsp()/Health}",
+                            "HealthRollup": "${Statements/GetSensorRsp()/EntityHealth}",
+                            "State": "${Statements/GetSensorRsp()/State}"
+                        },
+                        "Thresholds": {
+                            "LowerCaution": "${Statements/GetSensorRsp()/LowerNoncritical}",
+                            "LowerCritical": "${Statements/GetSensorRsp()/LowerCritical}",
+                            "LowerFatal": "${Statements/GetSensorRsp()/LowerNonrecoverable}",
+                            "UpperCaution": "${Statements/GetSensorRsp()/UpperNoncritical}",
+                            "UpperCritical":"${Statements/GetSensorRsp()/UpperCritical}",
+                            "UpperFatal": "${Statements/GetSensorRsp()/UpperNonrecoverable}"
+                        }
+                    },
+                    "Statements": {
+                        "IsValidChassisId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_chassis_id(Uri.chassisid)"
+                                }
+                            ]
+                        },
+                        "IsValidSensorId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.sensor.is_valid_sensor_id(Uri.sensorid, ProcessingFlow[1].Destination.Path, ProcessingFlow[2].Destination.Path)"
+                                }
+                            ]
+                        },
+                        "GetSensorLunNumber":{
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.sensor.get_sensor_lun_number(Uri.sensorid)"
+                                }
+                            ]
+                        },
+                        "GetSensorRsp":{
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.sensor.get_sensor_rsp(ProcessingFlow[1].Destination.Path, ProcessingFlow[2].Destination.Path)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.ThresholdSensor",
+                                {
+                                    "OwnerLun": "${Statements/GetSensorLunNumber()[1]}",
+                                    "SensorNumber": "${Statements/GetSensorLunNumber()[2]}"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.DiscreteSensor",
+                                {
+                                    "OwnerLun": "${Statements/GetSensorLunNumber()[1]}",
+                                    "SensorNumber": "${Statements/GetSensorLunNumber()[2]}"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

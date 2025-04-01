@@ -1,0 +1,127 @@
+{
+    "Resources": [
+        {
+            "Uri": "/UI/Rest/Maintenance/DownloadSel",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "LockdownAllow": true,
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/Chassis/1/Sensors",
+                            "Interface": "bmc.kepler.Chassis.Sensors",
+                            "Name": "ExportSel",
+                            "Params": [
+                                "/tmp/sensor_sel.tar"
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            },
+                            "PostTaskProcess": [
+                                {
+                                    "Type": "ChangeOwner",
+                                    "Params": [
+                                        "/tmp/sensor_sel.tar"
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/Maintenance/QuerySel",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "LockdownAllow": true,
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "Skip": {
+                                "Required": true,
+                                "Type": "number",
+                                "Validator": [
+                                    {
+                                        "Type": "Range",
+                                        "Formula": [
+                                            0,
+                                            null
+                                        ]
+                                    }
+                                ]
+                            },
+                            "Top": {
+                                "Required": true,
+                                "Type": "number",
+                                "Validator": [
+                                    {
+                                        "Type": "Range",
+                                        "Formula": [
+                                            0,
+                                            2000
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "RspBody": {
+                        "TotalCount": "${Statements/GetResults()/TotalCount}",
+                        "List": "${Statements/GetResults()/List}"
+                    },
+                    "Statements": {
+                        "ReversedIndexCount": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.sel.get_reversed_index_count(ProcessingFlow[1].Destination.Total, ReqBody.Skip, ReqBody.Top)"
+                                }
+                            ]
+                        },
+                        "GetResults": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.sel.get_result(ProcessingFlow[2].Destination.Total, ProcessingFlow[2].Destination.SelList)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Chassis/1/Sensors",
+                            "Interface": "bmc.kepler.Chassis.Sensors",
+                            "Name": "GetSel",
+                            "Params": [
+                                1,
+                                0
+                            ],
+                            "Destination": {
+                                "Total": "Total"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Chassis/1/Sensors",
+                            "Interface": "bmc.kepler.Chassis.Sensors",
+                            "Name": "GetSel",
+                            "Params": [
+                                "${Statements/ReversedIndexCount()/Index}",
+                                "${Statements/ReversedIndexCount()/Count}"
+                            ],
+                            "Destination": {
+                                "Total": "Total",
+                                "SelList": "SelList"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

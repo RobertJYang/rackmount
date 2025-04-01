@@ -1,0 +1,115 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/NetworkHistoryUsageRate",
+            "IgnoreEtags": [
+                "Data"
+            ],
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemsId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#HwNetworkHistoryUsageRate.HwNetworkHistoryUsageRate",
+                        "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/NetworkHistoryUsageRate",
+                        "@odata.type": "#HwNetworkHistoryUsageRate.v1_0_0.HwNetworkHistoryUsageRate",
+                        "Id": "NetworkHistoryUsageRate",
+                        "Name": "Network History Usage Rate",
+                        "Description": "Network History Usage Rate",
+                        "Data": "${Statements/NetworkAdaptersExpand()}"
+                    },
+                    "Statements": {
+                        "NetworkAdaptersExpand": {
+                            "Input": "${ProcessingFlow[1]/Destination/NetworkAdapters}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/NetworkHistoryUsageRate"
+                                },
+                                {
+                                    "Type": "Expand",
+                                    "Formula": "1"
+                                },
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/get_network_history_usage_rate.lua"
+                                }
+                            ]
+                        },
+                        "IsValidSystemsId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/NetworkAdapters",
+                            "Interface": "bmc.kepler.Systems.NetworkPort",
+                            "Params": [
+                                3
+                            ],
+                            "Destination": {
+                                "Members": "NetworkAdapters"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/NetworkAdapters",
+                            "Interface": "bmc.kepler.Systems.NetworkAdapters",
+                            "Name": "GetBandwidthHistory",
+                            "Params": [],
+                            "Destination": {
+                                "History": "History"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/NetworkHistoryUsageRate/bmc/kepler/Systems/:systemid/NetworkAdapters/:networkadapterid/Ports/:portid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true
+                    },
+                    "RspBody": {
+                        "PortID": "${ProcessingFlow[1]/Destination/PortID}",
+                        "NetworkAdapterId": "${ProcessingFlow[1]/Destination/NetworkAdapterId}",
+                        "LinkStatus": "${ProcessingFlow[1]/Destination/LinkStatus}"
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/NetworkAdapters/${Uri/networkadapterid}/Ports/${Uri/portid}",
+                            "Interface": "bmc.kepler.Systems.NetworkPort",
+                            "Destination": {
+                                "NetworkAdapterId": "NetworkAdapterId",
+                                "LinkStatus": "LinkStatus",
+                                "PortID": "PortID"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

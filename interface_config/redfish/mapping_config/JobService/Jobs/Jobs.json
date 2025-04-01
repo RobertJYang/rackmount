@@ -1,0 +1,615 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/JobService/Jobs",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#JobCollection.JobCollection",
+                        "@odata.id": "/redfish/v1/JobService/Jobs",
+                        "@odata.type": "#JobCollection.JobCollection",
+                        "Name": "JobCollection",
+                        "Description": "A Collection of Job resource instances",
+                        "Members@odata.count": "${Statements/GetJobMembers()/Count}",
+                        "Members": "${Statements/GetJobMembers()/Members}"
+                    },
+                    "Statements": {
+                        "GetJobMembers": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.job_service.get_job_members(Context.Privilege)"
+                                }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "Type": "POST",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "CreatedBy": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Length",
+                                        "Formula": [
+                                            1,
+                                            128
+                                        ]
+                                    }
+                                ]
+                            },
+                            "Schedule": {
+                                "Type": "object",
+                                "Properties": {
+                                    "EnabledDaysOfWeek": {
+                                        "Type": "array",
+                                        "Items": {
+                                            "Type": "string",
+                                            "Validator": [
+                                                {
+                                                    "Type": "Enum",
+                                                    "Formula": [
+                                                        "Monday",
+                                                        "Tuesday",
+                                                        "Wednesday",
+                                                        "Thursday",
+                                                        "Friday",
+                                                        "Saturday",
+                                                        "Sunday",
+                                                        "Every"
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "InitialStartTime": {
+                                        "Type": "string",
+                                        "Validator": [
+                                            {
+                                                "Type": "Regex",
+                                                "Formula": "^\\d{4}-\\d{1,2}-\\d{1,2}T\\d{1,2}:\\d{1,2}:\\d{1,2}.\\d{1,2}:\\d{1,2}$"
+                                            }
+                                        ]
+                                    },
+                                    "Lifetime": {
+                                        "Type": "string",
+                                        "Validator": [
+                                            {
+                                                "Type": "Regex",
+                                                "Formula": "^P(\\d+D)?(T(\\d+H)?(\\d+M)?)?$"
+                                            }
+                                        ]
+                                    },
+                                    "MaxOccurrences": {
+                                        "Type": "number"
+                                    },
+                                    "Name": {
+                                        "Type": "string",
+                                        "Validator": [
+                                            {
+                                                "Type": "Length",
+                                                "Formula": [
+                                                    1,
+                                                    128
+                                                ]
+                                            }
+                                        ]
+                                    },
+                                    "RecurrenceInterval": {
+                                        "Type": "string",
+                                        "Validator": [
+                                            {
+                                                "Type": "Regex",
+                                                "Formula": "^P(\\d+D)?(T(\\d+H)?(\\d+M)?)?$"
+                                            }
+                                        ]
+                                    }
+                                }
+                            },
+                            "HidePayload": {
+                                "Type": "boolean"
+                            },
+                            "Payload": {
+                                "Type": "object",
+                                "Properties": {
+                                    "JsonBody": {
+                                        "Type": "string",
+                                        "Validator": [
+                                            {
+                                                "Type": "Length",
+                                                "Formula": [
+                                                    0,
+                                                    2048
+                                                ]
+                                            }
+                                        ]
+                                    }
+                                }
+                            },
+                            "StartTime": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Regex",
+                                        "Formula": "^\\d{4}-\\d{1,2}-\\d{1,2}T\\d{1,2}:\\d{1,2}:\\d{1,2}.\\d{1,2}:\\d{1,2}$"
+                                    }
+                                ]
+                            },
+                            "Oem": {
+                                "Type": "object",
+                                "Required": true,
+                                "Properties": {
+                                    "{{OemIdentifier}}": {
+                                        "Type": "object",
+                                        "Required": true,
+                                        "Properties": {
+                                            "JobType": {
+                                                "Type": "string",
+                                                "Required": true,
+                                                "Validator": [
+                                                    {
+                                                        "Type": "Length",
+                                                        "Formula": [
+                                                            1,
+                                                            128
+                                                        ]
+                                                    }
+                                                ]
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "RspBody": "${Statements/GetId()}",
+                    "Statements": {
+                        "GetCreateJobReq": {
+                            "Input": "${ReqBody}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "JobService/Jobs/get_create_job_req.lua"
+                                }
+                            ]
+                        },
+                        "GetId": {
+                            "Input": "${ProcessingFlow[1]/Destination/Id}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/redfish/v1/JobService/Jobs/"
+                                },
+                                {
+                                    "Type": "Expand",
+                                    "Formula": "1"
+                                },
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": null,
+                                            "To": {}
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/JobService/Jobs",
+                            "Interface": "bmc.kepler.JobService.Jobs",
+                            "Name": "CreateJob",
+                            "Params": [
+                                "${Statements/GetCreateJobReq()}"
+                            ],
+                            "Destination": {
+                                "Id": "Id"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/JobService/Jobs/:jobid",
+            "IgnoreEtags": [
+                "PercentComplete"
+            ],
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${ProcessingFlow[3]/Destination/Valid}": true,
+                        "${ProcessingFlow[1]/Destination/Origin}": "Redfish",
+                        "${Statements/IsCommonUser()}": false
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#JobService.Job",
+                        "@odata.id": "/redfish/v1/JobService/Jobs/${Uri/jobid}",
+                        "@odata.type": "#Job.v1_2_4.Job",
+                        "Id": "${Uri/jobid}",
+                        "CreatedBy": "${ProcessingFlow[1]/Destination/CreatedBy}",
+                        "JobStatus": "${ProcessingFlow[1]/Destination/JobStatus}",
+                        "JobState": "${ProcessingFlow[1]/Destination/JobState}",
+                        "StartTime": "${Statements/GetStartTime()}",
+                        "EndTime": "${Statements/GetEndTime()}",
+                        "Messages": "${Statements/GetMessages()}",
+                        "PercentComplete": "${ProcessingFlow[1]/Destination/PercentComplete}",
+                        "Schedule": {
+                            "Lifetime": "${Statements/GetLifetime()}",
+                            "InitialStartTime": "${Statements/GetInitialStartTime()}",
+                            "RecurrenceInterval": "${Statements/GetRecurrenceInterval()}",
+                            "EnabledDaysOfWeek": "${Statements/GetEnabledDaysOfWeek()}",
+                            "MaxOccurrences": "${Statements/GetMaxOccurrences()}",
+                            "Name": "${Statements/GetName()}"
+                        },
+                        "HidePayload": "${ProcessingFlow[1]/Destination/HidePayload}",
+                        "Payload": "${Statements/GetPayload()}",
+                        "Oem": {
+                            "{{OemIdentifier}}": {
+                                "JobType": "${ProcessingFlow[1]/Destination/JobType}",
+                                "CreateTime": "${Statements/GetCreateTime()}",
+                                "ExecutedTimes": "${ProcessingFlow[1]/Destination/ExecutedTimes}"
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "GetStartTime": {
+                            "Input": "${ProcessingFlow[1]/Destination/StartTime}",
+                            "Steps": [
+                                {
+                                    "Type": "DateFormat",
+                                    "Formula": [
+                                        "%Y-%m-%dT%H:%M:%S",
+                                        true
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetEndTime": {
+                            "Input": "${ProcessingFlow[1]/Destination/EndTime}",
+                            "Steps": [
+                                {
+                                    "Type": "DateFormat",
+                                    "Formula": [
+                                        "%Y-%m-%dT%H:%M:%S",
+                                        true
+                                    ]
+                                },
+                                {
+                                    "Type": "Script",
+                                    "Formula": "JobService/Jobs/get_job_endtime.lua"
+                                }
+                            ]
+                        },
+                        "GetInitialStartTime": {
+                            "Input": "${ProcessingFlow[1]/Destination/InitialStartTime}",
+                            "Steps": [
+                                {
+                                    "Type": "DateFormat",
+                                    "Formula": [
+                                        "%Y-%m-%dT%H:%M:%S",
+                                        true
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetCreateTime": {
+                            "Input": "${ProcessingFlow[1]/Destination/CreateTime}",
+                            "Steps": [
+                                {
+                                    "Type": "DateFormat",
+                                    "Formula": [
+                                        "%Y-%m-%dT%H:%M:%S",
+                                        true
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetMessages": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "JobService/Jobs/get_job_messages.lua"
+                                }
+                            ]
+                        },
+                        "GetPayload": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "JobService/Jobs/get_job_payload.lua"
+                                }
+                            ]
+                        },
+                        "GetLifetime": {
+                            "Input": "${ProcessingFlow[1]/Destination/Lifetime}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return (#Input ~= 0) and ProcessingFlow[1].Destination.Lifetime or lua_nil"
+                                }
+                            ]
+                        },
+                        "GetRecurrenceInterval": {
+                            "Input": "${ProcessingFlow[1]/Destination/RecurrenceInterval}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return (#Input ~= 0) and ProcessingFlow[1].Destination.RecurrenceInterval or lua_nil"
+                                }
+                            ]
+                        },
+                        "GetEnabledDaysOfWeek": {
+                            "Input": "${ProcessingFlow[1]/Destination/EnabledDaysOfWeek}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return (#Input ~= 0) and ProcessingFlow[1].Destination.EnabledDaysOfWeek or lua_nil"
+                                }
+                            ]
+                        },
+                        "GetMaxOccurrences": {
+                            "Input": "${ProcessingFlow[1]/Destination/MaxOccurrences}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return (Input ~= 0) and ProcessingFlow[1].Destination.MaxOccurrences or lua_nil"
+                                }
+                            ]
+                        },
+                        "GetName": {
+                            "Input": "${ProcessingFlow[1]/Destination/Name}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return (#Input ~= 0) and ProcessingFlow[1].Destination.Name or lua_nil"
+                                }
+                            ]
+                        },
+                        "IsCommonUser": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "JobService/Jobs/is_common_user.lua"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/JobService/Jobs/${Uri/jobid}",
+                            "Interface": "bmc.kepler.JobService.Job",
+                            "Destination": {
+                                "CreateTime": "CreateTime",
+                                "CreatedBy": "CreatedBy",
+                                "EnabledDaysOfWeek": "EnabledDaysOfWeek",
+                                "EndTime": "EndTime",
+                                "ExecutedTimes": "ExecutedTimes",
+                                "HidePayload": "HidePayload",
+                                "Id": "Id",
+                                "InitialStartTime": "InitialStartTime",
+                                "JobState": "JobState",
+                                "JobStatus": "JobStatus",
+                                "JobType": "JobType",
+                                "JsonBody": "JsonBody",
+                                "Lifetime": "Lifetime",
+                                "MaxOccurrences": "MaxOccurrences",
+                                "Message": "Message",
+                                "MessageArgs": "MessageArgs",
+                                "MessageId": "MessageId",
+                                "Name": "Name",
+                                "PercentComplete": "PercentComplete",
+                                "RecurrenceInterval": "RecurrenceInterval",
+                                "StartTime": "StartTime",
+                                "Origin": "Origin"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/JobService",
+                            "Interface": "bmc.kepler.JobService",
+                            "Destination": {
+                                "ServiceEnabled": "ServiceEnabled"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "IsValidPath",
+                            "Params": [
+                                "/bmc/kepler/JobService/Jobs/${Uri/jobid}"
+                            ],
+                            "Destination": {
+                                "Valid": "Valid"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/JobService",
+                            "Interface": "bmc.kepler.JobService",
+                            "Name": "GetJobTypes",
+                            "Destination": {
+                                "Data": "Data"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "JobState": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "Cancelled"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "Schedule": {
+                                "Type": "object",
+                                "Properties": {
+                                    "EnabledDaysOfWeek": {
+                                        "Type": "array",
+                                        "Items": {
+                                            "Type": "string",
+                                            "Validator": [
+                                                {
+                                                    "Type": "Enum",
+                                                    "Formula": [
+                                                        "Monday",
+                                                        "Tuesday",
+                                                        "Wednesday",
+                                                        "Thursday",
+                                                        "Friday",
+                                                        "Saturday",
+                                                        "Sunday",
+                                                        "Every"
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "InitialStartTime": {
+                                        "Type": "string",
+                                        "Validator": [
+                                            {
+                                                "Type": "Regex",
+                                                "Formula": "^\\d{4}-\\d{1,2}-\\d{1,2}T\\d{1,2}:\\d{1,2}:\\d{1,2}.\\d{1,2}:\\d{1,2}$"
+                                            }
+                                        ]
+                                    },
+                                    "Lifetime": {
+                                        "Type": "string",
+                                        "Validator": [
+                                            {
+                                                "Type": "Regex",
+                                                "Formula": "^P(\\d+D)?(T(\\d+H)?(\\d+M)?)?$"
+                                            }
+                                        ]
+                                    },
+                                    "MaxOccurrences": {
+                                        "Type": "number"
+                                    },
+                                    "Name": {
+                                        "Type": "string",
+                                        "Validator": [
+                                            {
+                                                "Type": "Length",
+                                                "Formula": [
+                                                    1,
+                                                    128
+                                                ]
+                                            }
+                                        ]
+                                    },
+                                    "RecurrenceInterval": {
+                                        "Type": "string",
+                                        "Validator": [
+                                            {
+                                                "Type": "Script",
+                                                "Formula": "JobService/Jobs/check_recurrence_interval.lua"
+                                            }
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "GetUpdateJobReq": {
+                            "Input": "${ReqBody}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "JobService/Jobs/get_update_job_req.lua"
+                                }
+                            ]
+                        },
+                        "CheckUpdateJobReq": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.job_service.check_update_params(ReqBody)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/JobService/Jobs/${Uri/jobid}",
+                            "Interface": "bmc.kepler.JobService.Job",
+                            "Name": "UpdateJob",
+                            "Params": [
+                                "${Statements/GetUpdateJobReq()}"
+                            ],
+                            "CallIf": {
+                                "${Statements/CheckUpdateJobReq()}": true
+                            },
+                            "RelatedProperties": [
+                                "JobState",
+                                "Schedule"
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "Type": "DELETE",
+                    "ResourceExist": {
+                        "${ProcessingFlow[2]/Destination/Valid}": true,
+                        "${ProcessingFlow[3]/Destination/Origin}": "Redfish"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/JobService/Jobs/${Uri/jobid}",
+                            "Interface": "bmc.kepler.JobService.Job",
+                            "Name": "DeleteJob"
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "IsValidPath",
+                            "Params": [
+                                "/bmc/kepler/JobService/Jobs/${Uri/jobid}"
+                            ],
+                            "Destination": {
+                                "Valid": "Valid"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/JobService/Jobs/${Uri/jobid}",
+                            "Interface": "bmc.kepler.JobService.Job",
+                            "Destination": {
+                                "Origin": "Origin"
+                            },
+                            "CallIf": "CheckUri"
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

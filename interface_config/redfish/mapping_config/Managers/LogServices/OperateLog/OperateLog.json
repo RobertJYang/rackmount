@@ -1,0 +1,293 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/LogServices/OperateLog",
+            "IgnoreEtags": [
+                "DateTime"
+            ],
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "Privilege": "SecurityMgmt",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#LogService.LogService",
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/LogServices/OperateLog",
+                        "@odata.type": "#LogService.v1_0_3.LogService",
+                        "Id": "OperateLog",
+                        "Name": "${ProcessingFlow[1]/Destination/Name}",
+                        "MaxNumberOfRecords": "${ProcessingFlow[4]/Destination/MaxNumberOfRecords}",
+                        "OverWritePolicy": "${ProcessingFlow[1]/Destination/OverWritePolicy}",
+                        "DateTime": "${ProcessingFlow[3]/Destination/DateTime}",
+                        "DateTimeLocalOffset": "${ProcessingFlow[3]/Destination/DateTimeLocalOffset}",
+                        "ServiceEnabled": "${ProcessingFlow[1]/Destination/ServiceEnabled}",
+                        "Actions": {
+                            "Oem": {
+                                "{{OemIdentifier}}": {
+                                    "#LogService.ExportLog": {
+                                        "target": "/redfish/v1/Managers/${Uri/managerid}/LogServices/OperateLog/Actions/Oem/{{OemIdentifier}}/LogService.ExportLog",
+                                        "@Redfish.ActionInfo": "/redfish/v1/Managers/${Uri/managerid}/LogServices/OperateLog/ExportLogActionInfo"
+                                    }
+                                }
+                            }
+                        },
+                        "Entries": {
+                            "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/LogServices/OperateLog/Entries"
+                        }
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/LogServices/OperateLog",
+                            "Interface": "bmc.kepler.Managers.LogService",
+                            "Destination": {
+                                "Name": "Name",
+                                "OverWritePolicy": "OverWritePolicy",
+                                "ServiceEnabled": "ServiceEnabled"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Managers",
+                            "Interface": "bmc.kepler.Managers.Time",
+                            "Destination": {
+                                "Members": "TimeIntfs"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[2]/Destination/TimeIntfs[1]}",
+                            "Interface": "bmc.kepler.Managers.Time",
+                            "Destination": {
+                                "DateTime": "DateTime",
+                                "DateTimeLocalOffset": "DateTimeLocalOffset"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/1/LogServices/OperateLog",
+                            "Interface": "bmc.kepler.Managers.LogService",
+                            "Name": "GetItems",
+                            "Params": [
+                                "0",
+                                "0"
+                            ],
+                            "Destination": {
+                                "Count": "MaxNumberOfRecords"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/LogServices/OperateLog/Entries/:entriesid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "Privilege": "SecurityMgmt",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true,
+                        "${Statements/IsValidEntriesId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#LogEntry.LogEntry",
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/LogServices/OperateLog/Entries/${Uri/entriesid}",
+                        "@odata.type": "#LogEntry.v1_1_1.LogEntry",
+                        "Id": "${Statements/Id()}",
+                        "Name": "Operate Log",
+                        "EntryType": "Oem",
+                        "Created": "${ProcessingFlow[1]/Destination/Items[1]/Params[2]/Value}",
+                        "Message": "${ProcessingFlow[1]/Destination/Items[1]/Params[7]/Value}",
+                        "Oem": {
+                            "{{OemIdentifier}}": {
+                                "Interface": "${ProcessingFlow[1]/Destination/Items[1]/Params[3]/Value}",
+                                "User": "${ProcessingFlow[1]/Destination/Items[1]/Params[4]/Value}",
+                                "Address": "${ProcessingFlow[1]/Destination/Items[1]/Params[5]/Value}"
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "Skip": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if tonumber(Uri.entriesid) then return tonumber(Uri.entriesid) - 1 end"
+                                }
+                            ]
+                        },
+                        "Id": {
+                            "Input": "${Uri/entriesid}",
+                            "Steps": [
+                                {
+                                    "Type": "Convert",
+                                    "Formula": "StringToNumber"
+                                }
+                            ]
+                        },
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        },
+                        "IsValidEntriesId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.managers.is_valid_entries_id(Uri.entriesid, ProcessingFlow[2].Destination.Count)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/1/LogServices/OperateLog",
+                            "Interface": "bmc.kepler.Managers.LogService",
+                            "Name": "GetItems",
+                            "Params": [
+                                "${Statements/Skip()}",
+                                1
+                            ],
+                            "Destination": {
+                                "Log": "Items"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/1/LogServices/OperateLog",
+                            "Interface": "bmc.kepler.Managers.LogService",
+                            "Name": "GetItems",
+                            "Params": [
+                                0,
+                                0
+                            ],
+                            "Destination": {
+                                "Count": "Count"
+                            },
+                            "CallIf": "CheckUri"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/LogServices/OperateLog/Entries",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "Privilege": "SecurityMgmt",
+                    "FilterForbidden": true,
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true,
+                        "${Statements/IsValidSkipAndTop()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#LogEntryCollection.LogEntryCollection",
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/LogServices/OperateLog/Entries",
+                        "@odata.type": "#LogEntryCollection.LogEntryCollection",
+                        "Name": "Log Service Collection",
+                        "Description": "Collection of operate Logs for this System",
+                        "Members@odata.count": "${ProcessingFlow[1]/Destination/MaxNumberOfRecords}",
+                        "Members": "${Statements/MembersLog()}",
+                        "Members@odata.nextLink": "${Statements/NextLink()}"
+                    },
+                    "Statements": {
+                        "MembersLog": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Managers/LogServices/get_operate_log.lua"
+                                }
+                            ]
+                        },
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        },
+                        "IsValidSkipAndTop": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.managers.is_valid_skip_and_top(ProcessingFlow[1].Destination.MaxNumberOfRecords, Query.Skip, Query.Top)"
+                                }
+                            ]
+                        },
+                        "NextLink": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.managers.get_next_link(Uri.managerid, 'OperateLog', ProcessingFlow[1].Destination.MaxNumberOfRecords, Query.Skip, Query.Top)"
+                                }
+                            ]
+                        },
+                        "Skip": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return Query.Skip or 0"
+                                }
+                            ]
+                        },
+                        "Top": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Managers/LogServices/get_query_top.lua"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/1/LogServices/OperateLog",
+                            "Interface": "bmc.kepler.Managers.LogService",
+                            "Name": "GetItems",
+                            "Params": [
+                                0,
+                                0
+                            ],
+                            "Destination": {
+                                "Count": "MaxNumberOfRecords"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/1/LogServices/OperateLog",
+                            "Interface": "bmc.kepler.Managers.LogService",
+                            "Name": "GetItems",
+                            "Params": [
+                                "${Statements/Skip()}",
+                                "${Statements/Top()}"
+                            ],
+                            "Destination": {
+                                "Log": "Items"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

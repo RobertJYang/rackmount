@@ -1,0 +1,738 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/SecurityService/HttpsCert",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#HttpsCert.HttpsCert",
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/SecurityService/HttpsCert",
+                        "@odata.type": "#HttpsCert.v1_0_0.HttpsCert",
+                        "Id": "HttpsCert",
+                        "Name": "Https cert info",
+                        "X509CertificateInformation": "${Statements/GetCertificateInformation()}",
+                        "AlternativeInitialCertificate": "${Statements/GetAlternativeCertificateInformation()}",
+                        "CertificateSigningRequest": null,
+                        "Actions": {
+                            "#HttpsCert.GenerateCSR": {
+                                "target": "/redfish/v1/Managers/${Uri/managerid}/SecurityService/HttpsCert/Actions/HttpsCert.GenerateCSR",
+                                "@Redfish.ActionInfo": "/redfish/v1/Managers/${Uri/managerid}/SecurityService/HttpsCert/GenerateCSRActionInfo"
+                            },
+                            "#HttpsCert.ImportServerCertificate": {
+                                "target": "/redfish/v1/Managers/${Uri/managerid}/SecurityService/HttpsCert/Actions/HttpsCert.ImportServerCertificate",
+                                "@Redfish.ActionInfo": "/redfish/v1/Managers/${Uri/managerid}/SecurityService/HttpsCert/ImportServerCertificateActionInfo"
+                            },
+                            "#HttpsCert.ImportCustomCertificate": {
+                                "target": "/redfish/v1/Managers/${Uri/managerid}/SecurityService/HttpsCert/Actions/HttpsCert.ImportCustomCertificate",
+                                "@Redfish.ActionInfo": "/redfish/v1/Managers/${Uri/managerid}/SecurityService/HttpsCert/ImportCustomCertificateActionInfo"
+                            },
+                            "#HttpsCert.ExportCSR": {
+                                "target": "/redfish/v1/Managers/${Uri/managerid}/SecurityService/HttpsCert/Actions/HttpsCert.ExportCSR",
+                                "@Redfish.ActionInfo": "/redfish/v1/Managers/${Uri/managerid}/SecurityService/HttpsCert/ExportCSRActionInfo"
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        },
+                        "GetCertificateInformation": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.managers.get_certificate_information(ProcessingFlow[1].Destination.CertificatesList, 1)"
+                                }
+                            ]
+                        },
+                        "GetAlternativeCertificateInformation": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.managers.get_certificate_information(ProcessingFlow[1].Destination.CertificatesList, 2)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Managers/1/NetworkProtocol/HTTPS/Certificates",
+                            "Interface": "bmc.kepler.CertificateService.Certificate",
+                            "Destination": {
+                                "Members": "CertificatesList"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/SecurityService/HttpsCert/Actions/HttpsCert.ImportCustomCertificate",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "Type": {
+                                "Type": "string",
+                                "Required": false,
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "text",
+                                            "URI"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "Certificate": {
+                                "Type": "string",
+                                "Required": true
+                            },
+                            "Password": {
+                                "Type": "string",
+                                "Sensitive": true,
+                                "Required": false
+                            }
+                        }
+                    },
+                    "RspBody": {
+                        "@odata.type": "#Message.v1_0_0.Message",
+                        "MessageId": "${Statements/GetMessageId()}",
+                        "Message": "The certificate has been imported successfully.",
+                        "Resolution": "Restart the {{SoftwareName}} for the certificate to take effect."
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        },
+                        "GetPassword": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return ReqBody.Password or ''"
+                                }
+                            ]
+                        },
+                        "GetType": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return ReqBody.Type or 'text'"
+                                }
+                            ]
+                        },
+                        "IsCertificateValid": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.certificate.check_certificate_valid(ReqBody.Type, ReqBody.Certificate, 'Certificate')"
+                                }
+                            ]
+                        },
+                        "IsImportActionPermitted": {
+                            "Input": "${Statements/GetType()}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.certificate.is_import_permitted(Input, ReqBody.Certificate, 'cert', 'Certificate', ProcessingFlow[1].Destination.Result)"
+                                }
+                            ]
+                        },
+                        "GetMessageId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.get_registry_prefix()"
+                                },
+                                {
+                                    "Type": "Suffix-Add",
+                                    "Formula": ".1.0.CertImportOK"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/1/Security/File",
+                            "Interface": "bmc.kepler.Managers.Security.File",
+                            "Name": "IsPermitted",
+                            "Params": [
+                                "${ReqBody/Certificate}",
+                                "rw"
+                            ],
+                            "Destination": {
+                                "Result": "Result"
+                            }
+                        },
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/CertificateService",
+                            "Interface": "bmc.kepler.CertificateService",
+                            "Name": "ImportCertWithKey",
+                            "Params": [
+                                1,
+                                "${Statements/GetType()}",
+                                "${ReqBody/Certificate}",
+                                "${Statements/GetPassword()}"
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            },
+                            "CallIf": {
+                                "${Statements/IsCertificateValid()}": true,
+                                "${Statements/IsImportActionPermitted()}": true
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/SecurityService/HttpsCert/Actions/HttpsCert.ImportServerCertificate",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "Type": {
+                                "Type": "string",
+                                "Required": false,
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "text",
+                                            "URI"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "Certificate": {
+                                "Type": "string",
+                                "Required": true
+                            }
+                        }
+                    },
+                    "RspBody": {
+                        "Message": "The certificate has been imported successfully.",
+                        "MessageId": "${Statements/GetMessageId()}",
+                        "Resolution": "Restart the {{SoftwareName}} for the certificate to take effect."
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        },
+                        "IsCertificateValid": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.certificate.check_certificate_valid(ReqBody.Type, ReqBody.Certificate, 'Certificate')"
+                                }
+                            ]
+                        },
+                        "GetType": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return ReqBody.Type or 'text'"
+                                }
+                            ]
+                        },
+                        "IsImportActionPermitted": {
+                            "Input": "${Statements/GetType()}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.certificate.is_import_permitted(ReqBody.Type, ReqBody.Certificate, 'cert', 'Certificate', ProcessingFlow[1].Destination.Result)"
+                                }
+                            ]
+                        },
+                        "GetMessageId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.get_registry_prefix()"
+                                },
+                                {
+                                    "Type": "Suffix-Add",
+                                    "Formula": ".1.0.CertImportOK"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/1/Security/File",
+                            "Interface": "bmc.kepler.Managers.Security.File",
+                            "Name": "IsPermitted",
+                            "Params": [
+                                "${ReqBody/Certificate}",
+                                "rw"
+                            ],
+                            "Destination": {
+                                "Result": "Result"
+                            }
+                        },
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/CertificateService",
+                            "Interface": "bmc.kepler.CertificateService",
+                            "Name": "ImportCert",
+                            "Params": [
+                                1,
+                                "${Statements/GetType()}",
+                                "${ReqBody/Certificate}",
+                                0
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            },
+                            "CallIf": {
+                                "${Statements/IsCertificateValid()}": true,
+                                "${Statements/IsImportActionPermitted()}": true
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/SecurityService/HttpsCert/Actions/HttpsCert.GenerateCSR",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "Country": {
+                                "Type": "string",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Regex",
+                                        "Formula": "^[A-Za-z]{2}$"
+                                    }
+                                ]
+                            },
+                            "CommonName": {
+                                "Type": "string",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Regex",
+                                        "Formula": "[0-9a-zA-Z_ \\-.]{1,64}$"
+                                    }
+                                ]
+                            },
+                            "State": {
+                                "Type": "string",
+                                "Required": false,
+                                "Validator": [
+                                    {
+                                        "Type": "Regex",
+                                        "Formula": "^[0-9a-zA-Z_ \\-.]{0,128}$"
+                                    }
+                                ]
+                            },
+                            "City": {
+                                "Type": "string",
+                                "Required": false,
+                                "Validator": [
+                                    {
+                                        "Type": "Regex",
+                                        "Formula": "^[0-9a-zA-Z_ \\-.]{0,128}$"
+                                    }
+                                ]
+                            },
+                            "OrgName": {
+                                "Type": "string",
+                                "Required": false,
+                                "Validator": [
+                                    {
+                                        "Type": "Regex",
+                                        "Formula": "^[0-9a-zA-Z_ \\-.]{0,64}$"
+                                    }
+                                ]
+                            },
+                            "OrgUnit": {
+                                "Type": "string",
+                                "Required": false,
+                                "Validator": [
+                                    {
+                                        "Type": "Regex",
+                                        "Formula": "^[0-9a-zA-Z_ \\-.]{0,64}$"
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        },
+                        "State": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if type(ReqBody.State) == 'string' and string.len(ReqBody.State) > 0 then return ReqBody.State end return '' "
+                                }
+                            ]
+                        },
+                        "City": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if type(ReqBody.City) == 'string' and string.len(ReqBody.City) > 0 then return ReqBody.City end return '' "
+                                }
+                            ]
+                        },
+                        "OrgName": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if type(ReqBody.OrgName) == 'string' and string.len(ReqBody.OrgName) > 0 then return ReqBody.OrgName end return '' "
+                                }
+                            ]
+                        },
+                        "OrgUnit": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if type(ReqBody.OrgUnit) == 'string' and string.len(ReqBody.OrgUnit) > 0 then return ReqBody.OrgUnit end return '' "
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/CertificateService",
+                            "Interface": "bmc.kepler.CertificateService",
+                            "Name": "StartGenerateCSR",
+                            "Params": [
+                                "${ReqBody/Country}",
+                                "${Statements/State()}",
+                                "${Statements/City()}",
+                                "${Statements/OrgName()}",
+                                "${Statements/OrgUnit()}",
+                                "${ReqBody/CommonName}",
+                                {}
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/SecurityService/HttpsCert/Actions/HttpsCert.ExportCSR",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "Type": {
+                                "Type": "string",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "URI"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "Content": {
+                                "Type": "string",
+                                "Required": true
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/CertificateService",
+                            "Interface": "bmc.kepler.CertificateService",
+                            "Name": "ExportCSR",
+                            "Params": [
+                                "${ReqBody/Content}"
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/1/Security/File",
+                            "Interface": "bmc.kepler.Managers.Security.File",
+                            "Name": "ChangeOwner",
+                            "Params": [
+                                "${ReqBody/Content}"
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/SecurityService/HttpsCert/GenerateCSRActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/Managers/1/SecurityService/HttpsCert/GenerateCSRActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "GenerateCSRActionInfo",
+                        "Name": "Generate CSR Action Info",
+                        "Parameters": [
+                            {
+                                "Name": "Country",
+                                "Required": true,
+                                "DataType": "String"
+                            },
+                            {
+                                "Name": "State",
+                                "Required": false,
+                                "DataType": "String"
+                            },
+                            {
+                                "Name": "City",
+                                "Required": false,
+                                "DataType": "String"
+                            },
+                            {
+                                "Name": "OrgName",
+                                "Required": false,
+                                "DataType": "String"
+                            },
+                            {
+                                "Name": "OrgUnit",
+                                "Required": false,
+                                "DataType": "String"
+                            },
+                            {
+                                "Name": "CommonName",
+                                "Required": true,
+                                "DataType": "String"
+                            }
+                        ],
+                        "Oem": {}
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/SecurityService/HttpsCert/ImportServerCertificateActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/Managers/1/SecurityService/HttpsCert/ImportServerCertificateActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "ImportServerCertificateActionInfo",
+                        "Name": "Import Server Certificate Action Info",
+                        "Parameters": [
+                            {
+                                "Name": "Certificate",
+                                "Required": true,
+                                "DataType": "String"
+                            },
+                            {
+                                "Name": "Type",
+                                "Required": false,
+                                "DataType": "String",
+                                "AllowableValues": [
+                                    "text",
+                                    "URI"
+                                ]
+                            }
+                        ],
+                        "Oem": {}
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/SecurityService/HttpsCert/ImportCustomCertificateActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/Managers/1/SecurityService/HttpsCert/ImportCustomCertificateActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "ImportCustomCertificateActionInfo",
+                        "Name": "Import Custom Certificate Action Info",
+                        "Parameters": [
+                            {
+                                "Name": "Certificate",
+                                "Required": true,
+                                "DataType": "String"
+                            },
+                            {
+                                "Name": "Type",
+                                "Required": false,
+                                "DataType": "String",
+                                "AllowableValues": [
+                                    "text",
+                                    "URI"
+                                ]
+                            },
+                            {
+                                "Name": "Password",
+                                "Required": false,
+                                "DataType": "String"
+                            }
+                        ],
+                        "Oem": {}
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/SecurityService/HttpsCert/ExportCSRActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/Managers/1/SecurityService/HttpsCert/ExportCSRActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "ExportCSRActionInfo",
+                        "Name": "Export CSR Action Info",
+                        "Parameters": [
+                            {
+                                "Name": "Content",
+                                "Required": true,
+                                "DataType": "String"
+                            },
+                            {
+                                "Name": "Type",
+                                "Required": true,
+                                "DataType": "String",
+                                "AllowableValues": [
+                                    "URI"
+                                ]
+                            }
+                        ],
+                        "Oem": {}
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    }
+                }
+            ]
+        }
+    ]
+}

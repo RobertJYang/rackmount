@@ -1,0 +1,145 @@
+{
+    "Resources": [
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.42.1/exportconfig/Setonly",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "SNMPv1v2cSupported": false,
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "Content": {
+                                "Type": "string",
+                                "Required": true
+                            }
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/Managers/1/Configurations",
+                            "Interface": "bmc.kepler.Managers.Configurations",
+                            "Name": "Export",
+                            "Params": [
+                                "${ReqBody/Content}",
+                                "configuration"
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.42.2/importconfig/Setonly",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "SNMPv1v2cSupported": false,
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "Content": {
+                                "Type": "string",
+                                "Required": true
+                            }
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/Managers/1/Configurations",
+                            "Interface": "bmc.kepler.Managers.Configurations",
+                            "Name": "Import",
+                            "Params": [
+                                "${ReqBody/Content}",
+                                "configuration"
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.42.3/configprogress/Readonly",
+            "Interfaces": [
+                {
+                    "Type": "Get",
+                    "TaskReferenceUri": [
+                        "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.42.1/exportconfig/Setonly",
+                        "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.42.2/importconfig/Setonly"
+                    ],
+                    "RspBody": {
+                        "Progress": "-1"
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.42.4/configerrorinfo/Readonly",
+            "Interfaces": [
+                {
+                    "Type": "Get",
+                    "TaskReferenceUri": [
+                        "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.42.1/exportconfig/Setonly",
+                        "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.42.2/importconfig/Setonly"
+                    ],
+                    "RspBody": {
+                        "Message": ""
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/bmc/kepler/Managers/:managerid/Configurations/TaskService/Tasks/:taskid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "Progress": "${Statements/Progress()}",
+                        "Message": "${Statements/Message()}"
+                    },
+                    "Statements": {
+                        "Progress": {
+                            "Input": "${ProcessingFlow[1]/Destination/Progress}",
+                            "Steps": [
+                                {
+                                    "Type": "Convert",
+                                    "Formula": "NumberToString"
+                                }
+                            ]
+                        },
+                        "Message": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.task.get_task_message(ProcessingFlow[1].Destination.MessageId, ProcessingFlow[1].Destination.MessageArgs)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/Configurations/TaskService/Tasks/${Uri/taskid}",
+                            "Interface": "bmc.kepler.TaskService.Task",
+                            "Destination": {
+                                "Progress": "Progress",
+                                "MessageId": "MessageId",
+                                "MessageArgs": "MessageArgs"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

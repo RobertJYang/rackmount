@@ -1,0 +1,819 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/LogServices",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#LogServiceCollection.LogServiceCollection",
+                        "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/LogServices",
+                        "@odata.type": "#LogServiceCollection.LogServiceCollection",
+                        "Name": "LogService Collection",
+                        "Members@odata.count": 1,
+                        "Members": [
+                            {
+                                "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/LogServices/Log1"
+                            }
+                        ]
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/LogServices/:logid",
+            "IgnoreEtags": [
+                "DateTime"
+            ],
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true,
+                        "${Statements/IsValidLogId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#LogService.LogService",
+                        "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/LogServices/Log1",
+                        "@odata.type": "#LogService.v1_0_3.LogService",
+                        "Id": "Log1",
+                        "Name": "System Service Log",
+                        "MaxNumberOfRecords": "${ProcessingFlow[1]/Destination/MaxEventCount}",
+                        "OverWritePolicy": "${Statements/GetEventMode()}",
+                        "DateTime": "${ProcessingFlow[5]/Destination/DateTime}",
+                        "DateTimeLocalOffset": "${ProcessingFlow[5]/Destination/DateTimeLocalOffset}",
+                        "ServiceEnabled": "true",
+                        "Oem": {
+                            "{{OemIdentifier}}": {
+                                "HealthEvent": "${Statements/HealthEvent()}",
+                                "ObjectTypeList": "${Statements/ObjectTypeList()}"
+                            }
+                        },
+                        "Actions": {
+                            "#LogService.ClearLog": {
+                                "target": "/redfish/v1/Systems/${Uri/systemid}/LogServices/Log1/Actions/LogService.ClearLog",
+                                "@Redfish.ActionInfo": "/redfish/v1/Systems/${Uri/systemid}/LogServices/Log1/ClearLogActionInfo"
+                            },
+                            "Oem": {
+                                "{{OemIdentifier}}": {
+                                    "#LogService.CollectSel": {
+                                        "target": "/redfish/v1/Systems/${Uri/systemid}/LogServices/Log1/Actions/Oem/{{OemIdentifier}}/LogService.CollectSel",
+                                        "@Redfish.ActionInfo": "/redfish/v1/Systems/${Uri/systemid}/LogServices/Log1/CollectSelActionInfo"
+                                    },
+                                    "#LogService.QuerySelLogEntries": {
+                                        "target": "/redfish/v1/Systems/${Uri/systemid}/LogServices/Log1/Actions/Oem/{{OemIdentifier}}/LogService.QuerySelLogEntries",
+                                        "@Redfish.ActionInfo": "/redfish/v1/Systems/${Uri/systemid}/LogServices/Log1/QuerySelLogEntriesActionInfo"
+                                    }
+                                }
+                            }
+                        },
+                        "Entries": {
+                            "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/LogServices/Log1/Entries"
+                        }
+                    },
+                    "Statements": {
+                        "HealthEvent": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.systems.get_HealthEvent(ProcessingFlow[6].Destination, ProcessingFlow[7].Destination)"
+                                }
+                            ]
+                        },
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "IsValidLogId": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local logid = string.lower(Uri.logid) return logid == 'log1'"
+                                }
+                            ]
+                        },
+                        "ServiceEnabled": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return RspBody.Oem.{{OemIdentifier}}.HealthEvent ~= cjson.null"
+                                },
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": null,
+                                            "To": false
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "ObjectTypeList": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.event.get_object_type_list(ProcessingFlow[8].Destination.ComponentTypes)"
+                                }
+                            ]
+                        },
+                        "GetEventMode": {
+                            "Input": "${ProcessingFlow[7]/Destination/EventMode}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": "WrapsWhenFull"
+                                        },
+                                        {
+                                            "Case": 1,
+                                            "To": "NeverOverWrites"
+                                        },
+                                        {
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/Events",
+                            "Interface": "bmc.kepler.Systems.Events",
+                            "Destination": {
+                                "CurEventCount": "CurEventCount",
+                                "MaxEventCount": "MaxEventCount"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/1/Events",
+                            "Interface": "bmc.kepler.Systems.Events",
+                            "Name": "GetAlarmList",
+                            "Params": [
+                                0,
+                                0,
+                                {}
+                            ],
+                            "ContextParams": {
+                                "SystemId": "${Uri/systemid}"
+                            },
+                            "Destination": {
+                                "EventList": "EventList",
+                                "Total": "Total"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/Components",
+                            "Interface": "bmc.kepler.Systems.Component",
+                            "Destination": {
+                                "Members": "Components"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Managers",
+                            "Interface": "bmc.kepler.Managers.Time",
+                            "Destination": {
+                                "Members": "TimeIntfs"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[4]/Destination/TimeIntfs[1]}",
+                            "Interface": "bmc.kepler.Managers.Time",
+                            "Destination": {
+                                "DateTime": "DateTime",
+                                "TimeZoneName": "DateTimeLocalOffset"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/1/Events",
+                            "Interface": "bmc.kepler.Systems.Events",
+                            "Name": "GetAlarmList",
+                            "Params": [
+                                0,
+                                "${ProcessingFlow[2]/Destination/Total}",
+                                {}
+                            ],
+                            "ContextParams": {
+                                "SystemId": "${Uri/systemid}"
+                            },
+                            "Destination": {
+                                "EventList": "EventList",
+                                "Total": "Total"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/Events",
+                            "Interface": "bmc.kepler.Systems.Events",
+                            "Destination": {
+                                "MajorVersion": "MajorVersion",
+                                "MinorVersion": "MinorVersion",
+                                "EventMode": "EventMode"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/1/Components",
+                            "Interface": "bmc.kepler.Systems.Components",
+                            "Name": "GetComponentTypes",
+                            "Destination": {
+                                "ComponentTypes": "ComponentTypes"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true,
+                        "${Statements/IsValidLogId()}": true
+                    },
+                    "LockdownAllow": false,
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "DateTimeLocalOffset": {
+                                "Type": [
+                                    "string"
+                                ],
+                                "Validator": [
+                                    {
+                                        "Type": "Regex",
+                                        "Formula": "([-+][0-1][0-9]:[0-5][0-9])|(^([A-Z][a-z_]+/[A-Za-z_/-]+)$)"
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "IsValidLogId": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local logid = string.lower(Uri.logid) return logid == 'log1'"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Managers",
+                            "Interface": "bmc.kepler.Managers.Time",
+                            "Destination": {
+                                "Members": "TimeIntfs"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/TimeIntfs[1]}",
+                            "Interface": "bmc.kepler.Managers.Time",
+                            "Source": {
+                                "TimeZoneName": "${ReqBody/DateTimeLocalOffset}"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/LogServices/:logid/QuerySelLogEntriesActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true,
+                        "${Statements/IsValidLogId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/Systems/1/LogServices/Log1/QuerySelLogEntriesActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "QuerySelLogEntriesActionInfo",
+                        "Name": "Query Sel Log Entries Action Info",
+                        "Parameters": [
+                            {
+                                "Name": "StartEntryId",
+                                "Required": true,
+                                "DataType": "Number",
+                                "Minimum": 1
+                            },
+                            {
+                                "Name": "EntriesCount",
+                                "Required": true,
+                                "DataType": "Number",
+                                "Minimum": 0
+                            },
+                            {
+                                "Name": "SelLevel",
+                                "Required": false,
+                                "DataType": "String",
+                                "AllowableValues": [
+                                    "Informational",
+                                    "Minor",
+                                    "Major",
+                                    "Critical"
+                                ]
+                            },
+                            {
+                                "Name": "SelObjectType",
+                                "Required": false,
+                                "DataType": "String"
+                            },
+                            {
+                                "Name": "SelBeginTime",
+                                "Required": false,
+                                "DataType": "String"
+                            },
+                            {
+                                "Name": "SelEndTime",
+                                "Required": false,
+                                "DataType": "String"
+                            },
+                            {
+                                "Name": "SelSearchString",
+                                "Required": false,
+                                "DataType": "String"
+                            }
+                        ],
+                        "Oem": {}
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "IsValidLogId": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local logid = string.lower(Uri.logid) return logid == 'log1'"
+                                }
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/LogServices/:logid/CollectSelActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true,
+                        "${Statements/IsValidLogId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/Systems/1/logservices/log1/CollectSelActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "CollectSelActionInfo",
+                        "Name": "Collect Sel Action Info",
+                        "Parameters": [
+                            {
+                                "Name": "Type",
+                                "Required": true,
+                                "DataType": "String",
+                                "AllowableValues": [
+                                    "URI"
+                                ]
+                            },
+                            {
+                                "Name": "Content",
+                                "Required": true,
+                                "DataType": "String"
+                            }
+                        ],
+                        "Oem": {}
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "IsValidLogId": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local logid = string.lower(Uri.logid) return logid == 'log1'"
+                                }
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/LogServices/:logid/ClearLogActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true,
+                        "${Statements/IsValidLogId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/LogServices/${Statements/LogId()}/ClearLogActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "ClearLogActionInfo",
+                        "Name": "Clear Log Action Info",
+                        "Parameters": [],
+                        "Oem": {}
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "IsValidLogId": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local logid = string.lower(Uri.logid) return logid == 'log1'"
+                                }
+                            ]
+                        },
+                        "LogId": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local logid = Uri.logid return logid:gsub('^%l', string.upper)"
+                                }
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/LogServices/:logid/Actions/LogService.ClearLog",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true,
+                        "${Statements/IsValidLogId()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {}
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "IsValidLogId": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local logid = string.lower(Uri.logid) return logid == 'log1'"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/1/Events",
+                            "Interface": "bmc.kepler.Systems.Events",
+                            "Name": "ClearEventList",
+                            "Params": []
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/LogServices/:logid/Actions/Oem/{{OemIdentifier}}/LogService.QuerySelLogEntries",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "LockdownAllow": true,
+                    "ResourceExist": {
+                        "${Statements/IsValidLogId()}": true,
+                        "${Statements/IsValidSystemId()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "StartEntryId": {
+                                "Type": "number",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Range",
+                                        "Formula": [
+                                            1,
+                                            null
+                                        ]
+                                    }
+                                ]
+                            },
+                            "EntriesCount": {
+                                "Type": "number",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Range",
+                                        "Formula": [
+                                            0,
+                                            50
+                                        ]
+                                    }
+                                ]
+                            },
+                            "SelLevel": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "Informational",
+                                            "Minor",
+                                            "Major",
+                                            "Critical"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "SelObjectType": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Nonempty"
+                                    },
+                                    {
+                                        "Type": "Script",
+                                        "Formula": "is_object_type_valid.lua"
+                                    }
+                                ]
+                            },
+                            "SelBeginTime": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Script",
+                                        "Formula": "is_begin_date_valid.lua"
+                                    }
+                                ]
+                            },
+                            "SelEndTime": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Script",
+                                        "Formula": "is_end_date_valid.lua"
+                                    }
+                                ]
+                            },
+                            "SelSearchString": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Length",
+                                        "Formula": [
+                                            1,
+                                            20
+                                        ]
+                                    },
+                                    {
+                                        "Type": "Script",
+                                        "Formula": "is_str_valid.lua"
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "RspBody": {
+                        "Oem": {
+                            "{{OemIdentifier}}": {
+                                "SelLogEntries": "${Statements/SelLogEntries()}"
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "EntriesParameter": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.systems.get_sel_log_parameters(ProcessingFlow[1].Destination.Total, ReqBody.StartEntryId, ReqBody.EntriesCount)"
+                                }
+                            ]
+                        },
+                        "SelLogEntries": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.systems.get_sel_log(ProcessingFlow[3].Destination.EventList, ProcessingFlow[3].Destination.Total)"
+                                }
+                            ]
+                        },
+                        "GetSelectParam": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.systems.get_select_param(ReqBody.SelLevel, ReqBody.SelObjectType, ReqBody.SelBeginTime, ReqBody.SelEndTime, ReqBody.SelSearchString)"
+                                }
+                            ]
+                        },
+                        "IsValidLogId": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local logid = string.lower(Uri.logid) return logid == 'log1'"
+                                }
+                            ]
+                        },
+                        "IsValidStartId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.systems.is_start_id_valid(ProcessingFlow[2].Destination.MaxEventCount, ReqBody.StartEntryId)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/1/Events",
+                            "Interface": "bmc.kepler.Systems.Events",
+                            "Name": "GetEventList",
+                            "Params": [
+                                1,
+                                0,
+                                "${Statements/GetSelectParam()}"
+                            ],
+                            "ContextParams": {
+                                "SystemId": "${Uri/systemid}"
+                            },
+                            "Destination": {
+                                "Total": "Total"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/Events",
+                            "Interface": "bmc.kepler.Systems.Events",
+                            "Destination": {
+                                "MaxEventCount": "MaxEventCount"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/1/Events",
+                            "Interface": "bmc.kepler.Systems.Events",
+                            "Name": "GetEventList",
+                            "Params": [
+                                "${Statements/EntriesParameter()/StartEntryId}",
+                                "${Statements/EntriesParameter()/EntriesCount}",
+                                "${Statements/GetSelectParam()}"
+                            ],
+                            "ContextParams": {
+                                "SystemId": "${Uri/systemid}"
+                            },
+                            "Destination": {
+                                "EventList": "EventList",
+                                "Total": "Total"
+                            },
+                            "CallIf": {
+                                "${Statements/IsValidStartId()}": true
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/LogServices/:logid/Actions/Oem/{{OemIdentifier}}/LogService.CollectSel",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "LockdownAllow": true,
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "Type": {
+                                "Type": "string",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "URI"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "Content": {
+                                "Type": "string",
+                                "Required": true,
+                                "Sensitive": true
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/Systems/1/Events",
+                            "Interface": "bmc.kepler.Systems.Events",
+                            "Name": "ExportEvent",
+                            "Params": [
+                                "${ReqBody/Content}"
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            },
+                            "PostTaskProcess": [
+                                {
+                                    "Type": "ChangeOwner",
+                                    "Params": [
+                                        "${ReqBody/Content}"
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

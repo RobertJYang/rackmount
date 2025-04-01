@@ -1,0 +1,720 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/EventService/Subscriptions",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "Destination": {
+                                "Type": "string",
+                                "Required": true
+                            },
+                            "EventTypes": {
+                                "Type": "array",
+                                "Required": true,
+                                "Items": {
+                                    "Type": "string",
+                                    "Validator": [
+                                        {
+                                            "Type": "Enum",
+                                            "Formula": [
+                                                "StatusChange",
+                                                "ResourceUpdated",
+                                                "ResourceAdded",
+                                                "ResourceRemoved",
+                                                "Alert",
+                                                "MetricReport"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            },
+                            "HttpHeaders": {
+                                "Type": "object",
+                                "Validator": [
+                                    {
+                                        "Type": "Script",
+                                        "Formula": "EventService/check_subscriptions_httpheaders.lua"
+                                    }
+                                ],
+                                "Sensitive": true
+                            },
+                            "Context": {
+                                "Type": "string",
+                                "Required": true
+                            },
+                            "Protocol": {
+                                "Type": "string",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "Redfish"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "MessageIds": {
+                                "Type": "array",
+                                "Items": {
+                                    "Type": "string"
+                                }
+                            },
+                            "OriginResources": {
+                                "Type": "array",
+                                "Items": {
+                                    "Type": "object",
+                                    "Properties": {
+                                        "@odata.id": {
+                                            "Type": "string"
+                                        }
+                                    }
+                                }
+                            },
+                            "SendHeartbeat": {
+                                "Type": "boolean"
+                            },
+                            "HeartbeatIntervalMinutes": {
+                                "Type": "integer",
+                                "Validator": [
+                                    {
+                                        "Type": "Range",
+                                        "Formula": [
+                                            1,
+                                            65535
+                                        ]
+                                    }
+                                ]
+                            },
+                            "MetricReportDefinitions": {
+                                "Type": "array",
+                                "Items": {
+                                    "Type": "object",
+                                    "Properties": {
+                                        "@odata.id": {
+                                            "Type": "string",
+                                            "Required": true,
+                                            "Validator": [
+                                                {
+                                                    "Type": "Length",
+                                                    "Formula": [
+                                                        1,
+                                                        128
+                                                    ]
+                                                },
+                                                {
+                                                    "Type": "Regex",
+                                                    "Formula": "^(/redfish/v1/TelemetryService/MetricReportDefinitions)(/[0-9a-zA-Z_]+)+$"
+                                                }
+                                            ]
+                                        }
+                                    }
+                                },
+                                "minItems": 0,
+                                "maxItems": 32,
+                                "uniqueItems": true
+                            },
+                            "DeliveryRetryPolicy": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "",
+                                            "TerminateAfterRetries",
+                                            "SuspendRetries",
+                                            "RetryForever"
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "RspBody": "${Statements/GetId()}",
+                    "Statements": {
+                        "GetHttpHeaders": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return ReqBody.HttpHeaders and cjson.json_object_ordered_encode(ReqBody.HttpHeaders) or ''"
+                                }
+                            ]
+                        },
+                        "GetProtocol": {
+                            "Input": "${ReqBody/Protocol}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": null,
+                                            "To": "Redfish"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetEventTypes": {
+                            "Input": "${ReqBody/EventTypes}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": null,
+                                            "To": []
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetMessageIds": {
+                            "Input": "${ReqBody/MessageIds}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": null,
+                                            "To": []
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetOriginResources": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "EventService/get_origin_resources.lua"
+                                }
+                            ]
+                        },
+                        "GetId": {
+                            "Input": "${ProcessingFlow[1]/Destination/Id}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/redfish/v1/EventService/Subscriptions/"
+                                },
+                                {
+                                    "Type": "Expand",
+                                    "Formula": "1"
+                                },
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": null,
+                                            "To": {}
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetSendHeartbeat": {
+                            "Input": "${ReqBody/SendHeartbeat}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": null,
+                                            "To": false
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetHeartbeatIntervalMinutes": {
+                            "Input": "${ReqBody/HeartbeatIntervalMinutes}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": null,
+                                            "To": 0
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetMetricReportDefinitions": {
+                            "Input": "${ReqBody/MetricReportDefinitions}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.telemetry.get_metric_report_names(Input)"
+                                }
+                            ]
+                        },
+                        "GetDeliveryRetryPolicy": {
+                            "Input": "${ReqBody/DeliveryRetryPolicy}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": "TerminateAfterRetries"
+                                        },
+                                        {
+                                            "Case": null,
+                                            "To": "TerminateAfterRetries"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetDestinationValues": {
+                            "Input": [
+                                "${ReqBody/Destination}",
+                                "${Statements/GetEventTypes()}",
+                                "${Statements/GetHttpHeaders()}",
+                                "${ReqBody/Context}",
+                                "${Statements/GetProtocol()}",
+                                "${Statements/GetMessageIds()}",
+                                "${Statements/GetOriginResources()}",
+                                "${Statements/GetSendHeartbeat()}",
+                                "${Statements/GetHeartbeatIntervalMinutes()}",
+                                "${Statements/GetMetricReportDefinitions()}",
+                                "${Statements/GetDeliveryRetryPolicy()}"
+                            ],
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "EventService/get_subscriptions_values.lua"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/EventService/Subscriptions",
+                            "Interface": "bmc.kepler.EventService.Subscriptions",
+                            "Name": "CreateDestination",
+                            "Params": [
+                                "${Statements/GetDestinationValues()}"
+                            ],
+                            "Destination": {
+                                "Id": "Id"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#EventDestinationCollection.EventDestinationCollection",
+                        "@odata.type": "#EventDestinationCollection.EventDestinationCollection",
+                        "@odata.id": "/redfish/v1/EventService/Subscriptions",
+                        "Name": "Event Subscriptions Collection",
+                        "Members@odata.count": "${Statements/GetCount()}",
+                        "Members": "${Statements/GetMembers()}"
+                    },
+                    "Statements": {
+                        "GetCount": {
+                            "Input": "${ProcessingFlow[1]/Destination/Members}",
+                            "Steps": [
+                                {
+                                    "Type": "Count"
+                                }
+                            ]
+                        },
+                        "GetMembers": {
+                            "Input": "${ProcessingFlow[1]/Destination/Members}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Trim",
+                                    "Formula": "/bmc/kepler/"
+                                },
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/redfish/v1/"
+                                },
+                                {
+                                    "Type": "L-Pair",
+                                    "Formula": "@odata.id"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/EventService/Subscriptions",
+                            "Interface": "bmc.kepler.EventService.Subscriptions.Destination",
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/EventService/Subscriptions/:id",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidDestination()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#EventDestination.EventDestination",
+                        "@odata.id": "/redfish/v1/EventService/Subscriptions/${Uri/id}",
+                        "@odata.type": "#EventDestination.v1_11_0.EventDestination",
+                        "Id": "${Uri/id}",
+                        "Name": "EventSubscription ${Uri/id}",
+                        "Destination": "${ProcessingFlow[1]/Destination/Destination}",
+                        "EventTypes": "${ProcessingFlow[1]/Destination/EventTypes}",
+                        "HttpHeaders": null,
+                        "Protocol": "${ProcessingFlow[1]/Destination/Protocol}",
+                        "Context": "${ProcessingFlow[1]/Destination/Context}",
+                        "MessageIds": "${ProcessingFlow[1]/Destination/MessageIds}",
+                        "MetricReportDefinitions": "${Statements/GetMetricReportDefinitions()}",
+                        "MetricReportDefinitions@odata.count": "${Statements/GetMetricReportDefinitionsCount()}",
+                        "OriginResources": "${Statements/GetOriginResources()}",
+                        "SendHeartbeat": "${ProcessingFlow[1]/Destination/SendHeartbeat}",
+                        "HeartbeatIntervalMinutes": "${Statements/GetHeartbeatIntervalMinutes()}",
+                        "Status": {
+                            "State": "${ProcessingFlow[1]/Destination/State}"
+                        },
+                        "DeliveryRetryPolicy": "${ProcessingFlow[1]/Destination/DeliveryRetryPolicy}",
+                        "Actions": {
+                            "#EventDestination.ResumeSubscription": {
+                                "target": "/redfish/v1/EventService/Subscriptions/${Uri/id}/Actions/EventDestination.ResumeSubscription",
+                                "@Redfish.ActionInfo": "/redfish/v1/EventService/ResumeSubscriptionActionInfo"
+                            },
+                            "#EventDestination.SuspendSubscription": {
+                                "target": "/redfish/v1/EventService/Subscriptions/${Uri/id}/Actions/EventDestination.SuspendSubscription",
+                                "@Redfish.ActionInfo": "/redfish/v1/EventService/SuspendSubscriptionActionInfo"
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsValidDestination": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_path('/bmc/kepler/EventService/Subscriptions/' .. Uri.id)"
+                                }
+                            ]
+                        },
+                        "GetOriginResources": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local res = ProcessingFlow[1].Destination.OriginResources return res == '' and cjson.json_object_new_array() or cjson.decode(res)"
+                                }
+                            ]
+                        },
+                        "GetHeartbeatIntervalMinutes": {
+                            "Input": "${ProcessingFlow[1]/Destination/SendHeartbeat}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": false,
+                                            "To": null
+                                        },
+                                        {
+                                            "To": "${ProcessingFlow[1]/Destination/HeartbeatIntervalMinutes}"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetMetricReportDefinitions": {
+                            "Input": "${ProcessingFlow[1]/Destination/MetricReportDefinitions}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/redfish/v1/TelemetryService/MetricReportDefinitions/"
+                                },
+                                {
+                                    "Type": "L-Pair",
+                                    "Formula": "@odata.id"
+                                }
+                            ]
+                        },
+                        "GetMetricReportDefinitionsCount": {
+                            "Input": "${ProcessingFlow[1]/Destination/MetricReportDefinitions}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local cnt = 0 for _ in pairs(Input) do cnt = cnt + 1 end return cnt"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/EventService/Subscriptions/${Uri/id}",
+                            "Interface": "bmc.kepler.EventService.Subscriptions.Destination",
+                            "Destination": {
+                                "Destination": "Destination",
+                                "EventTypes": "EventTypes",
+                                "MessageIds": "MessageIds",
+                                "OriginResources": "OriginResources",
+                                "Context": "Context",
+                                "Protocol": "Protocol",
+                                "SendHeartbeat": "SendHeartbeat",
+                                "HeartbeatIntervalMinutes": "HeartbeatIntervalMinutes",
+                                "MetricReportDefinitions": "MetricReportDefinitions",
+                                "State": "State",
+                                "DeliveryRetryPolicy": "DeliveryRetryPolicy"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ResourceExist": {
+                        "${Statements/IsValidDestination()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "HttpHeaders": {
+                                "Type": "object",
+                                "Validator": [
+                                    {
+                                        "Type": "Script",
+                                        "Formula": "EventService/check_subscriptions_httpheaders.lua"
+                                    }
+                                ],
+                                "Sensitive": true
+                            },
+                            "Context": {
+                                "Type": "string"
+                            },
+                            "DeliveryRetryPolicy": {
+                                "Type": "string"
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsValidDestination": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_path('/bmc/kepler/EventService/Subscriptions/' .. Uri.id)"
+                                }
+                            ]
+                        },
+                        "GetHttpHeaders": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return cjson.json_object_ordered_encode(ReqBody.HttpHeaders)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/EventService/Subscriptions/${Uri/id}",
+                            "Interface": "bmc.kepler.EventService.Subscriptions.Destination",
+                            "Source": {
+                                "Context": "${ReqBody/Context}"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/EventService/Subscriptions/${Uri/id}",
+                            "Interface": "bmc.kepler.EventService.Subscriptions.Destination",
+                            "Name": "SetHttpHeaders",
+                            "Params": [
+                                "${Statements/GetHttpHeaders()}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/HttpHeaders}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/EventService/Subscriptions/${Uri/id}",
+                            "Interface": "bmc.kepler.EventService.Subscriptions.Destination",
+                            "Source": {
+                                "DeliveryRetryPolicy": "${ReqBody/DeliveryRetryPolicy}"
+                            },
+                            "CallIf": {
+                                "${ReqBody/DeliveryRetryPolicy}": "#WITH"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "DELETE",
+                    "ResourceExist": {
+                        "${Statements/IsValidDestination()}": true
+                    },
+                    "Statements": {
+                        "IsValidDestination": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_path('/bmc/kepler/EventService/Subscriptions/' .. Uri.id)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/EventService/Subscriptions/${Uri/id}",
+                            "Interface": "bmc.kepler.EventService.Subscriptions.Destination",
+                            "Name": "Delete"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/EventService/ResumeSubscriptionActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/EventService/ResumeSubscriptionActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "ResumeSubscriptionActionInfo",
+                        "Name": "Resume Subscription Action Info",
+                        "Parameters": [
+                            {
+                                "Name": "DeliverBufferedEventDuration",
+                                "Required": false,
+                                "DataType": "String"
+                            }
+                        ],
+                        "Oem": {}
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/EventService/SuspendSubscriptionActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/EventService/SuspendSubscriptionActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "SuspendSubscriptionActionInfo",
+                        "Name": "Suspend Subscription Action Info",
+                        "Parameters": [],
+                        "Oem": {}
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/EventService/Subscriptions/:id/Actions/EventDestination.SuspendSubscription",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ResourceExist": {
+                        "${Statements/IsValidDestination()}": true
+                    },
+                    "Statements": {
+                        "IsValidDestination": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_path('/bmc/kepler/EventService/Subscriptions/' .. Uri.id)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/EventService/Subscriptions/${Uri/id}",
+                            "Interface": "bmc.kepler.EventService.Subscriptions.Destination",
+                            "Name": "SuspendSubscription"
+                        }
+                    ]
+
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/EventService/Subscriptions/:id/Actions/EventDestination.ResumeSubscription",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ResourceExist": {
+                        "${Statements/IsValidDestination()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "DeliverBufferedEventDuration": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Regex",
+                                        "Formula": "^$|^P(\\d+D)?(T(\\d+H)?(\\d+M)?(\\d+(.\\d+)?S)?)?$"
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsValidDestination": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_path('/bmc/kepler/EventService/Subscriptions/' .. Uri.id)"
+                                }
+                            ]
+                        },
+                        "GetDeliverBufferedEventDuration": {
+                            "Input": "${ReqBody/DeliverBufferedEventDuration}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": null,
+                                            "To": ""
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/EventService/Subscriptions/${Uri/id}",
+                            "Interface": "bmc.kepler.EventService.Subscriptions.Destination",
+                            "Name": "ResumeSubscription",
+                            "Params": [
+                                "${Statements/GetDeliverBufferedEventDuration()}"
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

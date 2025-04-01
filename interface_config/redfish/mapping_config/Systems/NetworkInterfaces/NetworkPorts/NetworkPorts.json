@@ -1,0 +1,113 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/NetworkInterfaces/:networkinterfaceid/NetworkPorts",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemsId()}": true,
+                        "${Statements/IsValidNetworkInterfacesId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#NetworkPortCollection.NetworkPortCollection",
+                        "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/NetworkInterfaces/${ProcessingFlow[3]/Destination/ID}/NetworkPorts",
+                        "@odata.type": "#NetworkPortCollection.NetworkPortCollection",
+                        "Name": "Network Port Collection",
+                        "Members@odata.count": "${Statements/MembersCount()}",
+                        "Members": "${Statements/getEthernetInterfaces()}"
+                    },
+                    "Statements": {
+                        "MembersCount": {
+                            "Input": "${ProcessingFlow[2]/Destination/NetworkAdaptersPorts}",
+                            "Steps": [
+                                {
+                                    "Type": "Count"
+                                }
+                            ]
+                        },
+                        "getEthernetInterfaces": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.networkadapter.get_port_ids(ProcessingFlow[2].Destination.NetworkAdaptersPorts)"
+                                },
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/redfish/v1/Chassis/${Uri/systemid}/NetworkAdapters/${ProcessingFlow[3]/Destination/ID}/NetworkPorts/"
+                                },
+                                {
+                                    "Type": "L-Pair",
+                                    "Formula": "@odata.id"
+                                }
+                            ]
+                        },
+                        "IsValidSystemsId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "IsValidNetworkInterfacesId": {
+                            "Input": "${ProcessingFlow[1]/Destination/Path}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": false
+                                        },
+                                        {
+                                            "To": true
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.NetworkAdapter",
+                                {
+                                    "NodeId": "${Uri/networkinterfaceid}"
+                                },
+                                true
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.NetworkPort",
+                            "Params": [
+                                3
+                            ],
+                            "Destination": {
+                                "Members": "NetworkAdaptersPorts"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.NetworkAdapter",
+                            "Destination": {
+                                "NodeId": "ID"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

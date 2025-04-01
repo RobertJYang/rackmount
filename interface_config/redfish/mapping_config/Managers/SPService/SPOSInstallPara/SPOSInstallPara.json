@@ -1,0 +1,478 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/SPService/SPOSInstallPara",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true,
+                        "${ProcessingFlow[2]/Destination/BiosSupport}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#HwSPOSInstallParaCollection.HwSPOSInstallParaCollection",
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/SPService/SPOSInstallPara",
+                        "@odata.type": "#HwSPOSInstallParaCollection.HwSPOSInstallParaCollection",
+                        "Name": "SP OS Install Parameter Collection",
+                        "Members@odata.count": "${Statements/GetOSMembersCount()}",
+                        "Members": "${Statements/GetOSMembers()}"
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        },
+                        "GetOSMembers": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.sp.check_osinstall_file_exist()"
+                                },
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": true,
+                                            "To": [
+                                                {
+                                                    "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/SPService/SPOSInstallPara/1"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "Case": false,
+                                            "To": []
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetOSMembersCount": {
+                            "Input": "${Statements/GetOSMembers()}",
+                            "Steps": [
+                                {
+                                    "Type": "Count"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Managers.Ums",
+                                {
+                                    "Name": "USB Mass Storage for SP"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Managers.Ums",
+                            "Destination": {
+                                "BiosSupport": "BiosSupport"
+                            },
+                            "CallIf": "CheckUri"
+                        }
+                    ]
+                },
+                {
+                    "Type": "POST",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true,
+                        "${ProcessingFlow[2]/Destination/BiosSupport}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "InstallMode": {
+                                "Type": "string"
+                            },
+                            "OSType": {
+                                "Type": "string"
+                            },
+                            "BootType": {
+                                "Type": "string"
+                            },
+                            "CDKey": {
+                                "Type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "Sensitive": true
+                            },
+                            "RootPwd": {
+                                "Type": "string",
+                                "Sensitive": true
+                            },
+                            "Grub2PwdExist": {
+                                "Type": "boolean"
+                            },
+                            "HostName": {
+                                "Type": "string"
+                            },
+                            "Autopart": {
+                                "Type": "boolean"
+                            },
+                            "MediaType": {
+                                "Type": "string"
+                            },
+                            "AutoPosition": {
+                                "Type": "boolean"
+                            },
+                            "Language": {
+                                "Type": "string"
+                            },
+                            "TimeZone": {
+                                "Type": "string"
+                            },
+                            "Keyboard": {
+                                "Type": "string"
+                            },
+                            "CheckFirmware": {
+                                "Type": "boolean"
+                            },
+                            "CheckCompatibility": {
+                                "Type": "boolean"
+                            },
+                            "CheckMedia": {
+                                "Type": "boolean"
+                            },
+                            "Partition": {
+                                "Type": "array",
+                                "Items": {
+                                    "Type": "object",
+                                    "Properties": {
+                                        "Name": {
+                                            "Type": "string"
+                                        },
+                                        "FileSystem": {
+                                            "Type": "string"
+                                        },
+                                        "Size": {
+                                            "Type": "string"
+                                        }
+                                    }
+                                }
+                            },
+                            "Software": {
+                                "Type": "array",
+                                "Items": {
+                                    "Type": "object",
+                                    "Properties": {
+                                        "FileName": {
+                                            "Type": "string"
+                                        }
+                                    }
+                                }
+                            },
+                            "NetCfg": {
+                                "Type": "array",
+                                "Items": {
+                                    "Type": "object",
+                                    "Properties": {
+                                        "Device": {
+                                            "Type": "object",
+                                            "Properties": {
+                                                "Name": {
+                                                    "Type": "string"
+                                                },
+                                                "MAC": {
+                                                    "Type": "string"
+                                                },
+                                                "Silkprint": {
+                                                    "Type": "object",
+                                                    "Properties": {
+                                                        "Location": {
+                                                            "Type": "string"
+                                                        },
+                                                        "DeviceName": {
+                                                            "Type": "string"
+                                                        },
+                                                        "Port": {
+                                                            "Type": "string"
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "IPv4Addresses": {
+                                            "Type": "array",
+                                            "Items": {
+                                                "Type": "object",
+                                                "Properties": {
+                                                    "Address": {
+                                                        "Type": "string"
+                                                    },
+                                                    "SubnetMask": {
+                                                        "Type": "string"
+                                                    },
+                                                    "Gateway": {
+                                                        "Type": "string"
+                                                    },
+                                                    "AddressOrigin": {
+                                                        "Type": "string"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "IPv6Addresses": {
+                                            "Type": "array",
+                                            "Items": {
+                                                "Type": "object",
+                                                "Properties": {
+                                                    "Address": {
+                                                        "Type": "string"
+                                                    },
+                                                    "PrefixLength": {
+                                                        "Type": "string"
+                                                    },
+                                                    "Gateway": {
+                                                        "Type": "string"
+                                                    },
+                                                    "AddressOrigin": {
+                                                        "Type": "string"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "NameServers": {
+                                            "Type": "array",
+                                            "Items": {
+                                                "Type": "object",
+                                                "Properties": {
+                                                    "DNS": {
+                                                        "Type": "string"
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            },
+                            "Packages": {
+                                "Type": "array",
+                                "Items": {
+                                    "Type": "object",
+                                    "Properties": {
+                                        "PackageName": {
+                                            "Type": "array",
+                                            "Items": {
+                                                "Type": "string"
+                                            }
+                                        },
+                                        "PatternName": {
+                                            "Type": "array",
+                                            "Items": {
+                                                "Type": "string"
+                                            }
+                                        },
+                                        "CustomizedEnabled": {
+                                            "Type": "boolean"
+                                        },
+                                        "RemovePackageName": {
+                                            "Type": "array",
+                                            "Items": {
+                                                "Type": "string"
+                                            }
+                                        },
+                                        "RemovePatternName": {
+                                            "Type": "array",
+                                            "Items": {
+                                                "Type": "string"
+                                            }
+                                        }
+                                    }
+                                }
+                            },
+                            "FirstBootScript": {
+                                "Type": "boolean"
+                            },
+                            "UploadFiles": {
+                                "Type": "object",
+                                "Properties": {
+                                    "DriverList": {
+                                        "Type": "array",
+                                        "Items": {
+                                            "Type": "string"
+                                        }
+                                    },
+                                    "FirmwareList": {
+                                        "Type": "array",
+                                        "Items": {
+                                            "Type": "string"
+                                        }
+                                    },
+                                    "AnswerFile": {
+                                        "Type": "string"
+                                    },
+                                    "TimeoutSeconds": {
+                                        "Type": "number"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "RspBody": "${Statements/GetOSRspFromExpand()}",
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        },
+                        "GetReqString": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return cjson.json_object_ordered_encode(ReqBody)"
+                                }
+                            ]
+                        },
+                        "GetOSRspFromExpand": {
+                            "Input": "/redfish/v1/Managers/${Uri/managerid}/SPService/SPOSInstallPara/1",
+                            "Steps": [
+                                {
+                                    "Type": "Expand",
+                                    "Formula": "1"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Managers.Ums",
+                                {
+                                    "Name": "USB Mass Storage for SP"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Managers.Ums",
+                            "Destination": {
+                                "BiosSupport": "BiosSupport"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}/SP",
+                            "Interface": "bmc.kepler.Managers.Ums.SP",
+                            "Name": "SetOSInstallPara",
+                            "Params": [
+                                "${Statements/GetReqString()}"
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/SPService/SPOSInstallPara/:memberid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true,
+                        "${ProcessingFlow[2]/Destination/BiosSupport}": true,
+                        "${Uri/memberid}": "1",
+                        "${Statements/CheckOSInstallFileExist()}": true
+                    },
+                    "RspBody": "${Statements/GetOSRsp()}",
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        },
+                        "CheckOSInstallFileExist": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.sp.check_osinstall_file_exist()"
+                                }
+                            ]
+                        },
+                        "GetOSRsp": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.sp.get_osinstall_rsp(Uri, ProcessingFlow[3].Destination.Content)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Managers.Ums",
+                                {
+                                    "Name": "USB Mass Storage for SP"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Managers.Ums",
+                            "Destination": {
+                                "BiosSupport": "BiosSupport"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}/SP",
+                            "Interface": "bmc.kepler.Managers.Ums.SP",
+                            "Name": "GetOSInstallPara",
+                            "Params": [],
+                            "Destination": {
+                                "Content": "Content"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

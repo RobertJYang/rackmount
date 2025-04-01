@@ -1,0 +1,1653 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/EthernetInterfaces",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#EthernetInterfaceCollection.EthernetInterfaceCollection",
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/EthernetInterfaces",
+                        "@odata.type": "#EthernetInterfaceCollection.EthernetInterfaceCollection",
+                        "Name": "Ethernet Network Interface Collection",
+                        "Members@odata.count": 1,
+                        "Members": "${Statements/GetEthernetInterfaces()}"
+                    },
+                    "Statements": {
+                        "GetEthernetInterfaces": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local ethid = string.gsub(ProcessingFlow[1].Destination.Mac, ':', '') return { ethid }"
+                                },
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/redfish/v1/Managers/${Uri/managerid}/EthernetInterfaces/"
+                                },
+                                {
+                                    "Type": "L-Pair",
+                                    "Formula": "@odata.id"
+                                }
+                            ]
+                        },
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/EthernetInterfaces",
+                            "Interface": "bmc.kepler.Managers.EthernetInterfaces",
+                            "Destination": {
+                                "Mac": "Mac"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/EthernetInterfaces/:ethernetinterfaceid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true,
+                        "${Statements/IsValidEthId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#EthernetInterface.EthernetInterface",
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/EthernetInterfaces/${Statements/GetLowerId()}",
+                        "@odata.type": "#EthernetInterface.v1_12_0.EthernetInterface",
+                        "Id": "${Statements/GetLowerId()}",
+                        "Name": "Manager Ethernet Interface",
+                        "PermanentMACAddress": "${Statements/GetMac()}",
+                        "HostName": "${ProcessingFlow[1]/Destination/HostName}",
+                        "FQDN": "${Statements/GetFQDN()}",
+                        "VLAN": {
+                            "VLANEnable": "${ProcessingFlow[2]/Destination/VLANEnable}",
+                            "VLANId": "${Statements/GetVLANId()}"
+                        },
+                        "LinkStatus": "${Statements/GetLinkStatus()}",
+                        "IPv6Enabled": "${Statements/GetIpv6Enabled()}",
+                        "DHCPv4": {
+                            "DHCPEnabled": "${Statements/GetDHCPEnabled()}",
+                            "UseNTPServers": "${Statements/GetUseNTPServers()}"
+                        },
+                        "DHCPv6": {
+                            "OperatingMode": "${Statements/GetOperatingMode()}"
+                        },
+                        "IPv4Addresses": "${Statements/IPv4Addresses()}",
+                        "IPv6Addresses": "${Statements/IPv6Addresses()}",
+                        "IPv6StaticAddresses": [
+                            {
+                                "Address": "${Statements/IPv6StaticAddress()}",
+                                "PrefixLength": "${Statements/IPv6StaticPrefixLength()}"
+                            }
+                        ],
+                        "IPv6DefaultGateway": "${Statements/IPv6DefaultGateway()}",
+                        "NameServers": [
+                            "${ProcessingFlow[7]/Destination/PrimaryNameServer}",
+                            "${ProcessingFlow[7]/Destination/BackupNameServer}",
+                            "${ProcessingFlow[7]/Destination/TertiaryNameServer}"
+                        ],
+                        "Oem": {
+                            "{{OemIdentifier}}": {
+                                "IPVersion": "${ProcessingFlow[2]/Destination/IPVersion}",
+                                "NetworkPortMode": "${ProcessingFlow[2]/Destination/NetMode}",
+                                "ManagementNetworkPort": {
+                                    "Type": "${ProcessingFlow[5]/Destination/Type}",
+                                    "PortNumber": "${ProcessingFlow[5]/Destination/DevicePortId}"
+                                },
+                                "ManagementNetworkPort@Redfish.AllowableValues": "${Statements/EthLinkStatus()}",
+                                "AdaptivePort": "${Statements/EthAdaptivePort()}",
+                                "DNSAddressOrigin": "${Statements/GetDNSAddressOrigin()}",
+                                "SwitchConnections": "${Statements/GetSwitchConnections()}"
+                            }
+                        },
+                        "Link": {
+                            "Oem": {
+                                "{{OemIdentifier}}": {
+                                    "EthernetInterface": {
+                                        "@odata.id": "/redfish/v1/Systems/${Uri/managerid}/EthernetInterfaces"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "GetMac": {
+                            "Input": "${Statements/GetLowerId()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Managers/Eths/get_mac.lua"
+                                }
+                            ]
+                        },
+                        "GetFQDN": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return ProcessingFlow[1].Destination.HostName .. '.' .. ProcessingFlow[1].Destination.DomainName"
+                                }
+                            ]
+                        },
+                        "IPv4Addresses": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Managers/Eths/get_ipv4_addresses.lua"
+                                }
+                            ]
+                        },
+                        "IPv6StaticAddress": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return ProcessingFlow[4].Destination.AddressOrigin == 'Static' and ProcessingFlow[4].Destination.Address ~= '' and ProcessingFlow[4].Destination.Address or cjson.null"
+                                }
+                            ]
+                        },
+                        "IPv6StaticPrefixLength": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return ProcessingFlow[4].Destination.AddressOrigin == 'Static' and ProcessingFlow[4].Destination.PrefixLength ~= 0 and ProcessingFlow[4].Destination.PrefixLength or cjson.null"
+                                }
+                            ]
+                        },
+                        "IPv6DefaultGateway":{
+                            "Input": "${ProcessingFlow[4]/Destination/IPv6DefaultGateway}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "IPv6Addresses": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Managers/Eths/get_ipv6_addresses.lua"
+                                }
+                            ]
+                        },
+                        "EthLinkStatus": {
+                            "Input": "${ProcessingFlow[6]/Destination/Members}",
+                            "Steps": [
+                                {
+                                    "Type": "Expand",
+                                    "Formula": "1"
+                                },
+                                {
+                                    "Type": "Script",
+                                    "Formula": "for i in pairs(Input) do Input[i].AdaptiveFlag = nil end return Input"
+                                }
+                            ]
+                        },
+                        "EthAdaptivePort": {
+                            "Input": "${ProcessingFlow[6]/Destination/Members}",
+                            "Steps": [
+                                {
+                                    "Type": "Expand",
+                                    "Formula": "1"
+                                },
+                                {
+                                    "Type": "Script",
+                                    "Formula": "for i in pairs(Input) do Input[i].LinkStatus = nil end return Input"
+                                }
+                            ]
+                        },
+                        "GetDNSAddressOrigin": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Managers/Eths/get_dns_address_origin.lua"
+                                }
+                            ]
+                        },
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        },
+                        "IsValidEthId": {
+                            "Input": "${Statements/GetMac()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return string.lower(ProcessingFlow[2].Destination.Mac) == string.lower(Input)"
+                                }
+                            ]
+                        },
+                        "GetSwitchConnections": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.bmc_network.get_switch_connections(ProcessingFlow[8].Destination.Connections)"
+                                }
+                            ]
+                        },
+                        "GetLowerId": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return string.lower(Uri.ethernetinterfaceid)"
+                                }
+                            ]
+                        },
+                        "GetVLANId": {
+                            "Input": "${ProcessingFlow[2]/Destination/VLANEnable}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": false,
+                                            "To": 0
+                                        },
+                                        {
+                                            "To": "${ProcessingFlow[2]/Destination/VLANId}"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetDHCPEnabled": {
+                            "Input": "${ProcessingFlow[11]/Destination/IpMode}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "DHCP",
+                                            "To": true
+                                        },
+                                        {
+                                            "To": false
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetOperatingMode": {
+                            "Input": "${ProcessingFlow[12]/Destination/IpMode}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "Static",
+                                            "To": "Disabled"
+                                        },
+                                        {
+                                            "To": "Enabled"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetUseNTPServers": {
+                            "Input": "${ProcessingFlow[14]/Destination/NTPMode}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "IPv4",
+                                            "To": true
+                                        },
+                                        {
+                                            "To": false
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetIpv6Enabled": {
+                            "Input": "${ProcessingFlow[15]/Destination/IpVersion}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "IPv4",
+                                            "To": false
+                                        },
+                                        {
+                                            "To": true
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetLinkStatus": {
+                            "Input": "${ProcessingFlow[10]/Destination/LinkStatus}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "Connected",
+                                            "To": "LinkUp"
+                                        },
+                                        {
+                                            "To": "LinkDown"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/Assembly",
+                            "Interface": "bmc.kepler.Assembly",
+                            "Destination": {
+                                "HostName": "HostName",
+                                "DomainName": "DomainName"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/EthernetInterfaces",
+                            "Interface": "bmc.kepler.Managers.EthernetInterfaces",
+                            "Destination": {
+                                "VLANEnable": "VLANEnable",
+                                "VLANId": "VLANId",
+                                "IpVersion": "IPVersion",
+                                "SLAACAddressList": "SLAACAddressList",
+                                "LinkLocalAddress": "LinkLocalAddress",
+                                "EthName": "EthName",
+                                "NetMode": "NetMode",
+                                "PortId": "PortId",
+                                "Mac": "Mac"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/EthernetInterfaces/Ipv4",
+                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.Ipv4",
+                            "Destination": {
+                                "IpAddr": "Address",
+                                "SubnetMask": "SubnetMask",
+                                "DefaultGateway": "Gateway",
+                                "BackupIpAddr": "BackupAddress",
+                                "BackupSubnetMask": "BackupSubnetMask",
+                                "IpMode": "AddressOrigin"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/EthernetInterfaces/Ipv6",
+                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.Ipv6",
+                            "Destination": {
+                                "IpAddr": "Address",
+                                "PrefixLength": "PrefixLength",
+                                "DefaultGateway": "IPv6DefaultGateway",
+                                "IpMode": "AddressOrigin"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/EthernetInterfaces/${ProcessingFlow[2]/Destination/PortId}",
+                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.MgmtPort",
+                            "Destination": {
+                                "Type": "Type",
+                                "DevicePortId": "DevicePortId"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/EthernetInterfaces",
+                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.MgmtPort",
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/EthernetInterfaces/DNS",
+                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.DNS",
+                            "Destination": {
+                                "PrimaryNameServer": "PrimaryNameServer",
+                                "BackupNameServer": "BackupNameServer",
+                                "TertiaryNameServer": "TertiaryNameServer",
+                                "DHCPv4UseDNSServers": "DHCPv4UseDNSServers",
+                                "DHCPv6UseDNSServers": "DHCPv6UseDNSServers"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/SwitchConnections",
+                            "Interface": "bmc.kepler.Managers.SwitchConnections",
+                            "Name": "GetSwitchConnections",
+                            "Params": [],
+                            "Destination": {
+                                "Connections": "Connections"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Managers.EthernetInterfaces.MgmtPort",
+                                {},
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[9]/Destination/Path}",
+                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.MgmtPort",
+                            "Destination": {
+                                "LinkStatus": "LinkStatus"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/EthernetInterfaces/Ipv4",
+                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.Ipv4",
+                            "Destination": {
+                                "IpMode": "IpMode"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/EthernetInterfaces/Ipv6",
+                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.Ipv6",
+                            "Destination": {
+                                "IpMode": "IpMode"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Managers.Ntp",
+                                {},
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[13]/Destination/Path}",
+                            "Interface": "bmc.kepler.Managers.Ntp",
+                            "Destination": {
+                                "NTPMode": "NTPMode"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/EthernetInterfaces",
+                            "Interface": "bmc.kepler.Managers.EthernetInterfaces",
+                            "Destination": {
+                                "IpVersion": "IpVersion"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true,
+                        "${Statements/IsValidEthId()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "HostName": {
+                                "Type": "string"
+                            },
+                            "FQDN": {
+                                "Type": "string"
+                            },
+                            "VLAN": {
+                                "Type": "object",
+                                "Properties": {
+                                    "VLANEnable": {
+                                        "Type": "boolean"
+                                    },
+                                    "VLANId": {
+                                        "Type": "integer",
+                                        "Validator": [
+                                            {
+                                                "Type": "Range",
+                                                "Formula": [
+                                                    1,
+                                                    4094
+                                                ]
+                                            }
+                                        ]
+                                    }
+                                }
+                            },
+                            "IPv4Addresses": {
+                                "Type": "array",
+                                "Items": {
+                                    "Type": "object",
+                                    "Properties": {
+                                        "Address": {
+                                            "Type": "string",
+                                            "Validator": [
+                                                {
+                                                    "Type": "Regex",
+                                                    "Formula": "^(?:[0-9]{1,3}\\.){3}[0-9]{1,3}$"
+                                                }
+                                            ]
+                                        },
+                                        "SubnetMask": {
+                                            "Type": "string",
+                                            "Validator": [
+                                                {
+                                                    "Type": "Regex",
+                                                    "Formula": "^(?:[0-9]{1,3}\\.){3}[0-9]{1,3}$"
+                                                }
+                                            ]
+                                        },
+                                        "AddressOrigin": {
+                                            "Type": "string",
+                                            "Validator": [
+                                                {
+                                                    "Type": "Enum",
+                                                    "Formula": [
+                                                        "Static",
+                                                        "DHCP"
+                                                    ]
+                                                }
+                                            ]
+                                        },
+                                        "Gateway": {
+                                            "Type": "string",
+                                            "Validator": [
+                                                {
+                                                    "Type": "Regex",
+                                                    "Formula": "^(?:[0-9]{1,3}\\.){3}[0-9]{1,3}$"
+                                                }
+                                            ]
+                                        }
+                                    }
+                                }
+                            },
+                            "IPv6Addresses": {
+                                "Type": "array",
+                                "Items": {
+                                    "Type": "object",
+                                    "Properties": {
+                                        "Address": {
+                                            "Type": "string"
+                                        },
+                                        "PrefixLength": {
+                                            "Type": "integer",
+                                            "Validator": [
+                                                {
+                                                    "Type": "Range",
+                                                    "Formula": [
+                                                        0,
+                                                        128
+                                                    ]
+                                                }
+                                            ]
+                                        },
+                                        "AddressOrigin": {
+                                            "Type": "string",
+                                            "Validator": [
+                                                {
+                                                    "Type": "Enum",
+                                                    "Formula": [
+                                                        "Static",
+                                                        "DHCPv6"
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    }
+                                }
+                            },
+                            "IPv6StaticAddresses": {
+                                "Type": "array",
+                                "Items": {
+                                    "Type": "object",
+                                    "Properties": {
+                                        "Address": {
+                                            "Type": "string"
+                                        },
+                                        "PrefixLength": {
+                                            "Type": "integer",
+                                            "Validator": [
+                                                {
+                                                    "Type": "Range",
+                                                    "Formula": [
+                                                        0,
+                                                        128
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    }
+                                }
+                            },
+                            "IPv6DefaultGateway": {
+                                "Type": "string"
+                            },
+                            "NameServers": {
+                                "Type": "array",
+                                "Items": {
+                                    "Type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                }
+                            },
+                            "IPv6Enabled": {
+                                "Type": "boolean"
+                            },
+                            "DHCPv4": {
+                                "Type": "object",
+                                "Properties": {
+                                    "DHCPEnabled": {
+                                        "Type": "boolean"
+                                    },
+                                    "UseNTPServers": {
+                                        "Type": "boolean"
+                                    }
+                                }
+                            },
+                            "DHCPv6": {
+                                "Type": "object",
+                                "Properties": {
+                                    "OperatingMode": {
+                                        "Type": "string",
+                                        "Validator": [
+                                            {
+                                                "Type": "Enum",
+                                                "Formula": [
+                                                    "Enabled",
+                                                    "Disabled"
+                                                ]
+                                            }
+                                        ]
+                                    }
+                                }
+                            },
+                            "Oem": {
+                                "Type": "object",
+                                "Properties": {
+                                    "{{OemIdentifier}}": {
+                                        "Type": "object",
+                                        "Properties": {
+                                            "IPVersion": {
+                                                "Type": "string",
+                                                "Validator": [
+                                                    {
+                                                        "Type": "Enum",
+                                                        "Formula": [
+                                                            "IPv4",
+                                                            "IPv6",
+                                                            "IPv4AndIPv6"
+                                                        ]
+                                                    }
+                                                ]
+                                            },
+                                            "NetworkPortMode": {
+                                                "Type": "string"
+                                            },
+                                            "ManagementNetworkPort": {
+                                                "Type": "object",
+                                                "Properties": {
+                                                    "Type": {
+                                                        "Type": "string",
+                                                        "Required": true,
+                                                        "Validator": [
+                                                            {
+                                                                "Type": "Enum",
+                                                                "Formula": [
+                                                                    "Dedicated",
+                                                                    "Aggregation",
+                                                                    "LOM",
+                                                                    "ExternalPCIe",
+                                                                    "LOM2",
+                                                                    "OCP"
+                                                                ]
+                                                            }
+                                                        ]
+                                                    },
+                                                    "PortNumber": {
+                                                        "Type": "integer",
+                                                        "Required": true
+                                                    }
+                                                }
+                                            },
+                                            "AdaptivePort": {
+                                                "Type": "array",
+                                                "Items": {
+                                                    "Type": "object",
+                                                    "Properties": {
+                                                        "Type": {
+                                                            "Type": "string"
+                                                        },
+                                                        "PortNumber": {
+                                                            "Type": "integer"
+                                                        },
+                                                        "AdaptiveFlag": {
+                                                            "Type": "boolean"
+                                                        }
+                                                    }
+                                                }
+                                            },
+                                            "DNSAddressOrigin": {
+                                                "Type": "string",
+                                                "Validator": [
+                                                    {
+                                                        "Type": "Enum",
+                                                        "Formula": [
+                                                            "IPv4",
+                                                            "IPv6",
+                                                            "Static"
+                                                        ]
+                                                    }
+                                                ]
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "GetMac": {
+                            "Input": "${Uri/ethernetinterfaceid}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Managers/Eths/get_mac.lua"
+                                }
+                            ]
+                        },
+                        "VLANEnable": {
+                            "Input": "${ReqBody/VLAN/VLANEnable}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": null,
+                                            "To": true
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "VLANId": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local id = ReqBody.VLAN.VLANId if ReqBody.VLAN.VLANEnable == false then return 0 end return id == nil and ProcessingFlow[1].Destination.VLANId or id"
+                                }
+                            ]
+                        },
+                        "GetHostName": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local p1, p2 = string.find(ReqBody.FQDN, '.', 1, true) return string.sub(ReqBody.FQDN, 1, p1 - 1)"
+                                }
+                            ]
+                        },
+                        "GetDomainName": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local p1, p2 = string.find(ReqBody.FQDN, '.', 1, true) return string.sub(ReqBody.FQDN, p2 + 1)"
+                                }
+                            ]
+                        },
+                        "CheckVLANSetting": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.bmc_network.check_vlan_setting(ReqBody.VLAN, ReqBodyOriginal.VLAN)"
+                                }
+                            ]
+                        },
+                        "IPv4Address": {
+                            "Input": "${ReqBody/IPv4Addresses[1]/Address}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": null,
+                                            "To": "null"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "IPv4SubnetMask": {
+                            "Input": "${ReqBody/IPv4Addresses[1]/SubnetMask}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": null,
+                                            "To": "null"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "IPv4Gateway": {
+                            "Input": "${ReqBody/IPv4Addresses[1]/Gateway}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": null,
+                                            "To": "null"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "IPv6Address": {
+                            "Input": "${ReqBody/IPv6Addresses[1]/Address}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if ReqBody.IPv6Addresses == nil then return nil end return ReqBody.IPv6Addresses[1].Address == nil and ProcessingFlow[3].Destination.IpAddr or ReqBody.IPv6Addresses[1].Address"
+                                }
+                            ]
+                        },
+                        "IPv6PrefixLength": {
+                            "Input": "${ReqBody/IPv6Addresses[1]/PrefixLength}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if ReqBody.IPv6Addresses == nil then return nil end return ReqBody.IPv6Addresses[1].PrefixLength == nil and ProcessingFlow[3].Destination.PrefixLength or ReqBody.IPv6Addresses[1].PrefixLength"
+                                }
+                            ]
+                        },
+                        "Ipv6Gateway": {
+                            "Input": "${ReqBody/IPv6DefaultGateway}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": null,
+                                            "To": "null"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "IPv6StaticAddress": {
+                            "Input": "${ReqBody/IPv6StaticAddresses[1]/Address}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if ReqBody.IPv6StaticAddresses == nil then return nil end return ReqBody.IPv6StaticAddresses[1].Address == nil and ProcessingFlow[3].Destination.IpAddr or ReqBody.IPv6StaticAddresses[1].Address"
+                                }
+                            ]
+                        },
+                        "IPv6StaticPrefixLength": {
+                            "Input": "${ReqBody/IPv6StaticAddresses[1]/PrefixLength}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Managers/Eths/get_ipv6_static_prefix_length.lua"
+                                }
+                            ]
+                        },
+                        "CheckIPv4Setting": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Managers/Eths/check_ipv4_setting.lua"
+                                }
+                            ]
+                        },
+                        "CheckIPv4ModeSetting": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Managers/Eths/check_ipv4_mode_setting.lua"
+                                }
+                            ]
+                        },
+                        "CheckIPv4Version": {
+                            "Input": "${ProcessingFlow[1]/Destination/IpVersion}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "IPv6",
+                                            "To": false
+                                        },
+                                        {
+                                            "To": true
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "CheckIPv6Setting": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Managers/Eths/check_ipv6_setting.lua"
+                                }
+                            ]
+                        },
+                        "CheckIPv6ModeSetting": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Managers/Eths/check_ipv6_mode_setting.lua"
+                                }
+                            ]
+                        },
+                        "CheckIPv6StaticSetting": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if ReqBody.IPv6StaticAddresses == nil then return false end return ProcessingFlow[3].Destination.IpMode ~= 'DHCPv6' or ReqBody.IPv6StaticAddresses[1].PrefixLength == nil"
+                                }
+                            ]
+                        },
+                        "CheckDHCPv6Setting": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Managers/Eths/check_dhcpv6_setting.lua"
+                                }
+                            ]
+                        },
+                        "CheckIPv6Version": {
+                            "Input": "${ProcessingFlow[1]/Destination/IpVersion}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "IPv4",
+                                            "To": false
+                                        },
+                                        {
+                                            "To": true
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetPrimaryNameServer": {
+                            "Input": "${ReqBody/NameServers[1]}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": null,
+                                            "To": ""
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetBackupNameServer": {
+                            "Input": "${ReqBody/NameServers[2]}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": null,
+                                            "To": ""
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetTertiaryNameServer": {
+                            "Input": "${ReqBody/NameServers[3]}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": null,
+                                            "To": ""
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        },
+                        "IsValidEthId": {
+                            "Input": "${Statements/GetMac()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return string.lower(ProcessingFlow[2].Destination.Mac) == string.lower(Input)"
+                                }
+                            ]
+                        },
+                        "CheckManagementNetworkPort": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.bmc_network.check_management_network_port(ReqBody.Oem.{{OemIdentifier}}.ManagementNetworkPort)"
+                                }
+                            ]
+                        },
+                        "CheckPort": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.bmc_network.check_port(ProcessingFlow[13].Destination.Path, ReqBody.Oem.{{OemIdentifier}}.ManagementNetworkPort.Type, ReqBody.Oem.{{OemIdentifier}}.ManagementNetworkPort.PortNumber)"
+                                }
+                            ]
+                        },
+                        "CheckIPv6DefaultGatewaySetting": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Managers/Eths/check_ipv6_default_gateway_setting.lua"
+                                }
+                            ]
+                        },
+                        "SetDHCPEnabled": {
+                            "Input": "${ReqBody/DHCPv4/DHCPEnabled}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": true,
+                                            "To": "DHCP"
+                                        },
+                                        {
+                                            "To": "Static"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "SetOperatingMode": {
+                            "Input": "${ReqBody/DHCPv6/OperatingMode}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "Enabled",
+                                            "To": "DHCPv6"
+                                        },
+                                        {
+                                            "To": "Static"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "SetIpv6Enabled": {
+                            "Input": "${ReqBody/IPv6Enabled}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": true,
+                                            "To": "IPv4AndIPv6"
+                                        },
+                                        {
+                                            "To": "IPv4"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "CheckIpv6Enabled": {
+                            "Input": "${ReqBody/IPv6Enabled}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.bmc_network.check_ipv6_enabled(Input, ProcessingFlow[27].Destination.IpVersion)"
+                                }
+                            ]
+                        },
+                        "CheckUseNTPServers": {
+                            "Input": "${ReqBody/DHCPv4/UseNTPServers}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.bmc_network.check_user_ntp_servers(Input, ProcessingFlow[27].Destination.IpVersion, ProcessingFlow[29].Destination.IpMode, ProcessingFlow[31].Destination.NTPMode)"
+                                }
+                            ]
+                        },
+                        "SetUseNTPServers": {
+                            "Input": "${ReqBody/DHCPv4/UseNTPServers}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": true,
+                                            "To": "IPv4"
+                                        },
+                                        {
+                                            "To": "Static"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/EthernetInterfaces",
+                            "Interface": "bmc.kepler.Managers.EthernetInterfaces",
+                            "Destination": {
+                                "NetMode": "NetMode",
+                                "PortId": "PortId",
+                                "VLANId": "VLANId",
+                                "VLANEnable": "VLANEnable",
+                                "EthName": "EthName",
+                                "IpVersion": "IpVersion",
+                                "Mac": "Mac"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/EthernetInterfaces/Ipv4",
+                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.Ipv4",
+                            "Destination": {
+                                "IpMode": "IpMode",
+                                "IpAddr": "IpAddr",
+                                "SubnetMask": "SubnetMask",
+                                "DefaultGateway": "DefaultGateway"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/EthernetInterfaces/Ipv6",
+                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.Ipv6",
+                            "Destination": {
+                                "IpMode": "IpMode",
+                                "IpAddr": "IpAddr",
+                                "PrefixLength": "PrefixLength",
+                                "DefaultGateway": "DefaultGateway"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/EthernetInterfaces/${ProcessingFlow[1]/Destination/PortId}",
+                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.MgmtPort",
+                            "Destination": {
+                                "Type": "Type"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/Assembly",
+                            "Interface": "bmc.kepler.Assembly",
+                            "Source": {
+                                "HostName": "${ReqBody/HostName}"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/EthernetInterfaces",
+                            "Interface": "bmc.kepler.Managers.EthernetInterfaces",
+                            "Name": "SetNetworkConfig",
+                            "Params": [
+                                "${ProcessingFlow[1]/Destination/NetMode}",
+                                "${ProcessingFlow[1]/Destination/PortId}",
+                                "${Statements/VLANEnable()}",
+                                "${Statements/VLANId()}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/VLAN}": "#WITH",
+                                "${Statements/CheckVLANSetting()}": true
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/EthernetInterfaces/Ipv4",
+                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.Ipv4",
+                            "Name": "SetIpMaskGateway",
+                            "Params": [
+                                "${Statements/IPv4Address()}",
+                                "${Statements/IPv4SubnetMask()}",
+                                "${Statements/IPv4Gateway()}"
+                            ],
+                            "RelatedProperties": [
+                                "IPv4Addresses/0"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/IPv4Addresses}": "#WITH",
+                                "${Statements/CheckIPv4Setting()}": true,
+                                "${Statements/CheckIPv4Version()}": true
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/EthernetInterfaces/Ipv4",
+                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.Ipv4",
+                            "Source": {
+                                "IpMode": "${ReqBody/IPv4Addresses[1]/AddressOrigin}"
+                            },
+                            "CallIf": {
+                                "${Statements/CheckIPv4ModeSetting()}": true,
+                                "${Statements/CheckIPv4Version()}": true
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/EthernetInterfaces/Ipv6",
+                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.Ipv6",
+                            "Name": "SetIpv6PrefixGateway",
+                            "Params": [
+                                "${Statements/IPv6Address()}",
+                                "${Statements/IPv6PrefixLength()}",
+                                "null"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/IPv6Addresses}": "#WITH",
+                                "${Statements/CheckIPv6Setting()}": true,
+                                "${Statements/CheckIPv6Version()}": true
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/EthernetInterfaces/Ipv6",
+                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.Ipv6",
+                            "Source": {
+                                "IpMode": "${ReqBody/IPv6Addresses[1]/AddressOrigin}"
+                            },
+                            "CallIf": {
+                                "${Statements/CheckIPv6ModeSetting()}": true,
+                                "${Statements/CheckIPv6Version()}": true
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/EthernetInterfaces/Ipv6",
+                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.Ipv6",
+                            "Name": "SetIpv6PrefixGateway",
+                            "Params": [
+                                "${Statements/IPv6StaticAddress()}",
+                                "${Statements/IPv6StaticPrefixLength()}",
+                                "null"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/IPv6StaticAddresses}": "#WITH",
+                                "${Statements/CheckIPv6StaticSetting()}": true,
+                                "${Statements/CheckIPv6Version()}": true
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/EthernetInterfaces/Ipv6",
+                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.Ipv6",
+                            "Name": "SetDefaultGateway",
+                            "Params": [
+                                "${ReqBody/IPv6DefaultGateway}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/IPv6DefaultGateway}": "#WITH",
+                                "${ReqBody/IPv6Addresses}": "#WITHOUT",
+                                "${Statements/CheckDHCPv6Setting()}": true,
+                                "${Statements/CheckIPv6Version()}": true
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Managers.EthernetInterfaces.MgmtPort",
+                                {
+                                    "Type": "${ReqBody/Oem/{{OemIdentifier}}/ManagementNetworkPort/Type}",
+                                    "DevicePortId": "${ReqBody/Oem/{{OemIdentifier}}/ManagementNetworkPort/PortNumber}"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": {
+                                "${Statements/CheckManagementNetworkPort()}": true
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[13]/Destination/Path}",
+                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.MgmtPort",
+                            "Destination": {
+                                "Id": "Id"
+                            },
+                            "CallIf": {
+                                "${ReqBody/Oem/{{OemIdentifier}}/ManagementNetworkPort/Type}": "#WITH",
+                                "${ReqBody/Oem/{{OemIdentifier}}/ManagementNetworkPort/PortNumber}": "#WITH",
+                                "${Statements/CheckPort()}": true
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/EthernetInterfaces",
+                            "Interface": "bmc.kepler.Managers.EthernetInterfaces",
+                            "Name": "SetNetworkConfig",
+                            "Params": [
+                                "${ProcessingFlow[1]/Destination/NetMode}",
+                                "${ProcessingFlow[14]/Destination/Id}",
+                                "${ProcessingFlow[1]/Destination/VLANEnable}",
+                                "${ProcessingFlow[1]/Destination/VLANId}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/Oem/{{OemIdentifier}}/ManagementNetworkPort/Type}": "#WITH",
+                                "${ReqBody/Oem/{{OemIdentifier}}/ManagementNetworkPort/PortNumber}": "#WITH"
+                            },
+                            "RelatedProperties": [
+                                "Oem/{{OemIdentifier}}/ManagementNetworkPort/Type",
+                                "Oem/{{OemIdentifier}}/ManagementNetworkPort/PortNumber"
+                            ]
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Managers.EthernetInterfaces.MgmtPort",
+                                {
+                                    "Type": "${ReqBody/Oem/{{OemIdentifier}}/AdaptivePort[#INDEX]/Type}",
+                                    "DevicePortId": "${ReqBody/Oem/{{OemIdentifier}}/AdaptivePort[#INDEX]/PortNumber}"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path[#INDEX]"
+                            },
+                            "Foreach": "${ReqBody/Oem/{{OemIdentifier}}/AdaptivePort}"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[16]/Destination/Path[#INDEX]}",
+                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.MgmtPort",
+                            "Source": {
+                                "AdaptiveFlag": "${ReqBody/Oem/{{OemIdentifier}}/AdaptivePort[#INDEX]/AdaptiveFlag}"
+                            },
+                            "Foreach": "${ReqBody/Oem/{{OemIdentifier}}/AdaptivePort}",
+                            "CallIf": {
+                                "${ReqBody/Oem/{{OemIdentifier}}/AdaptivePort}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/EthernetInterfaces",
+                            "Interface": "bmc.kepler.Managers.EthernetInterfaces",
+                            "Source": {
+                                "IpVersion": "${ReqBody/Oem/{{OemIdentifier}}/IPVersion}",
+                                "NetMode": "${ReqBody/Oem/{{OemIdentifier}}/NetworkPortMode}"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/EthernetInterfaces/DNS",
+                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.DNS",
+                            "Name": "SetDNSAddressOrigin",
+                            "Params": [
+                                "${ReqBody/Oem/{{OemIdentifier}}/DNSAddressOrigin}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/Oem/{{OemIdentifier}}/DNSAddressOrigin}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/EthernetInterfaces/DNS",
+                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.DNS",
+                            "Name": "SetPrimaryNameServer",
+                            "Params": [
+                                "${Statements/GetPrimaryNameServer()}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/NameServers}": "#WITH",
+                                "${ReqBody/NameServers[1]}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/EthernetInterfaces/DNS",
+                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.DNS",
+                            "Name": "SetBackupNameServer",
+                            "Params": [
+                                "${Statements/GetBackupNameServer()}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/NameServers}": "#WITH",
+                                "${ReqBody/NameServers[2]}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/EthernetInterfaces/DNS",
+                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.DNS",
+                            "Name": "SetTertiaryNameServer",
+                            "Params": [
+                                "${Statements/GetTertiaryNameServer()}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/NameServers}": "#WITH",
+                                "${ReqBody/NameServers[3]}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/Assembly",
+                            "Interface": "bmc.kepler.Assembly",
+                            "Source": {
+                                "FQDN": "${ReqBody/FQDN}"
+                            },
+                            "CallIf": {
+                                "${ReqBody/FQDN}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/EthernetInterfaces/Ipv6",
+                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.Ipv6",
+                            "Name": "SetDefaultGateway",
+                            "Params": [
+                                "${ReqBody/IPv6DefaultGateway}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/IPv6Addresses}": "#WITH",
+                                "${ReqBody/IPv6DefaultGateway}": "#WITH",
+                                "${Statements/CheckIPv6DefaultGatewaySetting()}": true,
+                                "${Statements/CheckIPv6Version()}": true
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/EthernetInterfaces/Ipv4",
+                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.Ipv4",
+                            "Source": {
+                                "IpMode": "${Statements/SetDHCPEnabled()}"
+                            },
+                            "CallIf": {
+                                "${ReqBody/DHCPv4/DHCPEnabled}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/EthernetInterfaces/Ipv6",
+                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.Ipv6",
+                            "Source": {
+                                "IpMode": "${Statements/SetOperatingMode()}"
+                            },
+                            "CallIf": {
+                                "${ReqBody/DHCPv6/OperatingMode}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/EthernetInterfaces",
+                            "Interface": "bmc.kepler.Managers.EthernetInterfaces",
+                            "Destination": {
+                                "IpVersion": "IpVersion"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/EthernetInterfaces",
+                            "Interface": "bmc.kepler.Managers.EthernetInterfaces",
+                            "Source": {
+                                "IpVersion": "${Statements/SetIpv6Enabled()}"
+                            },
+                            "CallIf": {
+                                "${ReqBody/IPv6Enabled}": "#WITH",
+                                "${Statements/CheckIpv6Enabled()}": true
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/EthernetInterfaces/Ipv4",
+                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.Ipv4",
+                            "Destination": {
+                                "IpMode": "IpMode"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Managers.Ntp",
+                                {},
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": {
+                                "${ReqBody/DHCPv4/UseNTPServers}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[30]/Destination/Path}",
+                            "Interface": "bmc.kepler.Managers.Ntp",
+                            "Destination": {
+                                "NTPMode": "NTPMode"
+                            },
+                            "CallIf": {
+                                "${ReqBody/DHCPv4/UseNTPServers}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[30]/Destination/Path}",
+                            "Interface": "bmc.kepler.Managers.Ntp",
+                            "Source": {
+                                "NTPMode": "${Statements/SetUseNTPServers()}"
+                            },
+                            "CallIf": {
+                                "${ReqBody/DHCPv4/UseNTPServers}": "#WITH",
+                                "${Statements/CheckUseNTPServers()}": true
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/bmc/kepler/Managers/:managerid/EthernetInterfaces/:ethernetinterfaceid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "RspBody": {
+                        "Type": "${ProcessingFlow[1]/Destination/Type}",
+                        "PortNumber": "${ProcessingFlow[1]/Destination/DevicePortId}",
+                        "LinkStatus": "${ProcessingFlow[1]/Destination/LinkStatus}",
+                        "AdaptiveFlag": "${ProcessingFlow[1]/Destination/AdaptiveFlag}"
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/EthernetInterfaces/${Uri/ethernetinterfaceid}",
+                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.MgmtPort",
+                            "Destination": {
+                                "Type": "Type",
+                                "DevicePortId": "DevicePortId",
+                                "LinkStatus": "LinkStatus",
+                                "AdaptiveFlag": "AdaptiveFlag"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

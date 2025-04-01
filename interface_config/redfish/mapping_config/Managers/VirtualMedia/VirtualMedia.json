@@ -1,0 +1,122 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/VirtualMedia",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#VirtualMediaCollection.VirtualMediaCollection",
+                        "@odata.id": "/redfish/v1/Managers/1/VirtualMedia",
+                        "@odata.type": "#VirtualMediaCollection.VirtualMediaCollection",
+                        "Name": "Virtual Media Services",
+                        "Description": "Virtual Media Services Settings",
+                        "Members@odata.count": "${Statements/MembersCount()}",
+                        "Members": "${Statements/Members()}"
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        },
+                        "MembersCount": {
+                            "Input": "${Statements/Members()}",
+                            "Steps": [
+                                {
+                                    "Type": "Count"
+                                }
+                            ]
+                        },
+                        "Members": {
+                            "Input": "${ProcessingFlow[1]/Destination/Members}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Trim",
+                                    "Formula": "/bmc/kepler/"
+                                },
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/redfish/v1/"
+                                },
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Managers/VirtualMedia/add_member_sp.lua"
+                                },
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Managers/VirtualMedia/add_member_ibma.lua"
+                                },
+                                {
+                                    "Type": "L-Pair",
+                                    "Formula": "@odata.id"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/VirtualMedia",
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Managers.Ums",
+                                {
+                                    "Name": "USB Mass Storage for SP"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[2]/Destination/Path}",
+                            "Interface": "bmc.kepler.Managers.Ums",
+                            "Destination": {
+                                "BiosSupport": "BiosSupport"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Managers.Ums.BMA",
+                                {},
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[4]/Destination/Path}",
+                            "Interface": "bmc.kepler.Managers.Ums.BMA",
+                            "Destination": {
+                                "State": "State"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

@@ -1,0 +1,444 @@
+{
+    "Resources": [
+        {
+            "Uri": "/UI/Rest/Maintenance/TrapNotification",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "Enabled": "${ProcessingFlow[1]/Destination/Enabled}",
+                        "Version": "${ProcessingFlow[1]/Destination/Version}",
+                        "ServerIdentity": "${ProcessingFlow[1]/Destination/ServerIdentity}",
+                        "SNMPv3User": "${ProcessingFlow[5]/Destination/UserName}",
+                        "AvailableUsers": "${Statements/AvailableUsers()}",
+                        "AlarmSeverity": "${Statements/AlarmSeverity()}",
+                        "TrapServerList": "${Statements/TrapServerList()}",
+                        "CommunityName": "${ProcessingFlow[6]/Destination/Community}",
+                        "ReportType": "${Statements/GetReportType()}"
+                    },
+                    "Statements": {
+                        "AvailableUsers": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.account.get_snmp_trap_available_users(Context.UserName, Context.AuthType, Context.Privilege)"
+                                }
+                            ]
+                        },
+                        "AlarmSeverity": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.alarm.get_severity_name(ProcessingFlow[1].Destination.SeverityFilter)"
+                                }
+                            ]
+                        },
+                        "TrapServerList": {
+                            "Input": "${ProcessingFlow[2]/Destination/TrapServerList}",
+                            "Steps": [
+                                {
+                                    "Type": "Expand",
+                                    "Formula": "1"
+                                }
+                            ]
+                        },
+                        "GetReportType": {
+                            "Input": "${ProcessingFlow[1]/Destination/ReportType}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "Event",
+                                            "To": "OemEvent"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/EventService/Subscriptions/Snmp",
+                            "Interface": "bmc.kepler.EventService.Subscriptions.Snmp",
+                            "Destination": {
+                                "Enabled": "Enabled",
+                                "Version": "Version",
+                                "ServerIdentity": "ServerIdentity",
+                                "SeverityFilter": "SeverityFilter",
+                                "EventType": "ReportType"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/EventService/Subscriptions/Snmp/Nmses",
+                            "Destination": {
+                                "Members": "TrapServerList"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService",
+                            "Interface": "bmc.kepler.AccountService",
+                            "Destination": {
+                                "SNMPv3TrapAccountId": "SNMPv3TrapAccountId"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.AccountService.ManagerAccount",
+                                {
+                                    "Id": "${ProcessingFlow[3]/Destination/SNMPv3TrapAccountId}"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[4]/Destination/Path}",
+                            "Interface": "bmc.kepler.AccountService.ManagerAccount",
+                            "Destination": {
+                                "UserName": "UserName"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/EventService/Subscriptions/Snmp",
+                            "Interface": "bmc.kepler.EventService.Subscriptions.Snmp",
+                            "Name": "GetCommunity",
+                            "Params": [],
+                            "Destination": {
+                                "Community": "Community"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "Patch",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "Enabled": {
+                                "Type": "boolean"
+                            },
+                            "Version": {
+                                "Type": "string"
+                            },
+                            "SNMPv3User": {
+                                "Type": "string"
+                            },
+                            "ServerIdentity": {
+                                "Type": "string"
+                            },
+                            "CommunityName": {
+                                "Type": "string",
+                                "Sensitive": true
+                            },
+                            "AlarmSeverity": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "None",
+                                            "Normal",
+                                            "Minor",
+                                            "Major",
+                                            "Critical"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "TrapServerList": {
+                                "Type": "array",
+                                "Items": {
+                                    "Type": "object",
+                                    "Properties": {
+                                        "ID": {
+                                            "Type": "integer",
+                                            "Required": true,
+                                            "Validator": [
+                                                {
+                                                    "Type": "Range",
+                                                    "Formula": [
+                                                        0,
+                                                        3
+                                                    ]
+                                                }
+                                            ]
+                                        },
+                                        "Enabled": {
+                                            "Type": "boolean"
+                                        },
+                                        "BobEnabled": {
+                                            "Type": "boolean"
+                                        },
+                                        "IPAddress": {
+                                            "Type": "string"
+                                        },
+                                        "Port": {
+                                            "Type": "integer",
+                                            "Validator": [
+                                                {
+                                                    "Type": "Range",
+                                                    "Formula": [
+                                                        1,
+                                                        65535
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    }
+                                }
+                            },
+                            "ReportType": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "OemEvent",
+                                            "SEL"
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "SeverityFilter": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.alarm.get_severity_mask(ReqBody.AlarmSeverity)"
+                                }
+                            ]
+                        },
+                        "TrapServerList": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.alarm.get_server_list(ReqBody.TrapServerList)"
+                                }
+                            ]
+                        },
+                        "GetReportType": {
+                            "Input": "${ReqBody/ReportType}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "OemEvent",
+                                            "To": "Event"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/EventService/Subscriptions/Snmp",
+                            "Interface": "bmc.kepler.EventService.Subscriptions.Snmp",
+                            "Source": {
+                                "Enabled": "${ReqBody/Enabled}",
+                                "Version": "${ReqBody/Version}",
+                                "ServerIdentity": "${ReqBody/ServerIdentity}",
+                                "SeverityFilter": "${Statements/SeverityFilter()}",
+                                "EventType": "${Statements/GetReportType()}"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/EventService/Subscriptions/Snmp",
+                            "Interface": "bmc.kepler.EventService.Subscriptions.Snmp",
+                            "Name": "SetCommunity",
+                            "Params": [
+                                "${ReqBody/CommunityName}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/CommunityName}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/EventService/Subscriptions/Snmp/Nmses/${Statements/TrapServerList()[#INDEX]/ID}",
+                            "Interface": "bmc.kepler.EventService.Subscriptions.Snmp.Nms",
+                            "Source": {
+                                "Enabled": "${Statements/TrapServerList()[#INDEX]/Enabled}",
+                                "BobEnabled": "${Statements/TrapServerList()[#INDEX]/BobEnabled}",
+                                "Address": "${Statements/TrapServerList()[#INDEX]/IPAddress}",
+                                "Port": "${Statements/TrapServerList()[#INDEX]/Port}"
+                            },
+                            "Foreach": "${Statements/TrapServerList()}",
+                            "CallIf": {
+                                "${Statements/TrapServerList()}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/AccountService/Accounts",
+                            "Interface": "bmc.kepler.AccountService.ManagerAccounts",
+                            "Name": "GetIdByUserName",
+                            "Params": [
+                                "${ReqBody/SNMPv3User}"
+                            ],
+                            "Destination": {
+                                "AccountId": "SNMPv3TrapAccountId"
+                            },
+                            "CallIf": {
+                                "${ReqBody/SNMPv3User}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService",
+                            "Interface": "bmc.kepler.AccountService",
+                            "Source": {
+                                "SNMPv3TrapAccountId": "${ProcessingFlow[4]/Destination/SNMPv3TrapAccountId}"
+                            },
+                            "CallIf": {
+                                "${ReqBody/SNMPv3User}": "#WITH"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/bmc/kepler/EventService/Subscriptions/Snmp/Nmses/:id",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "IPAddress": "${ProcessingFlow[1]/Destination/IPAddress}",
+                        "Port": "${ProcessingFlow[1]/Destination/Port}",
+                        "Enabled": "${ProcessingFlow[1]/Destination/Enabled}",
+                        "ID": "${Statements/ID()}",
+                        "BobEnabled": "${ProcessingFlow[1]/Destination/BobEnabled}"
+                    },
+                    "Statements": {
+                        "ID": {
+                            "Input": "${Uri/id}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "1",
+                                            "To": 0
+                                        },
+                                        {
+                                            "Case": "2",
+                                            "To": 1
+                                        },
+                                        {
+                                            "Case": "3",
+                                            "To": 2
+                                        },
+                                        {
+                                            "Case": "4",
+                                            "To": 3
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/EventService/Subscriptions/Snmp/Nmses/${Uri/id}",
+                            "Interface": "bmc.kepler.EventService.Subscriptions.Snmp.Nms",
+                            "Destination": {
+                                "Enabled": "Enabled",
+                                "BobEnabled": "BobEnabled",
+                                "Address": "IPAddress",
+                                "Port": "Port"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/Maintenance/TestTrapNotification",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "LockdownAllow": true,
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "ID": {
+                                "Required": true,
+                                "Type": "integer",
+                                "Validator": [
+                                    {
+                                        "Type": "Range",
+                                        "Formula": [
+                                            0,
+                                            3
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "ID": {
+                            "Input": "${ReqBody/ID}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": "1"
+                                        },
+                                        {
+                                            "Case": 1,
+                                            "To": "2"
+                                        },
+                                        {
+                                            "Case": 2,
+                                            "To": "3"
+                                        },
+                                        {
+                                            "Case": 3,
+                                            "To": "4"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/bmc/kepler/EventService/Subscriptions/Snmp/Nmses/"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "${Statements/ID()}",
+                            "Interface": "bmc.kepler.EventService.Subscriptions.Snmp.Nms",
+                            "Name": "SubmitTestEvent"
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

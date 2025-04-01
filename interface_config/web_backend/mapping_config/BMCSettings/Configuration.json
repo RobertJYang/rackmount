@@ -1,0 +1,110 @@
+{
+    "Resources": [
+        {
+            "Uri": "/UI/Rest/BMCSettings/Configuration/ImportConfig",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "Content": {
+                                "Type": "string",
+                                "Required": true
+                            },
+                            "ReauthKey": {
+                                "Type": "string",
+                                "Sensitive": true
+                            }
+                        }
+                    },
+                    "Reauth": "${ReqBody/ReauthKey}",
+                    "Statements": {
+                        "IsImportActionPermitted": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.configuration.is_import_permitted(ReqBody.Content, ProcessingFlow[1].Destination.Result, Context)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/1/Security/File",
+                            "Interface": "bmc.kepler.Managers.Security.File",
+                            "Name": "IsPermitted",
+                            "Params": [
+                                "${ReqBody/Content}",
+                                "rw"
+                            ],
+                            "Destination": {
+                                "Result": "Result"
+                            }
+                        },
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/Managers/1/Configurations",
+                            "Interface": "bmc.kepler.Managers.Configurations",
+                            "Name": "Import",
+                            "Params": [
+                                "${ReqBody/Content}",
+                                "configuration"
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            },
+                            "CallIf": {
+                                "${Statements/IsImportActionPermitted()}": true
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/BMCSettings/Configuration/ExportConfig",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "LockdownAllow": true,
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "Content": {
+                                "Type": "string",
+                                "Required": true
+                            }
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/Managers/1/Configurations",
+                            "Interface": "bmc.kepler.Managers.Configurations",
+                            "Name": "Export",
+                            "Params": [
+                                "${ReqBody/Content}",
+                                "configuration"
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            },
+                            "PostTaskProcess": [
+                                {
+                                    "Type": "ChangeOwner",
+                                    "Params": [
+                                        "${ReqBody/Content}"
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

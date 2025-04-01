@@ -1,0 +1,270 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/SPService/SystemErase",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true,
+                        "${ProcessingFlow[2]/Destination/BiosSupport}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#HwSystemEraseCollection.HwSystemEraseCollection",
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/SPService/SystemErase",
+                        "@odata.type": "#HwSystemEraseCollection.HwSystemEraseCollection",
+                        "Name": "SP System Erase Collection",
+                        "Members@odata.count": 1,
+                        "Members": [
+                            {
+                                "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/SPService/SystemErase/1"
+                            }
+                        ]
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Managers.Ums",
+                                {
+                                    "Name": "USB Mass Storage for SP"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Managers.Ums",
+                            "Destination": {
+                                "BiosSupport": "BiosSupport"
+                            },
+                            "CallIf": "CheckUri"
+                        }
+                    ]
+                },
+                {
+                    "Type": "POST",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true,
+                        "${ProcessingFlow[2]/Destination/BiosSupport}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "Components": {
+                                "Type": "array",
+                                "Items": {
+                                    "Type": "object",
+                                    "Properties": {
+                                        "Name": {
+                                            "Type": "string",
+                                            "Validator": [
+                                                {
+                                                    "Type": "Enum",
+                                                    "Formula": [
+                                                        "All",
+                                                        "Disks",
+                                                        "SP",
+                                                        "BIOS",
+                                                        "iBMC"
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#Managers/Members/1/SPService/SystemErase/Members/$entity",
+                        "@odata.id": "/redfish/v1/Managers/1/SPService/SystemErase/1",
+                        "@odata.type": "#HwSystemErase.v1_0_0.HwSystemErase",
+                        "Components": "${ReqBody/Components}"
+                    },
+                    "Statements": {
+                        "Components": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local req = cjson.json_object_new_object() req['Components'] = ReqBody.Components return cjson.json_object_ordered_encode(req)"
+                                }
+                            ]
+                        },
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Managers.Ums",
+                                {
+                                    "Name": "USB Mass Storage for SP"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Managers.Ums",
+                            "Destination": {
+                                "BiosSupport": "BiosSupport"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Managers.Ums",
+                            "Name": "WriteFile",
+                            "Params": [
+                                13,
+                                "systemerase.json",
+                                "${Statements/Components()}"
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/SPService/SystemErase/:memberid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true,
+                        "${ProcessingFlow[2]/Destination/BiosSupport}": true,
+                        "${Uri/memberid}": "1"
+                    },
+                    "RspBody": "${Statements/GetSystemEraseRsp()}",
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        },
+                        "GetSystemEraseRsp": {
+                            "Input": "${ProcessingFlow[3]/Destination/Result}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": true,
+                                            "To": "${ProcessingFlow[4]/Destination/Content}"
+                                        },
+                                        {
+                                            "Case": false,
+                                            "To": ""
+                                        },
+                                        {
+                                            "To": ""
+                                        }
+                                    ]
+                                },
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.sp.get_system_erase_rsp(Uri, Input)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Managers.Ums",
+                                {
+                                    "Name": "USB Mass Storage for SP"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Managers.Ums",
+                            "Destination": {
+                                "BiosSupport": "BiosSupport"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Managers.Ums",
+                            "Name": "CheckFileExist",
+                            "Params": [
+                                13,
+                                "systemerase.json"
+                            ],
+                            "Destination": {
+                                "Result": "Result"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Managers.Ums",
+                            "Name": "ReadFile",
+                            "Params": [
+                                13,
+                                "systemerase.json"
+                            ],
+                            "Destination": {
+                                "Content": "Content"
+                            },
+                            "CallIf": {
+                                "${ProcessingFlow[3]/Destination/Result}": true
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

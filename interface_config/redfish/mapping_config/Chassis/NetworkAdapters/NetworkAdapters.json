@@ -1,0 +1,738 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Chassis/:chassisid/NetworkAdapters",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidChassisId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#NetworkAdapterCollection.NetworkAdapterCollection",
+                        "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/NetworkAdapters",
+                        "@odata.type": "#NetworkAdapterCollection.NetworkAdapterCollection",
+                        "Name": "NetworkAdapter Collection",
+                        "Members@odata.count": "${Statements/GetNetworkAdapterCount()}",
+                        "Members": "${Statements/GetNetworkAdapter()}",
+                        "Oem": {
+                            "{{OemIdentifier}}": "${Statements/GetNetCard()}"
+                        }
+                    },
+                    "Statements": {
+                        "IsValidChassisId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_chassis_id(Uri.chassisid)"
+                                }
+                            ]
+                        },
+                        "GetNetworkAdapter": {
+                            "Input": "${ProcessingFlow[1]/Destination/Members}",
+                            "Steps": [
+                                {
+                                    "Type": "Expand",
+                                    "Formula": 1
+                                },
+                                {
+                                    "Type": "Script",
+                                    "Formula": "for i in pairs(Input) do Input[i].DeviceLocator = nil Input[i].Name = nil Input[i].Type = nil Input[i].NetDevFuncCapabilities = nil end return Input"
+                                }
+                            ]
+                        },
+                        "GetNetworkAdapterCount": {
+                            "Input": "${ProcessingFlow[1]/Destination/Members}",
+                            "Steps": [
+                                {
+                                    "Type": "Count"
+                                }
+                            ]
+                        },
+                        "GetNetCard": {
+                            "Input": "${ProcessingFlow[1]/Destination/Members}",
+                            "Steps": [
+                                {
+                                    "Type": "Expand",
+                                    "Formula": "1"
+                                },
+                                {
+                                    "Type": "Script",
+                                    "Formula" :"Chassis/NetworkAdapters/get_net_card.lua"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/NetworkAdapters",
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/bmc/kepler/Systems/:systemid/NetworkAdapters/:networkadapterid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        }
+                    },
+                    "RspBody": {
+                        "@odata.id": "/redfish/v1/Chassis/1/NetworkAdapters/${ProcessingFlow[1]/Destination/ID}",
+                        "DeviceLocator": "${ProcessingFlow[1]/Destination/DeviceLocator}",
+                        "Name": "${ProcessingFlow[1]/Destination/Name}",
+                        "Type": "${ProcessingFlow[1]/Destination/Type}",
+                        "NetDevFuncCapabilities": "${ProcessingFlow[1]/Destination/NetDevFuncCapabilities}"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/NetworkAdapters/${Uri/networkadapterid}",
+                            "Interface": "bmc.kepler.Systems.NetworkAdapter",
+                            "Destination": {
+                                "DeviceLocator": "DeviceLocator",
+                                "Name": "Name",
+                                "NodeId": "ID",
+                                "Type": "Type",
+                                "NetDevFuncCapabilities": "NetDevFuncCapabilities"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/Expand/BandwidthThresholdPercent/bmc/kepler/Systems/:systemid/NetworkAdapters/:networkadapterid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "BandwidthThresholdPercent": "${ProcessingFlow[1]/Destination/BandwidthThresholdPercent}"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/NetworkAdapters/${Uri/networkadapterid}",
+                            "Interface": "bmc.kepler.Systems.NetworkAdapter",
+                            "Destination": {
+                                "BandwidthThresholdPercent": "BandwidthThresholdPercent"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Chassis/:chassisid/NetworkAdapters/:networkadapterid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidChassisId()}": true,
+                        "${Statements/IsValidAdapterId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#NetworkAdapter.NetworkAdapter",
+                        "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/NetworkAdapters/${ProcessingFlow[2]/Destination/ID}",
+                        "@odata.type": "#NetworkAdapter.v1_0_0.NetworkAdapter",
+                        "Id": "${ProcessingFlow[2]/Destination/ID}",
+                        "Name": "${ProcessingFlow[2]/Destination/ID}",
+                        "Manufacturer": "${ProcessingFlow[2]/Destination/ChipManufacturer}",
+                        "Model": "${Statements/GetModel()}",
+                        "Oem": {
+                            "{{OemIdentifier}}": {
+                                "Name": "${ProcessingFlow[2]/Destination/Name}",
+                                "DriverName": "${ProcessingFlow[2]/Destination/DriverName}",
+                                "DriverVersion": "${ProcessingFlow[2]/Destination/DriverVersion}",
+                                "CardManufacturer": "${ProcessingFlow[2]/Destination/Manufacturer}",
+                                "CardModel": "${ProcessingFlow[2]/Destination/CardModel}",
+                                "PcieSlotId": "${Statements/GetPcieSlotNumber()}",
+                                "DeviceLocator": "${ProcessingFlow[2]/Destination/DeviceLocator}",
+                                "SlotNumber": "${Statements/GetSlotNumber()}",
+                                "Position": "${ProcessingFlow[2]/Destination/Position}",
+                                "NetworkTechnology": "${Statements/GetNetworkTechnology()}",
+                                "RootBDF": "${Statements/GetRootBDF()}",
+                                "FirmwareVersion": "${ProcessingFlow[2]/Destination/FirmwareVersion}",
+                                "VenderID": "${Statements/GetVenderID()}",
+                                "DeviceID": "${Statements/GetDeviceID()}",
+                                "SubsystemVenderID": "${Statements/GetSubsystemVenderID()}",
+                                "SubsystemDeviceID": "${Statements/GetSubsystemDeviceID()}",
+                                "BoardId": "${ProcessingFlow[2]/Destination/BoardId}",
+                                "BoardIdHex": "${ProcessingFlow[2]/Destination/BoardIdHex}",
+                                "ComponentUniqueID": "${ProcessingFlow[2]/Destination/ComponentUniqueID}",
+                                "PCBVersion": "${Statements/GetPCBVersion()}",
+                                "MctpEnabled": "${ProcessingFlow[2]/Destination/MctpEnabled}",
+                                "HotPlugSupported": "${ProcessingFlow[2]/Destination/HotPlugSupported}",
+                                "HotPlugAttention": "${ProcessingFlow[2]/Destination/HotPlugAttention}",
+                                "OrderlyHotplugCtrlStatus": "${Statements/GetOrderlyHotplugCtrlStatus()}",
+                                "AssociatedResource": "${Statements/GetAssociatedResource()}",
+                                "PartNumber": "${ProcessingFlow[6]/Destination/PartNumber}"
+                            }
+                        },
+                        "Controllers": [
+                            {
+                                "FirmwarePackageVersion": "${ProcessingFlow[2]/Destination/FirmwareVersion}",
+                                "ControllerCapabilities": {
+                                    "NetworkPortCount": "${ProcessingFlow[2]/Destination/NetworkPortCount}"
+                                },
+                                "Links": {
+                                    "PCIeDevices@odata.count": "${Statements/GetPCIeDevicesCount()}",
+                                    "PCIeDevices": "${Statements/GetPCIeDevices()}",
+                                    "NetworkPorts@odata.count": "${ProcessingFlow[2]/Destination/NetworkPortCount}",
+                                    "NetworkPorts": "${Statements/GetNetworkAdapterPorts()}"
+                                }
+                            }
+                        ],
+                        "NetworkPorts": {
+                            "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/NetworkAdapters/${ProcessingFlow[2]/Destination/ID}/NetworkPorts"
+                        },
+                        "Status": {
+                            "State": "Enabled",
+                            "Oem": {
+                                "{{OemIdentifier}}": {
+                                    "Severity": "${Statements/GetSeverity()}"
+                                }
+                            },
+                            "Health": "${Statements/GetHealth()}"
+                        }
+                    },
+                    "Statements": {
+                        "GetVenderID": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local vender_id = ProcessingFlow[2].Destination.VenderID if vender_id == '0xFFFF' or vender_id == '' then return cjson.null end return vender_id"
+                                }
+                            ]
+                        },
+                        "GetDeviceID": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local device_id = ProcessingFlow[2].Destination.DeviceID if device_id == '0xFFFF' or device_id == '' then return cjson.null end return device_id"
+                                }
+                            ]
+                        },
+                        "GetSubsystemVenderID": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local subsystem_vender_id = ProcessingFlow[2].Destination.SubsystemVenderID if subsystem_vender_id == '0xFFFF' or subsystem_vender_id == '' then return cjson.null end return subsystem_vender_id"
+                                }
+                            ]
+                        },
+                        "GetSubsystemDeviceID": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local subsystem_device_id = ProcessingFlow[2].Destination.SubsystemDeviceID if subsystem_device_id == '0xFFFF' or subsystem_device_id == '' then return cjson.null end return subsystem_device_id"
+                                }
+                            ]
+                        },
+                        "GetModel": {
+                            "Input": "${ProcessingFlow[2]/Destination/Model}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if Input == 'NPU' then return cjson.null end return string.match(Input, 'Hi182%d') or Input"
+                                }
+                            ]
+                        },
+                        "GetRootBDF": {
+                            "Input": "${ProcessingFlow[2]/Destination/Model}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "NPU",
+                                            "To": null
+                                        },
+                                        {
+                                            "To": "${ProcessingFlow[2]/Destination/RootBDF}"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetPCBVersion": {
+                            "Input": "${ProcessingFlow[2]/Destination/Model}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "NPU",
+                                            "To": null
+                                        },
+                                        {
+                                            "To": "${ProcessingFlow[2]/Destination/PCBVersion}"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetAssociatedResource": {
+                            "Input": "${ProcessingFlow[2]/Destination/Model}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "NPU",
+                                            "To": null
+                                        },
+                                        {
+                                            "To": "${ProcessingFlow[2]/Destination/AssociatedResource}"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "IsValidChassisId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_chassis_id(Uri.chassisid)"
+                                }
+                            ]
+                        },
+                        "IsValidAdapterId": {
+                            "Input": "${ProcessingFlow[1]/Destination/Path}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": false
+                                        },
+                                        {
+                                            "To": true
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetNetworkTechnology": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Chassis/NetworkAdapters/get_network_technology.lua"
+                                }
+                            ]
+                        },
+                        "GetNetworkAdapterPorts": {
+                            "Input": "${ProcessingFlow[3]/Destination/Members}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/expand/network_adapter"
+                                },
+                                {
+                                    "Type": "Expand",
+                                    "Formula": 1
+                                },
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local ids = {} for i in pairs(Input) do ids[#ids + 1] = Input[i].PortID + 1 end return ids"
+                                },
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/redfish/v1/Chassis/${Uri/chassisid}/NetworkAdapters/${ProcessingFlow[2]/Destination/ID}/NetworkPorts/"
+                                },
+                                {
+                                    "Type": "L-Pair",
+                                    "Formula": "@odata.id"
+                                }
+                            ]
+                        },
+                        "GetPcieSlotNumber": {
+                            "Input": "${ProcessingFlow[2]/Destination/Type}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 3,
+                                            "To": "${ProcessingFlow[2]/Destination/SlotNumber}"
+                                        },
+                                        {
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetSlotNumber": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return ProcessingFlow[2].Destination.SlotNumber"
+                                }
+                            ]
+                        },
+                        "GetPCIeDevicesCount": {
+                            "Input": "${ProcessingFlow[2]/Destination/Type}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 3,
+                                            "To": 1
+                                        },
+                                        {
+                                            "To": 0
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetPCIeDevices": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return ProcessingFlow[2].Destination.Type == 3 and { ProcessingFlow[2].Destination.SlotNumber } or {}"
+                                },
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/redfish/v1/Chassis/${Uri/chassisid}/PCIeDevices/PCIeCard"
+                                },
+                                {
+                                    "Type": "L-Pair",
+                                    "Formula": "@odata.id"
+                                }
+                            ]
+                        },
+                        "GetHealth": {
+                            "Input": "${ProcessingFlow[4]/Destination/Health}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": "OK"
+                                        },
+                                        {
+                                            "Case": 1,
+                                            "To": "Warning"
+                                        },
+                                        {
+                                            "Case": 2,
+                                            "To": "Warning"
+                                        },
+                                        {
+                                            "Case": 3,
+                                            "To": "Critical"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetSeverity": {
+                            "Input": "${ProcessingFlow[4]/Destination/Health}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": "Informational"
+                                        },
+                                        {
+                                            "Case": 1,
+                                            "To": "Minor"
+                                        },
+                                        {
+                                            "Case": 2,
+                                            "To": "Major"
+                                        },
+                                        {
+                                            "Case": 3,
+                                            "To": "Critical"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetOrderlyHotplugCtrlStatus": {
+                            "Input": "${ProcessingFlow[2]/Destination/OrderlyHotplugCtrlStatus}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": "Inoperable"
+                                        },
+                                        {
+                                            "Case": 1,
+                                            "To": "Removable"
+                                        },
+                                        {
+                                            "Case": 2,
+                                            "To": "Insertable"
+                                        },
+                                        {
+                                            "Case": 3,
+                                            "To": "Uninstalling"
+                                        },
+                                        {
+                                            "Case": 4,
+                                            "To": "Uninstalled"
+                                        },
+                                        {
+                                            "Case": 5,
+                                            "To": "Unknown"
+                                        },
+                                        {
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.NetworkAdapter",
+                                {
+                                    "NodeId": "${Uri/networkadapterid}"
+                                },
+                                true
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.NetworkAdapter",
+                            "Destination": {
+                                "Type": "Type",
+                                "DeviceLocator": "DeviceLocator",
+                                "Name": "Name",
+                                "NodeId": "ID",
+                                "Manufacturer": "Manufacturer",
+                                "Model": "Model",
+                                "DriverName": "DriverName",
+                                "DriverVersion": "DriverVersion",
+                                "ModelDescription": "CardModel",
+                                "SlotNumber": "SlotNumber",
+                                "Position": "Position",
+                                "RootBDF": "RootBDF",
+                                "FirmwareVersion": "FirmwareVersion",
+                                "VendorID": "VenderID",
+                                "DeviceID": "DeviceID",
+                                "NetDevFuncCapabilities": "NetDevFuncCapabilities",
+                                "SubsystemVendorID": "SubsystemVenderID",
+                                "SubsystemDeviceID": "SubsystemDeviceID",
+                                "BoardID": "BoardId",
+                                "BoardIDHex": "BoardIdHex",
+                                "ComponentUniqueID": "ComponentUniqueID",
+                                "PCBVersion": "PCBVersion",
+                                "SupportedMctp": "MctpEnabled",
+                                "AttentionHotPlugState": "OrderlyHotplugCtrlStatus",
+                                "HotPluggable": "HotPlugSupported",
+                                "AssociatedResource": "AssociatedResource",
+                                "ReadyToRemove": "HotPlugAttention",
+                                "NetworkPortCount": "NetworkPortCount",
+                                "ChipManufacturer": "ChipManufacturer"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}/Ports",
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.NetworkAdapter.Status",
+                            "Destination": {
+                                "Health": "Health"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.PCIeDevices.PCIeCard",
+                                {
+                                    "DeviceName": "${ProcessingFlow[2]/Destination/DeviceLocator}"
+                                },
+                                true
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[5]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.PCIeDevices.PCIeCard",
+                            "Destination": {
+                                "PartNumber": "PartNumber"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ResourceExist": {
+                        "${Statements/IsValidChassisId()}": true,
+                        "${Statements/IsValidAdapterId()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "Oem": {
+                                "Type": "object",
+                                "Properties": {
+                                    "{{OemIdentifier}}": {
+                                        "Type": "object",
+                                        "Properties": {
+                                            "HotPlugAttention": {
+                                                "Type": "boolean"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsValidChassisId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_chassis_id(Uri.chassisid)"
+                                }
+                            ]
+                        },
+                        "IsValidAdapterId": {
+                            "Input": "${ProcessingFlow[1]/Destination/Path}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": false
+                                        },
+                                        {
+                                            "To": true
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.NetworkAdapter",
+                                {
+                                    "NodeId": "${Uri/networkadapterid}"
+                                },
+                                true
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.NetworkAdapter",
+                            "Destination": {
+                                "NodeId": "ID"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.NetworkAdapter",
+                            "Name": "StartRemovingDevice",
+                            "Params": [
+                                "${ProcessingFlow[2]/Destination/ID}",
+                                "${ReqBody/Oem/{{OemIdentifier}}/HotPlugAttention}"
+                            ],
+                            "CallIf": {
+                                "${Uri/networkadapterid}": "#WITH"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/expand/network_adapter/bmc/kepler/Systems/:systemid/NetworkAdapters/:networkadapterid/Ports/:portid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        }
+                    },
+                    "RspBody": {
+                        "PortID": "${ProcessingFlow[1]/Destination/PortID}"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/NetworkAdapters/${Uri/networkadapterid}/Ports/${Uri/portid}",
+                            "Interface": "bmc.kepler.Systems.NetworkPort",
+                            "Destination": {
+                                "PortID": "PortID"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

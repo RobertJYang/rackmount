@@ -1,0 +1,121 @@
+{
+    "Resources": [
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.43.50/businessPortDescriptionTable/Readonly",
+            "Sequence": [
+                {
+                    "Name": "businessPortIndex",
+                    "Type": "integer",
+                    "Access": "Readonly",
+                    "Primary": true
+                },
+                {
+                    "Name": "businessPortSilkNum",
+                    "Type": "integer",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "businessPortLocation",
+                    "Type": "string",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "businessPortLinkStatus",
+                    "Type": "string",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "businessPortMacAddr",
+                    "Type": "string",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "businessPortBDF",
+                    "Type": "string",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "businessPortOSLinkStatus",
+                    "Type": "string",
+                    "Access": "Readonly"
+                }
+            ],
+            "Interfaces": [
+                {
+                    "Type": "Get",
+                    "Description": "Get business Port information",
+                    "RspBody": {
+                        "GetNetPortList": "${Statements/GetNetPortList()}"
+                    },
+                    "Statements": {
+                        "GetNetPortList": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.network_adapter.get_net_port_list(ProcessingFlow[1].Destination.NetCardList, ProcessingFlow[2].Destination.NetPortList)"
+                                },
+                                {
+                                    "Type": "Expand"
+                                },
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.network_adapter.get_list_index(Input)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/NetworkAdapters",
+                            "Destination": {
+                                "Members": "NetCardList"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/NetworkAdapters",
+                            "Params": [
+                                3
+                            ],
+                            "Destination": {
+                                "Members": "NetPortList"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/bmc/kepler/Systems/1/NetworkAdapters/:AdapterId/Ports/:PortId",
+            "Interfaces": [
+                {
+                    "Type": "Get",
+                    "RspBody": {
+                        "businessPortIndex": 0,
+                        "businessPortSilkNum": "${ProcessingFlow[1]/Destination/PortID}",
+                        "businessPortLocation": "${ProcessingFlow[1]/Destination/NetworkAdapterId}",
+                        "businessPortLinkStatus": "${ProcessingFlow[1]/Destination/LinkStatus}",
+                        "businessPortMacAddr": "${ProcessingFlow[1]/Destination/MACAddress}",
+                        "businessPortBDF": "${ProcessingFlow[1]/Destination/BDF}",
+                        "businessPortOSLinkStatus": "N/A"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/NetworkAdapters/${Uri/AdapterId}/Ports/${Uri/PortId}",
+                            "Interface": "bmc.kepler.Systems.NetworkPort",
+                            "Destination": {
+                                "PortID": "PortID",
+                                "NetworkAdapterId": "NetworkAdapterId",
+                                "LinkStatus": "LinkStatus",
+                                "MACAddress": "MACAddress",
+                                "BDF": "BDF"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

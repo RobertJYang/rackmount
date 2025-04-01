@@ -1,0 +1,270 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/NetworkBridge",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemsId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#Systems/Members/${Uri/systemid}/NetworkBridge/$entity",
+                        "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/NetworkBridge",
+                        "@odata.type": "#HwNetworkBridgeCollection.HwNetworkBridgeCollection",
+                        "Name": "Network Bridge Collection",
+                        "Members@odata.count": "${Statements/GetNetworkBridgesCount()}",
+                        "Members": "${Statements/GetNetworkBridges()}"
+                    },
+                    "Statements": {
+                        "GetNetworkBridgesCount": {
+                            "Input": "${ProcessingFlow[2]/Destination/NetworkBridges}",
+                            "Steps": [
+                                {
+                                    "Type": "Count"
+                                }
+                            ]
+                        },
+                        "GetNetworkBridges": {
+                            "Input": "${ProcessingFlow[2]/Destination/NetworkBridges}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Trim",
+                                    "Formula": "/bmc/kepler/Systems/1/NetworkBridges/"
+                                },
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/redfish/v1/Systems/${Uri/systemid}/NetworkBridge/"
+                                },
+                                {
+                                    "Type": "L-Pair",
+                                    "Formula": "@odata.id"
+                                },
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": null,
+                                            "To": []
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "IsValidSystemsId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "IsValidPath",
+                            "Params": [
+                                "/bmc/kepler/Systems/${Uri/systemid}/NetworkBridges"
+                            ],
+                            "Destination": {
+                                "Valid": "Valid"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/NetworkBridges",
+                            "Interface": "bmc.kepler.Systems.NetworkBridge",
+                            "Params": [
+                                1
+                            ],
+                            "Destination": {
+                                "Members": "NetworkBridges"
+                            },
+                            "CallIf": {
+                                "${ProcessingFlow[1]/Destination/Valid}": true
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/NetworkBridge/:networkbridgeid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemsId()}": true,
+                        "${Statements/IsValidNetworkBridgeId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#Systems/Members/${Uri/systemid}/NetworkBridge/Members/$entity",
+                        "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/NetworkBridge/${Uri/networkbridgeid}",
+                        "@odata.type": "#HwNetworkBridge.v1_0_0.HwNetworkBridge",
+                        "Id": "${Uri/networkbridgeid}",
+                        "Name": "${ProcessingFlow[2]/Destination/Name}",
+                        "Links": {
+                            "BridgeInterfaces": "${Statements/GetBridgeInterfaces()}",
+                            "RelatedInterface": {
+                                "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/EthernetInterfaces/${Uri/networkbridgeid}"
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "GetBridgeInterfaces": {
+                            "Input": "${ProcessingFlow[1]/Destination/NetworkBridgePorts}",
+                            "Steps": [
+                                {
+                                    "Type": "Expand",
+                                    "Formula": "1"
+                                }
+                            ]
+                        },
+                        "IsValidNetworkBridgeId": {
+                            "Input": "${ProcessingFlow[3]/Destination/Path}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": false
+                                        },
+                                        {
+                                            "To": true
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "IsValidSystemsId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/NetworkBridges/${Uri/networkbridgeid}",
+                            "Interface": "bmc.kepler.Systems.ContainedPort",
+                            "Params": [
+                                2
+                            ],
+                            "Destination": {
+                                "Members": "NetworkBridgePorts"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/NetworkBridges/${Uri/networkbridgeid}",
+                            "Interface": "bmc.kepler.Systems.NetworkBridge",
+                            "Destination": {
+                                "Name": "Name"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.NetworkBridge",
+                                {
+                                    "Id": "${Uri/networkbridgeid}"
+                                },
+                                true
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/bmc/kepler/Systems/:systemid/NetworkBridges/:networkbridgeid/Ports/:portid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.id": "${Statements/GetBridgeInterface()}"
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "GetBridgeInterface": {
+                            "Input": "${Statements/GetUriNodeId()}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/redfish/v1/Systems/${Uri/systemid}/EthernetInterfaces/"
+                                }
+                            ]
+                        },
+                        "GetUriNodeId": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return string.format('%sPort%d', ProcessingFlow[3].Destination.NetworkAdapterId, ProcessingFlow[3].Destination.PortID + 1)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/NetworkBridges/${Uri/networkbridgeid}/Ports/${Uri/portid}",
+                            "Interface": "bmc.kepler.Systems.ContainedPort",
+                            "Destination": {
+                                "NodeId": "NodeId"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.NetworkPort",
+                                {
+                                    "NodeId": "${ProcessingFlow[1]/Destination/NodeId}"
+                                },
+                                true
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[2]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.NetworkPort",
+                            "Destination": {
+                                "NetworkAdapterId": "NetworkAdapterId",
+                                "PortID": "PortID"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

@@ -1,0 +1,185 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/SPService/SPRAIDCurrentConfigurations",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true,
+                        "${ProcessingFlow[2]/Destination/BiosSupport}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#HwSPRAIDCurrentConfigurationsCollection.HwSPRAIDCurrentConfigurationsCollection",
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/SPService/SPRAIDCurrentConfigurations",
+                        "@odata.type": "#HwSPRAIDCurrentConfigurationsCollection.HwSPRAIDCurrentConfigurationsCollection",
+                        "Name": "SP RAID Current Configurations Collection",
+                        "Members@odata.count": "${Statements/GetCurCfgMembers()[1]}",
+                        "Members": "${Statements/GetCurCfgMembers()[2]}"
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        },
+                        "GetCurCfgMembers": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.sp.get_cur_cfg_members(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Managers.Ums",
+                                {
+                                    "Name": "USB Mass Storage for SP"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Managers.Ums",
+                            "Destination": {
+                                "BiosSupport": "BiosSupport"
+                            },
+                            "CallIf": "CheckUri"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/SPService/SPRAIDCurrentConfigurations/:memberid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true,
+                        "${ProcessingFlow[2]/Destination/BiosSupport}": true,
+                        "${ProcessingFlow[3]/Destination/Result}": true
+                    },
+                    "RspBody": "${Statements/GetRAIDCurrentConfigurationsRsp()}",
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        },
+                        "GetFullFileName": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return Uri.memberid .. '_current_cfg.json'"
+                                }
+                            ]
+                        },
+                        "GetRAIDCurrentConfigurationsRsp": {
+                            "Input": "${ProcessingFlow[3]/Destination/Result}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": true,
+                                            "To": "${ProcessingFlow[4]/Destination/Content}"
+                                        },
+                                        {
+                                            "Case": false,
+                                            "To": ""
+                                        },
+                                        {
+                                            "To": ""
+                                        }
+                                    ]
+                                },
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.sp.get_raid_current_configurations_rsp(Uri, Input)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Managers.Ums",
+                                {
+                                    "Name": "USB Mass Storage for SP"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Managers.Ums",
+                            "Destination": {
+                                "BiosSupport": "BiosSupport"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Managers.Ums",
+                            "Name": "CheckFileExist",
+                            "Params": [
+                                10,
+                                "${Statements/GetFullFileName()}"
+                            ],
+                            "Destination": {
+                                "Result": "Result"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Managers.Ums",
+                            "Name": "ReadFile",
+                            "Params": [
+                                10,
+                                "${Statements/GetFullFileName()}"
+                            ],
+                            "Destination": {
+                                "Content": "Content"
+                            },
+                            "CallIf": {
+                                "${ProcessingFlow[3]/Destination/Result}": true
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

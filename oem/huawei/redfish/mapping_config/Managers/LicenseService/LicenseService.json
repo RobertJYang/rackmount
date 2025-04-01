@@ -1,0 +1,817 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/LicenseService",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "RspBody": "${Statements/GetLicenseInfo()}",
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        },
+                        "GetLSNPath": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return ProcessingFlow[1].Destination.Members[1] or '/bmc/kepler/LicenseNotInstalled'"
+                                }
+                            ]
+                        },
+                        "GetLicenseInfo": {
+                            "Input": "${Statements/GetLSNPath()}",
+                            "Steps": [
+                                {
+                                    "Type": "Expand",
+                                    "Formula": "1"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/LicenseService/Licenses",
+                            "Interface": "bmc.kepler.LicenseService.License",
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/bmc/kepler/LicenseService/Licenses/:lsn",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#HwLicenseService.HwLicenseService",
+                        "@odata.id": "/redfish/v1/Managers/1/LicenseService",
+                        "@odata.type": "#HwLicenseService.v1_0_0.HwLicenseService",
+                        "Id": "LicenseService",
+                        "Name": "License Service",
+                        "Actions": {
+                            "#LicenseService.InstallLicense": {
+                                "target": "/redfish/v1/Managers/1/LicenseService/Actions/LicenseService.InstallLicense",
+                                "@Redfish.ActionInfo": "/redfish/v1/Managers/1/LicenseService/InstallLicenseActionInfo"
+                            },
+                            "#LicenseService.ExportLicense": {
+                                "target": "/redfish/v1/Managers/1/LicenseService/Actions/LicenseService.ExportLicense",
+                                "@Redfish.ActionInfo": "/redfish/v1/Managers/1/LicenseService/ExportLicenseActionInfo"
+                            },
+                            "#LicenseService.RevokeLicense": {
+                                "target": "/redfish/v1/Managers/1/LicenseService/Actions/LicenseService.RevokeLicense",
+                                "@Redfish.ActionInfo": "/redfish/v1/Managers/1/LicenseService/RevokeLicenseActionInfo"
+                            },
+                            "#LicenseService.DeleteLicense": {
+                                "target": "/redfish/v1/Managers/1/LicenseService/Actions/LicenseService.DeleteLicense",
+                                "@Redfish.ActionInfo": "/redfish/v1/Managers/1/LicenseService/DeleteLicenseActionInfo"
+                            }
+                        },
+                        "Capability": "${ProcessingFlow[2]/Destination/Capability}",
+                        "DeviceESN": "${ProcessingFlow[2]/Destination/ESN}",
+                        "InstalledStatus": "${Statements/GetInstalledStatus()}",
+                        "RevokeTicket": "${ProcessingFlow[3]/Destination/RevokeTicket}",
+                        "LicenseClass": "Advanced",
+                        "LicenseStatus": "${ProcessingFlow[3]/Destination/Status}",
+                        "LicenseInfo": "${Statements/DecodeLicenseInfo()}",
+                        "AlarmInfo": {
+                            "RemainGraceDay": "${ProcessingFlow[3]/Destination/RemainGraceDays}",
+                            "RemainCommissioningDay": "${ProcessingFlow[3]/Destination/RemainCommissioningDays}",
+                            "ProductESNValidState": "${ProcessingFlow[2]/Destination/ESNState}",
+                            "FileState": "${ProcessingFlow[2]/Destination/FileState}",
+                            "ProductESNMatchState": "Matched",
+                            "ProductVersionMatchState": "Matched"
+                        }
+                    },
+                    "Statements": {
+                        "DecodeLicenseInfo": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return cjson.json_object_ordered_decode(ProcessingFlow[1].Destination.Content)"
+                                }
+                            ]
+                        },
+                        "GetInstalledStatus": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.license.get_installed_status(ProcessingFlow[4].Destination.Tasks, 'Installed')"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/LicenseService/Licenses/${Uri/lsn}",
+                            "Interface": "bmc.kepler.LicenseService.License",
+                            "Name": "GetContent",
+                            "Destination": {
+                                "Content": "Content"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/LicenseService",
+                            "Interface": "bmc.kepler.LicenseService",
+                            "Destination": {
+                                "Capability": "Capability",
+                                "ESN": "ESN",
+                                "ESNState": "ESNState",
+                                "FileState": "FileState"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/LicenseService/Licenses/${Uri/lsn}",
+                            "Interface": "bmc.kepler.LicenseService.License",
+                            "Destination": {
+                                "RevokeTicket": "RevokeTicket",
+                                "Status": "Status",
+                                "RemainGraceDays": "RemainGraceDays",
+                                "RemainCommissioningDays": "RemainCommissioningDays"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/LicenseService/TaskService/Tasks",
+                            "Interface": "bmc.kepler.TaskService.Task",
+                            "Destination": {
+                                "Members": "Tasks"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/bmc/kepler/LicenseNotInstalled",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#HwLicenseService.HwLicenseService",
+                        "@odata.id": "/redfish/v1/Managers/1/LicenseService",
+                        "@odata.type": "#HwLicenseService.v1_0_0.HwLicenseService",
+                        "Id": "LicenseService",
+                        "Name": "License Service",
+                        "Capability": [
+                            "Local",
+                            "Remote"
+                        ],
+                        "DeviceESN": "${ProcessingFlow[1]/Destination/ESN}",
+                        "InstalledStatus": "${Statements/GetInstalledStatus()}",
+                        "RevokeTicket": "",
+                        "LicenseClass": "NotInstalled",
+                        "LicenseStatus": "N/A",
+                        "LicenseInfo": {
+                            "FileFormatVersion": "",
+                            "GeneralInfo": {
+                                "CopyRight": "",
+                                "LSN": "",
+                                "LicenseType": "",
+                                "GraceDay": 0,
+                                "Creator": "",
+                                "Issuer": "",
+                                "CreateTime": ""
+                            },
+                            "CustomerInfo": {
+                                "Customer": "",
+                                "Country": "",
+                                "Office": ""
+                            },
+                            "NodeInfo": {
+                                "Name": "",
+                                "ESN": ""
+                            },
+                            "SaleInfo": {
+                                "OfferingProduct": {
+                                    "ProductName": "",
+                                    "SaleItem": [
+                                        {
+                                            "Name": "iBMCV2-02-AF01",
+                                            "Value": 0,
+                                            "ValidDate": "",
+                                            "IsControlled": "Controlled",
+                                            "Description": "iBMC V2 Advanced-1 Server preinstall-license",
+                                            "FeatureKey": [
+                                                {
+                                                    "Name": "Smart Provisioning, Data Acquisition",
+                                                    "Group": "",
+                                                    "Value": "${Statements/GetStatus()}",
+                                                    "ValidDate": "",
+                                                    "IsControlled": "Controlled",
+                                                    "State": "N/A",
+                                                    "RemoteControlValue": "${Statements/GetStatus()}"
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                }
+                            },
+                            "KeyInfo": {
+                                "FeatureKey": [
+                                    {
+                                        "Name": "Smart Provisioning, Data Acquisition",
+                                        "Group": "",
+                                        "Value": "${Statements/GetStatus()}",
+                                        "ValidDate": "",
+                                        "IsControlled": "Controlled",
+                                        "State": "N/A",
+                                        "RemoteControlValue": "${Statements/GetStatus()}"
+                                    },
+                                    {
+                                        "Name": "Kunpeng accelerator SEC Function",
+                                        "Group": "",
+                                        "Value": 0,
+                                        "ValidDate": "",
+                                        "IsControlled": "Controlled",
+                                        "State": "N/A",
+                                        "RemoteControlValue": 0
+                                    },
+                                    {
+                                        "Name": "Kunpeng accelerator HPRE Function",
+                                        "Group": "",
+                                        "Value": 0,
+                                        "ValidDate": "",
+                                        "IsControlled": "Controlled",
+                                        "State": "N/A",
+                                        "RemoteControlValue": 0
+                                    },
+                                    {
+                                        "Name": "Kunpeng accelerator RDE Function",
+                                        "Group": "",
+                                        "Value": 0,
+                                        "ValidDate": "",
+                                        "IsControlled": "Controlled",
+                                        "State": "N/A",
+                                        "RemoteControlValue": 0
+                                    },
+                                    {
+                                        "Name": "Kunpeng accelerator ZIP Function",
+                                        "Group": "",
+                                        "Value": 0,
+                                        "ValidDate": "",
+                                        "IsControlled": "Controlled",
+                                        "State": "N/A",
+                                        "RemoteControlValue": 0
+                                    },
+                                    {
+                                        "Name": "Kunpeng TEE Function",
+                                        "Group": "",
+                                        "Value": 0,
+                                        "ValidDate": "",
+                                        "IsControlled": "Controlled",
+                                        "State": "N/A",
+                                        "RemoteControlValue": 0
+                                    }
+                                ]
+                            }
+                        },
+                        "AlarmInfo": {
+                            "RemainGraceDay": 0,
+                            "RemainCommissioningDay": 0,
+                            "ProductESNValidState": "${ProcessingFlow[1]/Destination/ESNState}",
+                            "FileState": "${ProcessingFlow[1]/Destination/FileState}",
+                            "ProductESNMatchState": "N/A",
+                            "ProductVersionMatchState": "N/A"
+                        },
+                        "Actions": {
+                            "#LicenseService.InstallLicense": {
+                                "target": "/redfish/v1/Managers/1/LicenseService/Actions/LicenseService.InstallLicense",
+                                "@Redfish.ActionInfo": "/redfish/v1/Managers/1/LicenseService/InstallLicenseActionInfo"
+                            },
+                            "#LicenseService.ExportLicense": {
+                                "target": "/redfish/v1/Managers/1/LicenseService/Actions/LicenseService.ExportLicense",
+                                "@Redfish.ActionInfo": "/redfish/v1/Managers/1/LicenseService/ExportLicenseActionInfo"
+                            },
+                            "#LicenseService.RevokeLicense": {
+                                "target": "/redfish/v1/Managers/1/LicenseService/Actions/LicenseService.RevokeLicense",
+                                "@Redfish.ActionInfo": "/redfish/v1/Managers/1/LicenseService/RevokeLicenseActionInfo"
+                            },
+                            "#LicenseService.DeleteLicense": {
+                                "target": "/redfish/v1/Managers/1/LicenseService/Actions/LicenseService.DeleteLicense",
+                                "@Redfish.ActionInfo": "/redfish/v1/Managers/1/LicenseService/DeleteLicenseActionInfo"
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "GetInstalledStatus": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.license.get_installed_status(ProcessingFlow[2].Destination.Tasks, 'NotInstalled')"
+                                }
+                            ]
+                        },
+                        "GetStatus": {
+                            "Input": "${ProcessingFlow[3]/Destination/Status}",
+                            "Steps": [
+                                {
+                                    "Type": "Convert",
+                                    "Formula": "BoolToNumber"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/LicenseService",
+                            "Interface": "bmc.kepler.LicenseService",
+                            "Destination": {
+                                "ESN": "ESN",
+                                "ESNState": "ESNState",
+                                "FileState": "FileState"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/LicenseService/TaskService/Tasks",
+                            "Interface": "bmc.kepler.TaskService.Task",
+                            "Destination": {
+                                "Members": "Tasks"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/LicenseService/Features/DataAcquisition",
+                            "Interface": "bmc.kepler.LicenseService.Feature",
+                            "Destination": {
+                                "Status": "Status"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/LicenseService/Actions/LicenseService.DeleteLicense",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/LicenseService",
+                            "Interface": "bmc.kepler.LicenseService",
+                            "Name": "Delete",
+                            "Params": [
+                                ""
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/LicenseService/DeleteLicenseActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/LicenseService/DeleteLicenseActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "DeleteLicenseActionInfo",
+                        "Name": "Delete License Action Info",
+                        "Parameters": [],
+                        "Oem": {}
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/LicenseService/Actions/LicenseService.ExportLicense",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "LockdownAllow": true,
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "Type": {
+                                "Type": "string",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "URI"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "Content": {
+                                "Type": "string",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Script",
+                                        "Formula": "Managers/LicenseSerivce/is_valid_content.lua"
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/LicenseService",
+                            "Interface": "bmc.kepler.LicenseService",
+                            "Name": "Export",
+                            "Params": [
+                                "",
+                                "${ReqBody/Content}"
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/1/Security/File",
+                            "Interface": "bmc.kepler.Managers.Security.File",
+                            "Name": "ChangeOwner",
+                            "Params": [
+                                "${ReqBody/Content}"
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/LicenseService/ExportLicenseActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/LicenseService/ExportLicenseActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "ExportLicenseActionInfo",
+                        "Name": "Export License Action Info",
+                        "Parameters": [
+                            {
+                                "Name": "Type",
+                                "Required": true,
+                                "DataType": "String",
+                                "AllowableValues": [
+                                    "URI"
+                                ]
+                            },
+                            {
+                                "Name": "Content",
+                                "Required": true,
+                                "DataType": "String"
+                            }
+                        ],
+                        "Oem": {}
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/LicenseService/Actions/LicenseService.InstallLicense",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "Type": {
+                                "Type": "string",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "URI",
+                                            "text"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "Content": {
+                                "Type": "string",
+                                "Required": true
+                            },
+                            "FileSource": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "iBMC",
+                                            "FusionDirector",
+                                            "eSight"
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "RspBody": {
+                        "MessageId": "${Statements/GetMessageId()}",
+                        "Message": "The license has been installed successfully."
+                    },
+                    "Statements": {
+                        "FileSource": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return ReqBody.FileSource or 'iBMC'"
+                                }
+                            ]
+                        },
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        },
+                        "IsImportActionPermitted": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.license.is_import_permitted(ReqBody.Type, ReqBody.Content, ProcessingFlow[1].Destination.RoleId, ProcessingFlow[2].Destination.Result)"
+                                }
+                            ]
+                        },
+                        "GetMessageId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.get_registry_prefix()"
+                                },
+                                {
+                                    "Type": "Suffix-Add",
+                                    "Formula": ".1.0.LicenseInstallSuccess"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/Accounts/${Context/AccountId}",
+                            "Interface": "bmc.kepler.AccountService.ManagerAccount",
+                            "Destination": {
+                                "RoleId": "RoleId"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/1/Security/File",
+                            "Interface": "bmc.kepler.Managers.Security.File",
+                            "Name": "IsPermitted",
+                            "Params": [
+                                "${ReqBody/Content}",
+                                "rw"
+                            ],
+                            "Destination": {
+                                "Result": "Result"
+                            }
+                        },
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/LicenseService",
+                            "Interface": "bmc.kepler.LicenseService",
+                            "Name": "InstallFromLocal",
+                            "Params": [
+                                "${ReqBody/Type}",
+                                "${ReqBody/Content}",
+                                "${Statements/FileSource()}"
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            },
+                            "CallIf": {
+                                "${Statements/IsImportActionPermitted()}": true
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/LicenseService/InstallLicenseActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/LicenseService/InstallLicenseActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "InstallLicenseActionInfo",
+                        "Name": "Install License Action Info",
+                        "Parameters": [
+                            {
+                                "Name": "Type",
+                                "Required": true,
+                                "DataType": "String",
+                                "AllowableValues": [
+                                    "URI",
+                                    "text"
+                                ]
+                            },
+                            {
+                                "Name": "Content",
+                                "Required": true,
+                                "DataType": "String"
+                            },
+                            {
+                                "Name": "FileSource",
+                                "Required": false,
+                                "DataType": "String",
+                                "AllowableValues": [
+                                    "iBMC",
+                                    "FusionDirector",
+                                    "eSight"
+                                ]
+                            }
+                        ],
+                        "Oem": {}
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/LicenseService/Actions/LicenseService.RevokeLicense",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        },
+                        "GetMessageId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.get_registry_prefix()"
+                                },
+                                {
+                                    "Type": "Suffix-Add",
+                                    "Formula": ".1.0.LicenseRevokeSuccess"
+                                }
+                            ]
+                        },
+                        "GetRevokeStr": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.cstr_to_luastr(ProcessingFlow[1].Destination.RevokeTicket)"
+                                }
+                            ]
+                        }
+                    },
+                    "RspBody": {
+                        "MessageId": "${Statements/GetMessageId()}",
+                        "Message": "The revoke ticket is ${Statements/GetRevokeStr()}.",
+                        "MessageArgs": [
+                            "${ProcessingFlow[1]/Destination/RevokeTicket}"
+                        ]
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/LicenseService",
+                            "Interface": "bmc.kepler.LicenseService",
+                            "Name": "Revoke",
+                            "Params": [
+                                ""
+                            ],
+                            "Destination": {
+                                "RevokeTicket": "RevokeTicket"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/LicenseService/RevokeLicenseActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/LicenseService/RevokeLicenseActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "RevokeLicenseActionInfo",
+                        "Name": "Revoke License Action Info",
+                        "Parameters": [],
+                        "Oem": {}
+                    }
+                }
+            ]
+        }
+    ]
+}

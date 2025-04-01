@@ -1,0 +1,592 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/SecurityService/Actions/SecurityService.UpdateMasterKey",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "RspBody": {},
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/KeyService",
+                            "Interface": "bmc.kepler.KeyService",
+                            "Name": "UpdateKey",
+                            "Params": [],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/SecurityService/UpdateMasterKeyActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/SecurityService/UpdateMasterKeyActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "UpdateMasterKeyActionInfo",
+                        "Name": "Update Master Key Action Info",
+                        "Parameters": [],
+                        "Oem": {}
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/SecurityService/Actions/SecurityService.ImportRemoteHttpsServerRootCA",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "Type": {
+                                "Type": "string",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "text",
+                                            "URI"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "Content": {
+                                "Type": "string",
+                                "Required": true,
+                                "Sensitive": true
+                            },
+                            "RootCertId": {
+                                "Type": "integer",
+                                "Required": false
+                            },
+                            "Usage": {
+                                "Type": "string",
+                                "required": false
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        },
+                        "IsCertificateValid": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.certificate.check_certificate_valid(ReqBody.Type, ReqBody.Content, 'Content')"
+                                }
+                            ]
+                        },
+                        "GetRootCertId": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return ReqBody.RootCertId or 0"
+                                }
+                            ]
+                        },
+                        "IsImportActionPermitted": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.certificate.is_import_permitted(ReqBody.Type, ReqBody.Content, 'cert', 'Content', ProcessingFlow[1].Destination.Result)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/1/Security/File",
+                            "Interface": "bmc.kepler.Managers.Security.File",
+                            "Name": "IsPermitted",
+                            "Params": [
+                                "${ReqBody/Content}",
+                                "rw"
+                            ],
+                            "Destination": {
+                                "Result": "Result"
+                            }
+                        },
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/CertificateService",
+                            "Interface": "bmc.kepler.CertificateService",
+                            "Name": "ImportCert",
+                            "Params": [
+                                0,
+                                "${ReqBody/Type}",
+                                "${ReqBody/Content}",
+                                "${Statements/GetRootCertId()}"
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            },
+                            "CallIf": {
+                                "${Statements/IsCertificateValid()}": true,
+                                "${Statements/IsImportActionPermitted()}": true
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/SecurityService/ImportRemoteHttpsServerRootCAActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/SecurityService/ImportRemoteHttpsServerRootCAActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "ImportRemoteHttpsServerRootCAActionInfo",
+                        "Name": "Import Remote Https Transfer Server Root CA Action Info",
+                        "Parameters": [
+                            {
+                                "Name": "Type",
+                                "Type": "string",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "text",
+                                            "URI"
+                                        ]
+                                    }
+                                ]
+                            },
+                            {
+                                "Name": "Content",
+                                "Type": "string",
+                                "Required": true,
+                                "Sensitive": true
+                            },
+                            {
+                                "Name": "RootCertId",
+                                "Type": "integer",
+                                "Required": false
+                            }
+                        ],
+                        "Oem": {}
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/SecurityService/Actions/SecurityService.DeleteRemoteHttpsServerRootCA",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "RootCertId": {
+                                "Type": "integer",
+                                "Required": true
+                            }
+                        }
+                    },
+                    "RspBody": {
+                        "@odata.type": "#Message.v1_0_0.Message"
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/CertificateService",
+                            "Interface": "bmc.kepler.CertificateService",
+                            "Name": "DeleteCert",
+                            "Params": [
+                                "0",
+                                "${ReqBody/RootCertId}"
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/SecurityService/DeleteRemoteHttpsServerRootCAActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/SecurityService/DeleteRemoteHttpsServerRootCAActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "DeleteRemoteHttpsServerRootCAActionInfo",
+                        "Name": "Delete Remote Https Transfer Server Root CA Action Info",
+                        "Parameters": [
+                            {
+                                "Name": "RootCertId",
+                                "Required": true,
+                                "DataType": "number",
+                                "MaximumValue": 32,
+                                "MinimumValue": 0
+                            }
+                        ],
+                        "Oem": {}
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/SecurityService/Actions/SecurityService.ImportRemoteHttpsServerCrl",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "Type": {
+                                "Type": "string",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "text",
+                                            "URI"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "Content": {
+                                "Type": "string",
+                                "Required": true,
+                                "Sensitive": true
+                            },
+                            "RootCertId": {
+                                "Type": "integer",
+                                "Required": false
+                            },
+                            "Usage": {
+                                "Type": "string",
+                                "required": false
+                            }
+                        }
+                    },
+                    "RspBody": {
+                        "@odata.type": "#Message.v1_0_0.Message",
+                        "MessageId": "Base.1.0.Success",
+                        "Message": "Successfully Completed Request"
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        },
+                        "IsCertificateValid": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.certificate.check_certificate_valid(ReqBody.Type, ReqBody.Content, 'Content')"
+                                }
+                            ]
+                        },
+                        "GetRootCertId": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return ReqBody.RootCertId or 0"
+                                }
+                            ]
+                        },
+                        "IsImportActionPermitted": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.certificate.is_import_permitted(ReqBody.Type, ReqBody.Content, 'crl', 'Content', ProcessingFlow[1].Destination.Result)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/1/Security/File",
+                            "Interface": "bmc.kepler.Managers.Security.File",
+                            "Name": "IsPermitted",
+                            "Params": [
+                                "${ReqBody/Content}",
+                                "rw"
+                            ],
+                            "Destination": {
+                                "Result": "Result"
+                            }
+                        },
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/CertificateService",
+                            "Interface": "bmc.kepler.CertificateService",
+                            "Name": "ImportCRL",
+                            "Params": [
+                                "${ReqBody/Type}",
+                                "${ReqBody/Content}",
+                                "${Statements/GetRootCertId()}"
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            },
+                            "CallIf": {
+                                "${Statements/IsCertificateValid()}": true,
+                                "${Statements/IsImportActionPermitted()}": true
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/SecurityService/ImportRemoteHttpsServerCrlActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/SecurityService/ImportRemoteHttpsServerCrlActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "ImportRemoteHttpsServerCrlActionInfo",
+                        "Name": "Import Remote Https Server Crl Action Info",
+                        "Parameters": [
+                            {
+                                "Name": "Type",
+                                "Required": true,
+                                "DataType": "String",
+                                "AllowableValues": [
+                                    "text",
+                                    "URI"
+                                ]
+                            },
+                            {
+                                "Name": "Content",
+                                "Required": true,
+                                "DataType": "String"
+                            },
+                            {
+                                "Name": "RootCertId",
+                                "Required": false,
+                                "DataType": "number",
+                                "MaximumValue": 32,
+                                "MinimumValue": 0
+                            }
+                        ],
+                        "Oem": {}
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/SecurityService/Actions/SecurityService.DeleteRemoteHttpsServerCrl",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "Privilege": "SecurityMgmt",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "RootCertId": {
+                                "Type": "integer",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Range",
+                                        "Formula": [
+                                            1,
+                                            32
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "RspBody": {
+                        "@odata.type": "#Message.v1_0_0.Message",
+                        "Message": "Successfully Completed Request"
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        },
+                        "IsValidCAPath": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.certificate.is_valid_cert_path(Uri.managerid, ReqBody.RootCertId)"
+                                },
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if not Input then error(custom_messages.RootCANotExists()) end return Input"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/1/Certificates/${ReqBody/RootCertId}",
+                            "Interface": "bmc.kepler.CertificateService.Certificate.CA",
+                            "Name": "DeleteCRL",
+                            "CallIf": {
+                                "${Statements/IsValidCAPath()}": true
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/SecurityService/DeleteRemoteHttpsServerCrlActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/SecurityService/DeleteRemoteHttpsServerCrlActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "DeleteRemoteHttpsServerCrlActionInfo",
+                        "Name": "Delete Remote Https Transfer Server CRL Action Info",
+                        "Parameters": [
+                            {
+                                "Name": "RootCertId",
+                                "Required": true,
+                                "DataType": "number",
+                                "MaximumValue": 32,
+                                "MinimumValue": 0
+                            }
+                        ],
+                        "Oem": {}
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    }
+                }
+            ]
+        }
+    ]
+}

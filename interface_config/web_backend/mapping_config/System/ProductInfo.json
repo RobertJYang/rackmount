@@ -1,0 +1,427 @@
+{
+    "Resources": [
+        {
+            "Uri": "/UI/Rest/System/ProductInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "Product": {
+                            "ProductName": "${Statements/ProductName()}",
+                            "ProductAlias": "${ProcessingFlow[3]/Destination/ProductAlias}",
+                            "ProductManufacturer": "${ProcessingFlow[4]/Destination/ProductManufacturer}",
+                            "AssetTag": "${ProcessingFlow[4]/Destination/AssetTag}",
+                            "ProductSN": "${ProcessingFlow[4]/Destination/ProductSN}",
+                            "PartNumber": "${ProcessingFlow[4]/Destination/PartNumber}",
+                            "SystemSN": "${ProcessingFlow[2]/Destination/SystemSN}",
+                            "DeviceLocation": "${ProcessingFlow[13]/Destination/Location}",
+                            "BMCVersion": "${Statements/BMCVersion()}",
+                            "BIOSVersion": "${Statements/BIOSVersion()}",
+                            "ActiveUbootVersion": "${Statements/ActiveUbootVersion()}",
+                            "BackupUbootVersion": "${Statements/BackupUbootVersion()}"
+                        },
+                        "OS": {
+                            "KernalVersion": "${ProcessingFlow[17]/Destination/KernelVersion}",
+                            "Domain": "${ProcessingFlow[17]/Destination/DomainName}",
+                            "{{SmsName}}Version": "${ProcessingFlow[15]/Destination/Version}",
+                            "{{SmsName}}Driver": "${Statements/GetDriverVersion()}",
+                            "HostName": "${ProcessingFlow[17]/Destination/HostName}",
+                            "{{SmsName}}RunningStatus": "${ProcessingFlow[16]/Destination/RunningStatus}",
+                            "OSVersion": "${ProcessingFlow[17]/Destination/OSVersion}"
+                        },
+                        "DigitalWarranty": {
+                            "ProductName": "${Statements/ProductName()}",
+                            "SerialNumber": "${ProcessingFlow[2]/Destination/SystemSN}",
+                            "ManufactureDate": "${Statements/ManufactureDate()}",
+                            "UUID": "${ProcessingFlow[10]/Destination/UUID}",
+                            "UnitType": "Device",
+                            "StartPoint": "${Statements/StartPoint()}",
+                            "Lifespan": "${Statements/Lifespan()}"
+                        }
+                    },
+                    "Statements": {
+                        "BMCVersion": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.version.get_version(ProcessingFlow[5].Destination.Version, ProcessingFlow[5].Destination.Location)"
+                                }
+                            ]
+                        },
+                        "BIOSVersion": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.version.get_bios_version(ProcessingFlow[6].Destination.Version, ProcessingFlow[6].Destination.Location)"
+                                }
+                            ]
+                        },
+                        "StartPoint": {
+                            "Input": "${ProcessingFlow[11]/Destination/StartPoint}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "N/A",
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "Lifespan": {
+                            "Input": "${ProcessingFlow[11]/Destination/Lifespan}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "ManufactureDate": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return string.gsub(ProcessingFlow[9].Destination.ManufactureDate, '/', '-')"
+                                }
+                            ]
+                        },
+                        "ActiveUbootVersion": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return ProcessingFlow[7].Destination.Version .. '(' .. ProcessingFlow[7].Destination.ReleaseDate .. ')'"
+                                }
+                            ]
+                        },
+                        "BackupUbootVersion": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return ProcessingFlow[8].Destination.Version .. '(' .. ProcessingFlow[8].Destination.ReleaseDate .. ')'"
+                                }
+                            ]
+                        },
+                        "ProductName": {
+                            "Input": "${ProcessingFlow[3]/Destination/ProductName}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetDriverVersion": {
+                            "Input": "${ProcessingFlow[15]/Destination/DriverVersion}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return (Input ~= '') and Input or lua_nil"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.FruData.Overview",
+                                {
+                                    "FruId": 0
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "MainBoardPath"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/MainBoardPath}",
+                            "Interface": "bmc.kepler.Systems.FruData.System",
+                            "Destination": {
+                                "SystemProductName": "ProductName",
+                                "SystemSerialNumber": "SystemSN"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/Product",
+                            "Interface": "bmc.kepler.Systems.Product",
+                            "Destination": {
+                                "ProductAlias": "ProductAlias",
+                                "ProductName": "ProductName"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/MainBoardPath}",
+                            "Interface": "bmc.kepler.Systems.FruData.Product",
+                            "Destination": {
+                                "ManufacturerName": "ProductManufacturer",
+                                "AssetTag": "AssetTag",
+                                "ProductSerialNumber": "ProductSN",
+                                "ProductPartNumber": "PartNumber"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/UpdateService/FirmwareInventory/ActiveBMC",
+                            "Interface": "bmc.kepler.UpdateService.FirmwareInfo",
+                            "Destination": {
+                                "Version": "Version",
+                                "Location": "Location"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/UpdateService/FirmwareInventory/Bios",
+                            "Interface": "bmc.kepler.UpdateService.FirmwareInfo",
+                            "Destination": {
+                                "Version": "Version",
+                                "Location": "Location"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/UpdateService/FirmwareInventory/ActiveUboot",
+                            "Interface": "bmc.kepler.UpdateService.FirmwareInfo",
+                            "Destination": {
+                                "Version": "Version",
+                                "ReleaseDate": "ReleaseDate"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/UpdateService/FirmwareInventory/BackupUboot",
+                            "Interface": "bmc.kepler.UpdateService.FirmwareInfo",
+                            "Destination": {
+                                "Version": "Version",
+                                "ReleaseDate": "ReleaseDate"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/MainBoardPath}",
+                            "Interface": "bmc.kepler.Systems.FruData.Board",
+                            "Destination": {
+                                "MfgDate": "ManufactureDate"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/Assembly",
+                            "Interface": "bmc.kepler.Assembly",
+                            "Destination": {
+                                "SystemGUID": "UUID"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/Product",
+                            "Interface": "bmc.kepler.Systems.Product.DigitalWarranty",
+                            "Destination": {
+                                "StartPoint": "StartPoint",
+                                "Lifespan": "Lifespan"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Chassis",
+                                {
+                                    "Name": "1"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "ChassisPath"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[12]/Destination/ChassisPath}",
+                            "Interface": "bmc.kepler.Chassis",
+                            "Destination": {
+                                "Location": "Location"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/Product",
+                            "Interface": "bmc.kepler.Systems.Product",
+                            "Destination": {
+                                "ProductName": "ProductName"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/Sms",
+                            "Interface": "bmc.kepler.Systems.Sms",
+                            "Destination": {
+                                "Version": "Version",
+                                "DriverVersion": "DriverVersion"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/Sms",
+                            "Interface": "bmc.kepler.Systems.Sms.SmsStatus",
+                            "Destination": {
+                                "RunningState": "RunningStatus"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/ComputerSystem",
+                            "Interface": "bmc.kepler.Systems.ComputerSystem",
+                            "Destination": {
+                                "KernelVersion": "KernelVersion",
+                                "DomainName": "DomainName",
+                                "HostName": "HostName",
+                                "OSVersion": "OSVersion"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "AssetTag": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Length",
+                                        "Formula": [
+                                            0,
+                                            48
+                                        ]
+                                    }
+                                ]
+                            },
+                            "DeviceLocation": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Length",
+                                        "Formula": [
+                                            0,
+                                            64
+                                        ]
+                                    }
+                                ]
+                            },
+                            "DigitalWarranty": {
+                                "Type": "object",
+                                "Properties": {
+                                    "StartPoint": {
+                                        "Type": "string",
+                                        "Validator": [
+                                            {
+                                                "Type": "Regex",
+                                                "Formula": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                                            }
+                                        ]
+                                    },
+                                    "Lifespan": {
+                                        "Type": "number",
+                                        "Validator": [
+                                            {
+                                                "Type": "Range",
+                                                "Formula": [
+                                                    0,
+                                                    255
+                                                ]
+                                            }
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Chassis",
+                                {
+                                    "Name": "1"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "ChassisPath"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/ChassisPath}",
+                            "Interface": "bmc.kepler.Chassis",
+                            "Source": {
+                                "Location": "${ReqBody/DeviceLocation}"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/Product",
+                            "Interface": "bmc.kepler.Systems.Product.DigitalWarranty",
+                            "Source": {
+                                "StartPoint": "${ReqBody/DigitalWarranty/StartPoint}",
+                                "Lifespan": "${ReqBody/DigitalWarranty/Lifespan}"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.FruData.Overview",
+                                {
+                                    "FruId": 0
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "MainBoardPath"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[4]/Destination/MainBoardPath}",
+                            "Interface": "bmc.kepler.FrudataService.Frudata",
+                            "Name": "SetProductAssetTag",
+                            "Params": [
+                                0,
+                                "${ReqBody/AssetTag}"
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

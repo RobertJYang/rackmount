@@ -1,0 +1,236 @@
+{
+    "Resources": [
+        {
+            "Uri": "/UI/Rest/AccessMgnt/TwoFactorAuthentication",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "ClientCertificateMembers": "${Statements/GetClientCertificateMembers()}",
+                        "ClientCertificateCount": "${Statements/GetClientCertificateCount()}",
+                        "TwoFactorAuthenticationEnabled": "${ProcessingFlow[1]/Destination/Enabled}",
+                        "OCSPEnabled": "${ProcessingFlow[1]/Destination/OCSPEnabled}",
+                        "CRLEnabled": "${ProcessingFlow[2]/Destination/CRLEnabled}"
+                    },
+                    "Statements": {
+                        "GetClientCertificateMembers": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.account.get_all_local_users_mutual_auth_info()"
+                                }
+                            ]
+                        },
+                        "GetClientCertificateCount": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.account.get_all_local_users_number()"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/CertificateAuthentication",
+                            "Interface": "bmc.kepler.AccountService.CertificateAuthentication",
+                            "Destination": {
+                                "Enabled": "Enabled",
+                                "OCSPEnabled": "OCSPEnabled"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/CertificateService",
+                            "Interface": "bmc.kepler.CertificateService",
+                            "Destination": {
+                                "CRLEnabled": "CRLEnabled"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "TwoFactorAuthenticationEnabled": {
+                                "Type": "boolean"
+                            },
+                            "OCSPEnabled": {
+                                "Type": "boolean"
+                            },
+                            "CRLEnabled": {
+                                "Type": "boolean"
+                            }
+                        }
+                    },
+                    "RspBody": {
+                        "ClientCertificateMembers": "${Statements/GetClientCertificateMembers()}",
+                        "ClientCertificateCount": "${Statements/GetClientCertificateCount()}",
+                        "TwoFactorAuthenticationEnabled": "${ProcessingFlow[3]/Destination/Enabled}",
+                        "OCSPEnabled": "${ProcessingFlow[3]/Destination/OCSPEnabled}",
+                        "CRLEnabled": "${ProcessingFlow[4]/Destination/CRLEnabled}"
+                    },
+                    "Statements": {
+                        "GetClientCertificateMembers": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.account.get_all_local_users_mutual_auth_info()"
+                                }
+                            ]
+                        },
+                        "GetClientCertificateCount": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.account.get_all_local_users_number()"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/CertificateAuthentication",
+                            "Interface": "bmc.kepler.AccountService.CertificateAuthentication",
+                            "Source": {
+                                "Enabled": "${ReqBody/TwoFactorAuthenticationEnabled}",
+                                "OCSPEnabled": "${ReqBody/OCSPEnabled}"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/CertificateService",
+                            "Interface": "bmc.kepler.CertificateService",
+                            "Source": {
+                                "CRLEnabled": "${ReqBody/CRLEnabled}"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/CertificateAuthentication",
+                            "Interface": "bmc.kepler.AccountService.CertificateAuthentication",
+                            "Destination": {
+                                "Enabled": "Enabled",
+                                "OCSPEnabled": "OCSPEnabled"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/CertificateService",
+                            "Interface": "bmc.kepler.CertificateService",
+                            "Destination": {
+                                "CRLEnabled": "CRLEnabled"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/AccessMgnt/TwoFactorAuthentication/DeleteCertificate",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "Privilege": "UserMgmt",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "CertificateType": {
+                                "Type": "integer",
+                                "Required": true
+                            },
+                            "ID": {
+                                "Type": "integer",
+                                "Required": true
+                            }
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/CertificateService",
+                            "Interface": "bmc.kepler.CertificateService",
+                            "Name": "DeleteCert",
+                            "Params": [
+                                2,
+                                "${ReqBody/ID}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/CertificateType}": 1
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/AccessMgnt/TwoFactorAuthentication/ImportClientCertificate",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "Privilege": "UserMgmt",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "UserId": {
+                                "Type": "integer",
+                                "Required": true
+                            },
+                            "Content": {
+                                "Type": "string",
+                                "Required": true
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsImportActionPermitted": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.utils.is_import_permitted('URI', ReqBody.Content, 'cert', 'Content', ProcessingFlow[1].Destination.Result)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/1/Security/File",
+                            "Interface": "bmc.kepler.Managers.Security.File",
+                            "Name": "IsPermitted",
+                            "Params": [
+                                "${ReqBody/Content}",
+                                "rw"
+                            ],
+                            "Destination": {
+                                "Result": "Result"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/CertificateService",
+                            "Interface": "bmc.kepler.CertificateService",
+                            "Name": "ImportCert",
+                            "Params": [
+                                2,
+                                "URI",
+                                "${ReqBody/Content}",
+                                "${ReqBody/UserId}"
+                            ],
+                            "CallIf": {
+                                "${Statements/IsImportActionPermitted()}": true
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

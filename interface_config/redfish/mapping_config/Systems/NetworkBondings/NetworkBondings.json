@@ -1,0 +1,665 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/NetworkBondings",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemsId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#Systems/Members/${Uri/systemid}/NetworkBondings/$entity",
+                        "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/NetworkBondings",
+                        "@odata.type": "#HwNetworkBondingCollection.HwNetworkBondingCollection",
+                        "Name": "Ethernet Bonding Collection",
+                        "Members@odata.count": "${Statements/GetNetworkBondingsCount()}",
+                        "Members": "${Statements/GetNetworkBondings()}"
+                    },
+                    "Statements": {
+                        "GetNetworkBondingsCount": {
+                            "Input": "${ProcessingFlow[2]/Destination/NetworkBondings}",
+                            "Steps": [
+                                {
+                                    "Type": "Count"
+                                }
+                            ]
+                        },
+                        "GetNetworkBondings": {
+                            "Input": "${ProcessingFlow[2]/Destination/NetworkBondings}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Trim",
+                                    "Formula": "/bmc/kepler/Systems/1/NetworkBondings/"
+                                },
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/redfish/v1/Systems/${Uri/systemid}/NetworkBondings/"
+                                },
+                                {
+                                    "Type": "L-Pair",
+                                    "Formula": "@odata.id"
+                                },
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": null,
+                                            "To": []
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "IsValidSystemsId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "IsValidPath",
+                            "Params": [
+                                "/bmc/kepler/Systems/${Uri/systemid}/NetworkBondings"
+                            ],
+                            "Destination": {
+                                "Valid": "Valid"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/NetworkBondings",
+                            "Interface": "bmc.kepler.Systems.NetworkBonding",
+                            "Params": [
+                                1
+                            ],
+                            "Destination": {
+                                "Members": "NetworkBondings"
+                            },
+                            "CallIf": {
+                                "${ProcessingFlow[1]/Destination/Valid}": true
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "POST",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemsId()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "Name": {
+                                "Type": "string",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Length",
+                                        "Formula": [
+                                            1,
+                                            15
+                                        ]
+                                    }
+                                ]
+                            },
+                            "BondingType": {
+                                "Type": "integer",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Range",
+                                        "Formula": [
+                                            0,
+                                            6
+                                        ]
+                                    }
+                                ]
+                            },
+                            "MIILinkMonitoringFrequencyMS": {
+                                "Type": "integer",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Range",
+                                        "Formula": [
+                                            0,
+                                            999999999
+                                        ]
+                                    }
+                                ]
+                            },
+                            "Links": {
+                                "Type": "object",
+                                "Required": false,
+                                "Properties": {
+                                    "BondedInterfaces": {
+                                        "Type": "array",
+                                        "Items": {
+                                            "Type": "object",
+                                            "Properties": {
+                                                "@odata.id": {
+                                                    "Type": "string"
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            },
+                            "AddressOrigin": {
+                                "Type": "string",
+                                "Required": false,
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "none"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "LinkStatus": {
+                                "Type": "string",
+                                "Required": false,
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "LinkUp",
+                                            "LinkDown"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "IsOnBoot": {
+                                "Type": "boolean",
+                                "Required": false
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsValidSystemsId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "GetRequest": {
+                            "Input": "${ReqBody}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.ethnames.get_creatbond_req(Input)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/NetworkAdapters",
+                            "Interface": "bmc.kepler.Systems.NetworkBondings",
+                            "Name": "CreateBond",
+                            "Params": [
+                                "${Statements/GetRequest()}"
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/NetworkBondings/:networkbondingid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemsId()}": true,
+                        "${Statements/IsValidNetworkBondingId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#Systems/Members/${Uri/systemid}/NetworkBonding/Members/$entity",
+                        "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/NetworkBonding/${Uri/networkbondingid}",
+                        "@odata.type": "#HwNetworkBonding.v1_0_0.HwNetworkBonding",
+                        "Id": "${Uri/networkbondingid}",
+                        "Name": "${ProcessingFlow[2]/Destination/Name}",
+                        "BondingType": 1,
+                        "WorkMode": "${ProcessingFlow[4]/Destination/WorkMode}",
+                        "MIILinkMonitoringFrequencyMS": "${ProcessingFlow[4]/Destination/LinkMonitorPeriodMS}",
+                        "Links": {
+                            "BondedInterfaces": "${Statements/GetBondingInterfaces()}",
+                            "RelatedInterface": {
+                                "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/EthernetInterfaces/${Uri/networkbondingid}"
+                            }
+                        },
+                        "Actions": {
+                            "#NetworkBonding.Configure": {
+                                "target": "/redfish/v1/Systems/1/NetworkBondings/${Uri/networkbondingid}/Actions/NetworkBonding.Configure",
+                                "@Redfish.ActionInfo": "/redfish/v1/Systems/1/NetworkBondings/${Uri/networkbondingid}/ConfigureActionInfo"
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "GetBondingInterfaces": {
+                            "Input": "${ProcessingFlow[1]/Destination/NetworkBondingPorts}",
+                            "Steps": [
+                                {
+                                    "Type": "Expand",
+                                    "Formula": "1"
+                                }
+                            ]
+                        },
+                        "IsValidNetworkBondingId": {
+                            "Input": "${ProcessingFlow[5]/Destination/Path}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": false
+                                        },
+                                        {
+                                            "To": true
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "IsValidSystemsId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/NetworkBondings/${Uri/networkbondingid}",
+                            "Interface": "bmc.kepler.Systems.ContainedPort",
+                            "Params": [
+                                2
+                            ],
+                            "Destination": {
+                                "Members": "NetworkBondingPorts"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/NetworkBondings/${Uri/networkbondingid}",
+                            "Interface": "bmc.kepler.Systems.NetworkBonding",
+                            "Destination": {
+                                "Name": "Name"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.NetworkPort",
+                                {
+                                    "PortID": 0,
+                                    "NetworkAdapterId": "${Uri/networkbondingid}"
+                                },
+                                true
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[3]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.NetworkPort",
+                            "Destination": {
+                                "WorkMode": "WorkMode",
+                                "LinkMonitorPeriodMS": "LinkMonitorPeriodMS"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.NetworkBonding",
+                                {
+                                    "Id": "${Uri/networkbondingid}"
+                                },
+                                true
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        }
+                    ]
+                },
+                {
+                    "Type": "DELETE",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemsId()}": true,
+                        "${Statements/IsValidBondId()}": true
+                    },
+                    "Statements": {
+                        "IsValidSystemsId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "IsValidBondId": {
+                            "Input": "${ProcessingFlow[1]/Destination/Path}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": false
+                                        },
+                                        {
+                                            "To": true
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.NetworkBonding",
+                                {
+                                    "Id": "${Uri/networkbondingid}"
+                                },
+                                true
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/NetworkAdapters",
+                            "Interface": "bmc.kepler.Systems.NetworkBondings",
+                            "Name": "DeleteBond",
+                            "Params": [
+                                "${Uri/networkbondingid}"
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/bmc/kepler/Systems/:systemid/NetworkBondings/:networkbondingid/Ports/:portid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.id": "${Statements/GetBondingInterface()}"
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "GetBondingInterface": {
+                            "Input": "${Statements/GetUriNodeId()}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/redfish/v1/Systems/${Uri/systemid}/EthernetInterfaces/"
+                                }
+                            ]
+                        },
+                        "GetUriNodeId": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return string.format('%sPort%d', ProcessingFlow[3].Destination.NetworkAdapterId, ProcessingFlow[3].Destination.PortID + 1)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/NetworkBondings/${Uri/networkbondingid}/Ports/${Uri/portid}",
+                            "Interface": "bmc.kepler.Systems.ContainedPort",
+                            "Destination": {
+                                "NodeId": "NodeId"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.NetworkPort",
+                                {
+                                    "NodeId": "${ProcessingFlow[1]/Destination/NodeId}"
+                                },
+                                true
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[2]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.NetworkPort",
+                            "Destination": {
+                                "NetworkAdapterId": "NetworkAdapterId",
+                                "PortID": "PortID"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/NetworkBondings/:networkbondingid/Actions/NetworkBonding.Configure",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemsId()}": true,
+                        "${Statements/IsValidBondId()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "MIILinkMonitoringFrequencyMS": {
+                                "Type": "integer",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Range",
+                                        "Formula": [
+                                            0,
+                                            999999999
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsValidSystemsId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "IsValidBondId": {
+                            "Input": "${ProcessingFlow[1]/Destination/Path}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": false
+                                        },
+                                        {
+                                            "To": true
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.NetworkBonding",
+                                {
+                                    "Id": "${Uri/networkbondingid}"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/NetworkAdapters",
+                            "Interface": "bmc.kepler.Systems.NetworkBondings",
+                            "Name": "SetLinkMonitorPeriodMS",
+                            "Params": [
+                                "${Uri/networkbondingid}",
+                                "${ReqBody/MIILinkMonitoringFrequencyMS}"
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/NetworkBondings/:networkbondingid/ConfigureActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemsId()}": true,
+                        "${Statements/IsValidBondId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/NetworkBondings/${Uri/networkbondingid}/ConfigureActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "ConfigureActionInfo",
+                        "Name": "Config Bond Action Info",
+                        "Parameters": [
+                            {
+                                "Name": "MIILinkMonitoringFrequencyMS",
+                                "Required": true,
+                                "DataType": "integer",
+                                "MaximumValue": 999999999,
+                                "MinimumValue": 0
+                            }
+                        ],
+                        "Oem": {}
+                    },
+                    "Statements": {
+                        "IsValidSystemsId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "IsValidBondId": {
+                            "Input": "${ProcessingFlow[1]/Destination/Path}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": false
+                                        },
+                                        {
+                                            "To": true
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.NetworkBonding",
+                                {
+                                    "Id": "${Uri/networkbondingid}"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

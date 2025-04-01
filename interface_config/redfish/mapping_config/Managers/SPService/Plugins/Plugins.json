@@ -1,0 +1,319 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/SPService/Plugins",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#SPPluginCollection.SPPluginCollection",
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/SPService/Plugins",
+                        "@odata.type": "#SPPluginCollection.SPPluginCollection",
+                        "Name": "SPPlugin Collection",
+                        "Members@odata.count":"${Statements/GetCount()}",
+                        "Members": "${Statements/GetMembers()}"
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        },
+                        "GetSPPlugins": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return cjson.json_object_ordered_decode(ProcessingFlow[2].Destination.PluginInfos)"
+                                }
+                            ]
+                        },
+                        "GetCount": {
+                            "Input": "${Statements/GetSPPlugins()}",
+                            "Steps": [
+                                {
+                                    "Type": "Count"
+                                }
+                            ]
+                        },
+                        "GetMembers": {
+                            "Input": "${Statements/GetSPPlugins()}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/redfish/v1/Managers/${Uri/managerid}/SPService/Plugins/"
+                                },
+                                {
+                                    "Type": "L-Pair",
+                                    "Formula": "@odata.id"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Managers.Ums",
+                                {
+                                    "Name": "USB Mass Storage for SP"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}/SP",
+                            "Interface": "bmc.kepler.Managers.Ums.SP.Plugin",
+                            "Name": "GetPluginInfo",
+                            "Params": [
+                                "All"
+                            ],
+                            "Destination": {
+                                "PluginInfos": "PluginInfos"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "POST",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "PluginURIs": {
+                                "Type": "array",
+                                "Items": {
+                                    "Type": "object",
+                                    "Properties": {
+                                        "PackageURI": {
+                                            "Type": "string",
+                                            "Required": true,
+                                            "Sensitive": true,
+                                            "Validator": [
+                                                {
+                                                    "Type": "Script",
+                                                    "Formula": "Managers/SPService/check_spplugin_uri.lua"
+                                                }
+                                            ]
+                                        },
+                                        "SignatureFileURI": {
+                                            "Type": "string",
+                                            "Required": true,
+                                            "Sensitive": true
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        },
+                        "GetPluginPackageURIs": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local ret = {} for _, v in pairs(ReqBody.PluginURIs) do ret[#ret + 1] = v['PackageURI'] end return ret"
+                                }
+                            ]
+                        },
+                        "GetSignFileURIs": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local ret = {} for _, v in pairs(ReqBody.PluginURIs) do ret[#ret + 1] = v['SignatureFileURI'] end return ret"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Managers.Ums",
+                                {
+                                    "Name": "USB Mass Storage for SP"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Task",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}/SP",
+                            "Interface": "bmc.kepler.Managers.Ums.SP.Plugin",
+                            "Name": "Install",
+                            "Params": [
+                                "${Statements/GetPluginPackageURIs()}",
+                                "${Statements/GetSignFileURIs()}"
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/SPService/Plugins/:memberid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true,
+                        "${ProcessingFlow[2]/Destination/Result}": true
+                    },
+                    "RspBody": "${Statements/GetSPPluginRsp()}",
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        },
+                        "GetSPPluginRsp": {
+                            "Input": "${ProcessingFlow[3]/Destination/PluginInfos}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.sp.get_plugin_rsp(Uri, Input)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Managers.Ums",
+                                {
+                                    "Name": "USB Mass Storage for SP"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}/SP",
+                            "Interface": "bmc.kepler.Managers.Ums.SP.Plugin",
+                            "Name": "IsPluginInstalled",
+                            "Params": [
+                                "${Uri/memberid}"
+                            ],
+                            "Destination": {
+                                "Result": "Result"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}/SP",
+                            "Interface": "bmc.kepler.Managers.Ums.SP.Plugin",
+                            "Name": "GetPluginInfo",
+                            "Params": [
+                                "${Uri/memberid}"
+                            ],
+                            "Destination": {
+                                "PluginInfos": "PluginInfos"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "DELETE",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true,
+                        "${ProcessingFlow[2]/Destination/Result}": true
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Managers.Ums",
+                                {
+                                    "Name": "USB Mass Storage for SP"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}/SP",
+                            "Interface": "bmc.kepler.Managers.Ums.SP.Plugin",
+                            "Name": "IsPluginInstalled",
+                            "Params": [
+                                "${Uri/memberid}"
+                            ],
+                            "Destination": {
+                                "Result": "Result"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}/SP",
+                            "Interface": "bmc.kepler.Managers.Ums.SP.Plugin",
+                            "Name": "Delete",
+                            "Params": [
+                                "${Uri/memberid}"
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

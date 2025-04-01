@@ -1,0 +1,233 @@
+{
+    "Resources": [
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.3.54/ldapGroupInfoDescription5Table/Readwrite",
+            "Sequence": [
+                {
+                    "Name": "groupIndex5",
+                    "Type": "integer",
+                    "Access": "Readonly",
+                    "Primary": true
+                },
+                {
+                    "Name": "groupName5",
+                    "Type": "string",
+                    "Access": "Readwrite"
+                },
+                {
+                    "Name": "groupPrivilege5",
+                    "Type": "integer",
+                    "Access": "Readwrite"
+                },
+                {
+                    "Name": "groupInterfaces5",
+                    "Type": "integer",
+                    "Access": "Readwrite"
+                },
+                {
+                    "Name": "groupDomain5",
+                    "Type": "string",
+                    "Access": "Readwrite"
+                }
+            ],
+            "Interfaces": [
+                {
+                    "Type": "Get",
+                    "RspBody": {
+                        "Sequence": "${Statements/LdapGroup1()}"
+                    },
+                    "Statements": {
+                        "LdapGroup1": {
+                            "Input": [
+                                "/bmc/kepler/AccountService/RemoteGroups/LDAP5_1",
+                                "/bmc/kepler/AccountService/RemoteGroups/LDAP5_2",
+                                "/bmc/kepler/AccountService/RemoteGroups/LDAP5_3",
+                                "/bmc/kepler/AccountService/RemoteGroups/LDAP5_4",
+                                "/bmc/kepler/AccountService/RemoteGroups/LDAP5_5"
+                            ],
+                            "Steps": [
+                                {
+                                    "Type": "Suffix-Add",
+                                    "Formula": "/5"
+                                },
+                                {
+                                    "Type": "Expand",
+                                    "Formula": "1"
+                                }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "Type": "Patch",
+                    "SNMPv1v2cSupported": false,
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "groupIndex5": {
+                                "Type": "integer",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Range",
+                                        "Formula": [
+                                            1,
+                                            5
+                                        ]
+                                    }
+                                ]
+                            },
+                            "groupName5": {
+                                "Type": "string"
+                            },
+                            "groupDomain5": {
+                                "Type": "string"
+                            },
+                            "groupPrivilege5": {
+                                "Type": "integer",
+                                "Validator": [
+                                    {
+                                        "Type": "Range",
+                                        "Formula": [
+                                            0,
+                                            7
+                                        ]
+                                    }
+                                ]
+                            },
+                            "groupInterfaces5": {
+                                "Type": "integer",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            0,
+                                            1,
+                                            8,
+                                            9,
+                                            128,
+                                            129,
+                                            136,
+                                            137
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "GroupInterfacelist": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.ldap.get_group_interface_table(ReqBody.groupInterfaces5)"
+                                }
+                            ]
+                        },
+                        "GroupPrivilege": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if not ReqBody.groupPrivilege5 then return nil end local res = 0 if(ReqBody.groupPrivilege5 > 0) then res = ReqBody.groupPrivilege5 + 1 end return res"
+                                }
+                            ]
+                        },
+                        "GroupFolder": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.ldap.get_group_floder(5, ${ReqBody/groupIndex5})"
+                                }
+                            ]
+                        },
+                        "GetGroupNameFolderDomain": {
+                            "Input": [
+                                "${Statements/GroupFolder()}",
+                                "${Statements/IsExist()}"
+                            ],
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.ldap.get_group_name_folder_domain(ReqBody.groupName5, Input[1], ReqBody.groupDomain5, Input[2])"
+                                }
+                            ]
+                        },
+                        "IsExist": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_path('/bmc/kepler/AccountService/RemoteGroups/LDAP5_${ReqBody/groupIndex5}')"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/AccountService/RemoteGroups",
+                            "Interface": "bmc.kepler.AccountService.RemoteGroups",
+                            "Name": "New",
+                            "Params": [
+                                0,
+                                5,
+                                "${ReqBody/groupIndex5}",
+                                "${Statements/GetGroupNameFolderDomain()[1]}",
+                                "${Statements/GetGroupNameFolderDomain()[2]}",
+                                "NA",
+                                2,
+                                [],
+                                [
+                                    "SSH",
+                                    "Redfish",
+                                    "Web"
+                                ]
+                            ],
+                            "CallIf": {
+                                "${Statements/IsExist()}": false,
+                                "${Statements/GetGroupNameFolderDomain()[3]}": true
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/RemoteGroups/LDAP5_${ReqBody/groupIndex5}",
+                            "Interface": "bmc.kepler.AccountService.RemoteGroup",
+                            "Source": {
+                                "Name": "${Statements/GetGroupNameFolderDomain()[1]}",
+                                "Folder": "${Statements/GetGroupNameFolderDomain()[2]}"
+                            },
+                            "CallIf": {
+                                "${Statements/IsExist()}": true,
+                                "${Statements/GetGroupNameFolderDomain()[3]}": true
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/RemoteGroups/LDAP5_${ReqBody/groupIndex5}",
+                            "Interface": "bmc.kepler.AccountService.RemoteGroup",
+                            "Source": {
+                                "UserRoleId": "${Statements/GroupPrivilege()}"
+                            },
+                            "CallIf": {
+                                "${Statements/IsExist()}": true,
+                                "${ReqBody/groupPrivilege5}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/RemoteGroups/LDAP5_${ReqBody/groupIndex5}",
+                            "Interface": "bmc.kepler.AccountService.RemoteGroup",
+                            "Source": {
+                                "LoginInterface": "${Statements/GroupInterfacelist()}"
+                            },
+                            "CallIf": {
+                                "${Statements/IsExist()}": true,
+                                "${ReqBody/groupInterfaces5}": "#WITH"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

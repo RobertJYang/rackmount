@@ -1,0 +1,431 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Chassis/:chassisid/PCIeDevices/:id/Actions/PCIeDevices.SetNMI",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ResourceExist": {
+                        "${Statements/IsValidPCIeDevicesId()}": true,
+                        "${Statements/IsValidSystemId()}": true
+                    },
+                    "Statements": {
+                        "IsValidPCIeDevicesId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_path_exist('bmc.kepler.Systems.PCIeDevices.PCIeCard', {NodeID = Uri.id})"
+                                }
+                            ]
+                        },
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.chassisid)"
+                                }
+                            ]
+                        },
+                        "PCIeCardID": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return tonumber(string.match(Uri.id, '.*PCIeCard(%d+)'))"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.PCIeDevices.PCIeCard",
+                                {
+                                    "NodeID": "${Uri/id}"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.DPUCard",
+                            "Name": "SetDpuNmi",
+                            "Params": [
+                                "${Statements/PCIeCardID()}"
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Chassis/:chassisid/PCIeDevices/:id/Actions/Oem/{{OemIdentifier}}/PCIeDevices.Reset",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ResourceExist": {
+                        "${Statements/IsValidPCIeDevicesId()}": true,
+                        "${Statements/IsValidSystemId()}": true,
+                        "${Statements/IsDPUCard()}": true
+                    },
+                    "Statements": {
+                        "IsValidPCIeDevicesId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_path_exist('bmc.kepler.Systems.PCIeDevices.PCIeCard', {NodeID = Uri.id})"
+                                }
+                            ]
+                        },
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.chassisid)"
+                                }
+                            ]
+                        },
+                        "IsDPUCard": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.pcie.is_dpu_card(Uri.id)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.PCIeDevices.PCIeCard",
+                                {
+                                    "NodeID": "${Uri/id}"
+                                },
+                                true
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.DPUCard",
+                            "Name": "Reset",
+                            "Params": []
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Chassis/:chassisid/PCIeDevices/:id/Actions/Oem/{{OemIdentifier}}/PCIeDevices.SetPowerState",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "PowerState": {
+                                "Required": true,
+                                "Type": "number",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            0,
+                                            1
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "ResourceExist": {
+                        "${Statements/IsValidPCIeDevicesId()}": true,
+                        "${Statements/IsValidSystemId()}": true,
+                        "${Statements/IsDPUCard()}": true
+                    },
+                    "Statements": {
+                        "IsValidPCIeDevicesId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_path_exist('bmc.kepler.Systems.PCIeDevices.PCIeCard', {NodeID = Uri.id})"
+                                }
+                            ]
+                        },
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.chassisid)"
+                                }
+                            ]
+                        },
+                        "IsDPUCard": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.pcie.is_dpu_card(Uri.id)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.PCIeDevices.PCIeCard",
+                                {
+                                    "NodeID": "${Uri/id}"
+                                },
+                                true
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.DPUCard",
+                            "Name": "SetPowerState",
+                            "Params": [
+                                "${ReqBody/PowerState}"
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Chassis/:chassisid/PCIeDevices/:id/Actions/Oem/{{OemIdentifier}}/PCIeDevices.ImportHttpsCert",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "Type": {
+                                "Type": "string",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "text",
+                                            "URI"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "Content": {
+                                "Type": "string",
+                                "Required": true
+                            }
+                        }
+                    },
+                    "ResourceExist": {
+                        "${Statements/IsValidPCIeDevicesId()}": true,
+                        "${Statements/IsValidChassisId()}": true,
+                        "${Statements/IsDPUCard()}": true
+                    },
+                    "Statements": {
+                        "IsValidPCIeDevicesId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_path_exist('bmc.kepler.Systems.PCIeDevices.PCIeCard', {NodeID = Uri.id})"
+                                }
+                            ]
+                        },
+                        "IsValidChassisId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_chassis_id(Uri.chassisid)"
+                                }
+                            ]
+                        },
+                        "IsDPUCard": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.pcie.is_dpu_card(Uri.id)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.PCIeDevices.PCIeCard",
+                                {
+                                    "NodeID": "${Uri/id}"
+                                },
+                                true
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.DPUCard",
+                            "Name": "ImportPublicKey",
+                            "Params": [
+                                "${ReqBody/Type}",
+                                "${ReqBody/Content}"
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Chassis/:chassisid/PCIeDevices/:id/SetNMIActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidPCIeDevicesId()}": true,
+                        "${Statements/IsValidSystemId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/PCIeDevices/${Uri/id}/SetNMIActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "SetNMIActionInfo",
+                        "Name": "Set NMI Action Info",
+                        "Parameters": [],
+                        "Oem": {}
+                    },
+                    "Statements": {
+                        "IsValidPCIeDevicesId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_path_exist('bmc.kepler.Systems.PCIeDevices.PCIeCard', {NodeID = Uri.id})"
+                                }
+                            ]
+                        },
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.chassisid)"
+                                }
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Chassis/:chassisid/PCIeDevices/:id/ResetActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidPCIeDevicesId()}": true,
+                        "${Statements/IsValidSystemId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/PCIeDevices/${Uri/id}/ResetActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "ResetActionInfo",
+                        "Name": "Reset Action Info",
+                        "Parameters": [],
+                        "Oem": {}
+                    },
+                    "Statements": {
+                        "IsValidPCIeDevicesId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_path_exist('bmc.kepler.Systems.PCIeDevices.PCIeCard', {NodeID = Uri.id})"
+                                }
+                            ]
+                        },
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.chassisid)"
+                                }
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Chassis/:chassisid/PCIeDevices/:id/SetPowerStateActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidPCIeDevicesId()}": true,
+                        "${Statements/IsValidSystemId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/PCIeDevices/${Uri/id}/SetPowerStateActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "SetPowerStateActionInfo",
+                        "Name": "Set Power State Action Info",
+                        "Parameters": [
+                            {
+                                "Name": "PowerState",
+                                "Required": true,
+                                "DataType": "number"
+                            }
+                        ],
+                        "Oem": {}
+                    },
+                    "Statements": {
+                        "IsValidPCIeDevicesId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_path_exist('bmc.kepler.Systems.PCIeDevices.PCIeCard', {NodeID = Uri.id})"
+                                }
+                            ]
+                        },
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.chassisid)"
+                                }
+                            ]
+                        }
+                    }
+                }
+            ]
+        }
+    ]
+}

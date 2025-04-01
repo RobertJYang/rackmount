@@ -1,0 +1,132 @@
+{
+    "Resources": [
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.30.1/firmwareUpgradeStart/Readwrite",
+            "Interfaces": [
+                {
+                    "Type": "Get",
+                    "RspBody": {
+                        "STRING": "write-only"
+                    }
+                },
+                {
+                    "Type": "PATCH",
+                    "RspBody": {
+                        "STRING": "${ReqBody/reqPrams}"
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "reqPrams": {
+                                "Type": "string",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Length",
+                                        "Formula": [
+                                            0,
+                                            256
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "ValidateAndGetPrams": {
+                            "Input": "${ReqBody/reqPrams}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.upgrade.validate_and_get_prams(Input)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/UpdateService",
+                            "Interface": "bmc.kepler.UpdateService",
+                            "Name": "StartUpgrade",
+                            "Params": [
+                                "${Statements/ValidateAndGetPrams()[1]}",
+                                "${Statements/ValidateAndGetPrams()[2]}",
+                                {}
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            },
+                            "CallIf": {
+                                "${ReqBody/reqPrams}": "#WITH"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.30.2/firmwareUpgradeState/Readonly",
+            "Interfaces": [
+                {
+                    "Type": "Get",
+                    "TaskReferenceUri": [
+                        "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.30.1/firmwareUpgradeStart/Readwrite"
+                    ],
+                    "RspBody": {
+                        "UpgradeState": -1
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.30.3/firmwareUpgradeDetailedResults/Readonly",
+            "Interfaces": [
+                {
+                    "Type": "Get",
+                    "TaskReferenceUri": [
+                        "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.30.1/firmwareUpgradeStart/Readwrite"
+                    ],
+                    "RspBody": {
+                        "State": ""
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/bmc/kepler/UpdateService/TaskService/Tasks/:taskid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "UpgradeState": "${Statements/UpgradeState()}",
+                        "State": "${ProcessingFlow[1]/Destination/State}"
+                    },
+                    "Statements": {
+                        "UpgradeState": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.upgrade.get_upgrade_state(ProcessingFlow[1].Destination.State, ProcessingFlow[1].Destination.Progress, ProcessingFlow[1].Destination.MessageId)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/UpdateService/TaskService/Tasks/${Uri/taskid}",
+                            "Interface": "bmc.kepler.TaskService.Task",
+                            "Destination": {
+                                "State": "State",
+                                "Progress": "Progress",
+                                "MessageId": "MessageId"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

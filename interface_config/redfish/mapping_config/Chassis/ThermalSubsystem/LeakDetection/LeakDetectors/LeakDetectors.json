@@ -1,0 +1,172 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Chassis/:chassisid/ThermalSubsystem/LeakDetection/LeakDetectors",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#LeakDetectorCollection.LeakDetectorCollection",
+                        "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/ThermalSubsystem/LeakDetection/LeakDetectors",
+                        "@odata.type": "#LeakDetectorCollection.LeakDetectorCollection",
+                        "Name": "Leak Detector Collection",
+                        "Members@odata.count": "${Statements/GetLeakDetectorCount()}",
+                        "Members": "${Statements/GetLeakDetector()}"
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.chassisid)"
+                                }
+                            ]
+                        },
+                        "GetLeakDetector": {
+                            "Input": "${ProcessingFlow[1]/Destination/LeakDetectorList}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Trim",
+                                    "Formula": "/bmc/kepler/"
+                                },
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/redfish/v1/"
+                                },
+                                {
+                                    "Type": "L-Pair",
+                                    "Formula": "@odata.id"
+                                }
+                            ]
+                        },
+                        "GetLeakDetectorCount": {
+                            "Input": "${ProcessingFlow[1]/Destination/LeakDetectorList}",
+                            "Steps": [
+                                {
+                                    "Type": "Count"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Chassis/${Uri/chassisid}/ThermalSubsystem/LeakDetection/LeakDetectors",
+                            "Destination": {
+                                "Members": "LeakDetectorList"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Chassis/:chassisid/ThermalSubsystem/LeakDetection/LeakDetectors/:leakdetectorid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#LeakDetector.LeakDetector",
+                        "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/ThermalSubsystem/LeakDetection/LeakDetectors/${Uri/leakdetectorid}",
+                        "@odata.type": "#LeakDetector.v1_0_0.LeakDetector",
+                        "Id": "${ProcessingFlow[1]/Destination/Id}",
+                        "Name": "${ProcessingFlow[1]/Destination/Name}",
+                        "DetectorState": "${Statements/GetDetectorState()}",
+                        "Status": {
+                            "State": "${Statements/GetEnabled()}",
+                            "Health": "${Statements/GetHealth()}"
+                        }
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.chassisid)"
+                                }
+                            ]
+                        },
+                        "GetDetectorState": {
+                            "Input": "${ProcessingFlow[1]/Destination/DetectorState}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": "OK"
+                                        },
+                                        {
+                                            "Case": 1,
+                                            "To": "Warning"
+                                        },
+                                        {
+                                            "Case": 2,
+                                            "To": "Critical"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetHealth": {
+                            "Input": "${ProcessingFlow[1]/Destination/Health}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": "OK"
+                                        },
+                                        {
+                                            "Case": 1,
+                                            "To": "Critical"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetEnabled": {
+                            "Input": "${ProcessingFlow[1]/Destination/Enabled}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": true,
+                                            "To": "Enabled"
+                                        },
+                                        {
+                                            "Case": false,
+                                            "To": "Disabled"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Chassis/${Uri/chassisid}/ThermalSubsystem/LeakDetection/LeakDetectors/${Uri/leakdetectorid}",
+                            "Interface": "bmc.kepler.Chassis.LeakDetection.LeakDetector",
+                            "Destination": {
+                                "Id": "Id",
+                                "Name": "Name",
+                                "Enabled": "Enabled",
+                                "State": "DetectorState",
+                                "Health": "Health"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

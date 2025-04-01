@@ -1,0 +1,262 @@
+{
+    "Resources": [
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.24.50/pCIeDeviceDescriptionTable/Readonly",
+            "Sequence": [
+                {
+                    "Name": "pCIeDeviceIndex",
+                    "Type": "integer",
+                    "Access": "Readonly",
+                    "Primary": true
+                },
+                {
+                    "Name": "pCIeDevicePresence",
+                    "Type": "integer",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "pCIeDeviceStatus",
+                    "Type": "integer",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "pCIeAvailability",
+                    "Type": "integer",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "pCIeDeviceLocation",
+                    "Type": "string",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "pCIeDeviceFunction",
+                    "Type": "string",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "pCIeDeviceDevicename",
+                    "Type": "string",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "pCIeDeviceVID",
+                    "Type": "integer",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "pCIeDeviceDID",
+                    "Type": "integer",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "pCIeDeviceManufacturer",
+                    "Type": "string",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "pCIeDeviceDescription",
+                    "Type": "string",
+                    "Access": "Readonly"
+                }
+            ],
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "Sequence": "${Statements/GetPCIeInfo()}"
+                    },
+                    "Statements": {
+                        "GetPCIeInfo": {
+                            "Input": [
+                                "${ProcessingFlow[1]/Destination/Members}",
+                                "${ProcessingFlow[2]/Destination/Members}"
+                            ],
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local res = {} for _, v1 in ipairs(Input[1]) do res[#res + 1] = v1 end for _, v2 in ipairs(Input[2]) do res[#res + 1] = v2 end return res"
+                                },
+                                {
+                                    "Type": "Suffix-Add",
+                                    "Formula": "/PCIe"
+                                },
+                                {
+                                    "Type": "Expand"
+                                },
+                                {
+                                    "Type": "Script",
+                                    "Formula": "get_pcie_card_list.lua"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/PCIeDevices/PCIeCards",
+                            "Interface": "bmc.kepler.Systems.PCIeDevices.PCIeCard",
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/PCIeDevices/PCIeCards/DPUCards",
+                            "Interface": "bmc.kepler.Systems.PCIeDevices.PCIeCard",
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/bmc/kepler/Systems/:systemid/PCIeDevices/PCIeCards/:pcie_id/PCIe",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "pCIeDeviceIndex": "${ProcessingFlow[1]/Destination/SlotID}",
+                        "pCIeDevicePresence": 2,
+                        "pCIeDeviceVID": "${ProcessingFlow[1]/Destination/VendorID}",
+                        "pCIeDeviceDID": "${ProcessingFlow[1]/Destination/DeviceID}",
+                        "pCIeDeviceManufacturer": "${ProcessingFlow[1]/Destination/Manufacturer}",
+                        "pCIeDeviceDescription": "${ProcessingFlow[1]/Destination/Description}",
+                        "pCIeDeviceStatus": "${ProcessingFlow[1]/Destination/Health}",
+                        "pCIeDeviceLocation": "${ProcessingFlow[1]/Destination/Position}",
+                        "pCIeDeviceDevicename": "${ProcessingFlow[1]/Destination/DeviceName}",
+                        "pCIeAvailability": "${Statements/GetAvailability()}"
+                    },
+                    "Statements": {
+                        "GetAvailability": {
+                            "Input": "${ProcessingFlow[3]/Destination/PowerState}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "ON",
+                                            "To": 4
+                                        },
+                                        {
+                                            "Case": "OFF",
+                                            "To": 1
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/PCIeDevices/PCIeCards/${Uri/pcie_id}",
+                            "Interface": "bmc.kepler.Systems.PCIeDevices.PCIeCard",
+                            "Destination": {
+                                "SlotID": "SlotID",
+                                "VendorID": "VendorID",
+                                "DeviceID": "DeviceID",
+                                "Manufacturer": "Manufacturer",
+                                "Description": "Description",
+                                "Health": "Health",
+                                "Position": "Position",
+                                "DeviceName": "DeviceName"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/FruCtrl",
+                            "Interface": "bmc.kepler.Systems.FruCtrl",
+                            "Destination": {
+                                "Members": "fru_list"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[2]/Destination/fru_list[1]}",
+                            "Interface": "bmc.kepler.Systems.FruCtrl",
+                            "Destination": {
+                                "PowerState": "PowerState"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/bmc/kepler/Systems/:systemid/PCIeDevices/PCIeCards/DPUCards/:pcie_id/PCIe",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "pCIeDeviceIndex": "${ProcessingFlow[1]/Destination/SlotID}",
+                        "pCIeDevicePresence": 2,
+                        "pCIeDeviceVID": "${ProcessingFlow[1]/Destination/VendorID}",
+                        "pCIeDeviceDID": "${ProcessingFlow[1]/Destination/DeviceID}",
+                        "pCIeDeviceManufacturer": "${ProcessingFlow[1]/Destination/Manufacturer}",
+                        "pCIeDeviceDescription": "${ProcessingFlow[1]/Destination/Description}",
+                        "pCIeDeviceStatus": "${ProcessingFlow[1]/Destination/Health}",
+                        "pCIeDeviceLocation": "${ProcessingFlow[1]/Destination/Position}",
+                        "pCIeDeviceDevicename": "${ProcessingFlow[1]/Destination/DeviceName}",
+                        "pCIeAvailability": "${Statements/GetAvailability()}"
+                    },
+                    "Statements": {
+                        "GetAvailability": {
+                            "Input": "${ProcessingFlow[3]/Destination/PowerState}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "ON",
+                                            "To": 4
+                                        },
+                                        {
+                                            "Case": "OFF",
+                                            "To": 1
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/PCIeDevices/PCIeCards/DPUCards/${Uri/pcie_id}",
+                            "Interface": "bmc.kepler.Systems.PCIeDevices.PCIeCard",
+                            "Destination": {
+                                "SlotID": "SlotID",
+                                "VendorID": "VendorID",
+                                "DeviceID": "DeviceID",
+                                "Manufacturer": "Manufacturer",
+                                "Description": "Description",
+                                "Health": "Health",
+                                "Position": "Position",
+                                "DeviceName": "DeviceName"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/FruCtrl",
+                            "Interface": "bmc.kepler.Systems.FruCtrl",
+                            "Destination": {
+                                "Members": "fru_list"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[2]/Destination/fru_list[1]}",
+                            "Interface": "bmc.kepler.Systems.FruCtrl",
+                            "Destination": {
+                                "PowerState": "PowerState"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

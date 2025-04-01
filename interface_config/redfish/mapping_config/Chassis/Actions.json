@@ -1,0 +1,353 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Chassis/:chassisid/ControlIndicatorLEDActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidChassisId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/ControlIndicatorLEDActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "ControlIndicatorLEDActionInfo",
+                        "Name": "Control Indicator LED Action Info",
+                        "Parameters": [
+                            {
+                                "Name": "IndicatorLED",
+                                "Required": true,
+                                "DataType": "String",
+                                "AllowableValues": [
+                                    "Lit",
+                                    "Off",
+                                    "Blinking"
+                                ]
+                            },
+                            {
+                                "Name": "Duration",
+                                "Required": false,
+                                "DataType": "Number"
+                            }
+                        ],
+                        "Oem": {}
+                    },
+                    "Statements": {
+                        "IsValidChassisId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_chassis_id(Uri.chassisid)"
+                                }
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Chassis/:chassisid/Oem/{{OemIdentifier}}/Actions/Chassis.ControlIndicatorLED",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "IndicatorLED": {
+                                "Type": "string",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "Lit",
+                                            "Off",
+                                            "Blinking"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "Duration": {
+                                "Type": "number",
+                                "Validator": [
+                                    {
+                                        "Type": "Range",
+                                        "Formula": [
+                                            1,
+                                            255
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "ResourceExist": {
+                        "${Statements/IsValidDuration()}": true,
+                        "${Statements/IsValidChassisId()}": true
+                    },
+                    "Statements": {
+                        "IsValidChassisId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_chassis_id(Uri.chassisid)"
+                                }
+                            ]
+                        },
+                        "IsValidDuration": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if ReqBody.IndicatorLED == 'Blinking' and not ReqBody.Duration then error(base_messages.ActionParameterMissing('Chassis.ControlIndicatorLED', 'Duration')) else return true end"
+                                }
+                            ]
+                        },
+                        "State": {
+                            "Input": "${ReqBody/IndicatorLED}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "Lit",
+                                            "To": 255
+                                        },
+                                        {
+                                            "Case": "Off",
+                                            "To": 0
+                                        },
+                                        {
+                                            "Case": "Blinking",
+                                            "To": 5
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetUIDPath": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "for _, path in pairs(ProcessingFlow[1].Destination.led_list) do if string.match(path, 'UIDLed') then return path end end"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/Leds",
+                            "Destination": {
+                                "Members": "led_list"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${Statements/GetUIDPath()}",
+                            "Interface": "bmc.kepler.Systems.Led",
+                            "Name": "SetState",
+                            "Params": [
+                                "${Statements/State()}",
+                                "${ReqBody/Duration}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/Duration}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${Statements/GetUIDPath()}",
+                            "Interface": "bmc.kepler.Systems.Led",
+                            "Name": "SetState",
+                            "Params": [
+                                "${Statements/State()}",
+                                0
+                            ],
+                            "CallIf": {
+                                "${ReqBody/Duration}": "#WITHOUT"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Chassis/:chassisid/SuperPodLabelRestoreDefaultsActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidChassisId()}": true
+                    },
+                    "Statements": {
+                        "IsValidChassisId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_chassis_id(Uri.chassisid)"
+                                }
+                            ]
+                        }
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/Chassis/1/SuperPodLabelRestoreDefaultsActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "SuperPodLabelRestoreDefaultsActionInfo",
+                        "Name": "Restore Super Pod Label Defaults Action Info",
+                        "Parameters": [],
+                        "Oem": {}
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Chassis/:chassisid/Oem/{{OemIdentifier}}/Actions/Chassis.SuperPodLabelRestoreDefaults",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ResourceExist": {
+                        "${Statements/IsValidChassisId()}": true
+                    },
+                    "Statements": {
+                        "IsValidChassisId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_chassis_id(Uri.chassisid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Chassis/1/SuperPodLabel",
+                            "Interface": "bmc.kepler.Chassis.SuperPodLabel",
+                            "Name": "RestoreDefaults"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Chassis/:chassisid/ResetActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidChassisId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/ResetActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "ResetActionInfo",
+                        "Name": "Reset Action Info",
+                        "Parameters": [
+                            {
+                                "Name": "ResetType",
+                                "Required": true,
+                                "DataType": "String",
+                                "AllowableValues": [
+                                    "On",
+                                    "ForceOff",
+                                    "GracefulShutdown",
+                                    "ForceRestart",
+                                    "Nmi",
+                                    "ForcePowerCycle",
+                                    "GracefulPowerCycle"
+                                ]
+                            }
+                        ],
+                        "Oem": {}
+                    },
+                    "Statements": {
+                        "IsValidChassisId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_chassis_id(Uri.chassisid)"
+                                }
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Chassis/:chassisid/Actions/Chassis.Reset",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "LockdownAllow": true,
+                    "ResourceExist": {
+                        "${Statements/IsValidChassisId()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "ResetType": {
+                                "Type": "string",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "On",
+                                            "ForceOff",
+                                            "GracefulShutdown",
+                                            "ForceRestart",
+                                            "Nmi",
+                                            "ForcePowerCycle",
+                                            "GracefulPowerCycle"
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsValidChassisId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_chassis_id(Uri.chassisid)"
+                                }
+                            ]
+                        },
+                        "SwitchResetTypeParam": {
+                            "Input": "${ReqBody/ResetType}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "GracefulPowerCycle",
+                                            "To": "PowerCycle"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Chassis/1/FruCtrl",
+                            "Interface": "bmc.kepler.Chassis.FruCtrl",
+                            "Name": "PowerCtrl",
+                            "Params": [
+                                "${Statements/SwitchResetTypeParam()}",
+                                "ChassisControlCommand"
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

@@ -1,0 +1,382 @@
+{
+    "Resources": [
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.16.1/memoryEntireStatus/Readonly",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "memoryEntireStatus": "${Statements/GetMemoryEntireStatus()}"
+                    },
+                    "Statements": {
+                        "ExpandMemory": {
+                            "Input": "${ProcessingFlow[1]/Destination/Members}",
+                            "Steps": [
+                                {
+                                    "Type": "Expand"
+                                }
+                            ]
+                        },
+                        "GetMemoryEntireStatus": {
+                            "Input": "${Statements/ExpandMemory()}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.health.get_entire_status(Input, 'memoryStatus')"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/Memory",
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.16.50/memoryDescriptionTable/Readonly",
+            "Sequence": [
+                {
+                    "Name": "memoryDimmIndex",
+                    "Type": "integer",
+                    "Access": "Readonly",
+                    "Primary": true
+                },
+                {
+                    "Name": "memoryLogic",
+                    "Type": "string",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "memoryManufacturer",
+                    "Type": "string",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "memorySize",
+                    "Type": "string",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "memoryClockRate",
+                    "Type": "string",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "memoryStatus",
+                    "Type": "integer",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "memoryAvailability",
+                    "Type": "integer",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "memoryLocation",
+                    "Type": "string",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "memoryFunction",
+                    "Type": "string",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "memoryDevicename",
+                    "Type": "string",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "memoryType",
+                    "Type": "string",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "memorySN",
+                    "Type": "string",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "memoryMinimumVoltage",
+                    "Type": "integer",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "memoryRank",
+                    "Type": "integer",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "memoryBitWidth",
+                    "Type": "integer",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "memoryTechnology",
+                    "Type": "string",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "memoryRemainingServiceLife",
+                    "Type": "integer",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "memoryFirmwareVersion",
+                    "Type": "string",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "memoryMediumTemperature",
+                    "Type": "string",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "memoryControllerTemperature",
+                    "Type": "string",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "memoryVolatileCapacityMB",
+                    "Type": "integer",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "memoryPersistentCapacityMB",
+                    "Type": "integer",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "memoryCfgClockRate",
+                    "Type": "string",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "memoryOriginalPartNumber",
+                    "Type": "string",
+                    "Access": "Readonly"
+                }
+            ],
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "Sequence": "${Statements/GetMemoryInfo()}"
+                    },
+                    "Statements": {
+                        "GetMemoryInfo": {
+                            "Input": "${ProcessingFlow[1]/Destination/Members}",
+                            "Steps": [
+                                {
+                                    "Type": "Expand"
+                                },
+                                {
+                                    "Type": "Script",
+                                    "Formula": "get_memory_list.lua"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/Memory",
+                            "Interface": "bmc.kepler.Systems.Memory",
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/bmc/kepler/Systems/:systemid/Memory/:mem_id",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "memoryDimmIndex": "${ProcessingFlow[1]/Destination/DimmNum}",
+                        "memoryLogic": "${ProcessingFlow[1]/Destination/DimmName}",
+                        "memoryManufacturer": "${ProcessingFlow[1]/Destination/Manufacturer}",
+                        "memorySize": "${Statements/GetMemSize()}",
+                        "memoryClockRate": "${Statements/GetMemClockRate()}",
+                        "memoryStatus": "${Statements/GetMemStatus()}",
+                        "memoryAvailability": 1,
+                        "memoryLocation": "${Statements/GetLocation()}",
+                        "memoryFunction": "${Statements/GetFunction()}",
+                        "memoryDevicename": "${Statements/GetDevicename()}",
+                        "memoryType": "${Statements/GetType()}",
+                        "memorySN": "${ProcessingFlow[1]/Destination/SerialNumber}",
+                        "Presence": "${ProcessingFlow[1]/Destination/MemoryDeviceType}",
+                        "memoryMinimumVoltage": "${ProcessingFlow[1]/Destination/MinVoltageMillivolt}",
+                        "memoryRank": "${ProcessingFlow[1]/Destination/RankCount}",
+                        "memoryBitWidth": "${ProcessingFlow[1]/Destination/DataWidthBits}",
+                        "memoryTechnology": "${ProcessingFlow[1]/Destination/MemoryType}",
+                        "memoryRemainingServiceLife": 0,
+                        "memoryFirmwareVersion": "${ProcessingFlow[1]/Destination/FirmwareRevision}",
+                        "memoryMediumTemperature": "unkonwn",
+                        "memoryVolatileCapacityMB": 0,
+                        "memoryPersistentCapacityMB": 0,
+                        "memoryCfgClockRate": "${Statements/GetMemoryCfgClockRate()}",
+                        "memoryOriginalPartNumber": "${ProcessingFlow[1]/Destination/OriginalPartNumber}",
+                        "memoryControllerTemperature": "unkonwn"
+                    },
+                    "Statements": {
+                        "GetFunction": {
+                            "Input": "${ProcessingFlow[1]/Destination/Presence}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 1,
+                                            "To": "memory"
+                                        },
+                                        {
+                                            "To": ""
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetLocation": {
+                            "Input": "${ProcessingFlow[1]/Destination/Presence}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 1,
+                                            "To": "${ProcessingFlow[1]/Destination/Position}"
+                                        },
+                                        {
+                                            "To": ""
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetDevicename": {
+                            "Input": "${ProcessingFlow[1]/Destination/Presence}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 1,
+                                            "To": "${ProcessingFlow[1]/Destination/DeviceLocator}"
+                                        },
+                                        {
+                                            "To": ""
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetType": {
+                            "Input": "${ProcessingFlow[1]/Destination/Presence}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 1,
+                                            "To": "${ProcessingFlow[1]/Destination/MemoryDeviceType}"
+                                        },
+                                        {
+                                            "To": ""
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetMemoryCfgClockRate": {
+                            "Input": "${ProcessingFlow[1]/Destination/OperatingSpeedMhz}",
+                            "Steps": [
+                                {
+                                    "Type": "Convert",
+                                    "Formula": "NumberToString"
+                                },
+                                {
+                                    "Type": "Suffix-Add",
+                                    "Formula": " MT/s"
+                                }
+                            ]
+                        },
+                        "GetMemSize": {
+                            "Input": "${ProcessingFlow[1]/Destination/CapacityMiB}",
+                            "Steps": [
+                                {
+                                    "Type": "Convert",
+                                    "Formula": "NumberToString"
+                                },
+                                {
+                                    "Type": "Suffix-Add",
+                                    "Formula": " MB"
+                                }
+                            ]
+                        },
+                        "GetMemClockRate": {
+                            "Input": "${ProcessingFlow[1]/Destination/AllowedSpeedsMHz}",
+                            "Steps": [
+                                {
+                                    "Type": "Convert",
+                                    "Formula": "NumberToString"
+                                },
+                                {
+                                    "Type": "Suffix-Add",
+                                    "Formula": " MT/s"
+                                }
+                            ]
+                        },
+                        "GetMemStatus": {
+                            "Input": ["${ProcessingFlow[1]/Destination/Presence}", "${ProcessingFlow[1]/Destination/Health}"],
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if Input[2] and Input[1] == 1 then return Input[2] + 1 elseif Input[1] == 0 then return 5 else return 6 end"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/Memory/${Uri/mem_id}",
+                            "Interface": "bmc.kepler.Systems.Memory",
+                            "Destination": {
+                                "DimmNum": "DimmNum",
+                                "DimmName": "DimmName",
+                                "LogicalChannelId": "LogicalChannelId",
+                                "Manufacturer": "Manufacturer",
+                                "CapacityMiB": "CapacityMiB",
+                                "AllowedSpeedsMHz": "AllowedSpeedsMHz",
+                                "Position": "Position",
+                                "DeviceLocator": "DeviceLocator",
+                                "SerialNumber": "SerialNumber",
+                                "Health": "Health",
+                                "Presence": "Presence",
+                                "MemoryDeviceType": "MemoryDeviceType",
+                                "RankCount": "RankCount",
+                                "DataWidthBits": "DataWidthBits",
+                                "MemoryType": "MemoryType",
+                                "FirmwareRevision": "FirmwareRevision",
+                                "OriginalPartNumber": "OriginalPartNumber",
+                                "OperatingSpeedMhz": "OperatingSpeedMhz",
+                                "MinVoltageMillivolt": "MinVoltageMillivolt"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

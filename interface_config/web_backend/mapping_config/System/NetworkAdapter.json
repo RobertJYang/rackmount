@@ -1,0 +1,1740 @@
+{
+    "Resources": [
+        {
+            "Uri": "/UI/Rest/System/NetworkAdapter",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "Team": "${Statements/GetTeam()}",
+                        "FCCard": "${Statements/GetFCCard()}",
+                        "NetCard": "${Statements/GetNetCard()}",
+                        "Bridge": "${Statements/GetBridge()}"
+                    },
+                    "Statements": {
+                        "GetAllNetCard": {
+                           "Input": "${ProcessingFlow[1]/Destination/Members}",
+                            "Steps": [
+                                {
+                                    "Type": "Expand",
+                                    "Formula": 1
+                                }
+                            ] 
+                        },
+                        "GetFCCard": {
+                            "Input": "${Statements/GetAllNetCard()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/get_fc_network_adapter.lua"
+                                }
+                            ]
+                        },
+                        "GetNetCard": {
+                            "Input": "${Statements/GetAllNetCard()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/sort_network_adapter.lua"
+                                }
+                            ]
+                        },
+                        "GetBridge": {
+                            "Input": "${ProcessingFlow[3]/Destination/NetworkBridges}",
+                            "Steps": [
+                                {
+                                    "Type": "Expand",
+                                    "Formula": 1
+                                },
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if not Input then return {} end return Input"
+                                }
+                            ]
+                        },
+                        "GetTeam": {
+                            "Input": "${ProcessingFlow[5]/Destination/NetworkBondings}",
+                            "Steps": [
+                                {
+                                    "Type": "Expand",
+                                    "Formula": 1
+                                },
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if not Input then return {} end return Input"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/NetworkAdapters",
+                            "Interface": "bmc.kepler.Systems.NetworkAdapter",
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "IsValidPath",
+                            "Params": [
+                                "/bmc/kepler/Systems/1/NetworkBridges"
+                            ],
+                            "Destination": {
+                                "Valid": "Valid"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/NetworkBridges",
+                            "Interface": "bmc.kepler.Systems.NetworkBridge",
+                            "Params": [
+                                1
+                            ],
+                            "Destination": {
+                                "Members": "NetworkBridges"
+                            },
+                            "CallIf": {
+                                "${ProcessingFlow[2]/Destination/Valid}": true
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "IsValidPath",
+                            "Params": [
+                                "/bmc/kepler/Systems/1/NetworkBondings"
+                            ],
+                            "Destination": {
+                                "Valid": "Valid"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/NetworkBondings",
+                            "Interface": "bmc.kepler.Systems.NetworkBonding",
+                            "Params": [
+                                1
+                            ],
+                            "Destination": {
+                                "Members": "NetworkBondings"
+                            },
+                            "CallIf": {
+                                "${ProcessingFlow[4]/Destination/Valid}": true
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/System/Team/:adapterid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidAdapterId()}": true
+                    },
+                    "RspBody": {
+                        "Name": "${ProcessingFlow[2]/Destination/Name}",
+                        "LinkStatus": "${ProcessingFlow[2]/Destination/LinkStatus}",
+                        "WorkMode": "",
+                        "IPv4Addresses": "${Statements/IPv4Addresses()}",
+                        "IPv6Addresses": "${Statements/IPv6Addresses()}",
+                        "VLAN": "${Statements/VLANs()}",
+                        "MAC": "${ProcessingFlow[2]/Destination/MAC}",
+                        "PortProperties": "${Statements/GetBondingPorts()}"
+                    },
+                    "Statements": {
+                        "GetBondPath": {
+                            "Input": "${ProcessingFlow[1]/Destination/Path}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return string.gsub(Input, 'NetworkAdapters', 'NetworkBondings')"
+                                }
+                            ]
+                        },
+                        "VLANs": {
+                            "Input": "${ProcessingFlow[3]/Destination/VLANs}",
+                            "Steps": [
+                                {
+                                    "Type": "Expand",
+                                    "Formula": "1"
+                                }
+                            ]
+                        },
+                        "IPv4Addresses": {
+                            "Input": "${ProcessingFlow[4]/Destination/IPv4Addresses}",
+                            "Steps": [
+                                {
+                                    "Type": "Expand",
+                                    "Formula": "1"
+                                }
+                            ]
+                        },
+                        "IPv6Addresses": {
+                            "Input": "${ProcessingFlow[5]/Destination/IPv6Addresses}",
+                            "Steps": [
+                                {
+                                    "Type": "Expand",
+                                    "Formula": "1"
+                                }
+                            ]
+                        },
+                        "GetBondingPorts": {
+                            "Input": "${ProcessingFlow[6]/Destination/NetworkBondingsPorts}",
+                            "Steps": [
+                                {
+                                    "Type": "Expand",
+                                    "Formula": 1
+                                },
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/get_port_properties.lua"
+                                }
+                            ]
+                        },
+                        "IsValidAdapterId": {
+                            "Input": "${ProcessingFlow[1]/Destination/Path}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": false
+                                        },
+                                        {
+                                            "To": true
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.NetworkAdapter",
+                                {
+                                    "NodeId": "${Uri/adapterid}"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}/Ports/TeamPort_1",
+                            "Interface": "bmc.kepler.Systems.NetworkPort",
+                            "Destination": {
+                                "PortID": "PortID",
+                                "LinkStatus": "LinkStatus",
+                                "MediumType": "MediumType",
+                                "NetDevFuncType": "NetDevFuncType",
+                                "FullDuplex": "FullDuplex",
+                                "BDF": "BusInfo",
+                                "DriverName": "DriverName",
+                                "DriverVersion": "DriverVersion",
+                                "FirmwareVersion": "FirmwareVersion",
+                                "PermanentMACAddress": "PermanentPhysicalAddress",
+                                "Name": "Name",
+                                "MACAddress": "MAC",
+                                "SpeedMbps": "SpeedMbps",
+                                "AutoSpeedNegotiation": "AutoNeg",
+                                "FunctionType": "InterfaceType"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}/Ports/TeamPort_1/VLANs",
+                            "Destination": {
+                                "Members": "VLANs"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}/Ports/TeamPort_1/IPv4Addresses",
+                            "Destination": {
+                                "Members": "IPv4Addresses"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}/Ports/TeamPort_1/IPv6Addresses",
+                            "Destination": {
+                                "Members": "IPv6Addresses"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "${Statements/GetBondPath()}",
+                            "Interface": "bmc.kepler.Systems.ContainedPort",
+                            "Params": [
+                                2
+                            ],
+                            "Destination": {
+                                "Members": "NetworkBondingsPorts"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/System/Bridge/:adapterid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidAdapterId()}": true
+                    },
+                    "RspBody": {
+                        "Name": "${ProcessingFlow[2]/Destination/Name}",
+                        "LinkStatus": "${ProcessingFlow[2]/Destination/LinkStatus}",
+                        "WorkMode": "",
+                        "IPv4Addresses": "${Statements/IPv4Addresses()}",
+                        "IPv6Addresses": "${Statements/IPv6Addresses()}",
+                        "VLAN": "${Statements/VLANs()}",
+                        "MAC": "${ProcessingFlow[2]/Destination/MAC}",
+                        "PortProperties": "${Statements/GetBondingPorts()}"
+                    },
+                    "Statements": {
+                        "GetBridgePath": {
+                            "Input": "${ProcessingFlow[1]/Destination/Path}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return string.gsub(Input, 'NetworkAdapters', 'NetworkBridges')"
+                                }
+                            ]
+                        },
+                        "VLANs": {
+                            "Input": "${ProcessingFlow[3]/Destination/VLANs}",
+                            "Steps": [
+                                {
+                                    "Type": "Expand",
+                                    "Formula": "1"
+                                }
+                            ]
+                        },
+                        "IPv4Addresses": {
+                            "Input": "${ProcessingFlow[4]/Destination/IPv4Addresses}",
+                            "Steps": [
+                                {
+                                    "Type": "Expand",
+                                    "Formula": "1"
+                                }
+                            ]
+                        },
+                        "IPv6Addresses": {
+                            "Input": "${ProcessingFlow[5]/Destination/IPv6Addresses}",
+                            "Steps": [
+                                {
+                                    "Type": "Expand",
+                                    "Formula": "1"
+                                }
+                            ]
+                        },
+                        "GetBondingPorts": {
+                            "Input": "${ProcessingFlow[6]/Destination/NetworkBridgesPorts}",
+                            "Steps": [
+                                {
+                                    "Type": "Expand",
+                                    "Formula": 1
+                                },
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/get_port_properties.lua"
+                                }
+                            ]
+                        },
+                        "IsValidAdapterId": {
+                            "Input": "${ProcessingFlow[1]/Destination/Path}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": false
+                                        },
+                                        {
+                                            "To": true
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.NetworkAdapter",
+                                {
+                                    "NodeId": "${Uri/adapterid}"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}/Ports/BridgePort_1",
+                            "Interface": "bmc.kepler.Systems.NetworkPort",
+                            "Destination": {
+                                "PortID": "PortID",
+                                "LinkStatus": "LinkStatus",
+                                "MediumType": "MediumType",
+                                "NetDevFuncType": "NetDevFuncType",
+                                "FullDuplex": "FullDuplex",
+                                "BDF": "BusInfo",
+                                "DriverName": "DriverName",
+                                "DriverVersion": "DriverVersion",
+                                "FirmwareVersion": "FirmwareVersion",
+                                "PermanentMACAddress": "PermanentPhysicalAddress",
+                                "Name": "Name",
+                                "MACAddress": "MAC",
+                                "SpeedMbps": "SpeedMbps",
+                                "AutoSpeedNegotiation": "AutoNeg",
+                                "FunctionType": "InterfaceType"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}/Ports/BridgePort_1/VLANs",
+                            "Destination": {
+                                "Members": "VLANs"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}/Ports/BridgePort_1/IPv4Addresses",
+                            "Destination": {
+                                "Members": "IPv4Addresses"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}/Ports/BridgePort_1/IPv6Addresses",
+                            "Destination": {
+                                "Members": "IPv6Addresses"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "${Statements/GetBridgePath()}",
+                            "Interface": "bmc.kepler.Systems.ContainedPort",
+                            "Params": [
+                                2
+                            ],
+                            "Destination": {
+                                "Members": "NetworkBridgesPorts"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/System/NetworkAdapter/:adapterid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidAdapterId()}": true
+                    },
+                    "RspBody": "${Statements/GetRspBody()}",
+                    "Statements": {
+                        "GetRspBody": {
+                            "Input": [
+                                "${Statements/GetPCBVersion()}",
+                                "${Statements/GetBoardID()}",
+                                "${Statements/GetCardModel()}",
+                                "${Statements/GetOrderlyHotplugCtrlStatus()}",
+                                "${Statements/GetPortProperties()}",
+                                "${Statements/GetPcieSlotNumber()}",
+                                "${Statements/GetBusInfo()}"
+                            ],
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/get_adapter_rspbody.lua"
+                                }
+                            ]
+                        },
+                        "GetBoardID": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if ProcessingFlow[3].Destination.BoardID == 65535 then return null else return string.format('0x%04x', ProcessingFlow[3].Destination.BoardID) end"
+                                }
+                            ]
+                        },
+                        "GetPortProperties": {
+                            "Input": "${ProcessingFlow[2]/Destination/Members}",
+                            "Steps": [
+                                {
+                                    "Type": "Expand",
+                                    "Formula": 1
+                                },
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/get_port_properties_with_nil.lua"
+                                }
+                            ]
+                        },
+                        "GetCardModel": {
+                            "Input": "${ProcessingFlow[3]/Destination/CardModel}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": "${ProcessingFlow[3]/Destination/ModelDescription}"
+                                        },
+                                        {
+                                            "Case": null,
+                                            "To": "${ProcessingFlow[3]/Destination/ModelDescription}"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetOrderlyHotplugCtrlStatus": {
+                            "Input": "${ProcessingFlow[3]/Destination/OrderlyHotplugCtrlStatus}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": "Inoperable"
+                                        },
+                                        {
+                                            "Case": 1,
+                                            "To": "Removable"
+                                        },
+                                        {
+                                            "Case": 2,
+                                            "To": "Insertable"
+                                        },
+                                        {
+                                            "Case": 3,
+                                            "To": "Uninstalling"
+                                        },
+                                        {
+                                            "Case": 4,
+                                            "To": "Uninstalled"
+                                        },
+                                        {
+                                            "Case": 5,
+                                            "To": "Unknown"
+                                        },
+                                        {
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetPcieSlotNumber": {
+                            "Input": "${ProcessingFlow[3]/Destination/Type}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 3,
+                                            "To": "${ProcessingFlow[3]/Destination/PcieSlotId}"
+                                        },
+                                        {
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "IsValidAdapterId": {
+                            "Input": "${ProcessingFlow[1]/Destination/Path}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": false
+                                        },
+                                        {
+                                            "To": true
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetPCBVersion": {
+                            "Input": "${ProcessingFlow[3]/Destination/PCBVersion}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "N/A",
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetBusInfo": {
+                            "Input": "${ProcessingFlow[3]/Destination/BusInfo}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "0000:00:00.0",
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.NetworkAdapter",
+                                {
+                                    "NodeId": "${Uri/adapterid}"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}/Ports",
+                            "Interface": "bmc.kepler.Systems.NetworkPort",
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.NetworkAdapter",
+                            "Destination": {
+                                "Name": "Name",
+                                "DeviceLocator": "DeviceLocator",
+                                "PCBVersion": "PCBVersion",
+                                "BoardID": "BoardID",
+                                "ReadyToRemove": "HotPlugAttention",
+                                "HotPluggable": "HotPlugSupported",
+                                "Model": "ChipModel",
+                                "Description": "CardModel",
+                                "ModelDescription": "ModelDescription",
+                                "NodeId": "AdapterId",
+                                "SlotNumber": "PcieSlotId",
+                                "AssociatedResource": "AssociatedResource",
+                                "RootBDF": "BusInfo",
+                                "ComponentUniqueID": "ComponentUniqueID",
+                                "Manufacturer": "CardManufacturer",
+                                "AttentionHotPlugState": "OrderlyHotplugCtrlStatus",
+                                "ChipManufacturer": "ChipManufacturer",
+                                "Type": "Type",
+                                "ParentCardSlotId": "ParentCardSlotId",
+                                "BandwidthThresholdPercent": "BandwidthThresholdPercent",
+                                "NetDevFuncCapabilities": "NetDevFuncCapabilities"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/Multihost",
+                            "Interface": "bmc.kepler.Managers.Multihost",
+                            "Destination": {
+                                "HostType": "HostType"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "AdapterId": {
+                                "Type": "string"
+                            }
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.NetworkAdapter",
+                                {
+                                    "NodeId": "${Uri/adapterid}"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.NetworkAdapter",
+                            "Name": "StartRemovingDevice",
+                            "Params": [
+                                "${ReqBody/AdapterId}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/AdapterId}": "#WITH"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/bmc/kepler/Systems/1/NetworkAdapters/:adapterid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "AdapterId": "${ProcessingFlow[2]/Destination/AdapterId}",
+                        "CardName": "${ProcessingFlow[2]/Destination/Name}",
+                        "OrderlyHotplugCtrlStatus": "${Statements/GetOrderlyHotplugCtrlStatus()}",
+                        "Type": "${ProcessingFlow[2]/Destination/Type}",
+                        "Name": "${ProcessingFlow[2]/Destination/Name}",
+                        "PcieSlotId": "${ProcessingFlow[2]/Destination/PcieSlotId}",
+                        "NetDevFuncCapabilities": "${ProcessingFlow[2]/Destination/NetDevFuncCapabilities}"
+                    },
+                    "Statements": {
+                        "GetBoardID": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return string.format('0x%04x', ProcessingFlow[2].Destination.BoardID)"
+                                }
+                            ]
+                        },
+                        "GetPortProperties": {
+                            "Input": "${ProcessingFlow[1]/Destination/Members}",
+                            "Steps": [
+                                {
+                                    "Type": "Expand",
+                                    "Formula": 1
+                                }
+                            ]
+                        },
+                        "GetCardModel": {
+                            "Input": "${ProcessingFlow[2]/Destination/CardModel}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": "${ProcessingFlow[2]/Destination/ModelDescription}"
+                                        },
+                                        {
+                                            "Case": null,
+                                            "To": "${ProcessingFlow[2]/Destination/ModelDescription}"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetOrderlyHotplugCtrlStatus": {
+                            "Input": "${ProcessingFlow[2]/Destination/OrderlyHotplugCtrlStatus}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": "Inoperable"
+                                        },
+                                        {
+                                            "Case": 1,
+                                            "To": "Removable"
+                                        },
+                                        {
+                                            "Case": 2,
+                                            "To": "Insertable"
+                                        },
+                                        {
+                                            "Case": 3,
+                                            "To": "Uninstalling"
+                                        },
+                                        {
+                                            "Case": 4,
+                                            "To": "Uninstalled"
+                                        },
+                                        {
+                                            "Case": 5,
+                                            "To": "Unknown"
+                                        },
+                                        {
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/NetworkAdapters/${Uri/adapterid}/Ports",
+                            "Interface": "bmc.kepler.Systems.NetworkPort",
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/NetworkAdapters/${Uri/adapterid}",
+                            "Interface": "bmc.kepler.Systems.NetworkAdapter",
+                            "Destination": {
+                                "Name": "Name",
+                                "DeviceLocator": "DeviceLocator",
+                                "PCBVersion": "PCBVersion",
+                                "BoardID": "BoardID",
+                                "ReadyToRemove": "HotPlugAttention",
+                                "HotPluggable": "HotPlugSupported",
+                                "Model": "ChipModel",
+                                "Description": "CardModel",
+                                "ModelDescription": "ModelDescription",
+                                "NodeId": "AdapterId",
+                                "SlotNumber": "PcieSlotId",
+                                "AssociatedResource": "AssociatedResource",
+                                "RootBDF": "BusInfo",
+                                "ComponentUniqueID": "ComponentUniqueID",
+                                "Manufacturer": "CardManufacturer",
+                                "AttentionHotPlugState": "OrderlyHotplugCtrlStatus",
+                                "ChipManufacturer": "ChipManufacturer",
+                                "Type": "Type",
+                                "ParentCardSlotId": "ParentCardSlotId",
+                                "BandwidthThresholdPercent": "BandwidthThresholdPercent",
+                                "NetDevFuncCapabilities": "NetDevFuncCapabilities"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/bmc/kepler/Systems/1/NetworkAdapters/:adapterid/Ports/:portid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "OpticalModule": "${Statements/GetOpticalModule()}",
+                        "BasicAttribute": {
+                            "PhysicalPortNumber": "${Statements/GetPhysicalPortNumber()}",
+                            "LinkStatus": "${ProcessingFlow[1]/Destination/LinkStatus}",
+                            "MediaType": "${Statements/GetMediaType()}",
+                            "InterfaceType": "${ProcessingFlow[1]/Destination/InterfaceType}",
+                            "Name": "${ProcessingFlow[1]/Destination/Name}",
+                            "FC_ID": "${ProcessingFlow[9]/Destination/FCId}"
+                        },
+                        "NetworkAttribute": {
+                            "FullDuplex": "${Statements/GetFullDuplex()}",
+                            "BusInfo": "${ProcessingFlow[1]/Destination/BusInfo}",
+                            "DriverName": "${ProcessingFlow[1]/Destination/DriverName}",
+                            "DriverVersion": "${ProcessingFlow[1]/Destination/DriverVersion}",
+                            "FirmwareVersion": "${ProcessingFlow[1]/Destination/FirmwareVersion}",
+                            "PermanentPhysicalAddress": "${ProcessingFlow[1]/Destination/PermanentPhysicalAddress}",
+                            "Name": "${ProcessingFlow[1]/Destination/Name}",
+                            "MAC": "${ProcessingFlow[1]/Destination/MAC}",
+                            "SpeedMbps": "${Statements/GetSpeedMbps()}",
+                            "AutoNeg": "${Statements/GetAutoNeg()}",
+                            "IPv4Addresses": "${Statements/IPv4Addresses()}",
+                            "IPv6Addresses": "${Statements/IPv6Addresses()}",
+                            "VLAN": "${Statements/VLANs()}",
+                            "FCId": "${ProcessingFlow[9]/Destination/FCId}",
+                            "WWNN": "${ProcessingFlow[9]/Destination/WWNN}",
+                            "WWPN": "${ProcessingFlow[9]/Destination/WWPN}",
+                            "LinkSpeedGbps": "${Statements/GetLinkSpeedGbps()}"
+                        },
+                        "LinkView": {
+                            "SwitchName": "${ProcessingFlow[7]/Destination/SystemName}",
+                            "SwitchConnectionID": "${ProcessingFlow[7]/Destination/ChassisId}",
+                            "SwitchPortID": "${ProcessingFlow[7]/Destination/PortId}",
+                            "SwitchVLANID": "${ProcessingFlow[7]/Destination/ManagementVlanId}"
+                        },
+                        "DCB": "${Statements/GetDCBInfo()}",
+                        "Statistics": {
+                            "Received": {
+                                "MulticastPacketsReceived": "${ProcessingFlow[6]/Destination/MulticastPacketsReceived}",
+                                "BroadcastPacketsReceived": "${ProcessingFlow[6]/Destination/BroadcastPacketsReceived}",
+                                "FcsReceiveErrors": "${ProcessingFlow[6]/Destination/FcsReceiveErrors}",
+                                "JabberPacketsReceived": "${ProcessingFlow[6]/Destination/JabberPacketsReceived}",
+                                "TotalBytesReceived": "${ProcessingFlow[6]/Destination/TotalBytesReceived}",
+                                "UnicastPacketsReceived": "${ProcessingFlow[6]/Destination/UnicastPacketsReceived}",
+                                "AlignmentErrors": "${ProcessingFlow[6]/Destination/AlignmentErrors}",
+                                "RuntPacketsReceived": "${ProcessingFlow[6]/Destination/RuntPacketsReceived}"
+                            },
+                            "Transmitted": {
+                                "MulticastPacketsTransmitted": "${ProcessingFlow[6]/Destination/MulticastPacketsTransmitted}",
+                                "BroadcastPacketsTransmitted": "${ProcessingFlow[6]/Destination/BroadcastPacketsTransmitted}",
+                                "TotalBytesTransmitted": "${ProcessingFlow[6]/Destination/TotalBytesTransmitted}",
+                                "UnicastPacketsTransmitted": "${ProcessingFlow[6]/Destination/UnicastPacketsTransmitted}",
+                                "SingleCollisionTransmitFrames": "${ProcessingFlow[6]/Destination/SingleCollisionTransmitFrames}",
+                                "MultipleCollisionTransmitFrames": "${ProcessingFlow[6]/Destination/MultipleCollisionTransmitFrames}",
+                                "LateCollisionFrames": "${ProcessingFlow[6]/Destination/LateCollisionFrames}",
+                                "ExcessiveCollisionFrames": "${ProcessingFlow[6]/Destination/ExcessiveCollisionFrames}"
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "GetPhysicalPortNumber": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return ProcessingFlow[1].Destination.PortID + 1"
+                                }
+                            ]
+                        },
+                        "GetOpticalModule": {
+                            "Input": "/bmc/kepler/Systems/1/NetworkAdapters/${Uri/adapterid}/Ports/${Uri/portid}/OpticalModule",
+                            "Steps": [
+                                {
+                                    "Type": "Expand",
+                                    "Formula": 1
+                                },
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if ProcessingFlow[8].Destination.Presence ~= 1 then return nil else return Input end"
+                                }
+                            ]
+                        },
+                        "GetMediaType": {
+                            "Input": "${ProcessingFlow[1]/Destination/MediumType}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "Copper",
+                                            "To": "Electrical"
+                                        },
+                                        {
+                                            "Case": "FiberOptic",
+                                            "To": "Optical"
+                                        },
+                                        {
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "VLANs": {
+                            "Input": "${ProcessingFlow[3]/Destination/VLANs}",
+                            "Steps": [
+                                {
+                                    "Type": "Expand",
+                                    "Formula": "1"
+                                }
+                            ]
+                        },
+                        "IPv4Addresses": {
+                            "Input": "${ProcessingFlow[4]/Destination/IPv4Addresses}",
+                            "Steps": [
+                                {
+                                    "Type": "Expand",
+                                    "Formula": "1"
+                                }
+                            ]
+                        },
+                        "IPv6Addresses": {
+                            "Input": "${ProcessingFlow[5]/Destination/IPv6Addresses}",
+                            "Steps": [
+                                {
+                                    "Type": "Expand",
+                                    "Formula": "1"
+                                }
+                            ]
+                        },
+                        "GetDCBInfo": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/get_dcb_info.lua"
+                                }
+                            ]
+                        },
+                        "GetLinkSpeedGbps": {
+                            "Input": "${ProcessingFlow[9]/Destination/FCId}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": null
+                                        },
+                                        {
+                                            "To": "${ProcessingFlow[9]/Destination/SpeedGbps}"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetSpeedMbps": {
+                            "Input": "${ProcessingFlow[1]/Destination/SpeedMbps}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 4294967295,
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetFullDuplex": {
+                            "Input": "${ProcessingFlow[10]/Destination/Type}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 1,
+                                            "To": null
+                                        },
+                                        {
+                                            "To": "${ProcessingFlow[1]/Destination/FullDuplex}"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetAutoNeg": {
+                            "Input": "${ProcessingFlow[10]/Destination/Type}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 1,
+                                            "To": null
+                                        },
+                                        {
+                                            "To": "${ProcessingFlow[1]/Destination/AutoNeg}"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/NetworkAdapters/${Uri/adapterid}/Ports/${Uri/portid}",
+                            "Interface": "bmc.kepler.Systems.NetworkPort",
+                            "Destination": {
+                                "PortID": "PortID",
+                                "LinkStatus": "LinkStatus",
+                                "MediumType": "MediumType",
+                                "NetDevFuncType": "NetDevFuncType",
+                                "FullDuplex": "FullDuplex",
+                                "BDF": "BusInfo",
+                                "DriverName": "DriverName",
+                                "DriverVersion": "DriverVersion",
+                                "FirmwareVersion": "FirmwareVersion",
+                                "PermanentMACAddress": "PermanentPhysicalAddress",
+                                "Name": "Name",
+                                "MACAddress": "MAC",
+                                "SpeedMbps": "SpeedMbps",
+                                "AutoSpeedNegotiation": "AutoNeg",
+                                "FunctionType": "InterfaceType"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/NetworkAdapters/${Uri/adapterid}/Ports/${Uri/portid}",
+                            "Interface": "bmc.kepler.Systems.NetworkPort.DataCenterBridging",
+                            "Destination": {
+                                "Pfcmap": "Pfcup",
+                                "Up2cos": "Up2cos",
+                                "Uppgid": "Pgid",
+                                "Pgpct": "PGPCT",
+                                "PgStrict": "PgStrict"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/NetworkAdapters/${Uri/adapterid}/Ports/${Uri/portid}/VLANs",
+                            "Destination": {
+                                "Members": "VLANs"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/NetworkAdapters/${Uri/adapterid}/Ports/${Uri/portid}/IPv4Addresses",
+                            "Destination": {
+                                "Members": "IPv4Addresses"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/NetworkAdapters/${Uri/adapterid}/Ports/${Uri/portid}/IPv6Addresses",
+                            "Destination": {
+                                "Members": "IPv6Addresses"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/NetworkAdapters/${Uri/adapterid}/Ports/${Uri/portid}",
+                            "Interface": "bmc.kepler.Systems.NetworkPort.Metrics",
+                            "Destination": {
+                                "RXFrames": "TotalBytesReceived",
+                                "RXUnicastFrames": "UnicastPacketsReceived",
+                                "RXMulticastFrames": "MulticastPacketsReceived",
+                                "RXBroadcastFrames": "BroadcastPacketsReceived",
+                                "RXFCSErrors": "FcsReceiveErrors",
+                                "RXUndersizeFrames": "RuntPacketsReceived",
+                                "RXOversizeFrames": "JabberPacketsReceived",
+                                "RXFrameAlignmentErrors": "AlignmentErrors",
+                                "TXUnicastFrames": "UnicastPacketsTransmitted",
+                                "TXMulticastFrames": "MulticastPacketsTransmitted",
+                                "TXBroadcastFrames": "BroadcastPacketsTransmitted",
+                                "TXFrames": "TotalBytesTransmitted",
+                                "TXSingleCollisions": "SingleCollisionTransmitFrames",
+                                "TXMultipleCollisions": "MultipleCollisionTransmitFrames",
+                                "TXLateCollisions": "LateCollisionFrames",
+                                "TXExcessiveCollisions": "ExcessiveCollisionFrames"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/NetworkAdapters/${Uri/adapterid}/Ports/${Uri/portid}",
+                            "Interface": "bmc.kepler.Systems.NetworkPort.LLDPReceive",
+                            "Destination": {
+                                "SystemName": "SystemName",
+                                "PortId": "PortId",
+                                "ManagementVlanId": "ManagementVlanId",
+                                "ChassisId": "ChassisId"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/NetworkAdapters/${Uri/adapterid}/Ports/${Uri/portid}/OpticalModule",
+                            "Interface": "bmc.kepler.Systems.OpticalModule",
+                            "Destination": {
+                                "Presence": "Presence"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/NetworkAdapters/${Uri/adapterid}/Ports/${Uri/portid}",
+                            "Interface": "bmc.kepler.Systems.NetworkPort.FibreChannel",
+                            "Destination": {
+                                "FCId": "FCId",
+                                "WWNN": "WWNN",
+                                "WWPN": "WWPN",
+                                "SpeedGbps": "SpeedGbps"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/NetworkAdapters/${Uri/adapterid}",
+                            "Interface": "bmc.kepler.Systems.NetworkAdapter",
+                            "Destination": {
+                                "Type": "Type"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/bmc/kepler/Systems/1/NetworkAdapters/:adapterid/Ports/:portid/OpticalModule",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "SerialNumber": "${ProcessingFlow[1]/Destination/SerialNumber}",
+                        "PartNumber": "${ProcessingFlow[1]/Destination/PartNumber}",
+                        "ProductionDate": "${ProcessingFlow[1]/Destination/ProductionDate}",
+                        "Voltage": {
+                            "ReadingVolts": "${Statements/ReadingVolts()}",
+                            "LowerThresholdCritical": "${Statements/VoltageLowerThresholdCritical()}",
+                            "UpperThresholdCritical": "${Statements/VoltageUpperThresholdCritical()}"
+                        },
+                        "TransceiverType": "${Statements/GetTransceiverType()}",
+                        "PackagingType": "${ProcessingFlow[1]/Destination/PackagingType}",
+                        "MediumMode": "${Statements/GetMediumMode()}",
+                        "TransferDistance": "${Statements/TransferDistance()}",
+                        "TXBiasCurrent": "${Statements/GetTXBiasCurrent()}",
+                        "DeviceType": "${ProcessingFlow[1]/Destination/DeviceType}",
+                        "RXPower": "${Statements/GetRXPower()}",
+                        "TXPower": "${Statements/GetTXPower()}",
+                        "WaveLengthNanometer": "${ProcessingFlow[1]/Destination/WaveLengthNanometer}",
+                        "Temperature": {
+                            "ReadingCelsius": "${Statements/ReadingCelsius()}",
+                            "LowerThresholdCritical": "${Statements/TemperatureLowerThresholdCritical()}",
+                            "UpperThresholdCritical": "${Statements/TemperatureUpperThresholdCritical()}"
+                        },
+                        "SupportedSpeedsMbps": "${ProcessingFlow[1]/Destination/SupportedSpeedsMbps}",
+                        "Indentifier": "${ProcessingFlow[1]/Destination/Indentifier}",
+                        "ConnectorType": "${ProcessingFlow[1]/Destination/ConnectorType}",
+                        "RxLosState": "${ProcessingFlow[1]/Destination/RxLosState}",
+                        "TxFaultState": "${ProcessingFlow[1]/Destination/TxFaultState}",
+                        "Manufacturer": "${ProcessingFlow[1]/Destination/Manufacturer}"
+                    },
+                    "Statements": {
+                        "ReadingVolts": {
+                            "Input": "${ProcessingFlow[2]/Destination/SupplyVoltage}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if Input == 65535 or Input == nil then return nil else return tonumber(string.format('%.4f', Input)) end"
+                                }
+                            ]
+                        },
+                        "VoltageLowerThresholdCritical": {
+                            "Input": "${ProcessingFlow[2]/Destination/LowerThresholdCritical}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if Input == 65535 or Input == nil then return nil else return tonumber(string.format('%.4f', Input)) end"
+                                }
+                            ]
+                        },
+                        "VoltageUpperThresholdCritical": {
+                            "Input": "${ProcessingFlow[2]/Destination/UpperThresholdCritical}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if Input == 65535 or Input == nil then return nil else return tonumber(string.format('%.4f', Input)) end"
+                                }
+                            ]
+                        },
+                        "TransferDistance": {
+                            "Input": "${ProcessingFlow[1]/Destination/TransferDistance}",
+                            "Steps": [
+                                {
+                                    "Type": "Convert",
+                                    "Formula": "StringToNumber"
+                                },
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 65535,
+                                            "To": null
+                                        },
+                                        {
+                                            "Case": 0,
+                                            "To": null
+                                        },
+                                        {
+                                            "To": "${ProcessingFlow[1]/Destination/TransferDistance}"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "ReadingCelsius": {
+                            "Input": "${ProcessingFlow[4]/Destination/ReadingCelsius}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if Input == 65535 or Input == nil then return nil else return tonumber(string.format('%.2f', Input)) end"
+                                }
+                            ]
+                        },
+                        "TemperatureLowerThresholdCritical": {
+                            "Input": "${ProcessingFlow[4]/Destination/LowerThresholdCritical}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if Input == 65535 or Input == nil then return nil else return tonumber(string.format('%.2f', Input)) end"
+                                }
+                            ]
+                        },
+                        "TemperatureUpperThresholdCritical": {
+                            "Input": "${ProcessingFlow[4]/Destination/UpperThresholdCritical}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if Input == 65535 or Input == nil then return nil else return tonumber(string.format('%.2f', Input)) end"
+                                }
+                            ]
+                        },
+                        "GetRXPower": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/get_rx_power.lua"
+                                }
+                            ]
+                        },
+                        "GetTXPower": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/get_tx_power.lua"
+                                }
+                            ]
+                        },
+                        "GetTXBiasCurrent": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/get_tx_bias_current.lua"
+                                }
+                            ]
+                        },
+                        "GetTransceiverType": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/get_transceiver_type.lua"
+                                }
+                            ]
+                        },
+                        "GetMediumMode": {
+                            "Input": "${ProcessingFlow[1]/Destination/FiberConnectionType}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "SingleMode",
+                                            "To": "Monomode"
+                                        },
+                                        {
+                                            "Case": "MultiMode",
+                                            "To": "Multimode"
+                                        },
+                                        {
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/NetworkAdapters/${Uri/adapterid}/Ports/${Uri/portid}/OpticalModule",
+                            "Interface": "bmc.kepler.Systems.OpticalModule",
+                            "Destination": {
+                                "SerialNumber": "SerialNumber",
+                                "PartNumber": "PartNumber",
+                                "ProductionDate": "ProductionDate",
+                                "TransceiverType": "TransceiverType",
+                                "FiberConnectionType": "FiberConnectionType",
+                                "Type": "PackagingType",
+                                "MediumType": "DeviceType",
+                                "WaveLengthNanometer": "WaveLengthNanometer",
+                                "SupportedSpeedsMbps": "SupportedSpeedsMbps",
+                                "Identifier": "Indentifier",
+                                "ConnectorType": "ConnectorType",
+                                "RxLossState": "RxLosState",
+                                "TxFaultState": "TxFaultState",
+                                "Manufacturer": "Manufacturer",
+                                "TransmissionDistance": "TransferDistance"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/NetworkAdapters/${Uri/adapterid}/Ports/${Uri/portid}/OpticalModule",
+                            "Interface": "bmc.kepler.Systems.OpticalModule.Voltage",
+                            "Destination": {
+                                "SupplyVoltage": "SupplyVoltage",
+                                "VoltageLowerThresholdCritical": "LowerThresholdCritical",
+                                "VoltageUpperThresholdCritical": "UpperThresholdCritical"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/NetworkAdapters/${Uri/adapterid}/Ports/${Uri/portid}/OpticalModule",
+                            "Interface": "bmc.kepler.Systems.OpticalModule.Power",
+                            "Destination": {
+                                "RXInputPowerMilliWatts": "RXInputPowerMilliWatts",
+                                "RXLowerThresholdCritical": "RXLowerThresholdCritical",
+                                "RXUpperThresholdCritical": "RXUpperThresholdCritical",
+                                "TXOutputPowerMilliWatts": "TXOutputPowerMilliWatts",
+                                "TXLowerThresholdCritical": "TXLowerThresholdCritical",
+                                "TXUpperThresholdCritical": "TXUpperThresholdCritical"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/NetworkAdapters/${Uri/adapterid}/Ports/${Uri/portid}/OpticalModule",
+                            "Interface": "bmc.kepler.Systems.OpticalModule.Temperature",
+                            "Destination": {
+                                "ReadingCelsius": "ReadingCelsius",
+                                "TemperatureLowerThresholdCritical": "LowerThresholdCritical",
+                                "TemperatureUpperThresholdCritical": "UpperThresholdCritical"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/NetworkAdapters/${Uri/adapterid}/Ports/${Uri/portid}/OpticalModule",
+                            "Interface": "bmc.kepler.Systems.OpticalModule.BiasCurrent",
+                            "Destination": {
+                                "TXBiasCurrentMilliAmps": "TXBiasCurrentMilliAmps",
+                                "TXLowerThresholdCritical": "TXLowerThresholdCritical",
+                                "TXUpperThresholdCritical": "TXUpperThresholdCritical"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/bmc/kepler/Systems/1/NetworkAdapters/:adapterid/Ports/:portid/VLANs/:vlanid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "ID": "${Uri/vlanid}",
+                        "Enable": "${ProcessingFlow[1]/Destination/VLANEnabled}",
+                        "Priority": "${ProcessingFlow[1]/Destination/VLANPriority}"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/NetworkAdapters/${Uri/adapterid}/Ports/${Uri/portid}/VLANs/${Uri/vlanid}",
+                            "Interface": "bmc.kepler.Systems.NetworkPort.VLAN",
+                            "Destination": {
+                                "VLANEnabled": "VLANEnabled",
+                                "VLANPriority": "VLANPriority"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/bmc/kepler/Systems/:systemid/NetworkAdapters/:adapid/Ports/:portid/IPv4Addresses/:ipid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "Address": "${ProcessingFlow[1]/Destination/Address}",
+                        "Mask": "${ProcessingFlow[1]/Destination/SubnetMask}",
+                        "Gateway": "${Statements/GetGateways()}"
+                    },
+                    "Statements": {
+                        "GetGateways": {
+                            "Input": "${ProcessingFlow[1]/Destination/Gateway}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/NetworkAdapters/${Uri/adapid}/Ports/${Uri/portid}/IPv4Addresses/${Uri/ipid}",
+                            "Interface": "bmc.kepler.Systems.IPv4Address",
+                            "Destination": {
+                                "Address": "Address",
+                                "SubnetMask": "SubnetMask",
+                                "Gateway": "Gateway"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/bmc/kepler/Systems/:systemid/NetworkAdapters/:adapid/Ports/:portid/IPv6Addresses/:ipid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "Address": "${ProcessingFlow[1]/Destination/Address}",
+                        "Prefix": "${ProcessingFlow[1]/Destination/PrefixLength}",
+                        "Gateway": "${Statements/GetGateways()}"
+                    },
+                    "Statements": {
+                        "GetGateways": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if #ProcessingFlow[1].Destination.Gateway > 0 then return table.concat(ProcessingFlow[1].Destination.Gateway, ' ') end"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/NetworkAdapters/${Uri/adapid}/Ports/${Uri/portid}/IPv6Addresses/${Uri/ipid}",
+                            "Interface": "bmc.kepler.Systems.IPv6Address",
+                            "Destination": {
+                                "Address": "Address",
+                                "PrefixLength": "PrefixLength",
+                                "AddressOrigin": "AddressOrigin",
+                                "AddressState": "AddressState",
+                                "Gateway": "Gateway"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/bmc/kepler/Systems/:systemid/NetworkBridges/:networkbridgeid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "AdapterId": "${ProcessingFlow[1]/Destination/Id}",
+                        "CardName": "${ProcessingFlow[1]/Destination/Name}"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/NetworkBridges/${Uri/networkbridgeid}",
+                            "Interface": "bmc.kepler.Systems.NetworkBridge",
+                            "Destination": {
+                                "Id": "Id",
+                                "Name": "Name"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/bmc/kepler/Systems/:systemid/NetworkBridges/:networkbridgeid/Ports/:portid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "Port": "${Statements/GetNetworkPort()}",
+                        "NetCardName": "${ProcessingFlow[5]/Destination/Name}"
+                    },
+                    "Statements": {
+                        "GetNetworkPort": {
+                            "Input": "${ProcessingFlow[2]/Destination/Path}",
+                            "Steps": [
+                                {
+                                    "Type": "Expand",
+                                    "Formula": 1
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/NetworkBridges/${Uri/networkbridgeid}/Ports/${Uri/portid}",
+                            "Interface": "bmc.kepler.Systems.ContainedPort",
+                            "Destination": {
+                                "NodeId": "NodeId"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.NetworkPort",
+                                {
+                                    "NodeId": "${ProcessingFlow[1]/Destination/NodeId}"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[2]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.NetworkPort",
+                            "Destination": {
+                                "NetworkAdapterId": "NetworkAdapterId"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.NetworkAdapter",
+                                {
+                                    "NodeId": "${ProcessingFlow[3]/Destination/NetworkAdapterId}"
+                                },
+                                true
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[4]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.NetworkAdapter",
+                            "Destination": {
+                                "Name": "Name"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/bmc/kepler/Systems/:systemid/NetworkBondings/:networkbondingid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "AdapterId": "${ProcessingFlow[1]/Destination/Id}",
+                        "CardName": "${ProcessingFlow[1]/Destination/Name}"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/NetworkBondings/${Uri/networkbondingid}",
+                            "Interface": "bmc.kepler.Systems.NetworkBonding",
+                            "Destination": {
+                                "Id": "Id",
+                                "Name": "Name"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/bmc/kepler/Systems/:systemid/NetworkBondings/:networkbondingid/Ports/:portid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "Port": "${Statements/GetNetworkPort()}",
+                        "NetCardName": "${ProcessingFlow[5]/Destination/Name}"
+                    },
+                    "Statements": {
+                        "GetNetworkPort": {
+                            "Input": "${ProcessingFlow[2]/Destination/Path}",
+                            "Steps": [
+                                {
+                                    "Type": "Expand",
+                                    "Formula": 1
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/NetworkBondings/${Uri/networkbondingid}/Ports/${Uri/portid}",
+                            "Interface": "bmc.kepler.Systems.ContainedPort",
+                            "Destination": {
+                                "NodeId": "NodeId"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.NetworkPort",
+                                {
+                                    "NodeId": "${ProcessingFlow[1]/Destination/NodeId}"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[2]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.NetworkPort",
+                            "Destination": {
+                                "NetworkAdapterId": "NetworkAdapterId"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.NetworkAdapter",
+                                {
+                                    "NodeId": "${ProcessingFlow[3]/Destination/NetworkAdapterId}"
+                                },
+                                true
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[4]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.NetworkAdapter",
+                            "Destination": {
+                                "Name": "Name"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

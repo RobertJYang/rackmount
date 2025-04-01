@@ -1,0 +1,1101 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Chassis",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ChassisCollection.ChassisCollection",
+                        "@odata.id": "/redfish/v1/Chassis",
+                        "@odata.type": "#ChassisCollection.ChassisCollection",
+                        "Name": "Chassis Collection",
+                        "Members@odata.count": 1,
+                        "Members": [
+                            {
+                                "@odata.id": "/redfish/v1/Chassis/1"
+                            }
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Chassis/:chassisid",
+            "IgnoreEtags": [
+                "Oem/{{OemIdentifier}}/InletTemperatureCelsius",
+                "Oem/{{OemIdentifier}}/EnergyEfficiency"
+            ],
+            "Interfaces": [
+                {
+                    "Type": "PATCH",
+                    "ResourceExist": {
+                        "${Statements/IsValidChassisId()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "AssetTag": {
+                                "Type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "Validator": [
+                                    {
+                                        "Type": "Length",
+                                        "Formula": [
+                                            0,
+                                            48
+                                        ]
+                                    }
+                                ]
+                            },
+                            "IndicatorLED": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "Lit",
+                                            "Off",
+                                            "Blinking"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "Oem": {
+                                "Type": "object",
+                                "Properties": {
+                                    "{{OemIdentifier}}": {
+                                        "Type": "object",
+                                        "Properties": {
+                                            "SuperPodLabel": {
+                                                "Type": "object",
+                                                "Properties": {
+                                                    "SuperPodId": {
+                                                        "Type": "integer",
+                                                        "Validator": [
+                                                            {
+                                                                "Type": "Range",
+                                                                "Formula": [
+                                                                    0,
+                                                                    4294967295
+                                                                ]
+                                                            }
+                                                        ]
+                                                    },
+                                                    "ServerIndex": {
+                                                        "Type": "integer",
+                                                        "Validator": [
+                                                            {
+                                                                "Type": "Range",
+                                                                "Formula": [
+                                                                    0,
+                                                                    65535
+                                                                ]
+                                                            }
+                                                        ]
+                                                    },
+                                                    "SuperPodSize": {
+                                                        "Type": "integer",
+                                                        "Validator": [
+                                                            {
+                                                                "Type": "Range",
+                                                                "Formula": [
+                                                                    1,
+                                                                    384
+                                                                ]
+                                                            }
+                                                        ]
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsValidChassisId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_chassis_id(Uri.chassisid)"
+                                }
+                            ]
+                        },
+                        "SetIndicatorLEDState": {
+                            "Input": "${ReqBody/IndicatorLED}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "Lit",
+                                            "To": 255
+                                        },
+                                        {
+                                            "Case": "Off",
+                                            "To": 0
+                                        },
+                                        {
+                                            "Case": "Blinking",
+                                            "To": 5
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "SetIndicatorLEDInterval": {
+                            "Input": "${ReqBody/IndicatorLED}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "Lit",
+                                            "To": 0
+                                        },
+                                        {
+                                            "Case": "Off",
+                                            "To": 0
+                                        },
+                                        {
+                                            "Case": "Blinking",
+                                            "To": 255
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetAssetTagValue": {
+                            "Input": "${ReqBody/AssetTag}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": null,
+                                            "To": ""
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetUIDPath": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "for _, path in pairs(ProcessingFlow[3].Destination.led_list) do if string.match(path, 'UIDLed') then return path end end"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.FruData.Overview",
+                                {
+                                    "FruId": 0
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.FrudataService.Frudata",
+                            "Name": "SetProductAssetTag",
+                            "Params": [
+                                0,
+                                "${Statements/GetAssetTagValue()}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/AssetTag}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/Leds",
+                            "Destination": {
+                                "Members": "led_list"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${Statements/GetUIDPath()}",
+                            "Interface": "bmc.kepler.Systems.Led",
+                            "Name": "SetState",
+                            "Params": [
+                                "${Statements/SetIndicatorLEDState()}",
+                                "${Statements/SetIndicatorLEDInterval()}"
+                            ]
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Chassis/${Uri/chassisid}/SuperPodLabel",
+                            "Interface": "bmc.kepler.Chassis.SuperPodLabel",
+                            "Name": "SetSuperPodId",
+                            "Params": [
+                                "${ReqBody/Oem/{{OemIdentifier}}/SuperPodLabel/SuperPodId}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/Oem/{{OemIdentifier}}/SuperPodLabel/SuperPodId}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Chassis/${Uri/chassisid}/SuperPodLabel",
+                            "Interface": "bmc.kepler.Chassis.SuperPodLabel",
+                            "Name": "SetServerIndex",
+                            "Params": [
+                                "${ReqBody/Oem/{{OemIdentifier}}/SuperPodLabel/ServerIndex}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/Oem/{{OemIdentifier}}/SuperPodLabel/ServerIndex}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Chassis/${Uri/chassisid}/SuperPodLabel",
+                            "Interface": "bmc.kepler.Chassis.SuperPodLabel",
+                            "Name": "SetSuperPodSize",
+                            "Params": [
+                                "${ReqBody/Oem/{{OemIdentifier}}/SuperPodLabel/SuperPodSize}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/Oem/{{OemIdentifier}}/SuperPodLabel/SuperPodSize}": "#WITH"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidChassisId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#Chassis.Chassis",
+                        "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}",
+                        "@odata.type": "#Chassis.v1_15_7.Chassis",
+                        "Id": "${Uri/chassisid}",
+                        "Name": "Computer System Chassis",
+                        "ChassisType": "${Statements/GetChassisTypeStr()}",
+                        "Manufacturer": "${ProcessingFlow[9]/Destination/ProductManufacturer}",
+                        "Model": "${ProcessingFlow[9]/Destination/ProductName}",
+                        "SerialNumber": "${ProcessingFlow[9]/Destination/ProductSerialNumber}",
+                        "PartNumber": "${ProcessingFlow[9]/Destination/ProductPartNumber}",
+                        "AssetTag": "${Statements/GetAssetTag()}",
+                        "IndicatorLED": "${Statements/GetIndicatorLED()}",
+                        "Status": "${Statements/GetChassisStatus()}",
+                        "PowerState": "${Statements/GetPowerState()}",
+                        "Oem": {
+                            "{{OemIdentifier}}": {
+                                "ChassisID": null,
+                                "InletTemperatureCelsius": "${Statements/GetInletTemperatureCelsius()}",
+                                "Switches": null,
+                                "Units": null,
+                                "DeviceSlotID": "${ProcessingFlow[27]/Destination/LocationId}",
+                                "EnclosureSerialNumber": "${ProcessingFlow[28]/Destination/EnclosureSerialNumber}",
+                                "CabinetSerialNumber": "${ProcessingFlow[28]/Destination/CabinetSerialNumber}",
+                                "DriveSummary": {
+                                    "Count": "${Statements/GetDriveSummaryInfo()/Count}",
+                                    "Status": {
+                                        "Severity": "${Statements/GetDriveSummaryInfo()/Severity}",
+                                        "HealthRollup": "${Statements/GetDriveSummaryInfo()/HealthRollup}"
+                                    }
+                                },
+                                "PowerSupplySummary": {
+                                    "Count": "${Statements/GetPowerCount()}",
+                                    "Status": {
+                                        "Severity": "${Statements/PowerSeverity()}",
+                                        "HealthRollup": "${Statements/PowerHealth()}"
+                                    }
+                                },
+                                "PackageCode": "${Statements/GetPackageCode()}",
+                                "Boards": {
+                                    "@odata.id": "/redfish/v1/Chassis/1/Boards"
+                                },
+                                "NetworkAdaptersSummary": {
+                                    "Count": "${Statements/GetNetworkAdaptersCount()}",
+                                    "Status": {
+                                        "Severity": "${Statements/NetworkAdaptersSeverity()}",
+                                        "HealthRollup": "${Statements/NetworkAdaptersHealth()}"
+                                    }
+                                },
+                                "DeviceMaxNum": {
+                                    "MemoryNum": "${Statements/GetDeviceMaxNum()/Memory}",
+                                    "PCIeNum": "${Statements/GetDeviceMaxNum()/PCIe}",
+                                    "CPUNum": "${Statements/GetDeviceMaxNum()/CPU}",
+                                    "DiskNum": "${Statements/GetDeviceMaxNum()/Disk}",
+                                    "PowerSupplyNum": "${Statements/GetDeviceMaxNum()/Psu}",
+                                    "FanNum": "${Statements/GetDeviceMaxNum()/Fan}",
+                                    "SecurityModuleNum": "${Statements/GetDeviceMaxNum()/SecurityModule}",
+                                    "BackupBatteryUnitNum": 0
+                                },
+                                "LedGroup": null,
+                                "BoardManufacturer": "${ProcessingFlow[10]/Destination/BoardManufacturer}",
+                                "Cabinet": null,
+                                "EnergyEfficiency": {
+                                    "EnergySavingsPercent": "${ProcessingFlow[11]/Destination/EnergySavedPercent}",
+                                    "PowerSavingsKwh": "${Statements/GetPowerSavingsKwh()}",
+                                    "CarbonFootprintReductionKg": "${Statements/GetCarbonFootprintReductionKg()}"
+                                },
+                                "Mainboard": {
+                                    "BoardName": "${Statements/GetBoardName()}",
+                                    "SerialNumber": "${ProcessingFlow[10]/Destination/BoardSerialNumber}"
+                                },
+                                "SuperPodLabel": {
+                                    "SuperPodId": "${ProcessingFlow[20]/Destination/SuperPodId}",
+                                    "ServerIndex": "${ProcessingFlow[20]/Destination/ServerIndex}",
+                                    "SuperPodSize": "${ProcessingFlow[20]/Destination/SuperPodSize}"
+                                },
+                                "TopologyConfig": {
+                                    "Id": "${ProcessingFlow[13]/Destination/TopologyConfigId}"
+                                },
+                                "ThresholdSensors": {
+                                    "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/ThresholdSensors"
+                                },
+                                "DiscreteSensors": {
+                                    "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/DiscreteSensors"
+                                },
+                                "BackupBatteryUnits": {
+                                    "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/BackupBatteryUnits"
+                                },
+                                "Actions": {
+                                    "#Chassis.ControlIndicatorLED": {
+                                        "target": "/redfish/v1/Chassis/${Uri/chassisid}/Oem/{{OemIdentifier}}/Actions/Chassis.ControlIndicatorLED",
+                                        "@Redfish.ActionInfo": "/redfish/v1/Chassis/${Uri/chassisid}/ControlIndicatorLEDActionInfo"
+                                    },
+                                    "#Chassis.SuperPodLabelRestoreDefaults": {
+                                        "target": "/redfish/v1/Chassis/${Uri/chassisid}/Oem/{{OemIdentifier}}/Actions/Chassis.SuperPodLabelRestoreDefaults",
+                                        "@Redfish.ActionInfo": "/redfish/v1/Chassis/${Uri/chassisid}/SuperPodLabelRestoreDefaultsActionInfo"
+                                    }
+                                }
+                            }
+                        },
+                        "Thermal": {
+                            "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/Thermal"
+                        },
+                        "ThermalSubsystem": {
+                            "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/ThermalSubsystem"
+                        },
+                        "Power": {
+                            "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/Power"
+                        },
+                        "PowerSubsystem": {
+                            "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/PowerSubsystem"
+                        },
+                        "NetworkAdapters": {
+                            "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/NetworkAdapters"
+                        },
+                        "PCIeDevices": {
+                            "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/PCIeDevices"
+                        },
+                        "Drives": {
+                            "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/Drives"
+                        },
+                        "Transceivers": {
+                            "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/Transceivers"
+                        },
+                        "Links": {
+                            "ComputerSystems": [
+                                {
+                                    "@odata.id": "/redfish/v1/Systems/${Uri/chassisid}"
+                                }
+                            ],
+                            "ManagedBy": [
+                                {
+                                    "@odata.id": "/redfish/v1/Managers/${Uri/chassisid}"
+                                }
+                            ],
+                            "Processors": "${Statements/GetProcessors()}",
+                            "PCIeDevices": "${Statements/GetPCIeDevices()}",
+                            "Drives": "${Statements/GetDrives()}"
+                        },
+                        "Location": {
+                            "Info": "${ProcessingFlow[13]/Destination/Location}"
+                        },
+                        "Actions": {
+                            "#Chassis.Reset": {
+                                "target": "/redfish/v1/Chassis/${Uri/chassisid}/Actions/Chassis.Reset",
+                                "@Redfish.ActionInfo": "/redfish/v1/Chassis/${Uri/chassisid}/ResetActionInfo"
+                            }
+                        },
+                        "Sensors": {
+                            "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/Sensors"
+                        }
+                    },
+                    "Statements": {
+                        "GetProcessors": {
+                            "Input": "${ProcessingFlow[30]/Destination/Members}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local res = {} for _, arr in ipairs(Input) do for _, path in ipairs(arr) do table.insert(res, path) end end return res"
+                                },
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/Expand/Chassis"
+                                },
+                                {
+                                    "Type": "Expand"
+                                }
+                            ]
+                        },
+                        "GetChassisTypeStr": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.chassis.get_chassis_type_str(ProcessingFlow[13].Destination.ChassisType, ProcessingFlow[17].Destination.SoftwareType)"
+                                }
+                            ]
+                        },
+                        "IsValidChassisId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_chassis_id(Uri.chassisid)"
+                                }
+                            ]
+                        },
+                        "GetPowerSavingsKwh": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return tonumber(string.format('%.1f', ProcessingFlow[11].Destination.EnergySavedKwh + 0.0005))"
+                                }
+                            ]
+                        },
+                        "GetCarbonFootprintReductionKg": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return tonumber(string.format('%.1f', ProcessingFlow[11].Destination.CarbonEmissionsReducedKg + 0.0005))"
+                                }
+                            ]
+                        },
+                        "GetPackageCode": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.chassis.if_unknown_to_null(ProcessingFlow[8].Destination.ChassisPartNumber)"
+                                }
+                            ]
+                        },
+                        "GetDriveSummaryInfo": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.chassis.get_drives_summary_info(ProcessingFlow[1].Destination.Members)"
+                                }
+                            ]
+                        },
+                        "GetInletTemperatureCelsius": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Chassis/get_inlet_temperature_celsius.lua"
+                                }
+                            ]
+                        },
+                        "GetIndicatorLED": {
+                            "Input": "${ProcessingFlow[4]/Destination/State}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": "Off"
+                                        },
+                                        {
+                                            "Case": 255,
+                                            "To": "Lit"
+                                        },
+                                        {
+                                            "To": "Blinking"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetDrives": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.drives.get_members(Uri.chassisid, ProcessingFlow[1].Destination.Members)"
+                                }
+                            ]
+                        },
+                        "GetPCIeDevices": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.pcie.get_members(Uri.chassisid, ProcessingFlow[2].Destination.Members, ProcessingFlow[19].Destination.Members)"
+                                }
+                            ]
+                        },
+                        "GetDeviceMaxNum": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Chassis/get_device_max_num.lua"
+                                }
+                            ]
+                        },
+                        "NetworkAdaptersHealth": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.chassis.get_status_health(ProcessingFlow[14].Destination.Members, 'bmc.kepler.Systems.NetworkAdapter.Status')"
+                                }
+                            ]
+                        },
+                        "NetworkAdaptersSeverity": {
+                            "Input": "${Statements/NetworkAdaptersHealth()}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "OK",
+                                            "To": "Informational"
+                                        },
+                                        {
+                                            "Case": "Minor",
+                                            "To": "Minor"
+                                        },
+                                        {
+                                            "Case": "Major",
+                                            "To": "Major"
+                                        },
+                                        {
+                                            "Case": "Critical",
+                                            "To": "Critical"
+                                        },
+                                        {
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetNetworkAdaptersCount": {
+                            "Input": "${ProcessingFlow[14]/Destination/Members}",
+                            "Steps": [
+                                {
+                                    "Type": "Count"
+                                }
+                            ]
+                        },
+                        "PowerHealth": {
+                            "Input": "${Statements/ExpandComponent()}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.chassis.get_status_health_by_type(Input, 3)"
+                                }
+                            ]
+                        },
+                        "ExpandComponent": {
+                            "Input": "${ProcessingFlow[18]/Destination/Members}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/Expand/Chassis"
+                                },
+                                {
+                                    "Type": "Expand"
+                                }
+                            ]
+                        },
+                        "PowerSeverity": {
+                            "Input": "${Statements/ExpandComponent()}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.chassis.get_severity_by_type(Input, 3)"
+                                }
+                            ]
+                        },
+                        "GetPowerCount": {
+                            "Input": "${ProcessingFlow[15]/Destination/Members}",
+                            "Steps": [
+                                {
+                                    "Type": "Count"
+                                }
+                            ]
+                        },
+                        "GetChassisStatus": {
+                            "Input": "${Statements/ExpandComponent()}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.chassis.get_chassis_status_by_name(Input, 'Chassis')"
+                                }
+                            ]
+                        },
+                        "GetBoardName": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local val = ProcessingFlow[10].Destination.BoardProductName if val == '' then return null else return val end"
+                                }
+                            ]
+                        },
+                        "GetAssetTag": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local val = ProcessingFlow[9].Destination.AssetTag if val == '' then return null else return val end"
+                                }
+                            ]
+                        },
+                        "GetPowerState": {
+                            "Input": "${ProcessingFlow[23]/Destination/HostType}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "Multihost",
+                                            "To": "${ProcessingFlow[24]/Destination/PowerState}"
+                                        },
+                                        {
+                                            "Case": "Singlehost",
+                                            "To": "${ProcessingFlow[26]/Destination/PowerState}"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "ON",
+                                            "To": "On"
+                                        },
+                                        {
+                                            "Case": "OFF",
+                                            "To": "Off"
+                                        },
+                                        {
+                                            "Case": "ONING",
+                                            "To": "Off"
+                                        },
+                                        {
+                                            "Case": "OFFING",
+                                            "To": "On"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/Storage/Drives",
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/PCIeDevices/PCIeCards",
+                            "Params": [
+                                2
+                            ],
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.Led",
+                                {
+                                    "Name": "UIDLed"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[3]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.Led",
+                            "Destination": {
+                                "State": "State"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.ThresholdSensor",
+                                {
+                                    "SensorIdentifier": "Inlet Temp"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[5]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.ThresholdSensorDisplay",
+                            "Destination": {
+                                "ReadingDisplay": "ReadingDisplay"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.FruData.Overview",
+                                {
+                                    "FruId": 0
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[7]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.FruData.Chassis",
+                            "Destination": {
+                                "ChassisPartNumber": "ChassisPartNumber"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[7]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.FruData.Product",
+                            "Destination": {
+                                "AssetTag": "AssetTag",
+                                "ManufacturerName": "ProductManufacturer",
+                                "ProductName": "ProductName",
+                                "ProductPartNumber": "ProductPartNumber",
+                                "ProductSerialNumber": "ProductSerialNumber"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[7]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.FruData.Board",
+                            "Destination": {
+                                "BoardManufacturer": "BoardManufacturer",
+                                "BoardProductName": "BoardProductName",
+                                "BoardSerialNumber": "BoardSerialNumber"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/chassisid}/EnergyMetric",
+                            "Interface": "bmc.kepler.Systems.EnergyMetric",
+                            "Destination": {
+                                "CarbonEmissionsReducedKg": "CarbonEmissionsReducedKg",
+                                "EnergySavedKwh": "EnergySavedKwh",
+                                "EnergySavedPercent": "EnergySavedPercent"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Chassis",
+                                {
+                                    "Name": "${Uri/chassisid}"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "ChassisPath"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[12]/Destination/ChassisPath}",
+                            "Interface": "bmc.kepler.Chassis",
+                            "Destination": {
+                                "DeviceSpecication": "DeviceSpecication",
+                                "ChassisType": "ChassisType",
+                                "Location": "Location",
+                                "TopologyConfigId": "TopologyConfigId"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/${Uri/chassisid}/NetworkAdapters",
+                            "Interface": "bmc.kepler.Systems.NetworkAdapter.Status",
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/${Uri/chassisid}/PowerMgmt",
+                            "Interface": "bmc.kepler.Systems.PowerMgmt.OnePower.Status",
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/FruDatas",
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/BMC",
+                            "Interface": "bmc.kepler.Managers.BMC",
+                            "Destination": {
+                                "SoftwareType": "SoftwareType"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/${Uri/chassisid}/Components",
+                            "Interface": "bmc.kepler.Systems.Component",
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/PCIeDevices/OCPCards",
+                            "Params": [
+                                2
+                            ],
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Chassis/${Uri/chassisid}/SuperPodLabel",
+                            "Interface": "bmc.kepler.Chassis.SuperPodLabel",
+                            "Destination": {
+                                "SuperPodId": "SuperPodId",
+                                "ServerIndex": "ServerIndex",
+                                "SuperPodSize": "SuperPodSize"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.ThresholdSensor",
+                                {
+                                    "SensorType": 1,
+                                    "EntityId": 55
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[21]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.ThresholdSensorDisplay",
+                            "Destination": {
+                                "ReadingDisplay": "ReadingDisplay"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/Multihost",
+                            "Interface": "bmc.kepler.Managers.Multihost",
+                            "Destination": {
+                                "HostType": "HostType"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Chassis/1/FruCtrl",
+                            "Interface": "bmc.kepler.Chassis.FruCtrl",
+                            "Destination": {
+                                "PowerState": "PowerState"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/FruCtrl",
+                            "Destination": {
+                                "Members": "FruCtrlList"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[25]/Destination/FruCtrlList[1]}",
+                            "Interface": "bmc.kepler.Systems.FruCtrl",
+                            "Destination": {
+                                "PowerState": "PowerState"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/NodeLocation",
+                            "Interface": "bmc.kepler.Managers.NodeLocation",
+                            "Destination": {
+                                "LocationId": "LocationId"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Chassis/1/Enclosure",
+                            "Interface": "bmc.kepler.Chassis.Enclosure",
+                            "Destination": {
+                                "EnclosureSerialNumber": "EnclosureSerialNumber",
+                                "CabinetSerialNumber": "CabinetSerialNumber"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems",
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "${ProcessingFlow[29]/Destination/Members[#INDEX]}/Processors",
+                            "Interface": "bmc.kepler.Systems.Processor",
+                            "Params": [
+                                2
+                            ],
+                            "Destination": {
+                                "Members": "Members[#INDEX]"
+                            },
+                            "Foreach": "${ProcessingFlow[29]/Destination/Members}"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/Expand/Chassis/bmc/kepler/Systems/:systemid/Processors/CPU/:id",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/Processors/${ProcessingFlow[1]/Destination/PhysicalId}"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/Processors/CPU/${Uri/id}",
+                            "Interface": "bmc.kepler.Systems.Processor.CPU",
+                            "Destination": {
+                                "PhysicalId": "PhysicalId"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/Expand/Chassis/bmc/kepler/Systems/:systemid/Processors/GPU/:id",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/Processors/Gpu${ProcessingFlow[1]/Destination/Slot}"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/Processors/GPU/${Uri/id}",
+                            "Interface": "bmc.kepler.Systems.Processor.GPU",
+                            "Destination": {
+                                "Slot": "Slot"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/Expand/Chassis/bmc/kepler/Systems/:systemid/Processors/NPU/:id",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/Processors/Npu${ProcessingFlow[1]/Destination/Id}"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/Processors/NPU/${Uri/id}",
+                            "Interface": "bmc.kepler.Systems.Processor",
+                            "Destination": {
+                                "Id": "Id"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/Expand/Chassis/bmc/kepler/Systems/:systemid/Components/:id",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "Instance": "${ProcessingFlow[1]/Destination/Instance}",
+                        "Name": "${ProcessingFlow[1]/Destination/Name}",
+                        "Presence": "${ProcessingFlow[1]/Destination/Presence}",
+                        "Health": "${ProcessingFlow[1]/Destination/Health}",
+                        "Type": "${ProcessingFlow[1]/Destination/Type}"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/Components/${Uri/id}",
+                            "Interface": "bmc.kepler.Systems.Component",
+                            "Destination": {
+                                "Instance": "Instance",
+                                "Name": "Name",
+                                "Presence": "Presence",
+                                "Health": "Health",
+                                "Type":"Type"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

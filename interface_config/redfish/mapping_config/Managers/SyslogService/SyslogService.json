@@ -1,0 +1,430 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/SyslogService",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#HwSyslogService.HwSyslogService",
+                        "@odata.id": "/redfish/v1/Managers/1/SyslogService",
+                        "@odata.type": "#HwSyslogService.v1_0_0.HwSyslogService",
+                        "Id": "SyslogService",
+                        "Name": "Syslog Service",
+                        "ServiceEnabled": "${ProcessingFlow[2]/Destination/Enabled}",
+                        "MessageFormat": "${ProcessingFlow[2]/Destination/MessageFormat}",
+                        "ServerIdentitySource": "${ProcessingFlow[2]/Destination/ServerIdentitySource}",
+                        "AlarmSeverity": "${Statements/LowestSeverity()}",
+                        "TransmissionProtocol": "${ProcessingFlow[2]/Destination/Protocol}",
+                        "AuthenticateMode": "${ProcessingFlow[2]/Destination/AuthenticateMode}",
+                        "CrlValidFrom": "${Statements/GetRootCertificate()[3]}",
+                        "CrlValidTo": "${Statements/GetRootCertificate()[4]}",
+                        "CrlVerificationEnabled": "${Statements/GetRootCertificate()[2]}",
+                        "RootCertificate": "${Statements/GetRootCertificate()[1]}",
+                        "ClientCertificate": "${Statements/GetClientCertificate()}",
+                        "ReportType": "${Statements/GetReportType()}",
+                        "SyslogServers": [
+                            {
+                                "MemberId": "0",
+                                "Enabled": "${ProcessingFlow[3]/Destination/Enabled}",
+                                "Address": "${ProcessingFlow[3]/Destination/Address}",
+                                "Port": "${ProcessingFlow[3]/Destination/Port}",
+                                "LogType": "${ProcessingFlow[3]/Destination/LogType}"
+                            },
+                            {
+                                "MemberId": "1",
+                                "Enabled": "${ProcessingFlow[4]/Destination/Enabled}",
+                                "Address": "${ProcessingFlow[4]/Destination/Address}",
+                                "Port": "${ProcessingFlow[4]/Destination/Port}",
+                                "LogType": "${ProcessingFlow[4]/Destination/LogType}"
+                            },
+                            {
+                                "MemberId": "2",
+                                "Enabled": "${ProcessingFlow[5]/Destination/Enabled}",
+                                "Address": "${ProcessingFlow[5]/Destination/Address}",
+                                "Port": "${ProcessingFlow[5]/Destination/Port}",
+                                "LogType": "${ProcessingFlow[5]/Destination/LogType}"
+                            },
+                            {
+                                "MemberId": "3",
+                                "Enabled": "${ProcessingFlow[6]/Destination/Enabled}",
+                                "Address": "${ProcessingFlow[6]/Destination/Address}",
+                                "Port": "${ProcessingFlow[6]/Destination/Port}",
+                                "LogType": "${ProcessingFlow[6]/Destination/LogType}"
+                            }
+                        ],
+                        "Actions": {
+                            "#SyslogService.ImportRootCertificate": {
+                                "target": "/redfish/v1/Managers/1/SyslogService/Actions/SyslogService.ImportRootCertificate",
+                                "@Redfish.ActionInfo": "/redfish/v1/Managers/1/SyslogService/ImportRootCertificateActionInfo"
+                            },
+                            "#SyslogService.ImportClientCertificate": {
+                                "target": "/redfish/v1/Managers/1/SyslogService/Actions/SyslogService.ImportClientCertificate",
+                                "@Redfish.ActionInfo": "/redfish/v1/Managers/1/SyslogService/ImportClientCertificateActionInfo"
+                            },
+                            "#SyslogService.SubmitTestEvent": {
+                                "target": "/redfish/v1/Managers/1/SyslogService/Actions/SyslogService.SubmitTestEvent",
+                                "@Redfish.ActionInfo": "/redfish/v1/Managers/1/SyslogService/SubmitTestEventActionInfo"
+                            },
+                            "#SyslogService.ImportCrl": {
+                                "target": "/redfish/v1/Managers/1/SyslogService/Actions/SyslogService.ImportCrl",
+                                "@Redfish.ActionInfo": "/redfish/v1/Managers/1/SyslogService/ImportCrlActionInfo"
+                            },
+                            "#SyslogService.DeleteCrl": {
+                                "target": "/redfish/v1/Managers/1/SyslogService/Actions/SyslogService.DeleteCrl",
+                                "@Redfish.ActionInfo": "/redfish/v1/Managers/1/SyslogService/DeleteCrlActionInfo"
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        },
+                        "GetRootCertificate": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.certificate.get_ca_cert_info(0, false, false, 2, ProcessingFlow[1].Destination.CertificatesList)"
+                                }
+                            ]
+                        },
+                        "GetClientCertificate": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.managers.get_root_or_client_info(1, 0, {})"
+                                }
+                            ]
+                        },
+                        "LowestSeverity": {
+                            "Input": "${ProcessingFlow[2]/Destination/LowestSeverity}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "None",
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetReportType": {
+                            "Input": "${ProcessingFlow[8]/Destination/ReportType}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "Event",
+                                            "To": "OemEvent"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Managers/1/Certificates",
+                            "Interface": "bmc.kepler.CertificateService.Certificate",
+                            "Destination": {
+                                "Members": "CertificatesList"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/Syslog",
+                            "Interface": "bmc.kepler.Managers.Syslog",
+                            "Destination": {
+                                "AuthenticateMode": "AuthenticateMode",
+                                "Enabled": "Enabled",
+                                "LowestSeverity": "LowestSeverity",
+                                "MessageFormat": "MessageFormat",
+                                "Protocol": "Protocol",
+                                "ServerIdentitySource": "ServerIdentitySource"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/Syslog/Servers/1",
+                            "Interface": "bmc.kepler.Managers.Syslog.Server",
+                            "Destination": {
+                                "Address": "Address",
+                                "Enabled": "Enabled",
+                                "LogType": "LogType",
+                                "Port": "Port"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/Syslog/Servers/2",
+                            "Interface": "bmc.kepler.Managers.Syslog.Server",
+                            "Destination": {
+                                "Address": "Address",
+                                "Enabled": "Enabled",
+                                "LogType": "LogType",
+                                "Port": "Port"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/Syslog/Servers/3",
+                            "Interface": "bmc.kepler.Managers.Syslog.Server",
+                            "Destination": {
+                                "Address": "Address",
+                                "Enabled": "Enabled",
+                                "LogType": "LogType",
+                                "Port": "Port"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/Syslog/Servers/4",
+                            "Interface": "bmc.kepler.Managers.Syslog.Server",
+                            "Destination": {
+                                "Address": "Address",
+                                "Enabled": "Enabled",
+                                "LogType": "LogType",
+                                "Port": "Port"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/CertificateService",
+                            "Interface": "bmc.kepler.CertificateService",
+                            "Destination": {
+                                "CRLEnabled": "CRLEnabled"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/EventService/Subscriptions/Syslog",
+                            "Interface": "bmc.kepler.EventService.Subscriptions.Syslog",
+                            "Destination": {
+                                "EventType": "ReportType"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "ServiceEnabled": {
+                                "Type": "boolean"
+                            },
+                            "MessageFormat": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "Custom",
+                                            "RFC3164"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "ServerIdentitySource": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "BoardSN",
+                                            "ProductAssetTag",
+                                            "HostName"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "AlarmSeverity": {
+                                "Type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "Critical",
+                                            "Major",
+                                            "Minor",
+                                            "Normal",
+                                            null
+                                        ]
+                                    }
+                                ]
+                            },
+                            "TransmissionProtocol": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "UDP",
+                                            "TCP",
+                                            "TLS"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "AuthenticateMode": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "OneWay",
+                                            "TwoWay"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "SyslogServers": {
+                                "Type": "array",
+                                "Items": {
+                                    "Type": "object",
+                                    "Properties": {
+                                        "Enabled": {
+                                            "Type": "boolean"
+                                        },
+                                        "Address": {
+                                            "Type": "string"
+                                        },
+                                        "Port": {
+                                            "Type": "integer",
+                                            "Validator": [
+                                                {
+                                                    "Type": "Range",
+                                                    "Formula": [
+                                                        1,
+                                                        65535
+                                                    ]
+                                                }
+                                            ]
+                                        },
+                                        "LogType": {
+                                            "Type": "array",
+                                            "uniqueItems": true,
+                                            "maxItems": 8,
+                                            "Items": {
+                                                "Type": "string",
+                                                "Validator": [
+                                                    {
+                                                        "Type": "Enum",
+                                                        "Formula": [
+                                                            "OperationLog",
+                                                            "SecurityLog",
+                                                            "EventLog",
+                                                            "IntrusionDetectionLog",
+                                                            "SysComLog",
+                                                            "BmcComLog",
+                                                            "DiagnosticLog",
+                                                            "ChipLog"
+                                                        ]
+                                                    }
+                                                ]
+                                            }
+                                        }
+                                    }
+                                }
+                            },
+                            "ReportType": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "OemEvent",
+                                            "SEL"
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "AlarmSeverity": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if ReqBody.AlarmSeverity == null then return 'None' else return ReqBody.AlarmSeverity end"
+                                }
+                            ]
+                        },
+                        "GetReportType": {
+                            "Input": "${ReqBody/ReportType}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "OemEvent",
+                                            "To": "Event"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/Syslog",
+                            "Interface": "bmc.kepler.Managers.Syslog",
+                            "Source": {
+                                "Enabled": "${ReqBody/ServiceEnabled}",
+                                "MessageFormat": "${ReqBody/MessageFormat}"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/Syslog",
+                            "Interface": "bmc.kepler.Managers.Syslog",
+                            "Source": {
+                                "AuthenticateMode": "${ReqBody/AuthenticateMode}",
+                                "LowestSeverity": "${Statements/AlarmSeverity()}",
+                                "Protocol": "${ReqBody/TransmissionProtocol}",
+                                "ServerIdentitySource": "${ReqBody/ServerIdentitySource}"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/Syslog/Servers/${#INDEX}",
+                            "Interface": "bmc.kepler.Managers.Syslog.Server",
+                            "Source": {
+                                "Enabled": "${ReqBody/SyslogServers[#INDEX]/Enabled}",
+                                "Address": "${ReqBody/SyslogServers[#INDEX]/Address}",
+                                "Port": "${ReqBody/SyslogServers[#INDEX]/Port}",
+                                "LogType": "${ReqBody/SyslogServers[#INDEX]/LogType}"
+                            },
+                            "Foreach": "${ReqBody/SyslogServers}"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/EventService/Subscriptions/Syslog",
+                            "Interface": "bmc.kepler.EventService.Subscriptions.Syslog",
+                            "Source": {
+                                "EventType": "${Statements/GetReportType()}"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

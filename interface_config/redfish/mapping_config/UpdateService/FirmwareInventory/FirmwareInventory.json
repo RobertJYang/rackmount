@@ -1,0 +1,275 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/UpdateService/FirmwareInventory",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#SoftwareInventoryCollection.SoftwareInventoryCollection",
+                        "@odata.id": "/redfish/v1/UpdateService/FirmwareInventory",
+                        "@odata.type": "#SoftwareInventoryCollection.SoftwareInventoryCollection",
+                        "Name": "FirmwareInventory Module Collection",
+                        "Members@odata.count": "${Statements/FirmwareInventoryCount()}",
+                        "Members": "${Statements/FirmwareInventoryMembers()}"
+                    },
+                    "Statements": {
+                        "FirmwareInventoryCount": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return #(ProcessingFlow[1].Destination.FirmwareInfoIntfs)"
+                                }
+                            ]
+                        },
+                        "GetBoardsAndPCIeCards": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.update_service.get_boards_and_pcie_cards(ProcessingFlow[2].Destination.Members, ProcessingFlow[3].Destination.Members)"
+                                }
+                            ]
+                        },
+                        "FirmwareInventoryMembers": {
+                            "Input": "${Statements/GetBoardsAndPCIeCards()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "UpdateService/FirmwareInventory/get_firmware_id.lua"
+                                },
+                                {
+                                    "Type": "L-Pair",
+                                    "Formula": "@odata.id"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/UpdateService/FirmwareInventory",
+                            "Interface": "bmc.kepler.UpdateService.FirmwareInfo",
+                            "Destination": {
+                                "Members": "FirmwareInfoIntfs"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems",
+                            "Interface": "bmc.kepler.Systems.Board",
+                            "Params": [
+                                4
+                            ],
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/PCIeDevices/PCIeCards",
+                            "Params": [
+                                2
+                            ],
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/UpdateService/FirmwareInventory/:id",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#SoftwareInventory.SoftwareInventory",
+                        "@odata.id": "/redfish/v1/UpdateService/FirmwareInventory/${Statements/GetId()}",
+                        "@odata.type": "#SoftwareInventory.v1_2_0.SoftwareInventory",
+                        "Id": "${Statements/GetId()}",
+                        "Name": "${Statements/GetName()}",
+                        "Status": {
+                            "State": "${ProcessingFlow[5]/Destination/State}",
+                            "Oem": {
+                                "{{OemIdentifier}}": {
+                                    "Severity": "${ProcessingFlow[5]/Destination/Severity}"
+                                }
+                            },
+                            "Health": "${Statements/GetHealth()}"
+                        },
+                        "Version": "${ProcessingFlow[5]/Destination/Version}${Statements/GetReleasedDate()}",
+                        "ReleaseDate": "${ProcessingFlow[5]/Destination/ReleaseDate}",
+                        "Updateable": "${ProcessingFlow[5]/Destination/Updateable}",
+                        "RelatedItem": "${Statements/GetRelatedItem()}",
+                        "Oem": {
+                            "{{OemIdentifier}}": "${Statements/GetOemFirmwareInventoryInfo()}"
+                        },
+                        "SoftwareId": "${ProcessingFlow[5]/Destination/SoftwareId}"
+                    },
+                    "ResourceExist": {
+                        "${Statements/IsValidPath()}": true
+                    },
+                    "Statements": {
+                        "GetId": {
+                            "Input": "${Statements/GetBoardsAndPCIeCards()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "UpdateService/FirmwareInventory/get_id.lua"
+                                }
+                            ]
+                        },
+                        "GetName": {
+                            "Input": "${ProcessingFlow[5]/Destination/Name}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "Bios",
+                                            "To": "${ProcessingFlow[5]/Destination/Id}"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "ChangeFirmwareId": {
+                            "Input": "${Statements/GetBoardsAndPCIeCards()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "UpdateService/FirmwareInventory/change_firmware_id.lua"
+                                }
+                            ]
+                        },
+                        "GetBoardsAndPCIeCards": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.update_service.get_boards_and_pcie_cards(ProcessingFlow[1].Destination.Members, ProcessingFlow[2].Destination.Members)"
+                                }
+                            ]
+                        },
+                        "GetRelatedItem": {
+                            "Input": "${Statements/GetBoardsAndPCIeCards()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "UpdateService/FirmwareInventory/get_related_item.lua"
+                                }
+                            ]
+                        },
+                        "IsValidPath": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local path = ProcessingFlow[4].Destination.Path return (path and path ~= '') and true or false"
+                                }
+                            ]
+                        },
+                        "GetReleasedDate": {
+                            "Input": "${ProcessingFlow[5]/Destination/ReleaseDate}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return (ProcessingFlow[5].Destination.Id == 'ActiveUboot' or ProcessingFlow[5].Destination.Id == 'BackupUboot') and ' (' .. Input .. ')' or ''"
+                                }
+                            ]
+                        },
+                        "GetOemFirmwareInventoryInfo": {
+                            "Input": "${ProcessingFlow[5]/Destination}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.update_service.get_oem_firmware_inventory_info(Input)"
+                                }
+                            ]
+                        },
+                        "GetHealth": {
+                            "Input": "${ProcessingFlow[5]/Destination/Severity}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return ({Informational='OK', Minor='Warning', Major='Warning', Critical='Critical'})[Input]"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems",
+                            "Interface": "bmc.kepler.Systems.Board",
+                            "Params": [
+                                4
+                            ],
+                            "Destination": {
+                                "Members": "Members"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/PCIeDevices/PCIeCards",
+                            "Params": [
+                                2
+                            ],
+                            "Destination": {
+                                "Members": "Members"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/UpdateService/FirmwareInventory",
+                            "Params": [
+                                1
+                            ],
+                            "Destination": {
+                                "Members": "Members"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.UpdateService.FirmwareInfo",
+                                {
+                                    "Id": "${Statements/ChangeFirmwareId()}"
+                                },
+                                true
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[4]/Destination/Path}",
+                            "Interface": "bmc.kepler.UpdateService.FirmwareInfo",
+                            "Destination": {
+                                "Id": "Id",
+                                "Name": "Name",
+                                "State": "State",
+                                "Severity": "Severity",
+                                "Version": "Version",
+                                "Manufacturer": "Manufacturer",
+                                "Location": "Location",
+                                "SoftwareId": "SoftwareId",
+                                "Updateable": "Updateable",
+                                "ActiveMode": "ActiveMode",
+                                "MaxPackageSizeMiB": "MaxPackageSizeMiB",
+                                "ReleaseDate": "ReleaseDate"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

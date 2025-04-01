@@ -1,0 +1,123 @@
+{
+    "Resources": [
+        {
+            "Uri": "/UI/Rest/Services/VMM",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "EncryptionConfigurable": false,
+                        "EncryptionEnabled": true,
+                        "MaximumNumberOfSessions": 1,
+                        "Enabled": "${ProcessingFlow[1]/Destination/Enabled}",
+                        "Port": "${ProcessingFlow[1]/Destination/Port}",
+                        "NumberOfActiveSessions": "${ProcessingFlow[2]/Destination/ConnectNum}"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/NetworkProtocol/VirtualMedia",
+                            "Interface": "bmc.kepler.Managers.NetworkProtocol.PortConfig",
+                            "Destination": {
+                                "Enabled": "Enabled",
+                                "Port": "Port"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/VirtualMedia/CD",
+                            "Interface": "bmc.kepler.Managers.VirtualMedia.CD",
+                            "Destination": {
+                                "ConnectNum": "ConnectNum"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "Enabled": {
+                                "Type": "boolean"
+                            },
+                            "Port": {
+                                "Type": "integer",
+                                "Validator": [
+                                    {
+                                        "Type": "Range",
+                                        "Formula": [
+                                            1,
+                                            65535
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/NetworkProtocol/VirtualMedia",
+                            "Interface": "bmc.kepler.Managers.NetworkProtocol.PortConfig",
+                            "Source": {
+                                "Enabled": "${ReqBody/Enabled}",
+                                "Port": "${ReqBody/Port}"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1",
+                            "Interface": "bmc.kepler.Systems.SystemLockDown",
+                            "Destination": {
+                                "SystemLockDownStatus": "SystemLockDownStatus"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/Services/VMM/Control",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "VmmControlType": {
+                                "Type": "string",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "Disconnect"
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/Managers/1/VirtualMedia/CD",
+                            "Interface": "bmc.kepler.Managers.VirtualMedia.CD",
+                            "Name": "EjectMedia",
+                            "Params": [],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            },
+                            "CallIf": {
+                                "${ReqBody/VmmControlType}": "Disconnect"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

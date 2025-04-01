@@ -1,0 +1,651 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/ProcessorView",
+            "IgnoreEtags": [
+                "Information/Temperature",
+                "Information/AiCoreTempCelsius",
+                "Information/HBMTempCelsius",
+                "Information/NimBusTempCelsius",
+                "Information/PowerWatts",
+                "Information/CtrlCPUUsagePercent",
+                "Information/AiCoreUsagePercent",
+                "Information/MemoryUsagePercent",
+                "Information/HBMUsagePercent",
+                "Information/MemoryBandwidthUsagePercent",
+                "Information/HBMBandwidthUsagePercent",
+                "Information/AiCPUUsagePercent",
+                "Information/MemoryOnChip",
+                "Information/Power/PowerDrawWatts",
+                "Information/Thermals/PrimaryGPUTemperatureCelsius",
+                "Information/Thermals/MemoryTemperatureCelsius",
+                "Information/Utilization"
+            ],
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemsId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#HwProcessorView.HwProcessorView",
+                        "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/ProcessorView",
+                        "@odata.type": "#HwProcessorView.v1_0_0.HwProcessorView",
+                        "Name": "Processor View",
+                        "Id": "ProcessorView",
+                        "Information": "${Statements/ProcessorsExpand()}"
+                    },
+                    "Statements": {
+                        "ProcessorsExpand": {
+                            "Input": "${ProcessingFlow[1]/Destination/Processors}",
+                            "Steps": [
+                                {
+                                    "Type": "Expand",
+                                    "Formula": "1"
+                                }
+                            ]
+                        },
+                        "IsValidSystemsId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/Processors",
+                            "Interface": "bmc.kepler.Systems.Processor",
+                            "Params": [
+                                2
+                            ],
+                            "Destination": {
+                                "Members": "Processors"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/bmc/kepler/Systems/:systemid/Processors/CPU/:processorid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true
+                    },
+                    "RspBody": {
+                        "Id": "${Statements/Id()}",
+                        "ProcessorType": "${Statements/ProcessorType()}",
+                        "ProcessorArchitecture": "${ProcessingFlow[1]/Destination/ProcessorArchitecture}",
+                        "InstructionSet": "${ProcessingFlow[1]/Destination/InstructionSet}",
+                        "Manufacturer": "${ProcessingFlow[1]/Destination/Manufacturer}",
+                        "Model": "${ProcessingFlow[1]/Destination/Model}",
+                        "IdentificationRegisters": "${Statements/Identification()}",
+                        "MaxSpeedMHz": "${ProcessingFlow[2]/Destination/MaxSpeedMHz}",
+                        "TotalCores": "${ProcessingFlow[2]/Destination/TotalCores}",
+                        "TotalThreads": "${ProcessingFlow[2]/Destination/TotalThreads}",
+                        "Socket": "${Statements/Socket()}",
+                        "PowerWatts": "${Statements/GetPowerWatt()}",
+                        "L1CacheKiB": "${ProcessingFlow[2]/Destination/L1Cache}",
+                        "L2CacheKiB": "${ProcessingFlow[2]/Destination/L2Cache}",
+                        "L3CacheKiB": "${ProcessingFlow[2]/Destination/L3Cache}",
+                        "DeviceLocator": "${Statements/DeviceLocator()}",
+                        "Position": "${ProcessingFlow[1]/Destination/Position}",
+                        "PartNumber": "${ProcessingFlow[1]/Destination/PartNumber}",
+                        "Temperature": "${ProcessingFlow[2]/Destination/Temperature}",
+                        "EnabledSetting": true,
+                        "FrequencyMHz": "${ProcessingFlow[2]/Destination/CurrentSpeedMHz}",
+                        "OtherParameters": "${ProcessingFlow[2]/Destination/Characteristics}",
+                        "Status": {
+                            "State": "Enabled",
+                            "Severity": "${Statements/Severity()}",
+                            "Health": "${Statements/Health()}"
+                        },
+                        "SerialNumber": "${ProcessingFlow[1]/Destination/SerialNumber}",
+                        "MemoryOnChip": {
+                            "HBMCapacityMiB": "${Statements/GetHBMCapacity()}",
+                            "HBMWidthBits": "${Statements/GetHBMWidth()}",
+                            "HBMSpeedsMHz": "${Statements/GetHBMSpeeds()}"
+                        }
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "Id": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return string.match(ProcessingFlow[1].Destination.Name, 'CPU(%d+)')"
+                                }
+                            ]
+                        },
+                        "ProcessorType": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return string.match(ProcessingFlow[1].Destination.Name, '(%a+)%d+')"
+                                }
+                            ]
+                        },
+                        "DeviceLocator": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return string.upper(ProcessingFlow[2].Destination.DeviceLocator)"
+                                }
+                            ]
+                        },
+                        "Socket": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if ProcessingFlow[2].Destination.PhysicalId == 0 then return nil else return ProcessingFlow[2].Destination.PhysicalId - 1 end"
+                                }
+                            ]
+                        },
+                        "Identification": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.processors.format_identification(ProcessingFlow[2].Destination.ProcessorID)"
+                                }
+                            ]
+                        },
+                        "Health": {
+                            "Input": "${ProcessingFlow[1]/Destination/Health}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": "OK"
+                                        },
+                                        {
+                                            "Case": 1,
+                                            "To": "Warning"
+                                        },
+                                        {
+                                            "Case": 2,
+                                            "To": "Warning"
+                                        },
+                                        {
+                                            "Case": 3,
+                                            "To": "Critical"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "Severity": {
+                            "Input": "${ProcessingFlow[1]/Destination/Health}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": "Informational"
+                                        },
+                                        {
+                                            "Case": 1,
+                                            "To": "Minor"
+                                        },
+                                        {
+                                            "Case": 2,
+                                            "To": "Major"
+                                        },
+                                        {
+                                            "Case": 3,
+                                            "To": "Critical"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetHBMPath": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.processors.get_hbm_path(ProcessingFlow[3].Destination.MemPaths, ProcessingFlow[2].Destination.PhysicalId)"
+                                }
+                            ]
+                        },
+                        "GetHBMCapacity": {
+                            "Input": "${ProcessingFlow[4]/Destination/CapacityMiB}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return Input or cjson.null"
+                                }
+                            ]
+                        },
+                        "GetHBMWidth": {
+                            "Input": "${ProcessingFlow[4]/Destination/DataWidthBits}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return Input or cjson.null"
+                                }
+                            ]
+                        },
+                        "GetHBMSpeeds": {
+                            "Input": "${ProcessingFlow[4]/Destination/OperatingSpeedMhz}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return Input or cjson.null"
+                                }
+                            ]
+                        },
+                        "GetPowerWatt": {
+                            "Input": "${ProcessingFlow[2]/Destination/PowerWatt}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": null
+                                        },
+                                        {
+                                            "To": "${ProcessingFlow[2]/Destination/PowerWatt}"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/Processors/CPU/${Uri/processorid}",
+                            "Interface": "bmc.kepler.Systems.Processor",
+                            "Destination": {
+                                "Name": "Name",
+                                "InstructionSet": "InstructionSet",
+                                "Architecture": "ProcessorArchitecture",
+                                "Manufacturer": "Manufacturer",
+                                "Model": "Model",
+                                "FirmwareVersion": "FirmwareVersion",
+                                "Position": "Position",
+                                "PartNumber": "PartNumber",
+                                "SN": "SerialNumber",
+                                "Health": "Health"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/Processors/CPU/${Uri/processorid}",
+                            "Interface": "bmc.kepler.Systems.Processor.CPU",
+                            "Destination": {
+                                "DeviceLocator": "DeviceLocator",
+                                "MaxSpeedMHz": "MaxSpeedMHz",
+                                "TotalCores": "TotalCores",
+                                "TotalThreads": "TotalThreads",
+                                "PowerWatt": "PowerWatt",
+                                "L1Cache": "L1Cache",
+                                "L2Cache": "L2Cache",
+                                "L3Cache": "L3Cache",
+                                "TemperatureCelsius": "Temperature",
+                                "Characteristics": "Characteristics",
+                                "PhysicalId": "PhysicalId",
+                                "CurrentSpeedMHz": "CurrentSpeedMHz",
+                                "ProcessorID": "ProcessorID"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/Memory",
+                            "Interface": "bmc.kepler.Systems.Memory",
+                            "Destination": {
+                                "Members": "MemPaths"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${Statements/GetHBMPath()}",
+                            "Interface": "bmc.kepler.Systems.Memory",
+                            "Destination": {
+                                "AllowedSpeedsMHz": "AllowedSpeedsMHz",
+                                "CapacityMiB": "CapacityMiB",
+                                "DataWidthBits": "DataWidthBits",
+                                "OperatingSpeedMhz": "OperatingSpeedMhz"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/bmc/kepler/Systems/:systemid/Processors/GPU/:processorid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true
+                    },
+                    "RspBody": {
+                        "Status": {},
+                        "Inventory": {},
+                        "Power": {},
+                        "Statistics": {
+                            "ErrorStatus": {},
+                            "NvLink": [],
+                            "Utilization": {
+                                "GPUUsagePercent": "${ProcessingFlow[1]/Destination/GPUUtilization}",
+                                "MemoryUsagePercent": "${ProcessingFlow[1]/Destination/MemoryUtilization}"
+                            }
+                        },
+                        "FirmwareVersion": "${ProcessingFlow[4]/Destination/FirmwareVersion}",
+                        "Thermals": {},
+                        "InfoRomVersion": "${ProcessingFlow[1]/Destination/InfoRomVersion}",
+                        "BoardPartNumber": "${ProcessingFlow[1]/Destination/BoardPartNumber}",
+                        "MemoryVendor": "${ProcessingFlow[1]/Destination/MemoryVendor}",
+                        "MemoryPartNumber": "${ProcessingFlow[1]/Destination/MemoryPartNumber}",
+                        "BuildDate": "${ProcessingFlow[1]/Destination/BuildDate}",
+                        "UUID": "${ProcessingFlow[1]/Destination/UUID}",
+                        "PowerWatts": "${ProcessingFlow[2]/Destination/PowerWatts}",
+                        "PowerBrakeSet": "${ProcessingFlow[2]/Destination/PowerBrakeSet}",
+                        "ExternalPowerSufficient": "${ProcessingFlow[2]/Destination/ExternalPowerSufficient}",
+                        "ECCModeEnabled": "${ProcessingFlow[3]/Destination/ECCModeEnabled}",
+                        "ECCModePendingEnabled": "${ProcessingFlow[3]/Destination/ECCModePendingEnabled}",
+                        "ResetRequired": "${ProcessingFlow[3]/Destination/ResetRequired}",
+                        "DoubleBitErrorPageCount": "${ProcessingFlow[3]/Destination/DoubleBitErrorPageCount}",
+                        "SingleBitErrorPageCount": "${ProcessingFlow[3]/Destination/SingleBitErrorPageCount}",
+                        "NvLinkInfo": "${Statements/FormatNvLinkInfo()}"
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "FormatNvLinkInfo": {
+                            "Input": "${ProcessingFlow[3]/Destination/NvLinkInfo}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.processors.format_nvlink_info(ProcessingFlow[3].Destination.NvLinkInfo)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/Processors/GPU/${Uri/processorid}",
+                            "Interface": "bmc.kepler.Systems.Processor.GPU",
+                            "Destination": {
+                                "GPUUtilization": "GPUUtilization",
+                                "MemoryUtilization": "MemoryUtilization",
+                                "InfoRomVersion": "InfoRomVersion",
+                                "BoardPartNumber": "BoardPartNumber",
+                                "MemoryVendor": "MemoryVendor",
+                                "MemoryPartNumber": "MemoryPartNumber",
+                                "BuildDate": "BuildDate",
+                                "UUID": "UUID"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/Processors/GPU/${Uri/processorid}",
+                            "Interface": "bmc.kepler.Systems.Processor.GPU.Power",
+                            "Destination": {
+                                "PowerWatts": "PowerWatts",
+                                "PowerBrakeSet": "PowerBrakeSet",
+                                "ExternalPowerSufficient": "ExternalPowerSufficient"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/Processors/GPU/${Uri/processorid}",
+                            "Interface": "bmc.kepler.Systems.Processor.GPU.Status",
+                            "Destination": {
+                                "ECCModeEnabled": "ECCModeEnabled",
+                                "ECCModePendingEnabled": "ECCModePendingEnabled",
+                                "ResetRequired": "ResetRequired",
+                                "DoubleBitErrorPageCount": "DoubleBitErrorPageCount",
+                                "SingleBitErrorPageCount": "SingleBitErrorPageCount",
+                                "NvLinkInfo": "NvLinkInfo"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/Processors/GPU/${Uri/processorid}",
+                            "Interface": "bmc.kepler.Systems.Processor",
+                            "Destination": {
+                                "FirmwareVersion": "FirmwareVersion"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/bmc/kepler/Systems/:systemid/Processors/NPU/:processorid",
+            "IgnoreEtags": [
+                "AiCoreTempCelsius",
+                "HBMTempCelsius",
+                "NimBusTempCelsius",
+                "CtrlCPUUsagePercent",
+                "AiCoreUsagePercent",
+                "MemoryUsagePercent",
+                "HBMUsagePercent",
+                "MemoryBandwidthUsagePercent",
+                "HBMBandwidthUsagePercent",
+                "AiCPUUsagePercent",
+                "MemoryOnChip/MemoryUsageKiB",
+                "MemoryOnChip/MemoryFreeKiB"
+            ],
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true
+                    },
+                    "RspBody": {
+                        "Id": "Npu${ProcessingFlow[2]/Destination/Id}",
+                        "ProcessorType": "NPU",
+                        "ProcessorArchitecture": "${ProcessingFlow[2]/Destination/Architecture}",
+                        "InstructionSet": "${ProcessingFlow[2]/Destination/InstructionSet}",
+                        "Manufacturer": "${ProcessingFlow[2]/Destination/Manufacturer}",
+                        "Model": "${ProcessingFlow[1]/Destination/Version}",
+                        "FirmwareVersion": "${ProcessingFlow[2]/Destination/FirmwareVersion}",
+                        "PowerWatts": null,
+                        "PowerOn": "${Statements/getPowerOn()}",
+                        "SerialNumber": "${ProcessingFlow[2]/Destination/SN}",
+                        "AiCoreTempCelsius": "${ProcessingFlow[1]/Destination/AiCoreTemp}",
+                        "HBMTempCelsius": "${ProcessingFlow[1]/Destination/HBMTemp}",
+                        "NimBusTempCelsius": "${ProcessingFlow[1]/Destination/NimBusTemp}",
+                        "ComputeCapability": "${ProcessingFlow[1]/Destination/ComputeCapability}",
+                        "AiCoreMaxSpeedMHz": "${ProcessingFlow[1]/Destination/AiCoreMaxSpeedMHz}",
+                        "DeviceLocator": null,
+                        "Position": null,
+                        "CtrlCPUUsagePercent": "${ProcessingFlow[1]/Destination/CtrlCPUUsagePercent}",
+                        "AiCoreUsagePercent": "${ProcessingFlow[1]/Destination/AiCoreUsagePercent}",
+                        "MemoryUsagePercent": "${ProcessingFlow[1]/Destination/MemUsagePercent}",
+                        "HBMUsagePercent": "${ProcessingFlow[1]/Destination/HBMUsagePercent}",
+                        "MemoryBandwidthUsagePercent": "${ProcessingFlow[1]/Destination/MemBWUsagePercent}",
+                        "HBMBandwidthUsagePercent": "${ProcessingFlow[1]/Destination/HBMBWUsagePercent}",
+                        "AiCPUUsagePercent": "${ProcessingFlow[1]/Destination/AiCPUUsagePercent}",
+                        "EccInfo": {
+                            "SingleBitEcc": {
+                                "Count": 0,
+                                "Info": null
+                            },
+                            "MultiBitEcc": {
+                                "Count": 0,
+                                "Info": null
+                            }
+                        },
+                        "MemoryOnChip": {
+                            "TotalMemoryKiB": "${ProcessingFlow[1]/Destination/TotalMemoryKiB}",
+                            "MemoryUsageKiB": "${ProcessingFlow[1]/Destination/MemoryUsageKiB}",
+                            "MemoryFreeKiB": "${ProcessingFlow[1]/Destination/MemoryFreeKiB}"
+                        },
+                        "EthernetInterface": {
+                            "MACAddress": null,
+                            "IPv4Address": {
+                                "Address": null,
+                                "SubnetMask": null,
+                                "Gateway": null
+                            },
+                            "PacketsReceived": null,
+                            "PacketsTransmitted": null,
+                            "PacketsDropped": null
+                        },
+                        "Status": {
+                            "State": "Enabled",
+                            "Severity": "${Statements/Severity()}",
+                            "Health": "${Statements/Health()}"
+                        },
+                        "HistoryEccCount": 0,
+                        "HistoryEccTime": [],
+                        "BandWidth": 0
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "Health": {
+                            "Input": "${ProcessingFlow[2]/Destination/Health}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": "OK"
+                                        },
+                                        {
+                                            "Case": 1,
+                                            "To": "Warning"
+                                        },
+                                        {
+                                            "Case": 2,
+                                            "To": "Warning"
+                                        },
+                                        {
+                                            "Case": 3,
+                                            "To": "Critical"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "getPowerOn": {
+                            "Input": "${ProcessingFlow[1]/Destination/PowerOn}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": false
+                                        },
+                                        {
+                                            "Case": 1,
+                                            "To": true
+                                        },
+                                        {
+                                            "To": false
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "Severity": {
+                            "Input": "${ProcessingFlow[2]/Destination/Health}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": "Informational"
+                                        },
+                                        {
+                                            "Case": 1,
+                                            "To": "Minor"
+                                        },
+                                        {
+                                            "Case": 2,
+                                            "To": "Major"
+                                        },
+                                        {
+                                            "Case": 3,
+                                            "To": "Critical"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/Processors/NPU/${Uri/processorid}",
+                            "Interface": "bmc.kepler.Systems.Processor.NPU",
+                            "Destination": {
+                                "AiCoreMaxSpeedMHz": "AiCoreMaxSpeedMHz",
+                                "ComputeCapability": "ComputeCapability",
+                                "Power": "Power",
+                                "PowerOn": "PowerOn",
+                                "AiCoreTemp": "AiCoreTemp",
+                                "HBMTemp": "HBMTemp",
+                                "NimBusTemp": "NimBusTemp",
+                                "VRDChipTemp": "VRDChipTemp",
+                                "CtrlCPUUsagePercent": "CtrlCPUUsagePercent",
+                                "AiCoreUsagePercent": "AiCoreUsagePercent",
+                                "MemUsagePercent": "MemUsagePercent",
+                                "HBMUsagePercent": "HBMUsagePercent",
+                                "MemBWUsagePercent": "MemBWUsagePercent",
+                                "HBMBWUsagePercent": "HBMBWUsagePercent",
+                                "AiCPUUsagePercent": "AiCPUUsagePercent",
+                                "TotalMemoryKiB": "TotalMemoryKiB",
+                                "MemoryUsageKiB": "MemoryUsageKiB",
+                                "MemoryFreeKiB": "MemoryFreeKiB",
+                                "Version": "Version"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/Processors/NPU/${Uri/processorid}",
+                            "Interface": "bmc.kepler.Systems.Processor",
+                            "Destination": {
+                                "FirmwareVersion": "FirmwareVersion",
+                                "Health": "Health",
+                                "Id": "Id",
+                                "Architecture": "Architecture",
+                                "InstructionSet": "InstructionSet",
+                                "Manufacturer": "Manufacturer",
+                                "SN": "SN",
+                                "Model": "Model"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

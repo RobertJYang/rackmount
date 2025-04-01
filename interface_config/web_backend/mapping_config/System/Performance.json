@@ -1,0 +1,358 @@
+{
+    "Resources": [
+        {
+            "Uri": "/UI/Rest/System/ProcesserUsage",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "UsagePercent": "${Statements/UsagePercent()}",
+                        "ThresholdPercent": "${Statements/ThresholdPercent()}",
+                        "History": "${Statements/History()}"
+                    },
+                    "Statements": {
+                        "History": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.systems.get_cpu_usage_historys_from_jsonstr(ProcessingFlow[2].Destination.Members)"
+                                }
+                            ]
+                        },
+                        "UsagePercent": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.processor.get_processor_usagepercent(ProcessingFlow[2].Destination.Members)"
+                                }
+                            ]
+                        },
+                        "ThresholdPercent": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.processor.get_processor_thresholdpercent(ProcessingFlow[2].Destination.Members)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems",
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "${ProcessingFlow[1]/Destination/Members[#INDEX]}/Processors",
+                            "Interface": "bmc.kepler.Systems.Processor.ProcessorMetrics",
+                            "Destination": {
+                                "Members": "Members[#INDEX]"
+                            },
+                            "Foreach": "${ProcessingFlow[1]/Destination/Members}"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/System/ProcesserUsage",
+            "Interfaces": [
+                {
+                    "Type": "PATCH",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "ThresholdPercent": {
+                                "Type": "integer",
+                                "Validator": { 
+                                    "Type": "Range",
+                                    "Formula": [
+                                        0,
+                                        100
+                                    ]                                        
+                                }
+                            },
+                            "SystemId":  {
+                                "Type": "integer"
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.utils.is_valid_system_id(${ReqBody/SystemId})"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/${ReqBody/SystemId}/Processors/CPU",
+                            "Interface": "bmc.kepler.Systems.Processor.ProcessorMetrics",
+                            "Name": "SetBandwidthThreshold",
+                            "Params": [
+                                "${ReqBody/ThresholdPercent}"
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/System/DiskUsage",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "ThresholdPercent": "${ProcessingFlow[1]/Destination/DiskPartitionUsagePercentageThreshold}",
+                        "Partitions": "${Statements/GetPartitions()}"
+                    },
+                    "Statements": {
+                        "GetPartitions": {
+                            "Input": "${ProcessingFlow[2]/Destination/Members}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/Expand/DiskUsage/OnlyType"
+                                },
+                                {
+                                    "Type": "Expand"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/Storage",
+                            "Interface": "bmc.kepler.Systems.Storage.StorageConfig",
+                            "Destination": {
+                                "DiskPartitionUsagePercentageThreshold": "DiskPartitionUsagePercentageThreshold"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/Storage/DiskPartitions",
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/Expand/DiskUsage/OnlyType/bmc/kepler/Systems/1/Storage/DiskPartitions/:id",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "PartitionName": "${ProcessingFlow[1]/Destination/PartitionName}",
+                        "CapacityGB": "${ProcessingFlow[1]/Destination/CapacityGB}",
+                        "UsedGB": "${ProcessingFlow[1]/Destination/UsedGB}",
+                        "UsagePercent": "${ProcessingFlow[1]/Destination/UsagePercent}"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/Storage/DiskPartitions/${Uri/id}",
+                            "Interface": "bmc.kepler.Systems.Storage.DiskPartition",
+                            "Destination": {
+                                "Name": "PartitionName",
+                                "TotalCapacityGiB": "CapacityGB",
+                                "UsedCapacityGiB": "UsedGB",
+                                "Usage": "UsagePercent"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/System/DiskUsage",
+            "Interfaces": [
+                {
+                    "Type": "PATCH",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "ThresholdPercent": {
+                                "Type": "number",
+                                "Validator": [
+                                    {
+                                        "Type": "Range",
+                                        "Formula": [
+                                            0,
+                                            100
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/Storage",
+                            "Interface": "bmc.kepler.Systems.Storage.StorageConfig",
+                            "Source": {
+                                "DiskPartitionUsagePercentageThreshold": "${ReqBody/ThresholdPercent}"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/System/NetworkBandwidthUsage",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "History": "${Statements/History()}",
+                        "ThresholdPercent": "${Statements/GetThresholdPercent()}"
+                    },
+                    "Statements": {
+                        "History": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.systems.get_history_from_jsonstr(ProcessingFlow[1].Destination.History)"
+                                }
+                            ]
+                        },
+                        "GetThresholdPercent": {
+                            "Input": "${ProcessingFlow[2]/Destination/Members}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/expand/thresholdPercent"
+                                },
+                                {
+                                    "Type": "Expand",
+                                    "Formula": 1
+                                },
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/get_network_adapter_threshold_percent.lua"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/1/NetworkAdapters",
+                            "Interface": "bmc.kepler.Systems.NetworkAdapters",
+                            "Name": "GetBandwidthHistory",
+                            "Params": [],
+                            "Destination": {
+                                "History": "History"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/NetworkAdapters",
+                            "Interface": "bmc.kepler.Systems.NetworkAdapter",
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "ThresholdPercent": {
+                                "Type": "number",
+                                "Validator": [
+                                    {
+                                        "Type": "Range",
+                                        "Formula": [
+                                            0,
+                                            100
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/1/NetworkAdapters",
+                            "Interface": "bmc.kepler.Systems.NetworkAdapters",
+                            "Name": "SetBandwidthThreshold",
+                            "Params": [
+                                "${ReqBody/ThresholdPercent}"
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/System/NetworkBandwidthUsage/ClearHistory",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "BWUWaveTitle": {
+                                "Type": "string"
+                            }
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/1/NetworkAdapters",
+                            "Interface": "bmc.kepler.Systems.NetworkAdapters",
+                            "Name": "ClearBandwidthHistory",
+                            "Params": [
+                                "${ReqBody/BWUWaveTitle}"
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/expand/thresholdPercent/bmc/kepler/Systems/1/NetworkAdapters/:networkadapterid",
+            "Interfaces": [
+                {
+                    "Type": "Get",
+                    "RspBody": {
+                        "BandwidthThresholdPercent": "${ProcessingFlow[1]/Destination/BandwidthThresholdPercent}"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/NetworkAdapters/${Uri/networkadapterid}",
+                            "Interface": "bmc.kepler.Systems.NetworkAdapter",
+                            "Destination": {
+                                "BandwidthThresholdPercent": "BandwidthThresholdPercent"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

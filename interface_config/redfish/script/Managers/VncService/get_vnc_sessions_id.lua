@@ -1,0 +1,21 @@
+-- Copyright (c) 2024 Huawei Technologies Co., Ltd.
+-- openUBMC is licensed under Mulan PSL v2.
+-- You can use this software according to the terms and conditions of the Mulan PSL v2.
+-- You may obtain a copy of Mulan PSL v2 at:
+--         http://license.coscl.org.cn/MulanPSL2
+-- THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
+-- EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
+-- MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+-- See the Mulan PSL v2 for more details.
+
+local sessions = Input
+local sessions_id = {}
+if sessions == nil then
+    return sessions_id
+end
+for i in pairs(sessions) do
+    if string.sub(sessions[i].SessionType, 1, 3) == 'VNC' then
+        sessions_id[#sessions_id+1] = sessions[i].SessionId
+    end
+end
+return sessions_id

@@ -1,0 +1,498 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/UpdateService",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#UpdateService.UpdateService",
+                        "@odata.id": "/redfish/v1/UpdateService",
+                        "@odata.type": "#UpdateService.v1_5_0.UpdateService",
+                        "Id": "UpdateService",
+                        "Name": "Update Service",
+                        "Status": {
+                            "Status": "Enabled",
+                            "Oem": {
+                                "{{OemIdentifier}}": {
+                                    "Severity": "Informational"
+                                }
+                            },
+                            "Health": "OK"
+                        },
+                        "ServiceEnabled": true,
+                        "Actions": {
+                            "#UpdateService.SimpleUpdate": {
+                                "target": "/redfish/v1/UpdateService/Actions/UpdateService.SimpleUpdate",
+                                "@Redfish.ActionInfo": "/redfish/v1/UpdateService/SimpleUpdateActionInfo"
+                            },
+                            "Oem": {
+                                "{{OemIdentifier}}": {
+                                    "#UpdateService.ActivateBios": {
+                                        "target": "/redfish/v1/UpdateService/Actions/Oem/{{OemIdentifier}}/UpdateService.ActivateBios",
+                                        "@Redfish.ActionInfo": "/redfish/v1/UpdateService/ActivateBiosActionInfo"
+                                    }
+                                }
+                            }
+                        },
+                        "FirmwareInventory": {
+                            "@odata.id": "/redfish/v1/UpdateService/FirmwareInventory"
+                        },
+                        "HttpPushUri": "/redfish/v1/UpdateService/FirmwareInventory",
+                        "MaxImageSizeBytes": null,
+                        "Task": "${Statements/TaskServiceMembers()}",
+                        "Oem": {
+                            "{{OemIdentifier}}": {
+                                "DowngradeDisabled": "${Statements/GetDowngradeDisabled()}",
+                                "SyncUpdateState": null,
+                                "BiosUpdateState": "${Statements/GetBiosUpdateState()}"
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "TaskServiceMembers": {
+                            "Input": "${ProcessingFlow[6]/Destination/RedfishTaskId}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": null
+                                        },
+                                        {
+                                            "Case": null,
+                                            "To": null
+                                        },
+                                        {
+                                            "To": {
+                                                "@odata.id": "${Statements/TaskServicePath()}"
+                                            }
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "TaskServicePath": {
+                            "Input": "${ProcessingFlow[6]/Destination/RedfishTaskId}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/redfish/v1/TaskService/Tasks/"
+                                }
+                            ]
+                        },
+                        "GetBiosUpdateState": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if not ProcessingFlow[3] or not ProcessingFlow[3].Destination.State then return 'null' end return ProcessingFlow[3].Destination.State"
+                                }
+                            ]
+                        },
+                        "GetDowngradeDisabled": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if not ProcessingFlow[5] or ProcessingFlow[5].Destination.DowngradeAllowed then return false end return true"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/UpdateService/TaskService/Tasks",
+                            "Interface": "bmc.kepler.TaskService.Task",
+                            "Destination": {
+                                "Members": "TaskServiceInfoIntfs"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.TaskService.Task",
+                                {
+                                    "Name": "Bios"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[2]/Destination/Path}",
+                            "Interface": "bmc.kepler.TaskService.Task",
+                            "Destination": {
+                                "State": "State"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/TaskServiceInfoIntfs[1]}",
+                            "Interface": "bmc.kepler.TaskService.Task",
+                            "Destination": {
+                                "Id": "Id"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/UpdateService/UpdateMgmt",
+                            "Interface": "bmc.kepler.UpdateService.UpdateMgmt",
+                            "Destination": {
+                                "DowngradeAllowed": "DowngradeAllowed"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Redfish/Task",
+                            "Interface": "bmc.kepler.Redfish.Task",
+                            "Name": "GetTaskId",
+                            "Params": [
+                                "${ProcessingFlow[4]/Destination/Id}"
+                            ],
+                            "Destination": {
+                                "RedfishTaskId": "RedfishTaskId"
+                            },
+                            "CallIf": {
+                                "${ProcessingFlow[4]/Destination/Id}": "#WITH"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "Oem": {
+                                "Type": "object",
+                                "Properties": {
+                                    "{{OemIdentifier}}": {
+                                        "Type": "object",
+                                        "Properties": {
+                                            "DowngradeDisabled": {
+                                                "Type": "boolean"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "DowngradeAllowed": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return not ReqBody.Oem.{{OemIdentifier}}.DowngradeDisabled"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/UpdateService/UpdateMgmt",
+                            "Interface": "bmc.kepler.UpdateService.UpdateMgmt",
+                            "Source": {
+                                "DowngradeAllowed": "${Statements/DowngradeAllowed()}"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/UpdateService/Actions/Oem/{{OemIdentifier}}/UpdateService.ActivateBios",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "BiosActivatedScope": {
+                                "Required": true,
+                                "Type": "array",
+                                "Items": {
+                                    "Type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/1/BiosUpgradeService",
+                            "Interface": "bmc.kepler.Systems.BiosUpgradeService",
+                            "Name": "ActivateFirmware",
+                            "Params": [
+                                "${ReqBody/BiosActivatedScope}"
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/UpdateService/ActivateBiosActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/UpdateService/ActivateBiosActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "ActivateBiosActionInfo",
+                        "Name": "Activate Bios Action Info",
+                        "Parameters": [
+                            {
+                                "Name": "BiosActivatedScope",
+                                "Required": true,
+                                "DataType": "StringArray",
+                                "AllowableValues": [
+                                    "IMU",
+                                    "IMP",
+                                    "IMF",
+                                    "SCC"
+                                ]
+                            }
+                        ],
+                        "Oem": {}
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/UpdateService/Actions/UpdateService.SimpleUpdate",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "ImageURI": {
+                                "Required": true,
+                                "Type": "string",
+                                "Sensitive": true
+                            },
+                            "TransferProtocol": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "HTTPS",
+                                            "SCP",
+                                            "SFTP",
+                                            "CIFS",
+                                            "NFS"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "ActiveMode": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "Immediately",
+                                            "ResetBMC"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "BiosActivatedScope": {
+                                "Type": "array",
+                                "Items": {
+                                    "Type": "string"
+                                }
+                            },
+                            "RestoreFactorySettings": {
+                                "Type": "boolean"
+                            },
+                            "SystemId": {
+                                "Type": "string"
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "GetSystemId": {
+                            "Input": "${ReqBody/SystemId}",
+                            "Steps": [                                
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": null,
+                                            "To": "255"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "CheckSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.update_service.check_system_id_valid(ReqBody.SystemId)"
+                                }
+                            ]
+                        },
+                        "Array2String": {
+                            "Input": "${ReqBody/BiosActivatedScope}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return {BiosActivatedScope = table.concat(Input, ',')}"
+                                }
+                            ]
+                        },
+                        "IsFilePathValid": {
+                            "Input": "${ProcessingFlow[1]/Destination/Result}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.update_service.protocal_check(ReqBody.ImageURI, ReqBody.TransferProtocol, Input, false)"
+                                }
+                            ]
+                        },
+                        "FilePathCheck": {
+                            "Input": "${ProcessingFlow[1]/Destination/Result}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.update_service.protocal_check(ReqBody.ImageURI, ReqBody.TransferProtocol, Input, true)"
+                                }
+                            ]
+                        },
+                        "GetExpandParameters": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.update_service.get_expand_parameters(ReqBody.RestoreFactorySettings, ReqBody.ActiveMode)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/1/Security/File",
+                            "Interface": "bmc.kepler.Managers.Security.File",
+                            "Name": "IsPermitted",
+                            "Params": [
+                                "${ReqBody/ImageURI}",
+                                "rw"
+                            ],
+                            "Destination": {
+                                "Result": "Result"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/UpdateService/FirmwareInventory/Bios",
+                            "Interface": "bmc.kepler.UpdateService.FirmwareInfo",
+                            "Source": {
+                                "Parameters": "${Statements/Array2String()}"
+                            },
+                            "CallIf": {
+                                "${Statements/IsFilePathValid()}": true,
+                                "${ReqBody/BiosActivatedScope}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/UpdateService",
+                            "Interface": "bmc.kepler.UpdateService",
+                            "Name": "StartUpgrade",
+                            "Params": [
+                                "${ReqBody/ImageURI}",
+                                "${Statements/GetExpandParameters()}"
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            },
+                            "CallIf": {
+                                "${ReqBody/ImageURI}": "#WITH",
+                                "${Statements/FilePathCheck()}": true,
+                                "${Statements/CheckSystemId()}": true
+                            },
+                            "ContextParams": {
+                                "SystemId": "${Statements/GetSystemId()}"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/UpdateService/SimpleUpdateActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/UpdateService/SimpleUpdateActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "SimpleUpdateActionInfo",
+                        "Name": "Simple Update Action Info",
+                        "Parameters": [
+                            {
+                                "Name": "ImageURI",
+                                "Required": true,
+                                "DataType": "String"
+                            },
+                            {
+                                "Name": "TransferProtocol",
+                                "Required": false,
+                                "DataType": "String",
+                                "AllowableValues": [
+                                    "HTTPS",
+                                    "SCP",
+                                    "SFTP",
+                                    "CIFS",
+                                    "NFS"
+                                ]
+                            },
+                            {
+                                "Name": "ActiveMode",
+                                "Required": false,
+                                "DataType": "string",
+                                "AllowableValues": [
+                                    "Immediately",
+                                    "ResetBMC"
+                                ]
+                            },
+                            {
+                                "Name": "BiosActivatedScope",
+                                "Required": false,
+                                "DataType": "array"
+                            },
+                            {
+                                "Name": "RestoreFactorySettings",
+                                "Required": false,
+                                "DataType": "boolean"
+                            },
+                            {
+                                "Name": "SystemId",
+                                "Required": false,
+                                "DataType": "number"
+                            }
+                        ],
+                        "Oem": {}
+                    }
+                }
+            ]
+        }
+    ]
+}

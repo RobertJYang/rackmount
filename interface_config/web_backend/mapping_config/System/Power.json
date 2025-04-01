@@ -1,0 +1,1842 @@
+{
+    "Resources": [
+        {
+            "Uri": "/UI/Rest/System/PowerSupply",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "DeepSleep": "${Statements/GetDeepSleep()}",
+                        "PowerMode": "${Statements/GetPowerMode()}",
+                        "NormalAndRedundancy": "${Statements/GetNormalAndRedundancy()}",
+                        "ExpectedSupplyList": "${Statements/GetExpectedSupplyList()}",
+                        "PowerConsumedWatts": "${ProcessingFlow[3]/Destination/PowerConsumedWatts}",
+                        "DeepSleepSupported": "${ProcessingFlow[2]/Destination/DeepSleepSupported}",
+                        "ActiveStandbySupported": "${ProcessingFlow[2]/Destination/ActiveStandbySupported}",
+                        "SupplyList": "${Statements/GetSupplyList()}"
+                    },
+                    "Statements": {
+                        "GetDeepSleep": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if ProcessingFlow[2].Destination.DeepSleepSupported == false then return nil end return ProcessingFlow[2].Destination.DeepSleep == 'Disabled' and 'Off' or 'On'"
+                                }
+                            ]
+                        },
+                        "GetNormalAndRedundancy": {
+                            "Input": "${ProcessingFlow[2]/Destination/NormalAndRedundancySupported}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": false,
+                                            "To": "Disabled"
+                                        },
+                                        {
+                                            "To": "${ProcessingFlow[2]/Destination/NormalAndRedundancy}"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetPowerMode": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if ProcessingFlow[2].Destination.ActiveStandbySupported == false then return nil end return ProcessingFlow[2].Destination.PowerWorkingMode == 'Active/Standby' and 'Active/Standby' or 'Sharing'"
+                                }
+                            ]
+                        },
+                        "GetExpectedSupplyList": {
+                            "Input": "${ProcessingFlow[1]/Destination/RecipientAddresses}",
+                            "Steps": [
+                                {
+                                    "Type": "Expand",
+                                    "Formula": "1"
+                                }
+                            ]
+                        },
+                        "GetSupplyList": {
+                            "Input": "${ProcessingFlow[4]/Destination/device_specication_list}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "for k, v in pairs(Input) do Input[k] = v .. '/DeviceSpecication' end return Input"
+                                },
+                                {
+                                    "Type": "Expand",
+                                    "Formula": 1
+                                },
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/get_psu_count.lua"
+                                },
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.power.get_supply_list(Input)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/PowerMgmt",
+                            "Destination": {
+                                "Members": "RecipientAddresses"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/PowerStrategy",
+                            "Interface": "bmc.kepler.Systems.PowerStrategy",
+                            "Destination": {
+                                "DeepSleepSupported": "DeepSleepSupported",
+                                "ActiveStandbySupported": "ActiveStandbySupported",
+                                "NormalAndRedundancySupported": "NormalAndRedundancySupported",
+                                "NormalAndRedundancy": "NormalAndRedundancy",
+                                "PowerWorkingMode": "PowerWorkingMode",
+                                "DeepSleep": "DeepSleep"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/EnergyMetric",
+                            "Interface": "bmc.kepler.Systems.EnergyMetric",
+                            "Destination": {
+                                "SystemPower": "PowerConsumedWatts"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Chassis",
+                            "Interface": "bmc.kepler.Chassis",
+                            "Params": [
+                                1
+                            ],
+                            "Destination": {
+                                "Members": "device_specication_list"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/PowerMgmt",
+                            "Interface": "bmc.kepler.Systems.PowerMgmt.OnePower",
+                            "Params": [
+                                1
+                            ],
+                            "Destination": {
+                                "Members": "power_mgmt_list"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "DeepSleep": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "On",
+                                            "Off"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "PowerMode": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "Sharing",
+                                            "Active/Standby"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "SupplyList": {
+                                "Type": "array",
+                                "Items": {
+                                    "Type": "object",
+                                    "Properties": {
+                                        "Name": {
+                                            "Type": "string"
+                                        },
+                                        "Mode": {
+                                            "Type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "GetDeepSleep": {
+                            "Input": "${ReqBody/DeepSleep}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "On",
+                                            "To": "Enabled"
+                                        },
+                                        {
+                                            "Case": "Off",
+                                            "To": "Disabled"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetSupplyList": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/get_supply_list.lua"
+                                }
+                            ]
+                        },
+                        "GetBlankSupplyList": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return {}"
+                                }
+                            ]
+                        },
+                        "GetPowerWorkingMode": {
+                            "Input": "${ReqBody/PowerMode}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "Sharing",
+                                            "To": "LoadBalancing"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/PowerStrategy",
+                            "Interface": "bmc.kepler.Systems.PowerStrategy",
+                            "Source": {
+                                "DeepSleep": "${Statements/GetDeepSleep()}"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/1/PowerStrategy",
+                            "Interface": "bmc.kepler.Systems.PowerStrategy",
+                            "Name": "SetPowerWorkingMode",
+                            "Params": [
+                                "Active/Standby",
+                                "${Statements/GetSupplyList()}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/SupplyList}": "#WITH",
+                                "${ReqBody/PowerMode}": "#WITHOUT"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/1/PowerStrategy",
+                            "Interface": "bmc.kepler.Systems.PowerStrategy",
+                            "Name": "SetPowerWorkingMode",
+                            "Params": [
+                                "${Statements/GetPowerWorkingMode()}",
+                                "${Statements/GetSupplyList()}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/SupplyList}": "#WITH",
+                                "${ReqBody/PowerMode}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/1/PowerStrategy",
+                            "Interface": "bmc.kepler.Systems.PowerStrategy",
+                            "Name": "SetPowerWorkingMode",
+                            "Params": [
+                                "LoadBalancing",
+                                "${Statements/GetBlankSupplyList()}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/SupplyList}": "#WITHOUT",
+                                "${ReqBody/PowerMode}": "#WITH"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/bmc/kepler/Chassis/:chassis_id/DeviceSpecication",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": "${Statements/GetDeviceSpecication()}",
+                    "Statements": {
+                        "GetDeviceSpecication": {
+                            "Input": "${ProcessingFlow[1]/Destination/DeviceSpecication}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": null,
+                                            "To": [
+                                                []
+                                            ]
+                                        },
+                                        {
+                                            "To": "${ProcessingFlow[1]/Destination/DeviceSpecication}"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Chassis/${Uri/chassis_id}",
+                            "Interface": "bmc.kepler.Chassis",
+                            "Destination": {
+                                "DeviceSpecication": "DeviceSpecication"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/bmc/kepler/Systems/1/PowerMgmt/:id",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "Name": "${ProcessingFlow[1]/Destination/Name}",
+                        "Mode": "${Statements/GetMode()}",
+                        "Manufacturer": "${ProcessingFlow[1]/Destination/Manufacturer}",
+                        "ProductionDate": "${ProcessingFlow[1]/Destination/ProductionDate}",
+                        "Model": "${ProcessingFlow[1]/Destination/Model}",
+                        "OutputVoltage": "${ProcessingFlow[3]/Destination/OutputVoltage}",
+                        "FirmwareVersion": "${ProcessingFlow[1]/Destination/FirmwareVersion}",
+                        "SerialNumber": "${ProcessingFlow[1]/Destination/SerialNumber}",
+                        "LineInputVoltage": "${ProcessingFlow[3]/Destination/InputVoltage}",
+                        "InputWatts": "${ProcessingFlow[3]/Destination/InputPowerWatts}",
+                        "PowerCapacityWatts": "${ProcessingFlow[3]/Destination/Rate}"
+                    },
+                    "Statements": {
+                        "GetMode": {
+                            "Input": "${Statements/IsActive()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if ProcessingFlow[2].Destination.ActiveStandbySupported == false or ProcessingFlow[2].Destination.PowerWorkingMode ~= 'Active/Standby' then return nil end return Input and 'Active' or 'Standby'"
+                                }
+                            ]
+                        },
+                        "IsActive": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.power.check_power_active(ProcessingFlow[1].Destination.SlotNumber, ProcessingFlow[2].Destination.ExpectedActivePSU)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/PowerMgmt/${Uri/id}",
+                            "Interface": "bmc.kepler.Systems.PowerMgmt.OnePower",
+                            "Destination": {
+                                "DeviceLocator": "Name",
+                                "WorkMode": "WorkMode",
+                                "SlotNumber": "SlotNumber",
+                                "Manufacturer": "Manufacturer",
+                                "ProductionDate": "ProductionDate",
+                                "Model": "Model",
+                                "FirmwareVersion": "FirmwareVersion",
+                                "SerialNumber": "SerialNumber"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/PowerStrategy",
+                            "Interface": "bmc.kepler.Systems.PowerStrategy",
+                            "Destination": {
+                                "ActiveStandbySupported": "ActiveStandbySupported",
+                                "PowerWorkingMode": "PowerWorkingMode",
+                                "ExpectedActivePSU": "ExpectedActivePSU"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/PowerMgmt/${Uri/id}",
+                            "Interface": "bmc.kepler.Systems.PowerMgmt.OnePower.Metrics",
+                            "Destination": {
+                                "OutputVoltage": "OutputVoltage",
+                                "InputVoltage": "InputVoltage",
+                                "InputPowerWatts": "InputPowerWatts",
+                                "Rate": "Rate"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/System/PowerControl",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "ChassisType": "Rack",
+                        "PowerState": "${Statements/GetPowerStateList()}",
+                        "PowerOnStrategy": "${ProcessingFlow[2]/Destination/PowerOnStrategy}",
+                        "PanelPowerButtonEnabled": "${Statements/GetPanelPowerButtonEnabled()}",
+                        "PowerRestoreDelay": {
+                            "Mode": "${ProcessingFlow[3]/Destination/Mode}",
+                            "Seconds": "${ProcessingFlow[3]/Destination/Seconds}"
+                        },
+                        "PowerOffAfterTimeout": "${Statements/GetPowerOffAfterTimeoutList()}",
+                        "LeakDetectionSupport": "${Statements/GetLeakDetectionSupport()}",
+                        "LeakStrategy": "${Statements/GetLeakStrategy()}"
+                    },
+                    "Statements": {
+                        "GetPanelPowerButtonEnabled": {
+                            "Input": "${ProcessingFlow[2]/Destination/PanelPowerButtonEnabled}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": true,
+                                            "To": "On"
+                                        },
+                                        {
+                                            "Case": false,
+                                            "To": "Off"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetLeakDetectionSupport": {
+                            "Input": "${ProcessingFlow[4]/Destination/Enabled}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": null,
+                                            "To": false
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetLeakStrategy": {
+                            "Input": "${ProcessingFlow[4]/Destination/Enabled}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "ThermalSubsystem/get_leak_strategy.lua"
+                                }
+                            ]
+                        },
+                        "GetPowerStateList": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.fructrl.get_powerstate_list(ProcessingFlow[6].Destination.Members)"
+                                }
+                            ]
+                        },
+                        "GetPowerOffAfterTimeoutList": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.fructrl.get_poweroffaftertimeout_list(ProcessingFlow[6].Destination.Members)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.DelayedPowerOnPolicy",
+                                {},
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.FruCtrl",
+                            "Destination": {
+                                "PanelPowerButtonEnabled": "PanelPowerButtonEnabled",
+                                "PowerOnStrategy": "PowerOnStrategy"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.DelayedPowerOnPolicy",
+                            "Destination": {
+                                "Mode": "Mode",
+                                "Seconds": "Seconds"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Chassis/1/ThermalSubsystem/LeakDetection",
+                            "Interface": "bmc.kepler.Chassis.LeakDetection",
+                            "Destination": {
+                                "Enabled": "Enabled",
+                                "LeakPowerPolicy": "LeakPowerPolicy"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems",
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "${ProcessingFlow[5]/Destination/Members[#INDEX]}/FruCtrl",
+                            "Destination": {
+                                "Members": "Members[#INDEX]"
+                            },
+                            "Foreach": "${ProcessingFlow[5]/Destination/Members}"
+                        }
+                    ]
+                },
+                {
+                    "Type": "POST",
+                    "LockdownAllow": true,
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "OperateType": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "ForceOff",
+                                            "GracefulShutdown",
+                                            "ForceRestart",
+                                            "Nmi",
+                                            "ForcePowerCycle",
+                                            "On",
+                                            "PowerCycle",
+                                            "ACCycle"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "FruID": {
+                                "Type": "number",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            0,
+                                            4
+                                        ]
+                                    }
+                                ]
+                            },
+                            "SystemId":{
+                                "Type": "string"
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "GetSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.fructrl.get_systemid(ReqBody.SystemId)"
+                                }
+                            ]
+                        },
+                        "GetFruID": {
+                            "Input": "${ReqBody/FruID}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return Input or 0"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/${Statements/GetSystemId()}/FruCtrl",
+                            "Destination": {
+                                "Members": "FruCtrlList"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/FruCtrlList[1]}",
+                            "Interface": "bmc.kepler.Systems.FruCtrl",
+                            "Name": "FruPowerCtrl",
+                            "Params": [
+                                "${ReqBody/OperateType}",
+                                "ChassisControlCommand",
+                                "${Statements/GetFruID()}"
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "PowerOffAfterTimeout": {
+                                "Type": "object",
+                                "Properties": {
+                                    "Enabled": {
+                                        "Type": "string",
+                                        "Validator": [
+                                            {
+                                                "Type": "Enum",
+                                                "Formula": [
+                                                    "On",
+                                                    "Off"
+                                                ]
+                                            }
+                                        ]
+                                    },
+                                    "TimeoutSeconds": {
+                                        "Type": "number",
+                                        "Validator": [
+                                            {
+                                                "Type": "Range",
+                                                "Formula": [
+                                                    10,
+                                                    6000
+                                                ]
+                                            }
+                                        ]
+                                    }
+                                }
+                            },
+                            "PanelPowerButtonEnabled": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "On",
+                                            "Off"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "PowerOnStrategy": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "AlwaysPowerOn",
+                                            "AlwaysPowerOff",
+                                            "LastState"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "PowerRestoreDelay": {
+                                "Type": "object",
+                                "Properties": {
+                                    "Seconds": {
+                                        "Type": "number"
+                                    },
+                                    "Mode": {
+                                        "Type": "string",
+                                        "Validator": [
+                                            {
+                                                "Type": "Enum",
+                                                "Formula": [
+                                                    "DefaultDelay",
+                                                    "HalfDelay",
+                                                    "FixedDelay",
+                                                    "RandomDelay"
+                                                ]
+                                            }
+                                        ]
+                                    }
+                                }
+                            },
+                            "LeakStrategy": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "ManualPowerOff",
+                                            "AutoPowerOff"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "SystemId": {
+                                "Type": "string"
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "GetGracefulShutdownTimeoutEnabled": {
+                            "Input": "${ReqBody/PowerOffAfterTimeout/Enabled}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "On",
+                                            "To": 1
+                                        },
+                                        {
+                                            "Case": "Off",
+                                            "To": 0
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetPanelPowerButtonEnabled": {
+                            "Input": "${ReqBody/PanelPowerButtonEnabled}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "On",
+                                            "To": true
+                                        },
+                                        {
+                                            "Case": "Off",
+                                            "To": false
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetLeakPowerPolicy": {
+                            "Input": "${ReqBody/LeakStrategy}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "ManualPowerOff",
+                                            "To": 0
+                                        },
+                                        {
+                                            "Case": "AutoPowerOff",
+                                            "To": 1
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetLeakdetectSupport": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.chassis.get_leakdetect_support()"
+                                }
+                            ]
+                        },
+                        "GetFruPathList": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.fructrl.get_fru_pathlist(ProcessingFlow[5].Destination.Members)"
+                                }
+                            ]
+                        },
+                        "GetSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.fructrl.get_systemid(ReqBody.SystemId)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/${Statements/GetSystemId()}/FruCtrl",
+                            "Destination": {
+                                "Members": "FruCtrlList"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/FruCtrlList[1]}",
+                            "Interface": "bmc.kepler.Systems.FruCtrl",
+                            "Source": {
+                                "GracefulShutdownTimeoutEnabled": "${Statements/GetGracefulShutdownTimeoutEnabled()}",
+                                "GracefulShutdownTimeoutSeconds": "${ReqBody/PowerOffAfterTimeout/TimeoutSeconds}"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Chassis/1/ThermalSubsystem/LeakDetection",
+                            "Interface": "bmc.kepler.Chassis.LeakDetection",
+                            "Name": "SetLeakPolicy",
+                            "Params": [
+                                255,
+                                "${Statements/GetLeakPowerPolicy()}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/LeakStrategy}": "#WITH",
+                                "${Statements/GetLeakdetectSupport()}": true
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems",
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "${ProcessingFlow[4]/Destination/Members[#INDEX]}/FruCtrl",
+                            "Destination": {
+                                "Members": "Members[#INDEX]"
+                            },
+                            "Foreach": "${ProcessingFlow[4]/Destination/Members}"
+                        },
+                        {
+                            "Type":"Property",
+                            "Path":"${Statements/GetFruPathList()[#INDEX]}",
+                            "Interface":"bmc.kepler.Systems.FruCtrl",
+                            "Foreach":"${Statements/GetFruPathList()}",
+                            "Source":{
+                                "PanelPowerButtonEnabled": "${Statements/GetPanelPowerButtonEnabled()}",
+                                "PowerOnStrategy": "${ReqBody/PowerOnStrategy}"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path":"${Statements/GetFruPathList()[#INDEX]}",
+                            "Interface": "bmc.kepler.Systems.DelayedPowerOnPolicy",
+                            "Foreach":"${Statements/GetFruPathList()}",
+                            "Source": {
+                                "Mode": "${ReqBody/PowerRestoreDelay/Mode}",
+                                "Seconds": "${ReqBody/PowerRestoreDelay/Seconds}"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/Expand/bmc/kepler/Systems/1/Processors/GPU/:gpuid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "Id": "${ProcessingFlow[1]/Destination/Id}",
+                        "Power": "${ProcessingFlow[2]/Destination/Power}"
+                    }, 
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/Processors/GPU/${Uri/gpuid}",
+                            "Interface": "bmc.kepler.Systems.Processor.GPU",
+                            "Destination": {
+                                "Slot": "Id"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/Processors/GPU/${Uri/gpuid}",
+                            "Interface": "bmc.kepler.Systems.Processor.GPU.Power",
+                            "Destination": {
+                                "PowerWatts": "Power"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/Expand/bmc/kepler/Systems/1/Boards/NpuBoard/:npuboardid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "Id": "${ProcessingFlow[1]/Destination/Id}",
+                        "Power": "${ProcessingFlow[2]/Destination/Power}"
+                    }, 
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/Boards/NpuBoard/${Uri/npuboardid}",
+                            "Interface": "bmc.kepler.Systems.Board",
+                            "Destination": {
+                                "Slot": "Id"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/Boards/NpuBoard/${Uri/npuboardid}",
+                            "Interface": "bmc.kepler.Systems.Board.NpuBoard",
+                            "Destination": {
+                                "PowerWatts": "Power"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/Expand/bmc/kepler/Systems/1/PCIeDevices/PCIeCards/NPUCards/:npuid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "Id": "${ProcessingFlow[1]/Destination/Id}",
+                        "Power": "${ProcessingFlow[1]/Destination/Power}"
+                    }, 
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/PCIeDevices/PCIeCards/NPUCards/${Uri/npuid}",
+                            "Interface": "bmc.kepler.Systems.NPUCard",
+                            "Destination": {
+                                "SlotNumber": "Id",
+                                "PowerWatts": "Power"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/Expand/bmc/kepler/Systems/1/PCIeDevices/PCIeCards/DPUCards/:sdiid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "Name": "${ProcessingFlow[1]/Destination/Name}",
+                        "Id": "${ProcessingFlow[1]/Destination/Id}",
+                        "Power": "${ProcessingFlow[2]/Destination/Power}"
+                    }, 
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/PCIeDevices/PCIeCards/DPUCards/${Uri/sdiid}",
+                            "Interface": "bmc.kepler.Systems.PCIeDevices.PCIeCard",
+                            "Destination": {
+                                "Name": "Name",
+                                "SlotID": "Id"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/PCIeDevices/PCIeCards/DPUCards/${Uri/sdiid}",
+                            "Interface": "bmc.kepler.Systems.DPUCard.Metrics",
+                            "Destination": {
+                                "PowerWatts": "Power"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/System/Power",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "Query": {
+                        "SystemId": 1
+                    },
+                    "RspBody": {
+                        "PowerLimit": {
+                            "LimitInWatts": "${ProcessingFlow[2]/Destination/LimitInWatts}",
+                            "MaxLimitInWatts": "${ProcessingFlow[2]/Destination/MaxPowerLimitInWatts}",
+                            "MinLimitInWatts": "${ProcessingFlow[2]/Destination/MinPowerLimitInWatts}",
+                            "LimitState": "${Statements/GetLimitState()}",
+                            "PowerLimitExceptionSupported": "${ProcessingFlow[2]/Destination/PowerLimitExceptionSupported}",
+                            "LimitException": "${ProcessingFlow[2]/Destination/LimitException}",
+                            "PowerCappingSupported": "${ProcessingFlow[2]/Destination/PowerCappingSupported}",
+                            "PowerLimitMode": "${Statements/GetPowerLimitMode()}"
+                        },
+                        "Metrics": [
+                            {
+                                "AverageConsumedWatts": "${ProcessingFlow[1]/Destination/AverageConsumedWatts}",
+                                "TotalConsumedPowerkWh": "${ProcessingFlow[1]/Destination/TotalConsumedPowerkWh}",
+                                "StatisticsCollected": "${Statements/GetStatisticsCollected()}",
+                                "MaxConsumedOccurred": "${Statements/GetMaxConsumedOccurred()}",
+                                "MaxConsumedWatts": "${ProcessingFlow[1]/Destination/MaxConsumedWatts}",
+                                "PowerConsumedWatts": "${ProcessingFlow[1]/Destination/PowerConsumedWatts}",
+                                "CurrentCPUPowerWatts": "${ProcessingFlow[4]/Destination/CurrentCPUPowerWatts}",
+                                "CurrentMemoryPowerWatts": "${ProcessingFlow[5]/Destination/CurrentMemoryPowerWatts}",
+                                "CurrentFanPowerWatts": "${Statements/GetFanTotalPowerWatts()}",
+                                "GPUsMetrics": "${Statements/SortGetGPUsMetrics()}",
+                                "NPUsMetrics": "${Statements/SortGetNPUsMetricsMerge()}",
+                                "SDIsMetrics": "${Statements/GetSDIsMetricsSelect()}"
+                            }
+                        ],
+                        "History": "${ProcessingFlow[3]/Destination/Data}",
+                        "HighPowerThresholdWatts": "${Statements/GetHighPowerThresholdWatts()}"
+                    },
+                    "Statements": {
+                        "GetFanTotalPowerWatts": {
+                            "Input": "${ProcessingFlow[1]/Destination/FanTotalPowerWatts}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": "${ProcessingFlow[10]/Destination/EstimatedTotalPowerWatts}"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetHighPowerThresholdWatts": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return ProcessingFlow[2].Destination.HighPowerThresholdWatts ~= 0xFFFFFFFF and math.ceil(ProcessingFlow[2].Destination.HighPowerThresholdWatts) or nil"
+                                }
+                            ]
+                        },
+                        "GetStatisticsCollected": {
+                            "Input": "${ProcessingFlow[1]/Destination/StatisticsCollectedTime}",
+                            "Steps": [
+                                {
+                                    "Type": "DateFormat",
+                                    "Formula": [
+                                        "%Y-%m-%dT%H:%M:%S",
+                                        true
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetMaxConsumedOccurred": {
+                            "Input": "${ProcessingFlow[1]/Destination/MaxConsumedOccurredTime}",
+                            "Steps": [
+                                {
+                                    "Type": "DateFormat",
+                                    "Formula": [
+                                        "%Y-%m-%dT%H:%M:%S",
+                                        true
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetLimitState": {
+                            "Input": "${ProcessingFlow[2]/Destination/PowerLimitEnabled}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": true,
+                                            "To": "On"
+                                        },
+                                        {
+                                            "Case": false,
+                                            "To": "Off"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetPowerLimitMode": {
+                            "Input": "${ProcessingFlow[2]/Destination/PowerLimitMode}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetGPUsMetrics":{
+                            "Input": "${ProcessingFlow[6]/Destination/GPUMembers}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/Expand"
+                                },
+                                {
+                                    "Type": "Expand",
+                                    "Formula": 1
+                                }
+                            ]
+                        },
+                        "SortGetGPUsMetrics": {
+                            "Input": "${Statements/GetGPUsMetrics()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "table.sort(Input, function(a, b) return a.Id < b.Id end) return Input"
+                                }
+                            ]
+                        },
+                        "GetNPUBoardsMetrics":{
+                            "Input": "${ProcessingFlow[7]/Destination/NPUBoardMembers}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/Expand"
+                                },
+                                {
+                                    "Type": "Expand",
+                                    "Formula": 1
+                                }
+                            ]
+                        },
+                        "GetNPUsMetrics":{
+                            "Input": "${ProcessingFlow[8]/Destination/NPUCardMembers}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/Expand"
+                                },
+                                {
+                                    "Type": "Expand",
+                                    "Formula": 1
+                                }
+                            ]
+                        },
+                        "GetNPUsMetricsMerge":{
+                            "Input": [
+                                "${Statements/GetNPUBoardsMetrics()}",
+                                "${Statements/GetNPUsMetrics()}"
+                            ],
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.power.merge_NPU_Metrics(Input[1], Input[2])"
+                                }
+                            ]
+                        },
+                        "SortGetNPUsMetricsMerge": {
+                            "Input": "${Statements/GetNPUsMetricsMerge()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "table.sort(Input, function(a, b) return a.Id < b.Id end) return Input"
+                                }
+                            ]
+                        },
+                        "GetDPUsMetrics":{
+                            "Input": "${ProcessingFlow[9]/Destination/DPUCardMembers}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/Expand"
+                                },
+                                {
+                                    "Type": "Expand",
+                                    "Formula": 1
+                                }
+                            ]
+                        },
+                        "SortGetDPUsMetrics": {
+                            "Input": "${Statements/GetDPUsMetrics()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "table.sort(Input, function(a, b) return a.Id < b.Id end) return Input"
+                                }
+                            ]
+                        },
+                        "GetSDIsMetricsSelect":{
+                            "Input":"${Statements/SortGetDPUsMetrics()}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.power.select_SDI_Metrics(Input)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/EnergyMetric",
+                            "Interface": "bmc.kepler.Systems.EnergyMetric",
+                            "Destination": {
+                                "SystemPower": "PowerConsumedWatts",
+                                "MaxConsumedWatts": "MaxConsumedWatts",
+                                "AverageConsumedWatts": "AverageConsumedWatts",
+                                "StatisticsCollectedTime": "StatisticsCollectedTime",
+                                "MaxConsumedOccurredTime": "MaxConsumedOccurredTime",
+                                "PowerConsumption": "TotalConsumedPowerkWh",
+                                "FanTotalPowerWatts": "FanTotalPowerWatts"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/PowerStrategy",
+                            "Interface": "bmc.kepler.Systems.PowerStrategy",
+                            "Destination": {
+                                "PowerLimitValue": "LimitInWatts",
+                                "PowerLimitException": "LimitException",
+                                "MinPowerLimitInWatts": "MinPowerLimitInWatts",
+                                "MaxPowerLimitInWatts": "MaxPowerLimitInWatts",
+                                "PowerLimitExceptionSupported": "PowerLimitExceptionSupported",
+                                "PowerLimitEnabled": "PowerLimitEnabled",
+                                "PowerCappingSupported": "PowerCappingSupported",
+                                "HighPowerThresholdWatts": "HighPowerThresholdWatts",
+                                "PowerLimitMode": "PowerLimitMode"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/1/EnergyMetric",
+                            "Interface": "bmc.kepler.Systems.EnergyMetric",
+                            "Name": "GetPowerHistoryData",
+                            "Params": [
+                                "System",
+                                1
+                            ],
+                            "Destination": {
+                                "PowerHistoryData": "Data"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Query/SystemId}/Processors/CPU",
+                            "Interface": "bmc.kepler.Systems.Processor.ProcessorMetrics",
+                            "Destination": {
+                                "ConsumedPowerWatt": "CurrentCPUPowerWatts"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Query/SystemId}/Memory",
+                            "Interface": "bmc.kepler.Systems.Memory.MemoryMetrics",
+                            "Destination": {
+                                "ConsumedPowerWatt": "CurrentMemoryPowerWatts"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/Processors/GPU",
+                            "Destination": {
+                                "Members": "GPUMembers"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/Boards/NpuBoard",
+                            "Destination": {
+                                "Members": "NPUBoardMembers"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/PCIeDevices/PCIeCards/NPUCards",
+                            "Destination": {
+                                "Members": "NPUCardMembers"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/PCIeDevices/PCIeCards/DPUCards",
+                            "Destination": {
+                                "Members": "DPUCardMembers"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/Thermal/Fans",
+                            "Interface": "bmc.kepler.Systems.Fans",
+                            "Destination": {
+                                "EstimatedTotalPowerWatts": "EstimatedTotalPowerWatts"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "HighPowerThresholdWatts": {
+                                "Type": "number"
+                            },
+                            "PowerLimit": {
+                                "Type": "object",
+                                "Properties": {
+                                    "LimitState": {
+                                        "Type": "string",
+                                        "Validator": [
+                                            {
+                                                "Type": "Enum",
+                                                "Formula": [
+                                                    "On",
+                                                    "Off"
+                                                ]
+                                            }
+                                        ]
+                                    },
+                                    "LimitInWatts": {
+                                        "Type": "number"
+                                    },
+                                    "LimitException": {
+                                        "Type": "string",
+                                        "Validator": [
+                                            {
+                                                "Type": "Enum",
+                                                "Formula": [
+                                                    "HardPowerOff",
+                                                    "NoAction",
+                                                    "Reset"
+                                                ]
+                                            }
+                                        ]
+                                    },
+                                    "PowerLimitMode": {
+                                        "Type": "string",
+                                        "Validator": [
+                                            {
+                                                "Type": "Enum",
+                                                "Formula": [
+                                                    "Equal",
+                                                    "Proportion"
+                                                ]
+                                            }
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "TransPowerLimitEnabled": {
+                            "Input": "${ReqBody/PowerLimit/LimitState}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "On",
+                                            "To": true
+                                        },
+                                        {
+                                            "Case": "Off",
+                                            "To": false
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "SetPowerLimitModeSupported": {
+                            "Input": "${ProcessingFlow[5]/Destination/PowerLimitMode}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if Input == '' then error(custom_messages.PropertyModificationNotSupported('PowerLimitMode')) else return true end"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/1/EnergyMetric",
+                            "Interface": "bmc.kepler.Systems.EnergyMetric",
+                            "Name": "SetHighPowerThresholdWatts",
+                            "Params": [
+                                "${ReqBody/HighPowerThresholdWatts}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/HighPowerThresholdWatts}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/1/PowerStrategy",
+                            "Interface": "bmc.kepler.Systems.PowerStrategy",
+                            "Name": "SetPowerLimitEnabled",
+                            "Params": [
+                                "${Statements/TransPowerLimitEnabled()}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/PowerLimit/LimitState}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/PowerStrategy",
+                            "Interface": "bmc.kepler.Systems.PowerStrategy",
+                            "Source": {
+                                "PowerLimitException": "${ReqBody/PowerLimit/LimitException}"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/1/PowerStrategy",
+                            "Interface": "bmc.kepler.Systems.PowerStrategy",
+                            "Name": "SetPowerLimitValue",
+                            "Params": [
+                                "${ReqBody/PowerLimit/LimitInWatts}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/PowerLimit/LimitInWatts}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/PowerStrategy",
+                            "Interface": "bmc.kepler.Systems.PowerStrategy",
+                            "Destination": {
+                                "PowerLimitMode": "PowerLimitMode"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/1/PowerStrategy",
+                            "Interface": "bmc.kepler.Systems.PowerStrategy",
+                            "Name": "SetPowerLimitMode",
+                            "Params": [
+                                "${ReqBody/PowerLimit/PowerLimitMode}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/PowerLimit/PowerLimitMode}": "#WITH",
+                                "${Statements/SetPowerLimitModeSupported()}": true
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/System/Power/ResetStatistics",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/1/EnergyMetric",
+                            "Interface": "bmc.kepler.Systems.EnergyMetric",
+                            "Name": "PowerResetStatistics",
+                            "Params": []
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/System/Power/History",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "DataType": {
+                                "Type": "string",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "System",
+                                            "Fan",
+                                            "Cpu",
+                                            "Memory"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "SystemId": {
+                                "Type": "integer",
+                                "Required": false
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "GetFilePath": {
+                            "Input": "${ReqBody/DataType}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "Cpu",
+                                            "To": "/tmp/cpu_history.csv"
+                                        },
+                                        {
+                                            "Case": "Fan",
+                                            "To": "/tmp/fan_history.csv"
+                                        },
+                                        {
+                                            "Case": "Memory",
+                                            "To": "/tmp/memory_history.csv"
+                                        },
+                                        {
+                                            "To": "/tmp/history.csv"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetSystemId": {
+                            "Input": "${ReqBody/SystemId}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": null,
+                                            "To": 1
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/Systems/1/EnergyMetric",
+                            "Interface": "bmc.kepler.Systems.EnergyMetric",
+                            "Name": "CollectPowerHistoryData",
+                            "Params": [
+                                "${Statements/GetFilePath()}",
+                                "${ReqBody/DataType}",
+                                "${Statements/GetSystemId()}"
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            },
+                            "PostTaskProcess": [
+                                {
+                                    "Type": "ChangeOwner",
+                                    "Params": [
+                                        "${Statements/GetFilePath()}"
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "Type": "DELETE",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "DataType": {
+                                "Type": "string",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "System",
+                                            "Fan",
+                                            "Cpu",
+                                            "Memory"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "SystemId": {
+                                "Type": "integer",
+                                "Required": false
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "GetSystemId": {
+                            "Input": "${ReqBody/SystemId}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": null,
+                                            "To": 1
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/1/EnergyMetric",
+                            "Interface": "bmc.kepler.Systems.EnergyMetric",
+                            "Name": "ResetPowerHistoryData",
+                            "Params": [
+                                "${ReqBody/DataType}",
+                                "${Statements/GetSystemId()}"
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/System/Power/HistoricalPower",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/CheckDomain()}": true
+                    },
+                    "Query": {
+                        "Domain": "System",
+                        "SystemId": 1
+                    },
+                    "RspBody": {
+                        "History": "${ProcessingFlow[1]/Destination/Data}"
+                    },
+                    "Statements": {
+                        "CheckDomain": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.power.check_power_data_type(Query.Domain)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/1/EnergyMetric",
+                            "Interface": "bmc.kepler.Systems.EnergyMetric",
+                            "Name": "GetPowerHistoryData",
+                            "Params": [
+                                "${Query/Domain}",
+                                "${Query/SystemId}"
+                            ],
+                            "Destination": {
+                                "PowerHistoryData": "Data"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/System/SystemCount",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "SystemCount": "${ProcessingFlow[2]/Destination/HostCount}"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Managers.Multihost",
+                                {},
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Managers.Multihost",
+                            "Destination": {
+                                "HostCount": "HostCount"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/Chassis/PowerControl",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "LockdownAllow": true,
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "OperateType": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "On",
+                                            "ForceOff",
+                                            "GracefulShutdown",
+                                            "ForceRestart",
+                                            "Nmi",
+                                            "ForcePowerCycle",
+                                            "GracefulPowerCycle"
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "SwitchResetTypeParam": {
+                            "Input": "${ReqBody/OperateType}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "GracefulPowerCycle",
+                                            "To": "PowerCycle"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Chassis/1/FruCtrl",
+                            "Interface": "bmc.kepler.Chassis.FruCtrl",
+                            "Name": "PowerCtrl",
+                            "Params": [
+                                "${Statements/SwitchResetTypeParam()}",
+                                "ChassisControlCommand"
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/System/PowerConverter",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "SupplyList": "${Statements/GetPowerSupplyList()}"
+                    },
+                    "Statements": {
+                        "GetPowerSupplyPath": {
+                            "Input": "${ProcessingFlow[2]/Destination/power_mgmt_list}",
+                            "Steps": [
+                                {
+                                    "Type": "Expand",
+                                    "Formula": 1
+                                }
+                            ]
+                        },
+                        "GetGeneralPath": {
+                            "Input": "${ProcessingFlow[1]/Destination/device_specication_list}",
+                            "Steps": [
+                                {
+                                    "Type": "Suffix-Add",
+                                    "Formula": "/DeviceSpecication"
+                                },
+                                {
+                                    "Type": "Expand",
+                                    "Formula": 1
+                                }
+                            ]
+                        },
+                        "GetPowerSupplyCount": {
+                            "Input": "${Statements/GetGeneralPath()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/get_psu_count.lua"
+                                }
+                            ]
+                        },
+                        "GetPowerSupplyList": {
+                            "Input": ["${Statements/GetPowerSupplyPath()}", "${Statements/GetPowerSupplyCount()}"],
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.power.get_power_converter_list(Input)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Chassis",
+                            "Interface": "bmc.kepler.Chassis",
+                            "Params": [
+                                1
+                            ],
+                            "Destination": {
+                                "Members": "device_specication_list"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/PowerMgmt",
+                            "Interface": "bmc.kepler.Systems.PowerMgmt.OnePower",
+                            "Destination": {
+                                "Members": "power_mgmt_list"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

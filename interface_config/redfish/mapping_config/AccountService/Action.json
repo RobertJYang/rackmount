@@ -1,0 +1,401 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/AccountService/Oem/{{OemIdentifier}}/Actions/AccountService.ImportRootCertificate",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "Privilege": "UserMgmt",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "Type": {
+                                "Type": "string",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "text",
+                                            "URI"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "Content": {
+                                "Type": "string",
+                                "Required": true
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsImportActionPermitted": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.certificate.is_import_permitted(ReqBody.Type, ReqBody.Content, 'cert', 'Content', ProcessingFlow[1].Destination.Result)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/1/Security/File",
+                            "Interface": "bmc.kepler.Managers.Security.File",
+                            "Name": "IsPermitted",
+                            "Params": [
+                                "${ReqBody/Content}",
+                                "rw"
+                            ],
+                            "Destination": {
+                                "Result": "Result"
+                            }
+                        },
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/CertificateService",
+                            "Interface": "bmc.kepler.CertificateService",
+                            "Name": "ImportCert",
+                            "Params": [
+                                0,
+                                "${ReqBody/Type}",
+                                "${ReqBody/Content}",
+                                0
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            },
+                            "CallIf": {
+                                "${Statements/IsImportActionPermitted()}": true
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/AccountService/Oem/{{OemIdentifier}}/Actions/AccountService.DeleteRootCertificate",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "Privilege": "UserMgmt",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "CertId": {
+                                "Type": "integer",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Range",
+                                        "Formula": [
+                                            1,
+                                            32
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "RspBody": {
+                        "@odata.type": "#Message.v1_0_0.Message"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/CertificateService",
+                            "Interface": "bmc.kepler.CertificateService",
+                            "Name": "DeleteCert",
+                            "Params": [
+                                "0",
+                                "${ReqBody/CertId}"
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/AccountService/Oem/{{OemIdentifier}}/Actions/AccountService.ImportCrl",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "Type": {
+                                "Type": "string",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "text",
+                                            "URI"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "Content": {
+                                "Type": "string",
+                                "Required": true,
+                                "Sensitive": true
+                            },
+                            "RootCertId": {
+                                "Type": "integer",
+                                "Required": true
+                            }
+                        }
+                    },
+                    "RspBody": {
+                        "@odata.type": "#Message.v1_0_0.Message",
+                        "MessageId": "Base.1.0.Success",
+                        "Message": "Successfully Completed Request"
+                    },
+                    "Statements": {
+                        "IsCertificateValid": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.certificate.check_certificate_valid(ReqBody.Type, ReqBody.Content, 'Content')"
+                                }
+                            ]
+                        },
+                        "IsCertExist": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.certificate.is_valid_cert_path(1, ReqBody.RootCertId)"
+                                }
+                            ]
+                        },
+                        "IsImportActionPermitted": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.certificate.is_import_permitted(ReqBody.Type, ReqBody.Content, 'crl', 'Content', ProcessingFlow[1].Destination.Result)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/1/Security/File",
+                            "Interface": "bmc.kepler.Managers.Security.File",
+                            "Name": "IsPermitted",
+                            "Params": [
+                                "${ReqBody/Content}",
+                                "rw"
+                            ],
+                            "Destination": {
+                                "Result": "Result"
+                            }
+                        },
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/CertificateService",
+                            "Interface": "bmc.kepler.CertificateService",
+                            "Name": "ImportCRL",
+                            "Params": [
+                                "${ReqBody/Type}",
+                                "${ReqBody/Content}",
+                                "${ReqBody/RootCertId}"
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            },
+                            "CallIf": {
+                                "${Statements/IsImportActionPermitted()}": true,
+                                "${Statements/IsCertificateValid()}": true,
+                                "${Statements/IsCertExist()}": true
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/AccountService/Oem/{{OemIdentifier}}/Actions/AccountService.DeleteCrl",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "Privilege": "SecurityMgmt",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "RootCertId": {
+                                "Type": "integer",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Range",
+                                        "Formula": [
+                                            1,
+                                            32
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "RspBody": {
+                        "@odata.type": "#Message.v1_0_0.Message",
+                        "Message": "Successfully Completed Request"
+                    },
+                    "Statements": {
+                        "IsValidCAPath": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.certificate.is_valid_cert_path(1, ReqBody.RootCertId)"
+                                },
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if not Input then error(custom_messages.RootCANotExists()) end return Input"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/1/Certificates/${ReqBody/RootCertId}",
+                            "Interface": "bmc.kepler.CertificateService.Certificate.CA",
+                            "Name": "DeleteCRL",
+                            "CallIf": {
+                                "${Statements/IsValidCAPath()}": true
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/AccountService/ImportRootCertificateActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/AccountService/ImportRootCertificateActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "ImportRootCertificateActionInfo",
+                        "Name": "Import Root Certificate Action Info",
+                        "Parameters": [
+                            {
+                                "Name": "Type",
+                                "Required": true,
+                                "DataType": "String",
+                                "AllowableValues": [
+                                    "text",
+                                    "URI"
+                                ]
+                            },
+                            {
+                                "Name": "Content",
+                                "Required": true,
+                                "DataType": "String"
+                            }
+                        ],
+                        "Oem": {}
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/AccountService/DeleteRootCertificateActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/AccountService/DeleteRootCertificateActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "DeleteRootCertificateActionInfo",
+                        "Name": "Delete Root Certificate Action Info",
+                        "Parameters": [
+                            {
+                                "Name": "CertId",
+                                "Required": true,
+                                "DataType": "number",
+                                "MaximumValue": 32,
+                                "MinimumValue": 1
+                            }
+                        ],
+                        "Oem": {}
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/AccountService/ImportCrlActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/AccountService/ImportCrlActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "ImportCrlActionInfo",
+                        "Name": "Import Crl Action Info",
+                        "Parameters": [
+                            {
+                                "Name": "Type",
+                                "Required": true,
+                                "DataType": "String",
+                                "AllowableValues": [
+                                    "text",
+                                    "URI"
+                                ]
+                            },
+                            {
+                                "Name": "Content",
+                                "Required": true,
+                                "DataType": "String"
+                            },
+                            {
+                                "Name": "RootCertId",
+                                "Required": true,
+                                "DataType": "number",
+                                "MaximumValue": 32,
+                                "MinimumValue": 1
+                            }
+                        ],
+                        "Oem": {}
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/AccountService/DeleteCrlActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/AccountService/DeleteCrlActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "DeleteCrlActionInfo",
+                        "Name": "Delete CRL Action Info",
+                        "Parameters": [
+                            {
+                                "Name": "RootCertId",
+                                "Required": true,
+                                "DataType": "number",
+                                "MaximumValue": 32,
+                                "MinimumValue": 1
+                            }
+                        ],
+                        "Oem": {}
+                    }
+                }
+            ]
+        }
+    ]
+}

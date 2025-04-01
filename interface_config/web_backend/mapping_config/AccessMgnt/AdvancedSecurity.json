@@ -1,0 +1,887 @@
+{
+    "Resources": [
+        {
+            "Uri": "/UI/Rest/AccessMgnt/AdvancedSecurity",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "TLSSupported": "${Statements/GetTlsCapabilities()}",
+                        "TLSVersion": "${Statements/GetTlsVersion()}",
+                        "EmergencyLoginUser": "${Statements/GetEmergencyLoginUser()}",
+                        "MinimumPasswordLength": "${ProcessingFlow[1]/Destination/MinPasswordLength}",
+                        "OSUserManagementEnabled": "${ProcessingFlow[1]/Destination/HostUserManagementEnabled}",
+                        "OSAdministratorPrivilegeEnabled": "${ProcessingFlow[1]/Destination/OSAdministratorPrivilegeEnabled}",
+                        "SystemLockDownEnabled": "${Statements/GetSystemLockDownEnabled()}",
+                        "MinimumPasswordAgeDays": "${ProcessingFlow[1]/Destination/MinPasswordValidDays}",
+                        "AvailableUsers": "${Statements/GetAvailableUsers()}",
+                        "AccountLockoutThreshold": "${ProcessingFlow[9]/Destination/AccountLockoutThreshold}",
+                        "AccountLockoutDuration": "${Statements/GetDurationMinutes()}",
+                        "CertificateOverdueWarningTime": "${ProcessingFlow[2]/Destination/CertOverdueWarnDays}",
+                        "CRLOverdueWarningMode": "${ProcessingFlow[2]/Destination/CRLOverdueWarnMode}",
+                        "CRLOverdueWarningTime": "${ProcessingFlow[2]/Destination/CRLOverdueWarnDays}",
+                        "PasswordComplexityCheckEnabled": "${ProcessingFlow[1]/Destination/PasswordComplexityEnable}",
+                        "PreviousPasswordsDisallowedCount": "${ProcessingFlow[1]/Destination/HistoryPasswordCount}",
+                        "PasswordValidityDays": "${ProcessingFlow[1]/Destination/MaxPasswordValidDays}",
+                        "SSHAuthenticationMode": "${Statements/GetSSHAuthMode()}",
+                        "AccountInactiveTimelimitDays": "${ProcessingFlow[1]/Destination/InactiveDaysThreshold}",
+                        "AntiDNSRebindEnabled": "${ProcessingFlow[7]/Destination/AntiDNSRebindEnabled}",
+                        "InitialPasswordNeedModify": "${ProcessingFlow[1]/Destination/InitialPasswordNeedModify}",
+                        "LocalAccountPasswordRulePolicy": "${Statements/GetLocalAccountPasswordRulePolicy()}",
+                        "LocalAccountPasswordPattern": "${ProcessingFlow[10]/Destination/Pattern}",
+                        "SnmpCommunityPasswordRulePolicy": "${Statements/GetSnmpCommunityPasswordRulePolicy()}",
+                        "SnmpCommunityPasswordPattern": "${ProcessingFlow[11]/Destination/Pattern}",
+                        "VNCPasswordRulePolicy": "${Statements/GetVNCPasswordRulePolicy()}",
+                        "VNCPasswordPattern": "${ProcessingFlow[12]/Destination/Pattern}"
+                    },
+                    "Statements": {
+                        "GetTlsVersion": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.account.get_tls_version(ProcessingFlow[3].Destination)"
+                                }
+                            ]
+                        },
+                        "GetSSHAuthMode": {
+                            "Input": "${ProcessingFlow[5]/Destination/PasswordAuthEnabled}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": true,
+                                            "To": "Password"
+                                        },
+                                        {
+                                            "Case": false,
+                                            "To": "PublicKey"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetEmergencyLoginUser": {
+                            "Input": "${ProcessingFlow[4]/Destination/EmergencyLoginUser}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": null,
+                                            "To": ""
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetAvailableUsers": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.account.get_available_users(Context.UserName, Context.RoleId[1], Context.Privilege)"
+                                }
+                            ]
+                        },
+                        "GetSystemLockDownEnabled": {
+                            "Input": "${ProcessingFlow[6]/Destination/SystemLockDownSupport}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "Supported",
+                                            "To": "${ProcessingFlow[6]/Destination/SystemLockDownStatus}"
+                                        },
+                                        {
+                                            "To": ""
+                                        }
+                                    ]
+                                },
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "Locked",
+                                            "To": true
+                                        },
+                                        {
+                                            "Case": "Unlocked",
+                                            "To": false
+                                        },
+                                        {
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetDurationMinutes": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return ProcessingFlow[9].Destination.AccountLockoutDuration // 60"
+                                }
+                            ]
+                        },
+                        "GetTlsCapabilities": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.account.split_tls_capabilities(ProcessingFlow[8].Destination.TlsCapabilities)"
+                                }
+                            ]
+                        },
+                        "GetLocalAccountPasswordRulePolicy": {
+                            "Input": "${ProcessingFlow[10]/Destination/Policy}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 1,
+                                            "To": "Default"
+                                        },
+                                        {
+                                            "Case": 2,
+                                            "To": "Customized"
+                                        },
+                                        {
+                                            "Case": 3,
+                                            "To": "Hybrid"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetSnmpCommunityPasswordRulePolicy": {
+                            "Input": "${ProcessingFlow[11]/Destination/Policy}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 1,
+                                            "To": "Default"
+                                        },
+                                        {
+                                            "Case": 2,
+                                            "To": "Customized"
+                                        },
+                                        {
+                                            "Case": 3,
+                                            "To": "Hybrid"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetVNCPasswordRulePolicy": {
+                            "Input": "${ProcessingFlow[12]/Destination/Policy}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 1,
+                                            "To": "Default"
+                                        },
+                                        {
+                                            "Case": 2,
+                                            "To": "Customized"
+                                        },
+                                        {
+                                            "Case": 3,
+                                            "To": "Hybrid"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService",
+                            "Interface": "bmc.kepler.AccountService",
+                            "Destination": {
+                                "MinPasswordLength": "MinPasswordLength",
+                                "PasswordComplexityEnable": "PasswordComplexityEnable",
+                                "InactiveDaysThreshold": "InactiveDaysThreshold",
+                                "HostUserManagementEnabled": "HostUserManagementEnabled",
+                                "OSAdministratorPrivilegeEnabled": "OSAdministratorPrivilegeEnabled",
+                                "MaxPasswordValidDays": "MaxPasswordValidDays",
+                                "MinPasswordValidDays": "MinPasswordValidDays",
+                                "HistoryPasswordCount": "HistoryPasswordCount",
+                                "EmergencyLoginAccountId": "EmergencyLoginAccountId",
+                                "InitialPasswordNeedModify": "InitialPasswordNeedModify"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/CertificateService",
+                            "Interface": "bmc.kepler.CertificateService",
+                            "Destination": {
+                                "CertOverdueWarnDays": "CertOverdueWarnDays",
+                                "CRLOverdueWarnMode": "CRLOverdueWarnMode",
+                                "CRLOverdueWarnDays": "CRLOverdueWarnDays"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/Security/TlsConfig/TlsVersion",
+                            "Interface": "bmc.kepler.Managers.Security.TlsConfig.TlsVersion",
+                            "Destination": {
+                                "TLS_1_0_Enabled": "TLS_1_0_Enabled",
+                                "TLS_1_1_Enabled": "TLS_1_1_Enabled",
+                                "TLS_1_2_Enabled": "TLS_1_2_Enabled",
+                                "TLS_1_3_Enabled": "TLS_1_3_Enabled"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/Accounts/${ProcessingFlow[1]/Destination/EmergencyLoginAccountId}",
+                            "Interface": "bmc.kepler.AccountService.ManagerAccount",
+                            "Destination": {
+                                "UserName": "EmergencyLoginUser"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/NetworkProtocol/SSH",
+                            "Interface": "bmc.kepler.Managers.NetworkProtocol.SSH",
+                            "Destination": {
+                                "PasswordAuthEnabled": "PasswordAuthEnabled"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1",
+                            "Interface": "bmc.kepler.Systems.SystemLockDown",
+                            "Destination": {
+                                "SystemLockDownSupport": "SystemLockDownSupport",
+                                "SystemLockDownStatus": "SystemLockDownStatus"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/NetworkProtocol/HTTPS",
+                            "Interface": "bmc.kepler.Managers.NetworkProtocol.HTTPS",
+                            "Destination": {
+                                "AntiDNSRebindEnabled": "AntiDNSRebindEnabled"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/1/Security/TlsConfig/TlsVersion",
+                            "Interface": "bmc.kepler.Managers.Security.TlsConfig.TlsVersion",
+                            "Name": "GetTlsCapabilities",
+                            "Destination": {
+                                "TlsCapabilities": "TlsCapabilities"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/Authentication",
+                            "Interface": "bmc.kepler.AccountService.Authentication",
+                            "Destination": {
+                                "AccountLockoutThreshold": "AccountLockoutThreshold",
+                                "AccountLockoutDuration": "AccountLockoutDuration"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/PasswordPolicys/Local",
+                            "Interface": "bmc.kepler.AccountService.PasswordPolicy",
+                            "Destination": {
+                                "Policy": "Policy",
+                                "Pattern": "Pattern"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/PasswordPolicys/SnmpCommunity",
+                            "Interface": "bmc.kepler.AccountService.PasswordPolicy",
+                            "Destination": {
+                                "Policy": "Policy",
+                                "Pattern": "Pattern"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/PasswordPolicys/VNC",
+                            "Interface": "bmc.kepler.AccountService.PasswordPolicy",
+                            "Destination": {
+                                "Policy": "Policy",
+                                "Pattern": "Pattern"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "LockdownAllow": true,
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "OSUserManagementEnabled": {
+                                "Type": "boolean"
+                            },
+                            "OSAdministratorPrivilegeEnabled": {
+                                "Type": "boolean"
+                            },
+                            "PasswordComplexityCheckEnabled": {
+                                "Type": "boolean"
+                            },
+                            "SSHAuthenticationMode": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "Password",
+                                            "PublicKey"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "TLSVersion": {
+                                "Type": "array",
+                                "Items": {
+                                    "Type": "string",
+                                    "Validator": [
+                                        {
+                                            "Type": "Enum",
+                                            "Formula": [
+                                                "TLS1.0",
+                                                "TLS1.1",
+                                                "TLS1.2",
+                                                "TLS1.3"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            },
+                            "PasswordValidityDays": {
+                                "Type": "number",
+                                "Validator": [
+                                    {
+                                        "Type": "Range",
+                                        "Formula": [
+                                            0,
+                                            365
+                                        ]
+                                    }
+                                ]
+                            },
+                            "MinimumPasswordLength": {
+                                "Type": "number",
+                                "Validator": [
+                                    {
+                                        "Type": "Range",
+                                        "Formula": [
+                                            8,
+                                            20
+                                        ]
+                                    }
+                                ]
+                            },
+                            "MinimumPasswordAgeDays": {
+                                "Type": "number",
+                                "Validator": [
+                                    {
+                                        "Type": "Range",
+                                        "Formula": [
+                                            0,
+                                            365
+                                        ]
+                                    }
+                                ]
+                            },
+                            "AccountInactiveTimelimitDays": {
+                                "Type": "number",
+                                "Validator": [
+                                    {
+                                        "Type": "Range",
+                                        "Formula": [
+                                            0,
+                                            365
+                                        ]
+                                    }
+                                ]
+                            },
+                            "EmergencyLoginUser": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Length",
+                                        "Formula": [
+                                            0,
+                                            16
+                                        ]
+                                    }
+                                ]
+                            },
+                            "PreviousPasswordsDisallowedCount": {
+                                "Type": "number",
+                                "Validator": [
+                                    {
+                                        "Type": "Range",
+                                        "Formula": [
+                                            0,
+                                            5
+                                        ]
+                                    }
+                                ]
+                            },
+                            "AccountLockoutThreshold": {
+                                "Type": "number",
+                                "Validator": [
+                                    {
+                                        "Type": "Range",
+                                        "Formula": [
+                                            0,
+                                            6
+                                        ]
+                                    }
+                                ]
+                            },
+                            "AccountLockoutDuration": {
+                                "Type": "number"
+                            },
+                            "CertificateOverdueWarningTime": {
+                                "Type": "number",
+                                "Validator": [
+                                    {
+                                        "Type": "Range",
+                                        "Formula": [
+                                            7,
+                                            180
+                                        ]
+                                    }
+                                ]
+                            },
+                            "CRLOverdueWarningMode": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "Auto",
+                                            "Customized"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "CRLOverdueWarningTime": {
+                                "Type": "number",
+                                "Validator": [
+                                    {
+                                        "Type": "Range",
+                                        "Formula": [
+                                            0,
+                                            180
+                                        ]
+                                    }
+                                ]
+                            },
+                            "SystemLockDownEnabled": {
+                                "LockdownAllow": true,
+                                "Type": "boolean"
+                            },
+                            "AntiDNSRebindEnabled": {
+                                "Type": "boolean"
+                            },
+                            "LocalAccountPasswordRulePolicy": {
+                                "LockdownAllow": false,
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "Default",
+                                            "Customized",
+                                            "Hybrid"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "LocalAccountPasswordPattern": {
+                                "LockdownAllow": false,
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Length",
+                                        "Formula": [
+                                            0,
+                                            255
+                                        ]
+                                    }
+                                ]
+                            },
+                            "SnmpCommunityPasswordRulePolicy": {
+                                "LockdownAllow": false,
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "Default",
+                                            "Customized",
+                                            "Hybrid"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "SnmpCommunityPasswordPattern": {
+                                "LockdownAllow": false,
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Length",
+                                        "Formula": [
+                                            0,
+                                            255
+                                        ]
+                                    }
+                                ]
+                            },
+                            "VNCPasswordRulePolicy": {
+                                "LockdownAllow": false,
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "Default",
+                                            "Customized",
+                                            "Hybrid"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "VNCPasswordPattern": {
+                                "LockdownAllow": false,
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Length",
+                                        "Formula": [
+                                            0,
+                                            255
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "SetMaxAndMinPwdAgeDays": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.account.set_max_and_min_password_age_days(ReqBody.PasswordValidityDays, ReqBody.MinimumPasswordAgeDays)"
+                                }
+                            ]
+                        },
+                        "GetSSHAuthMode": {
+                            "Input": "${ReqBody/SSHAuthenticationMode}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "Password",
+                                            "To": true
+                                        },
+                                        {
+                                            "Case": "PublicKey",
+                                            "To": false
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetSystemLockDownEnabled": {
+                            "Input": "${ReqBody/SystemLockDownEnabled}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": true,
+                                            "To": "Locked"
+                                        },
+                                        {
+                                            "Case": false,
+                                            "To": "Unlocked"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "CheckEmergencyLoginUser": {
+                            "Input": "${ReqBody/EmergencyLoginUser}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": null,
+                                            "To": false
+                                        },
+                                        {
+                                            "Case": "",
+                                            "To": false
+                                        },
+                                        {
+                                            "To": true
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetDurationSeconds": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return ${ReqBody/AccountLockoutDuration} * 60"
+                                }
+                            ]
+                        },
+                        "SplitTlsArray": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.account.split_tls_enabled(ReqBody.TLSVersion)"
+                                }
+                            ]
+                        },
+                        "ParseLocalAccountPasswordRulePolicy": {
+                            "Input": "${ReqBody/LocalAccountPasswordRulePolicy}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "Default",
+                                            "To": 1
+                                        },
+                                        {
+                                            "Case": "Customized",
+                                            "To": 2
+                                        },
+                                        {
+                                            "Case": "Hybrid",
+                                            "To": 3
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "ParseSnmpCommunityPasswordRulePolicy": {
+                            "Input": "${ReqBody/SnmpCommunityPasswordRulePolicy}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "Default",
+                                            "To": 1
+                                        },
+                                        {
+                                            "Case": "Customized",
+                                            "To": 2
+                                        },
+                                        {
+                                            "Case": "Hybrid",
+                                            "To": 3
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "ParseVNCPasswordRulePolicy": {
+                            "Input": "${ReqBody/VNCPasswordRulePolicy}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "Default",
+                                            "To": 1
+                                        },
+                                        {
+                                            "Case": "Customized",
+                                            "To": 2
+                                        },
+                                        {
+                                            "Case": "Hybrid",
+                                            "To": 3
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService",
+                            "Interface": "bmc.kepler.AccountService",
+                            "Source": {
+                                "MinPasswordLength": "${ReqBody/MinimumPasswordLength}",
+                                "PasswordComplexityEnable": "${ReqBody/PasswordComplexityCheckEnabled}",
+                                "InactiveDaysThreshold": "${ReqBody/AccountInactiveTimelimitDays}",
+                                "HistoryPasswordCount": "${ReqBody/PreviousPasswordsDisallowedCount}",
+                                "HostUserManagementEnabled": "${ReqBody/OSUserManagementEnabled}",
+                                "OSAdministratorPrivilegeEnabled": "${ReqBody/OSAdministratorPrivilegeEnabled}"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/NetworkProtocol/SSH",
+                            "Interface": "bmc.kepler.Managers.NetworkProtocol.SSH",
+                            "Source": {
+                                "PasswordAuthEnabled": "${Statements/GetSSHAuthMode()}"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/Security/TlsConfig/TlsVersion",
+                            "Interface": "bmc.kepler.Managers.Security.TlsConfig.TlsVersion",
+                            "Source": {
+                                "TLS_1_0_Enabled": "${Statements/SplitTlsArray()[1]}",
+                                "TLS_1_1_Enabled": "${Statements/SplitTlsArray()[2]}",
+                                "TLS_1_2_Enabled": "${Statements/SplitTlsArray()[3]}",
+                                "TLS_1_3_Enabled": "${Statements/SplitTlsArray()[4]}"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService",
+                            "Interface": "bmc.kepler.AccountService",
+                            "Source": {
+                                "EmergencyLoginAccountId": 0
+                            },
+                            "CallIf": {
+                                "${ReqBody/EmergencyLoginUser}": "#WITH",
+                                "${Statements/CheckEmergencyLoginUser()}": false
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/AccountService/Accounts",
+                            "Interface": "bmc.kepler.AccountService.ManagerAccounts",
+                            "Name": "GetIdByUserName",
+                            "Params": [
+                                "${ReqBody/EmergencyLoginUser}"
+                            ],
+                            "Destination": {
+                                "AccountId": "EmergencyLoginAccountId"
+                            },
+                            "CallIf": {
+                                "${ReqBody/EmergencyLoginUser}": "#WITH",
+                                "${Statements/CheckEmergencyLoginUser()}": true
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService",
+                            "Interface": "bmc.kepler.AccountService",
+                            "Source": {
+                                "EmergencyLoginAccountId": "${ProcessingFlow[5]/Destination/EmergencyLoginAccountId}"
+                            },
+                            "CallIf": {
+                                "${ReqBody/EmergencyLoginUser}": "#WITH",
+                                "${Statements/CheckEmergencyLoginUser()}": true
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/CertificateService",
+                            "Interface": "bmc.kepler.CertificateService",
+                            "Source": {
+                                "CertOverdueWarnDays": "${ReqBody/CertificateOverdueWarningTime}",
+                                "CRLOverdueWarnMode": "${ReqBody/CRLOverdueWarningMode}",
+                                "CRLOverdueWarnDays": "${ReqBody/CRLOverdueWarningTime}"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1",
+                            "Interface": "bmc.kepler.Systems.SystemLockDown",
+                            "Destination": {
+                                "SystemLockDownSupport": "SystemLockDownSupport"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1",
+                            "Interface": "bmc.kepler.Systems.SystemLockDown",
+                            "Source": {
+                                "SystemLockDownStatus": "${Statements/GetSystemLockDownEnabled()}"
+                            },
+                            "CallIf": {
+                                "${ProcessingFlow[8]/Destination/SystemLockDownSupport}": "Supported"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService",
+                            "Interface": "bmc.kepler.AccountService",
+                            "CallIf": {
+                                "${Statements/SetMaxAndMinPwdAgeDays()}": false
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/NetworkProtocol/HTTPS",
+                            "Interface": "bmc.kepler.Managers.NetworkProtocol.HTTPS",
+                            "Source": {
+                                "AntiDNSRebindEnabled": "${ReqBody/AntiDNSRebindEnabled}"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/Authentication",
+                            "Interface": "bmc.kepler.AccountService.Authentication",
+                            "Source": {
+                                "AccountLockoutThreshold": "${ReqBody/AccountLockoutThreshold}",
+                                "AccountLockoutDuration": "${Statements/GetDurationSeconds()}"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/PasswordPolicys/Local",
+                            "Interface": "bmc.kepler.AccountService.PasswordPolicy",
+                            "Source": {
+                                "Policy": "${Statements/ParseLocalAccountPasswordRulePolicy()}",
+                                "Pattern": "${ReqBody/LocalAccountPasswordPattern}"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/PasswordPolicys/SnmpCommunity",
+                            "Interface": "bmc.kepler.AccountService.PasswordPolicy",
+                            "Source": {
+                                "Policy": "${Statements/ParseSnmpCommunityPasswordRulePolicy()}",
+                                "Pattern": "${ReqBody/SnmpCommunityPasswordPattern}"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/PasswordPolicys/VNC",
+                            "Interface": "bmc.kepler.AccountService.PasswordPolicy",
+                            "Source": {
+                                "Policy": "${Statements/ParseVNCPasswordRulePolicy()}",
+                                "Pattern": "${ReqBody/VNCPasswordPattern}"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

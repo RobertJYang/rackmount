@@ -1,0 +1,138 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/Bios/Settings",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#Bios.Bios",
+                        "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/Bios/Settings",
+                        "@odata.type": "#Bios.v1_0_0.Bios",
+                        "Id": "Settings",
+                        "Name": "BIOS Configuration Pending Settings",
+                        "AttributeRegistry": "${Statements/GetRegistryVersion()}",
+                        "Attributes": "${Statements/GetSettingAttributes()}",
+                        "Actions": {
+                            "Oem": {
+                                "{{OemIdentifier}}": {
+                                    "#Settings.Revoke": {
+                                        "target": "/redfish/v1/Systems/${Uri/systemid}/Bios/Settings/Actions/Oem/{{OemIdentifier}}/Settings.Revoke"
+                                    }
+                                }
+                            }
+                        },
+                        "Oem": {
+                            "{{OemIdentifier}}": {
+                                "EffectiveStatus": "${ProcessingFlow[1]/Destination/SettingsEffectiveStatus}"
+                            }
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/Bios",
+                            "Interface": "bmc.kepler.Systems.Bios",
+                            "Destination": {
+                                "SettingsEffectiveStatus": "SettingsEffectiveStatus"
+                            }
+                        }
+                    ],
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "GetSettingAttributes": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.bios.get_setting_attributes(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "GetRegistryVersion": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.bios.get_registry_version(Uri.systemid)"
+                                }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "Type": "PATCH",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "Attributes": {
+                                "Type": "object",
+                                "Required": true
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "Attributes": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.bios.encode_attributes(ReqBody.Attributes)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/Bios",
+                            "Interface": "bmc.kepler.Systems.Bios",
+                            "Name": "ImportBiosSetup",
+                            "Params": [
+                                "Setting",
+                                "${Statements/Attributes()}"
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/Bios/Settings/Actions/Oem/{{OemIdentifier}}/Settings.Revoke",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/Bios",
+                            "Interface": "bmc.kepler.Systems.Bios",
+                            "Name": "ResetSetupConfig"
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

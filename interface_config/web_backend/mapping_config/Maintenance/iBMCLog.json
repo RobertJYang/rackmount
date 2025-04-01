@@ -1,0 +1,264 @@
+{
+    "Resources": [
+        {
+            "Uri": "/UI/Rest/Maintenance/OperationLog",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "Privilege": "SecurityMgmt",
+                    "ResourceExist": {
+                        "${Statements/CheckSkipTop()}": true
+                    },
+                    "RspBody": {
+                        "Logs": "${Statements/OperationLog()}",
+                        "TotalCount": "${ProcessingFlow[1]/Destination/Count}"
+                    },
+                    "Query": {
+                        "Skip": 0,
+                        "Top": 20
+                    },
+                    "Statements": {
+                        "CheckSkipTop": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.ibmclog.check_skip_and_top(Query.Skip, Query.Top)"
+                                }
+                            ]
+                        },
+                        "OperationLog": {
+                            "Input": "${ProcessingFlow[1]/Destination/Log}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "maintenance/get_operation_log.lua"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/1/LogServices/OperateLog",
+                            "Interface": "bmc.kepler.Managers.LogService",
+                            "Name": "GetItems",
+                            "Params": [
+                                "${Query/Skip}",
+                                "${Query/Top}"
+                            ],
+                            "Destination": {
+                                "Count": "Count",
+                                "Log": "Log"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/Maintenance/RunLog",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/CheckSkipTop()}": true
+                    },
+                    "RspBody": {
+                        "Logs": "${Statements/RunLog()}",
+                        "TotalCount": "${ProcessingFlow[1]/Destination/Count}"
+                    },
+                    "Query": {
+                        "Skip": 0,
+                        "Top": 20
+                    },
+                    "Statements": {
+                        "CheckSkipTop": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.ibmclog.check_skip_and_top(Query.Skip, Query.Top)"
+                                }
+                            ]
+                        },
+                        "RunLog": {
+                            "Input": "${ProcessingFlow[1]/Destination/Log}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local log = {} for i, items in ipairs(Input) do item = items['Params'] log[i] = {ID = item[1]['Value'], Time = item[2]['Value'], Level = item[3]['Value'], Content = item[4]['Value']} end return log"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/1/LogServices/RunLog",
+                            "Interface": "bmc.kepler.Managers.LogService",
+                            "Name": "GetItems",
+                            "Params": [
+                                "${Query/Skip}",
+                                "${Query/Top}"
+                            ],
+                            "Destination": {
+                                "Count": "Count",
+                                "Log": "Log"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/Maintenance/SecurityLog",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "Privilege": "SecurityMgmt",
+                    "ResourceExist": {
+                        "${Statements/CheckSkipTop()}": true
+                    },
+                    "RspBody": {
+                        "Logs": "${Statements/SecurityLog()}",
+                        "TotalCount": "${ProcessingFlow[1]/Destination/Count}"
+                    },
+                    "Query": {
+                        "Skip": 0,
+                        "Top": 20
+                    },
+                    "Statements": {
+                        "CheckSkipTop": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.ibmclog.check_skip_and_top(Query.Skip, Query.Top)"
+                                }
+                            ]
+                        },
+                        "SecurityLog": {
+                            "Input": "${ProcessingFlow[1]/Destination/Log}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "maintenance/get_security_log.lua"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/1/LogServices/SecurityLog",
+                            "Interface": "bmc.kepler.Managers.LogService",
+                            "Name": "GetItems",
+                            "Params": [
+                                "${Query/Skip}",
+                                "${Query/Top}"
+                            ],
+                            "Destination": {
+                                "Count": "Count",
+                                "Log": "Log"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/Maintenance/DownloadOperationLog",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "LockdownAllow": true,
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/Managers/1/LogServices/OperateLog",
+                            "Interface": "bmc.kepler.Managers.LogService",
+                            "Name": "ExportLog",
+                            "Params": [
+                                "/tmp/web/operate.log",
+                                ""
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            },
+                            "PostTaskProcess": [
+                                {
+                                    "Type": "ChangeOwner",
+                                    "Params": [
+                                        "/tmp/web/operate.log"
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/Maintenance/DownloadRunLog",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "LockdownAllow": true,
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/Managers/1/LogServices/RunLog",
+                            "Interface": "bmc.kepler.Managers.LogService",
+                            "Name": "ExportLog",
+                            "Params": [
+                                "/tmp/web/runlog.log",
+                                ""
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            },
+                            "PostTaskProcess": [
+                                {
+                                    "Type": "ChangeOwner",
+                                    "Params": [
+                                        "/tmp/web/runlog.log"
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/Maintenance/DownloadSecurityLog",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "LockdownAllow": true,
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/Managers/1/LogServices/SecurityLog",
+                            "Interface": "bmc.kepler.Managers.LogService",
+                            "Name": "ExportLog",
+                            "Params": [
+                                "/tmp/web/security.log",
+                                ""
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            },
+                            "PostTaskProcess": [
+                                {
+                                    "Type": "ChangeOwner",
+                                    "Params": [
+                                        "/tmp/web/security.log"
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

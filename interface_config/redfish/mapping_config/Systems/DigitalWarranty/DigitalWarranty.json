@@ -1,0 +1,233 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/DigitalWarranty",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#HwDigitalWarranty.HwDigitalWarranty",
+                        "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/DigitalWarranty",
+                        "@odata.type": "#HwDigitalWarranty.v1_0_0.HwDigitalWarranty",
+                        "Description": "Digital Warranty",
+                        "Name": "DigitalWarranty",
+                        "Id": "DigitalWarranty",
+                        "ProductName": "${Statements/ProductName()}",
+                        "SerialNumber": "${Statements/SerialNumber()}",
+                        "ManufactureDate": "${Statements/MfgDate()}",
+                        "UUID": "${ProcessingFlow[5]/Destination/SystemGUID}",
+                        "UnitType": "Device",
+                        "StartPoint": "${ProcessingFlow[2]/Destination/StartPoint}",
+                        "Lifespan": "${Statements/Lifespan()}",
+                        "FirstPowerOnTime": "${Statements/FirstPowerOnTime()}"
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "Lifespan": {
+                            "Input": "${ProcessingFlow[2]/Destination/Lifespan}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "MfgDate": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.systems.get_MfgDate(ProcessingFlow[4].Destination.MfgDate)"
+                                },
+                                {
+                                    "Type": "DateFormat",
+                                    "Formula": [
+                                        "%Y-%m-%dT%H:%M:%S",
+                                        false
+                                    ]
+                                }
+                            ]
+                        },
+                        "ProductName": {
+                            "Input": "${ProcessingFlow[6]/Destination/ProductName}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "SerialNumber": {
+                            "Input": "${ProcessingFlow[3]/Destination/SystemSN}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "FirstPowerOnTime": {
+                            "Input": "${ProcessingFlow[2]/Destination/FirstPowerOnTime}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.FruData.Overview",
+                                {
+                                    "FruId": 0
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "MainBoardPath"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/Product",
+                            "Interface": "bmc.kepler.Systems.Product.DigitalWarranty",
+                            "Destination": {
+                                "StartPoint": "StartPoint",
+                                "Lifespan": "Lifespan",
+                                "FirstPowerOnTime": "FirstPowerOnTime"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/MainBoardPath}",
+                            "Interface": "bmc.kepler.Systems.FruData.System",
+                            "Destination": {
+                                "SystemProductName": "ProductName",
+                                "SystemSerialNumber": "SystemSN"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/MainBoardPath}",
+                            "Interface": "bmc.kepler.Systems.FruData.Board",
+                            "Destination": {
+                                "BoardSerialNumber": "BoardSerialNumber",
+                                "MfgDate": "MfgDate"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/${Uri/systemid}/Assembly",
+                            "Interface": "bmc.kepler.Assembly",
+                            "Destination": {
+                                "SystemGUID": "SystemGUID"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/Product",
+                            "Interface": "bmc.kepler.Systems.Product",
+                            "Destination": {
+                                "ProductName": "ProductName"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true
+                    },
+                    "LockdownAllow": false,
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "StartPoint": {
+                                "Type": [
+                                    "string"
+                                ],
+                                "Validator": [
+                                    {
+                                        "Type": "Regex",
+                                        "Formula": "(([0-9]{3}[1-9]|[0-9]{2}[1-9][0-9]{1}|[0-9]{1}[1-9][0-9]{2}|[1-9][0-9]{3})-(((0[13578]|1[02])-(0[1-9]|[12][0-9]|3[01]))|((0[469]|11)-(0[1-9]|[12][0-9]|30))|(02-(0[1-9]|[1][0-9]|2[0-8]))))|((([0-9]{2})(0[48]|[2468][048]|[13579][26])|((0[48]|[2468][048]|[3579][26])00))-02-29)$"
+                                    }
+                                ]
+                            },
+                            "Lifespan": {
+                                "Type": [
+                                    "number"
+                                ],
+                                "Validator": [
+                                    {
+                                        "Type": "Range",
+                                        "Formula": [
+                                            0,
+                                            255
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/Product",
+                            "Interface": "bmc.kepler.Systems.Product.DigitalWarranty",
+                            "Source": {
+                                "StartPoint": "${ReqBody/StartPoint}",
+                                "Lifespan": "${ReqBody/Lifespan}"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

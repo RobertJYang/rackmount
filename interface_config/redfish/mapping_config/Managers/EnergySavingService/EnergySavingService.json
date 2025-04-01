@@ -1,0 +1,108 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/EnergySavingService",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#EnergySavingService.EnergySavingService",
+                        "@odata.id": "/redfish/v1/Managers/1/EnergySavingService",
+                        "@odata.type": "#EnergySavingService.v1_0_0.EnergySavingService",
+                        "Description": "EnergySavingService Settings",
+                        "Id": "EnergySavingService",
+                        "Name": "EnergySavingService",
+                        "DynamicEnergySavingScene": "${Statements/GetCurrentEnergySavingScene()}",
+                        "Actions": {
+                            "#EnergySavingService.SetScene": {
+                                "target": "/redfish/v1/Managers/${Uri/managerid}/EnergySavingService/Actions/EnergySavingService.SetScene",
+                                "@Redfish.ActionInfo": "/redfish/v1/Managers/${Uri/managerid}/EnergySavingService/SetSceneActionInfo"
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        },
+                        "GetCurrentEnergySavingScene": {
+                            "Input": [
+                                "${ProcessingFlow[1]/Destination/Supported}",
+                                "${ProcessingFlow[1]/Destination/CurrentScene}"
+                            ],
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if Input[1] then return Input[2] end return cjson.null"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Chassis/1/EnergySavingScene",
+                            "Interface": "bmc.kepler.Chassis.EnergySavingScene",
+                            "Destination": {
+                                "CurrentScene": "CurrentScene",
+                                "Supported": "Supported"
+                            }
+                        }
+                    ]
+                }              
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/EnergySavingService/SetSceneActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/EnergySavingService/SetSceneActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "SetSceneActionInfo",
+                        "Name": "Set Scene Action Info",
+                        "Parameters": [
+                            {
+                                "Name": "Scene",
+                                "Required": true,
+                                "DataType": "String",
+                                "AllowableValues": [
+                                    "HPC",
+                                    "LightWork",
+                                    "Defalut"
+                                ]
+                            },
+                            {
+                                "Name": "ExpectedActivePSUs",
+                                "Required": false,
+                                "DataType": "String"
+                            }
+                        ]
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    }
+                }
+            ]
+        }
+    ]
+}

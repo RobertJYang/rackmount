@@ -1,0 +1,117 @@
+{
+    "Resources": [
+        {
+            "Uri": "/UI/Rest/BMCSettings/SPService/TaskTemplates",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "Query": {
+                        "Type": ""
+                    },
+                    "RspBody": "${Statements/GetTemplates()}",
+                    "Statements": {
+                        "GetCfgRsp": {
+                            "Input": "${ProcessingFlow[3]/Destination/Result}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": true,
+                                            "To": "${ProcessingFlow[4]/Destination/Content}"
+                                        },
+                                        {
+                                            "To": ""
+                                        }
+                                    ]
+                                },
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.sp.get_cfg_rsp(Uri, Input)"
+                                }
+                            ]
+                        },
+                        "GetTemplates": {
+                            "Input": "${Query/Type}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": "${Statements/GetCfgRsp()}"
+                                        },
+                                        {
+                                            "Case": "SPOSInstall",
+                                            "To": "${Statements/GetCfgRsp()}"
+                                        },
+                                        {
+                                            "To": "{}"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Managers.Ums",
+                                {
+                                    "Name": "USB Mass Storage for SP"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Managers.Ums",
+                            "Destination": {
+                                "BiosSupport": "BiosSupport"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Managers.Ums",
+                            "Name": "CheckFileExist",
+                            "Params": [
+                                7,
+                                "spcfg.json"
+                            ],
+                            "Destination": {
+                                "Result": "Result"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Managers.Ums",
+                            "Name": "ReadFile",
+                            "Params": [
+                                7,
+                                "spcfg.json"
+                            ],
+                            "Destination": {
+                                "Content": "Content"
+                            },
+                            "CallIf": {
+                                "${ProcessingFlow[3]/Destination/Result}": true
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

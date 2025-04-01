@@ -1,0 +1,342 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/SPService/SPRAID",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true,
+                        "${ProcessingFlow[2]/Destination/BiosSupport}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#HwSPRAIDCollection.HwSPRAIDCollection",
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/SPService/SPRAID",
+                        "@odata.type": "#HwSPRAIDCollection.HwSPRAIDCollection",
+                        "Name": "SP RAID Collection",
+                        "Members@odata.count": 1,
+                        "Members": [
+                            {
+                                "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/SPService/SPRAID/1"
+                            }
+                        ]
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Managers.Ums",
+                                {
+                                    "Name": "USB Mass Storage for SP"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Managers.Ums",
+                            "Destination": {
+                                "BiosSupport": "BiosSupport"
+                            },
+                            "CallIf": "CheckUri"
+                        }
+                    ]
+                },
+                {
+                    "Type": "POST",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true,
+                        "${ProcessingFlow[2]/Destination/BiosSupport}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "Id": {
+                                "Type": "string"
+                            },
+                            "CardModel": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "SoftwareRAID",
+                                            "LSI3008"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "Location": {
+                                "Type": "string"
+                            },
+                            "DeviceName": {
+                                "Type": "string"
+                            },
+                            "DriveGroupList": {
+                                "Type": "array",
+                                "Items": {
+                                    "Type": "object",
+                                    "Properties": {
+                                        "VolumeRaidLevel": {
+                                            "Type": "string",
+                                            "Validator": [
+                                                {
+                                                    "Type": "Enum",
+                                                    "Formula": [
+                                                        "RAID0",
+                                                        "RAID1",
+                                                        "RAID10",
+                                                        "RAID1E"
+                                                    ]
+                                                }
+                                            ]
+                                        },
+                                        "Drives": {
+                                            "Type": "array",
+                                            "Items": {
+                                                "Type": "number"
+                                            }
+                                        },
+                                        "DedicateHotSpare": {
+                                            "Type": "array",
+                                            "Items": {
+                                                "Type": "number"
+                                            }
+                                        },
+                                        "VolumeList": {
+                                            "Type": "array",
+                                            "Items": {
+                                                "Type": "object",
+                                                "Properties": {
+                                                    "VolumeName": {
+                                                        "Type": "string",
+                                                        "Validator": [
+                                                            {
+                                                                "Type": "Regex",
+                                                                "Formula": "^[0-9a-zA-Z_]+$"
+                                                            }
+                                                        ]
+                                                    },
+                                                    "CapacityBytes": {
+                                                        "Type": [
+                                                            "number",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "BootEnable": {
+                                                        "Type": "boolean"
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            },
+                            "GlobalHotSpare": {
+                                "Type": "array",
+                                "Items": {
+                                    "Type": "number"
+                                }
+                            },
+                            "ClearConfig": {
+                                "Type": "boolean"
+                            }
+                        }
+                    },
+                    "RspBody": "${Statements/GetRAIDRspFromExpand()}",
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        },
+                        "GetReqString": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return cjson.json_object_ordered_encode(ReqBody)"
+                                }
+                            ]
+                        },
+                        "GetRAIDRspFromExpand": {
+                            "Input": "/redfish/v1/Managers/${Uri/managerid}/SPService/SPRAID/1",
+                            "Steps": [
+                                {
+                                    "Type": "Expand",
+                                    "Formula": "1"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Managers.Ums",
+                                {
+                                    "Name": "USB Mass Storage for SP"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Managers.Ums",
+                            "Destination": {
+                                "BiosSupport": "BiosSupport"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Managers.Ums",
+                            "Name": "WriteFile",
+                            "Params": [
+                                6,
+                                "spraid.json",
+                                "${Statements/GetReqString()}"
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/SPService/SPRAID/:memberid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true,
+                        "${ProcessingFlow[2]/Destination/BiosSupport}": true,
+                        "${Uri/memberid}": "1"
+                    },
+                    "RspBody": "${Statements/GetRAIDRsp()}",
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        },
+                        "GetRAIDRsp": {
+                            "Input": "${ProcessingFlow[3]/Destination/Result}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": true,
+                                            "To": "${ProcessingFlow[4]/Destination/Content}"
+                                        },
+                                        {
+                                            "Case": false,
+                                            "To": ""
+                                        },
+                                        {
+                                            "To": ""
+                                        }
+                                    ]
+                                },
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.sp.get_raid_rsp(Uri, Input)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Managers.Ums",
+                                {
+                                    "Name": "USB Mass Storage for SP"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Managers.Ums",
+                            "Destination": {
+                                "BiosSupport": "BiosSupport"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Managers.Ums",
+                            "Name": "CheckFileExist",
+                            "Params": [
+                                6,
+                                "spraid.json"
+                            ],
+                            "Destination": {
+                                "Result": "Result"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Managers.Ums",
+                            "Name": "ReadFile",
+                            "Params": [
+                                6,
+                                "spraid.json"
+                            ],
+                            "Destination": {
+                                "Content": "Content"
+                            },
+                            "CallIf": {
+                                "${ProcessingFlow[3]/Destination/Result}": true
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

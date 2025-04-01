@@ -1,0 +1,393 @@
+{
+    "Resources": [
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.25.50/netCardDescriptionTable/Readonly",
+            "Sequence": [
+                {
+                    "Name": "netCardIndex",
+                    "Type": "integer",
+                    "Access": "Readonly",
+                    "Primary": true
+                },
+                {
+                    "Name": "netCardLocation",
+                    "Type": "string",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "netCardFunction",
+                    "Type": "string",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "netCardDevicename",
+                    "Type": "string",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "netCardNICModel",
+                    "Type": "string",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "netCardNICType",
+                    "Type": "integer",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "netCardNICName",
+                    "Type": "string",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "netCardChipModel",
+                    "Type": "string",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "netCardNICManufacturer",
+                    "Type": "string",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "netCardChipManufacturer",
+                    "Type": "string",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "netCardDriverName",
+                    "Type": "string",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "netCardDriverVersion",
+                    "Type": "string",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "netCardFirmwareVersion",
+                    "Type": "string",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "netCardPCBVersion",
+                    "Type": "string",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "netCardBoardId",
+                    "Type": "integer",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "netCardResourceOwnership",
+                    "Type": "integer",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "netCardRootBDF",
+                    "Type": "string",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "netCardStatus",
+                    "Type": "integer",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "netCardInterfaceType",
+                    "Type": "integer",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "netCardComponentUniqueID",
+                    "Type": "string",
+                    "Access": "Readonly"
+                }
+            ],
+            "Interfaces": [
+                {
+                    "Type": "Get",
+                    "Description": "Get net card information",
+                    "RspBody": {
+                        "GetNetCardList": "${Statements/GetNetCardList()}"
+                    },
+                    "Statements": {
+                        "GetNetCardList": {
+                            "Input": "${ProcessingFlow[1]/Destination/NetCardList}",
+                            "Steps": [
+                                {
+                                    "Type": "Expand"
+                                },
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.network_adapter.get_list_index(Input)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/NetworkAdapters",
+                            "Destination": {
+                                "Members": "NetCardList"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/bmc/kepler/Systems/1/NetworkAdapters/:Id",
+            "Interfaces": [
+                {
+                    "Type": "Get",
+                    "RspBody": {
+                        "netCardIndex": 0,
+                        "netCardLocation": "${ProcessingFlow[1]/Destination/Position}",
+                        "netCardFunction": "${Statements/GetNetCardFunction()}",
+                        "netCardDevicename": "${ProcessingFlow[1]/Destination/DeviceLocator}",
+                        "netCardNICModel": "${ProcessingFlow[1]/Destination/ModelDescription}",
+                        "netCardNICType": "${Statements/GetNetCardNICType()}",
+                        "netCardNICName": "${ProcessingFlow[1]/Destination/Name}",
+                        "netCardChipModel": "${Statements/GetModel()}",
+                        "netCardNICManufacturer": "${ProcessingFlow[1]/Destination/Manufacturer}",
+                        "netCardChipManufacturer": "${ProcessingFlow[1]/Destination/ChipManufacturer}",
+                        "netCardDriverName": "${ProcessingFlow[1]/Destination/DriverName}",
+                        "netCardDriverVersion": "${ProcessingFlow[1]/Destination/DriverVersion}",
+                        "netCardFirmwareVersion": "${ProcessingFlow[1]/Destination/FirmwareVersion}",
+                        "netCardPCBVersion": "${Statements/GetPCBVersion()}",
+                        "netCardBoardId": "${Statements/GetBoardId()}",
+                        "netCardResourceOwnership": "${Statements/GetAssociatedResource()}",
+                        "netCardRootBDF": "${Statements/GetRootBDF()}",
+                        "netCardStatus": "${Statements/GetNetCardStatus()}",
+                        "netCardInterfaceType": "${Statements/GetMediumType()}",
+                        "netCardComponentUniqueID": "${ProcessingFlow[1]/Destination/ComponentUniqueID}"
+                    },
+                    "Statements": {
+                        "GetBoardId":{
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if ProcessingFlow[1].Destination.BoardID == 0xffff then return -1 end return ProcessingFlow[1].Destination.BoardID"
+                                }
+                            ]
+                        },
+                        "GetModel": {
+                            "Input": "${ProcessingFlow[1]/Destination/Model}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "NPU",
+                                            "To": ""
+                                        },
+                                        {
+                                            "To": "${ProcessingFlow[1]/Destination/Model}"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetRootBDF": {
+                            "Input": "${ProcessingFlow[1]/Destination/Model}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "NPU",
+                                            "To": ""
+                                        },
+                                        {
+                                            "To": "${ProcessingFlow[1]/Destination/RootBDF}"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetPCBVersion": {
+                            "Input": "${ProcessingFlow[1]/Destination/Model}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "NPU",
+                                            "To": ""
+                                        },
+                                        {
+                                            "To": "${ProcessingFlow[1]/Destination/PCBVersion}"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetAssociatedResource": {
+                            "Input": "${ProcessingFlow[1]/Destination/Model}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "NPU",
+                                            "To": 0
+                                        },
+                                        {
+                                            "To": "${ProcessingFlow[1]/Destination/AssociatedResource}"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": 0
+                                        },
+                                        {
+                                            "Case": "CPU1",
+                                            "To": 1
+                                        },
+                                        {
+                                            "Case": "CPU2",
+                                            "To": 2
+                                        },
+                                        {
+                                            "Case": "CPU3",
+                                            "To": 3
+                                        },
+                                        {
+                                            "Case": "CPU4",
+                                            "To": 4
+                                        },
+                                        {
+                                            "Case": "CPU1,CPU2,CPU3,CPU4",
+                                            "To": 251
+                                        },
+                                        {
+                                            "Case": "CPU1,CPU2",
+                                            "To": 253
+                                        },
+                                        {
+                                            "Case": "PCH",
+                                            "To": 254
+                                        },
+                                        {
+                                            "Case": "PCIeSwitch",
+                                            "To": 255
+                                        },
+                                        {
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetMediumType": {
+                            "Input": "${ProcessingFlow[5]/Destination/MediumType}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "Copper",
+                                            "To": 0
+                                        },
+                                        {
+                                            "Case": "FiberOptic",
+                                            "To": 1
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetNetCardFunction": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.network_adapter.get_net_card_function(Uri.Id, ProcessingFlow[3].Destination.ComponentList)"
+                                }
+                            ]
+                        },
+                        "GetNetCardNICType": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.network_adapter.get_net_card_type(Uri.Id, ProcessingFlow[3].Destination.ComponentList)"
+                                }
+                            ]
+                        },
+                        "GetNetCardStatus": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return ProcessingFlow[2].Destination.Health + 1"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/NetworkAdapters/${Uri/Id}",
+                            "Interface": "bmc.kepler.Systems.NetworkAdapter",
+                            "Destination": {
+                                "SlotNumber": "SlotNumber",
+                                "Position": "Position",
+                                "DeviceLocator": "DeviceLocator",
+                                "ModelDescription": "ModelDescription",
+                                "Name": "Name",
+                                "Model": "Model",
+                                "Manufacturer": "Manufacturer",
+                                "ChipManufacturer": "ChipManufacturer",
+                                "DriverName": "DriverName",
+                                "DriverVersion": "DriverVersion",
+                                "FirmwareVersion": "FirmwareVersion",
+                                "PCBVersion": "PCBVersion",
+                                "BoardID": "BoardID",
+                                "AssociatedResource": "AssociatedResource",
+                                "RootBDF": "RootBDF",
+                                "Health": "Health",
+                                "ComponentUniqueID": "ComponentUniqueID"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/NetworkAdapters/${Uri/Id}",
+                            "Interface": "bmc.kepler.Systems.NetworkAdapter.Status",
+                            "Destination": {
+                                "Health": "Health"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/Components",
+                            "Interface": "bmc.kepler.Systems.Component",
+                            "Destination": {
+                                "Members": "ComponentList"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/NetworkAdapters/${Uri/Id}/Ports",
+                            "Destination": {
+                                "Members": "NetworkPortList"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[4]/Destination/NetworkPortList[1]}",
+                            "Interface": "bmc.kepler.Systems.NetworkPort",
+                            "Destination": {
+                                "MediumType": "MediumType"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

@@ -1,0 +1,366 @@
+{
+    "Resources": [
+        {
+            "Uri": "/UI/Rest/System/EnergySavingMeasurement",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "Measurement": {
+                            "PredictedPowerSavedKwh": "${Statements/GetPredictedPowerSavedKwh()}",
+                            "TotalPowerSavedKwh": "${Statements/GetTotalPowerSavedKwh()}",
+                            "HistoryPowerAverageWatts": "${Statements/GetHistoryPowerAverageWatts()}",
+                            "PowerPredictStatus": "${Statements/GetPowerPredictStatus()}",
+                            "LastEnabledTime": "${Statements/GetLastEnabledTime()}",
+                            "PolicyGuidance": "${ProcessingFlow[5]/Destination/PolicyGuidanceData}"
+                        },
+                        "PredictedPowerData": "${Statements/GetPredictedPowerData()}",
+                        "PredictedPowerSavedData": "${Statements/GetPredictedPowerSavedData()}"
+                    },
+                    "Statements": {
+                        "GetPredictedPowerSavedKwh": {
+                            "Input": "${ProcessingFlow[1]/Destination/PowerPredictStatus}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if Input ~= 5 then return null else return tonumber(string.format('%.3f', ProcessingFlow[1].Destination.PredictedPowerSavedKwh)) end"
+                                }
+                            ]
+                        },
+                        "GetTotalPowerSavedKwh": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return tonumber(string.format('%.3f', ProcessingFlow[1].Destination.TotalPowerSavedKwh))"
+                                }
+                            ]
+                        },
+                        "GetLastEnabledTime": {
+                            "Input": "${ProcessingFlow[6]/Destination/RevenueStartTime}",
+                            "Steps": [
+                                {
+                                    "Type": "DateFormat",
+                                    "Formula": [
+                                        "%Y/%m/%d %H:%M:%S",
+                                        false
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetHistoryPowerAverageWatts": {
+                            "Input": "${ProcessingFlow[1]/Destination/HistoryPowerAverageWatts}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetPowerPredictStatus": {
+                            "Input": "${ProcessingFlow[1]/Destination/PowerPredictStatus}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 5,
+                                            "To": "Normal"
+                                        },
+                                        {
+                                            "To": "NoData"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetPredictedPowerData": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if ProcessingFlow[1].Destination.PowerPredictStatus == 5 then return ProcessingFlow[3].Destination.PredictedPowerData end return null"
+                                }
+                            ]
+                        },
+                        "GetPredictedPowerSavedData": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if ProcessingFlow[1].Destination.PowerPredictStatus == 5 then return ProcessingFlow[4].Destination.PredictedPowerSavedData end return null"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/EnergyMetric",
+                            "Interface": "bmc.kepler.Systems.EnergyMetric",
+                            "Destination": {
+                                "PredictedPowerSavedKwh": "PredictedPowerSavedKwh",
+                                "TotalPowerSavedKwh": "TotalPowerSavedKwh",
+                                "HistoryPowerAverageWatts": "HistoryPowerAverageWatts",
+                                "PowerPredictStatus": "PowerPredictStatus"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/MPCConfig",
+                            "Interface": "bmc.kepler.Systems.MPCConfig",
+                            "Destination": {
+                                "Enabled": "Enabled",
+                                "LastStartTime": "LastStartTime"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/1/EnergyMetric",
+                            "Interface": "bmc.kepler.Systems.EnergyMetric",
+                            "Name": "GetPredictedPowerData",
+                            "Destination": {
+                                "PredictedPowerData": "PredictedPowerData"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/1/EnergyMetric",
+                            "Interface": "bmc.kepler.Systems.EnergyMetric",
+                            "Name": "GetPredictedPowerSavedData",
+                            "Destination": {
+                                "PredictedPowerSavedData": "PredictedPowerSavedData"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Chassis/1/EnergySavingMeasurement",
+                            "Interface": "bmc.kepler.Chassis.EnergySavingMeasurement",
+                            "Name": "GetPolicyGuidances",
+                            "Destination": {
+                                "PolicyGuidanceData": "PolicyGuidanceData"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Chassis/1/EnergySavingMeasurement",
+                            "Interface": "bmc.kepler.Chassis.EnergySavingMeasurement",
+                            "Destination": {
+                                "RevenueStartTime": "RevenueStartTime"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/System/EnergySavingService",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "DynamicEnergySavingScene": {
+                            "CurrentValue": "${Statements/GetCurrentValue()}",
+                            "OptionSupported": "${Statements/GetOptionSupported()}",
+                            "CurrentMode": {
+                                "Thermal": "${Statements/GetThermalInfo()}",
+                                "Power": "${Statements/GetPowerInfo()}",
+                                "Bios": "${Statements/GetBiosInfo()}"
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "GetThermalInfo": {
+                            "Input": "${ProcessingFlow[2]/Destination/Systems}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.power.get_energy_saving_mode(Input['Thermal'])"
+                                }
+                            ]
+                        },
+                        "GetPowerInfo": {
+                            "Input": "${ProcessingFlow[2]/Destination/Systems}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.power.get_energy_saving_mode(Input['Power'])"
+                                }
+                            ]
+                        },
+                        "GetBiosInfo": {
+                            "Input": "${ProcessingFlow[2]/Destination/Systems}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.power.get_energy_saving_mode(Input['Bios'])"
+                                }
+                            ]
+                        },
+                        "GetCurrentValue": {
+                            "Input": [
+                                "${ProcessingFlow[1]/Destination/Supported}",
+                                "${ProcessingFlow[1]/Destination/CurrentScene}"
+                            ],
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return Input[1] == true and Input[2] or null"
+                                }
+                            ]
+                        },
+                        "GetOptionSupported": {
+                            "Input": [
+                                "${ProcessingFlow[1]/Destination/Supported}",
+                                "${ProcessingFlow[1]/Destination/Scenes}"
+                            ],
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return Input[1] == true and Input[2] or {}"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Chassis/1/EnergySavingScene",
+                            "Interface": "bmc.kepler.Chassis.EnergySavingScene",
+                            "Destination": {
+                                "CurrentScene": "CurrentScene",
+                                "Supported": "Supported",
+                                "Scenes": "Scenes"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Chassis/1/EnergySavingScene",
+                            "Interface": "bmc.kepler.Chassis.EnergySavingScene",
+                            "Name": "GetModeByScene",
+                            "Params": [
+                                "Current"
+                            ],
+                            "Destination": {
+                                "Systems": "Systems"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "DynamicEnergySavingScene": {
+                                "Type": "object",
+                                "Properties": {
+                                    "CurrentValue": {
+                                        "Type": "string",
+                                        "Validator": [
+                                            {
+                                                "Type": "Enum",
+                                                "Formula": [
+                                                    "HPC",
+                                                    "LightWork",
+                                                    "Default"
+                                                ]
+                                            }
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Chassis/1/EnergySavingScene",
+                            "Interface": "bmc.kepler.Chassis.EnergySavingScene",
+                            "Source": {
+                                "CurrentScene": "${ReqBody/DynamicEnergySavingScene/CurrentValue}"
+                            },
+                            "CallIf": {
+                                "${ReqBody/DynamicEnergySavingScene/CurrentValue}": "#WITH"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/System/EnergySavingService/Scenes",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/CheckType()}": true
+                    },
+                    "Query": {
+                        "Type": "Default"
+                    },
+                    "RspBody": {
+                        "ThermalMode": "${Statements/GetThermalInfo()}",
+                        "PowerMode": "${Statements/GetPowerInfo()}",
+                        "BiosMode": "${Statements/GetBiosInfo()}"
+                    },
+                    "Statements": {
+                        "CheckType": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.power.check_energy_saving_scene_type(Query.Type)"
+                                }
+                            ]
+ 
+                        },
+                        "GetThermalInfo": {
+                            "Input": "${ProcessingFlow[1]/Destination/Systems}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.power.get_energy_saving_mode(Input['Thermal'])"
+                                }
+                            ]
+                        },
+                        "GetPowerInfo": {
+                            "Input": "${ProcessingFlow[1]/Destination/Systems}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.power.get_energy_saving_mode(Input['Power'])"
+                                }
+                            ]
+                        },
+                        "GetBiosInfo": {
+                            "Input": "${ProcessingFlow[1]/Destination/Systems}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.power.get_energy_saving_mode(Input['Bios'])"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Chassis/1/EnergySavingScene",
+                            "Interface": "bmc.kepler.Chassis.EnergySavingScene",
+                            "Name": "GetModeByScene",
+                            "Params": [
+                                "${Query/Type}"
+                            ],
+                            "Destination": {
+                                "Systems": "Systems"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

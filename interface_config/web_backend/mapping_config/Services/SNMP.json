@@ -1,0 +1,303 @@
+{
+    "Resources": [
+        {
+            "Uri": "/UI/Rest/Services/SNMP",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "Port": "${ProcessingFlow[1]/Destination/Port}",
+                        "SystemLocation": "${ProcessingFlow[2]/Destination/SysLocation}",
+                        "SNMPv3": {
+                            "EngineID": "${ProcessingFlow[2]/Destination/EngineId}",
+                            "Enabled": "${ProcessingFlow[2]/Destination/SNMPv3Enabled}"
+                        },
+                        "Enabled": "${ProcessingFlow[1]/Destination/Enabled}",
+                        "SNMPv1v2": {
+                            "LoginRuleInfo": "${Statements/LoginRuleInfo()}",
+                            "SNMPv2Enabled": "${ProcessingFlow[2]/Destination/SNMPv2cEnabled}",
+                            "LoginRule": "${ProcessingFlow[5]/Destination/LoginRule}",
+                            "LongPasswordEnabled": "${ProcessingFlow[6]/Destination/LongPasswordEnabled}",
+                            "PasswordComplexityCheckEnabled": "${ProcessingFlow[3]/Destination/PasswordComplexityCheckEnabled}",
+                            "ROCommunityName": "${Statements/GetSnmpCommunity()[2]}",
+                            "SNMPv1Enabled": "${ProcessingFlow[2]/Destination/SNMPv1Enabled}",
+                            "RWCommunityName": "${Statements/GetSnmpCommunity()[1]}"
+                        },
+                        "SystemContact": "${ProcessingFlow[2]/Destination/SysContact}"
+                    },
+                    "Statements": {
+                        "LoginRuleInfo": {
+                            "Input": "${ProcessingFlow[4]/Destination/RulePaths}",
+                            "Steps": [
+                                {
+                                    "Type": "Expand",
+                                    "Formula": "1"
+                                }
+                            ]
+                        },
+                        "IsUserMgmt": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.account.is_have_user_mgmt(Context.Privilege)"
+                                }
+                            ]
+                        },
+                        "GetSnmpCommunity": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.account.get_snmp_community(Context, ProcessingFlow[7].Destination.RwCommunity, ProcessingFlow[7].Destination.RoCommunity)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/NetworkProtocol/SNMP",
+                            "Interface": "bmc.kepler.Managers.NetworkProtocol.PortConfig",
+                            "Destination": {
+                                "Enabled": "Enabled",
+                                "Port": "Port"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/NetworkProtocol/SNMP",
+                            "Interface": "bmc.kepler.Managers.NetworkProtocol.SNMP",
+                            "Destination": {
+                                "SysContact": "SysContact",
+                                "SysLocation": "SysLocation",
+                                "SNMPv1Enabled": "SNMPv1Enabled",
+                                "SNMPv2cEnabled": "SNMPv2cEnabled",
+                                "SNMPv3Enabled": "SNMPv3Enabled",
+                                "EngineId": "EngineId"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService",
+                            "Interface": "bmc.kepler.AccountService",
+                            "Destination": {
+                                "PasswordComplexityEnable": "PasswordComplexityCheckEnabled"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/AccountService/Rules",
+                            "Interface": "bmc.kepler.AccountService.Rule",
+                            "Destination": {
+                                "Members": "RulePaths"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/Accounts/20",
+                            "Interface": "bmc.kepler.AccountService.ManagerAccount",
+                            "Destination": {
+                                "LoginRuleIds": "LoginRule"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/SnmpService/SnmpCommunity",
+                            "Interface": "bmc.kepler.Managers.SnmpService.SnmpCommunity",
+                            "Destination": {
+                                "LongCommunityEnabled": "LongPasswordEnabled"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/1/SnmpService/SnmpCommunity",
+                            "Interface": "bmc.kepler.Managers.SnmpService.SnmpCommunity",
+                            "Name": "GetSnmpCommunity",
+                            "Destination": {
+                                "RwCommunity": "RwCommunity",
+                                "RoCommunity": "RoCommunity"
+                            },
+                            "CallIf": {
+                                "${Statements/IsUserMgmt()}": true
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "Enabled": {
+                                "Type": "boolean"
+                            },
+                            "Port": {
+                                "Type": "integer",
+                                "Validator": [
+                                    {
+                                        "Type": "Range",
+                                        "Formula": [
+                                            1,
+                                            65535
+                                        ]
+                                    }
+                                ]
+                            },
+                            "SystemContact": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Length",
+                                        "Formula": [
+                                            0,
+                                            255
+                                        ]
+                                    }
+                                ]
+                            },
+                            "SystemLocation": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Length",
+                                        "Formula": [
+                                            0,
+                                            255
+                                        ]
+                                    }
+                                ]
+                            },
+                            "SNMPv1v2": {
+                                "Type": "object",
+                                "Properties": {
+                                    "SNMPv1Enabled": {
+                                        "Type": "boolean"
+                                    },
+                                    "SNMPv2Enabled": {
+                                        "Type": "boolean"
+                                    },
+                                    "LongPasswordEnabled": {
+                                        "Type": "boolean"
+                                    },
+                                    "ROCommunityName": {
+                                        "Type": "string",
+                                        "Sensitive": true,
+                                        "Validator": [
+                                            {
+                                                "Type": "Length",
+                                                "Formula": [
+                                                    0,
+                                                    32
+                                                ]
+                                            }
+                                        ]
+                                    },
+                                    "RWCommunityName": {
+                                        "Type": "string",
+                                        "Sensitive": true,
+                                        "Validator": [
+                                            {
+                                                "Type": "Length",
+                                                "Formula": [
+                                                    0,
+                                                    32
+                                                ]
+                                            }
+                                        ]
+                                    },
+                                    "LoginRule": {
+                                        "Type": "array",
+                                        "Items": {
+                                            "Type": "string",
+                                            "Validator": [
+                                                {
+                                                    "Type": "Enum",
+                                                    "Formula": [
+                                                        "Rule1",
+                                                        "Rule2",
+                                                        "Rule3"
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    }
+                                }
+                            },
+                            "SNMPv3": {
+                                "Type": "object",
+                                "Properties": {
+                                    "Enabled": {
+                                        "Type": "boolean"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/NetworkProtocol/SNMP",
+                            "Interface": "bmc.kepler.Managers.NetworkProtocol.PortConfig",
+                            "Source": {
+                                "Enabled": "${ReqBody/Enabled}",
+                                "Port": "${ReqBody/Port}"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/NetworkProtocol/SNMP",
+                            "Interface": "bmc.kepler.Managers.NetworkProtocol.SNMP",
+                            "Source": {
+                                "SysContact": "${ReqBody/SystemContact}",
+                                "SysLocation": "${ReqBody/SystemLocation}",
+                                "SNMPv1Enabled": "${ReqBody/SNMPv1v2/SNMPv1Enabled}",
+                                "SNMPv2cEnabled": "${ReqBody/SNMPv1v2/SNMPv2Enabled}",
+                                "SNMPv3Enabled": "${ReqBody/SNMPv3/Enabled}"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/SnmpService/SnmpCommunity",
+                            "Interface": "bmc.kepler.Managers.SnmpService.SnmpCommunity",
+                            "Source": {
+                                "LongCommunityEnabled": "${ReqBody/SNMPv1v2/LongPasswordEnabled}"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/Accounts/20",
+                            "Interface": "bmc.kepler.AccountService.ManagerAccount",
+                            "Source": {
+                                "LoginRuleIds": "${ReqBody/SNMPv1v2/LoginRule}"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/1/SnmpService/SnmpCommunity",
+                            "Interface": "bmc.kepler.Managers.SnmpService.SnmpCommunity",
+                            "Name": "SetRoCommunity",
+                            "Params": [
+                                "${ReqBody/SNMPv1v2/ROCommunityName}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/SNMPv1v2/ROCommunityName}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/1/SnmpService/SnmpCommunity",
+                            "Interface": "bmc.kepler.Managers.SnmpService.SnmpCommunity",
+                            "Name": "SetRwCommunity",
+                            "Params": [
+                                "${ReqBody/SNMPv1v2/RWCommunityName}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/SNMPv1v2/RWCommunityName}": "#WITH"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

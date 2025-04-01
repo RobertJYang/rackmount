@@ -1,0 +1,129 @@
+{
+    "Resources": [
+        {
+            "Uri": "/UI/Rest/System/MemoryUsage",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "BuffersGiB": "${ProcessingFlow[3]/Destination/SystemMemoryBuffersGiB}",
+                        "CachedGiB": "${ProcessingFlow[3]/Destination/SystemMemoryCachedGiB}",
+                        "FreeGiB": "${Statements/getSystemMemoryFreeGiB()}",
+                        "CapacityGiB": "${Statements/GetMemorySummaryTotalGiB()}",
+                        "History": "${Statements/History()}",
+                        "UsagePercent": "${Statements/UsagePercent()}",
+                        "ThresholdPercent": "${ProcessingFlow[3]/Destination/BandwidthThresholdPercent}"
+                    },
+                    "Statements": {
+                        "getSystemMemoryFreeGiB": {
+                            "Input": "${Statements/GetMemorySummaryTotalGiB()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local val = ProcessingFlow[3].Destination.BandwidthPercent if val >= 0 and val <= 100 then return tonumber(string.format('%.1f', Input * (1 - val / 100))) else return nil end"
+                                }
+                            ]
+                        },
+                        "History": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.systems.get_history_from_jsonstr(ProcessingFlow[2].Destination.History)"
+                                }
+                            ]
+                        },
+                        "UsagePercent": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local val = ProcessingFlow[3].Destination.BandwidthPercent if val >= 0 and val <= 100 then return val else return nil end"
+                                }
+                            ]
+                        },
+                        "GetMemorySummaryTotalGiB": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.systems.get_memory_summary_totalgib(ProcessingFlow[1].Destination.Members, ProcessingFlow[3].Destination.TotalSystemMemoryGiB)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/Memory",
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/1/Memory",
+                            "Interface": "bmc.kepler.Systems.Memory.MemoryMetrics",
+                            "Name": "GetBandwidthHistory",
+                            "Params": [],
+                            "Destination": {
+                                "History": "History"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/Memory",
+                            "Interface": "bmc.kepler.Systems.Memory.MemoryMetrics",
+                            "Destination": {
+                                "SystemMemoryBuffersGiB": "SystemMemoryBuffersGiB",
+                                "SystemMemoryCachedGiB": "SystemMemoryCachedGiB",
+                                "TotalSystemMemoryGiB": "TotalSystemMemoryGiB",
+                                "BandwidthPercent": "BandwidthPercent",
+                                "BandwidthThresholdPercent": "BandwidthThresholdPercent"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/ComputerSystem",
+                            "Interface": "bmc.kepler.Systems.ComputerSystem.Metrics",
+                            "Destination": {
+                                "SystemMemoryBuffersGiB": "SystemMemoryBuffersGiB",
+                                "SystemMemoryCachedGiB": "SystemMemoryCachedGiB"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "ThresholdPercent": {
+                                "Type": "number",
+                                "Validator": [
+                                    {
+                                        "Type": "Range",
+                                        "Formula": [
+                                            0,
+                                            100
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "Statements": {},
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/1/Memory",
+                            "Interface": "bmc.kepler.Systems.Memory.MemoryMetrics",
+                            "Name": "SetBandwidthThreshold",
+                            "Params": [
+                                "${ReqBody/ThresholdPercent}"
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

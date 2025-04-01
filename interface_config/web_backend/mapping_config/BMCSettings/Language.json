@@ -1,0 +1,178 @@
+{
+    "Resources": [
+        {
+            "Uri": "/UI/Rest/BMCSettings/Language",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": "${Statements/LanguageSetRsp()}",
+                    "Statements": {
+                        "LanguageSetRsp": {
+                            "Input": "/bmc/kepler/Systems/1/Product",
+                            "Steps": [
+                                {
+                                    "Type": "Expand",
+                                    "Formula": 1
+                                }
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/BMCSettings/Language/OpenLanguage",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "LanguageSetStr": {
+                                "Type": "string"
+                            }
+                        }
+                    },
+                    "RspBody": "${Statements/LanguageSetRsp()}",
+                    "Statements": {
+                        "LanguageSet": {
+                            "Input": "${ProcessingFlow[1]/Destination/LanguageSet}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.language.add_language(Input, ReqBody.LanguageSetStr)"
+                                }
+                            ]
+                        },
+                        "LanguageSetRsp": {
+                            "Input": "/bmc/kepler/Systems/1/Product",
+                            "Steps": [
+                                {
+                                    "Type": "Expand",
+                                    "Formula": 1
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/Product",
+                            "Interface": "bmc.kepler.Systems.Product",
+                            "Destination": {
+                                "LanguageSet": "LanguageSet"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/Product",
+                            "Interface": "bmc.kepler.Systems.Product",
+                            "Source": {
+                                "LanguageSet": "${Statements/LanguageSet()}"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/BMCSettings/Language/CloseLanguage",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "LanguageSetStr": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Script",
+                                        "Formula": "bmc_settings/is_valid_language.lua"
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "RspBody": "${Statements/LanguageSetRsp()}",
+                    "Statements": {
+                        "LanguageSet": {
+                            "Input": "${ProcessingFlow[1]/Destination/LanguageSet}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.language.remove_language(Input, ReqBody.LanguageSetStr)"
+                                }
+                            ]
+                        },
+                        "LanguageSetRsp": {
+                            "Input": "/bmc/kepler/Systems/1/Product",
+                            "Steps": [
+                                {
+                                    "Type": "Expand",
+                                    "Formula": 1
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/Product",
+                            "Interface": "bmc.kepler.Systems.Product",
+                            "Destination": {
+                                "LanguageSet": "LanguageSet"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/Product",
+                            "Interface": "bmc.kepler.Systems.Product",
+                            "Source": {
+                                "LanguageSet": "${Statements/LanguageSet()}"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/bmc/kepler/Systems/1/Product",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "LanguageSet": "${Statements/LanguageSet()}"
+                    },
+                    "Statements": {
+                        "LanguageSet": {
+                            "Input": "${ProcessingFlow[1]/Destination/LanguageSet}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.utils.unique_array(Input)"
+                                },
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return table.concat(Input, ',')"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/Product",
+                            "Interface": "bmc.kepler.Systems.Product",
+                            "Destination": {
+                                "LanguageSet": "LanguageSet"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

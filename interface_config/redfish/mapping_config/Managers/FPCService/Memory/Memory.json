@@ -1,0 +1,255 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/FPCService/Memory",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true,
+                        "${Statements/LicenseFPCStates()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#FPCMemory.FPCMemory",
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/FPCService/Memory",
+                        "@odata.type": "#FPCMemory.v1_0_0.FPCMemory",
+                        "Name": "Memory",
+                        "Id": "Memory",
+                        "Count": "${Statements/GetMemoryInfoCount()}",
+                        "Records": "${Statements/GetMemoryInfo()}",
+                        "PendingIsolation": "${Statements/GetPendingIsolation()}",
+                        "Actions": {
+                            "#Memory.ExecuteIsolation": {
+                                "target": "/redfish/v1/Managers/${Uri/managerid}/FPCService/Memory/Actions/Memory.ExecuteIsolation",
+                                "@Redfish.ActionInfo": "/redfish/v1/Managers/${Uri/managerid}/FPCService/Memory/ExecuteIsolationActionInfo"
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        },
+                        "GetMemoryInfoCount": {
+                            "Input": "${ProcessingFlow[1]/Destination/FPCMemoryRecords}",
+                            "Steps": [
+                                {
+                                    "Type": "Count"
+                                }
+                            ]
+                        },
+                        "GetMemoryInfo": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.fpcmemory.get_MemorysInfo(ProcessingFlow[1].Destination.FPCMemoryRecords)"
+                                }
+                            ]
+                        },
+                        "GetPendingIsolation": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.fpcmemory.get_pending_mem_isolation(ProcessingFlow[3].Destination.PendingList)"
+                                }
+                            ]
+                        },
+                        "LicenseFPCStates": {
+                            "Input": "${ProcessingFlow[4]/Destination/HostType}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "Multihost",
+                                            "To": true
+                                        },
+                                        {
+                                            "To": "${ProcessingFlow[2]/Destination/Status}"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/1/FDMDomain",
+                            "Interface": "bmc.kepler.Systems.FDMService",
+                            "Name": "GetFPCMemoryRecords",
+                            "Params": [],
+                            "Destination": {
+                                "FPCMemoryRecords": "FPCMemoryRecords"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/LicenseService/Features/FPC",
+                            "Interface": "bmc.kepler.LicenseService.Feature",
+                            "Destination": {
+                                "Status": "Status"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/1/FDMDomain",
+                            "Interface": "bmc.kepler.Systems.FDMService",
+                            "Name": "GetPendingMemIsolation",
+                            "Params": [],
+                            "Destination": {
+                                "PendingList": "PendingList"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/Multihost",
+                            "Interface": "bmc.kepler.Managers.Multihost",
+                            "Destination": {
+                                "HostType": "HostType"
+                            },
+                            "CallIf": "CheckUri"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/FPCService/Memory/Actions/Memory.ExecuteIsolation",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true,
+                        "${Statements/LicenseFPCStates()}": true
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        },
+                        "LicenseFPCStates": {
+                            "Input": "${ProcessingFlow[3]/Destination/HostType}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "Multihost",
+                                            "To": true
+                                        },
+                                        {
+                                            "To": "${ProcessingFlow[2]/Destination/Status}"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "SequenceNums": {
+                                "Type": "array",
+                                "Items": {
+                                    "Type": "number",
+                                    "Validator": [
+                                        {
+                                            "Type": "Range",
+                                            "Formula": [
+                                                1,
+                                                4294967295
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "RspBody": {},
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/Systems/1/FDMDomain",
+                            "Interface": "bmc.kepler.Systems.FDMService",
+                            "Name": "ExecuteMemIsolation",
+                            "Params": [
+                                "${ReqBody/SequenceNums}"
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/LicenseService/Features/FPC",
+                            "Interface": "bmc.kepler.LicenseService.Feature",
+                            "Destination": {
+                                "Status": "Status"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/Multihost",
+                            "Interface": "bmc.kepler.Managers.Multihost",
+                            "Destination": {
+                                "HostType": "HostType"
+                            },
+                            "CallIf": "CheckUri"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/FPCService/Memory/ExecuteIsolationActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/FPCService/Memory/ExecuteIsolationActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "ExecuteIsolationActionInfo",
+                        "Name": "Execute Memory Isolation Action Info",
+                        "Parameters": [
+                            {
+                                "Name": "SequenceNums",
+                                "Required": true,
+                                "DataType": "array",
+                                "AllowableValues": [
+                                    "1~4294967295"
+                                ]
+                            }
+                        ],
+                        "Oem": {}
+                    }
+                }
+            ]
+        }
+    ]
+}

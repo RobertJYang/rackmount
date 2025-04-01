@@ -1,0 +1,361 @@
+{
+    "Resources": [
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.3.50/ldapGroupInfoDescription1Table/Readwrite",
+            "Sequence": [
+                {
+                    "Name": "groupIndex",
+                    "Type": "integer",
+                    "Access": "Readonly",
+                    "Primary": true
+                },
+                {
+                    "Name": "groupName",
+                    "Type": "string",
+                    "Access": "Readwrite"
+                },
+                {
+                    "Name": "groupDomain",
+                    "Type": "string",
+                    "Access": "Readwrite"
+                },
+                {
+                    "Name": "groupPrivilege",
+                    "Type": "integer",
+                    "Access": "Readwrite"
+                },
+                {
+                    "Name": "groupInterfaces",
+                    "Type": "integer",
+                    "Access": "Readwrite"
+                }
+            ],
+            "Interfaces": [
+                {
+                    "Type": "Get",
+                    "RspBody": {
+                        "Sequence": "${Statements/LdapGroup1()}"
+                    },
+                    "Statements": {
+                        "LdapGroup1": {
+                            "Input": [
+                                "/bmc/kepler/AccountService/RemoteGroups/LDAP1_1",
+                                "/bmc/kepler/AccountService/RemoteGroups/LDAP1_2",
+                                "/bmc/kepler/AccountService/RemoteGroups/LDAP1_3",
+                                "/bmc/kepler/AccountService/RemoteGroups/LDAP1_4",
+                                "/bmc/kepler/AccountService/RemoteGroups/LDAP1_5"
+                            ],
+                            "Steps": [
+                                {
+                                    "Type": "Suffix-Add",
+                                    "Formula": "/1"
+                                },
+                                {
+                                    "Type": "Expand",
+                                    "Formula": "1"
+                                }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "Type": "Patch",
+                    "SNMPv1v2cSupported": false,
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "groupIndex": {
+                                "Type": "integer",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Range",
+                                        "Formula": [
+                                            1,
+                                            5
+                                        ]
+                                    }
+                                ]
+                            },
+                            "groupName": {
+                                "Type": "string"
+                            },
+                            "groupDomain": {
+                                "Type": "string"
+                            },
+                            "groupPrivilege": {
+                                "Type": "integer",
+                                "Validator": [
+                                    {
+                                        "Type": "Range",
+                                        "Formula": [
+                                            0,
+                                            7
+                                        ]
+                                    }
+                                ]
+                            },
+                            "groupInterfaces": {
+                                "Type": "integer",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            0,
+                                            1,
+                                            8,
+                                            9,
+                                            128,
+                                            129,
+                                            136,
+                                            137
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "GroupInterfacelist": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.ldap.get_group_interface_table(ReqBody.groupInterfaces)"
+                                }
+                            ]
+                        },
+                        "GroupPrivilege": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if not ReqBody.groupPrivilege then return nil end local res = 0 if(ReqBody.groupPrivilege > 0) then res = ReqBody.groupPrivilege + 1 end return res"
+                                }
+                            ]
+                        },
+                        "GroupFolder": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.ldap.get_group_floder(1, ${ReqBody/groupIndex})"
+                                }
+                            ]
+                        },
+                        "GetGroupNameFolderDomain": {
+                            "Input": [
+                                "${Statements/GroupFolder()}",
+                                "${Statements/IsExist()}"
+                            ],
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.ldap.get_group_name_folder_domain(ReqBody.groupName, Input[1], ReqBody.groupDomain, Input[2])"
+                                }
+                            ]
+                        },
+                        "IsExist": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_path('/bmc/kepler/AccountService/RemoteGroups/LDAP1_${ReqBody/groupIndex}')"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/AccountService/RemoteGroups",
+                            "Interface": "bmc.kepler.AccountService.RemoteGroups",
+                            "Name": "New",
+                            "Params": [
+                                0,
+                                1,
+                                "${ReqBody/groupIndex}",
+                                "${Statements/GetGroupNameFolderDomain()[1]}",
+                                "${Statements/GetGroupNameFolderDomain()[2]}",
+                                "NA",
+                                2,
+                                [],
+                                [
+                                    "SSH",
+                                    "Redfish",
+                                    "Web"
+                                ]
+                            ],
+                            "CallIf": {
+                                "${Statements/IsExist()}": false,
+                                "${Statements/GetGroupNameFolderDomain()[3]}": true
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/RemoteGroups/LDAP1_${ReqBody/groupIndex}",
+                            "Interface": "bmc.kepler.AccountService.RemoteGroup",
+                            "Source": {
+                                "Name": "${Statements/GetGroupNameFolderDomain()[1]}",
+                                "Folder": "${Statements/GetGroupNameFolderDomain()[2]}"
+                            },
+                            "CallIf": {
+                                "${Statements/IsExist()}": true,
+                                "${Statements/GetGroupNameFolderDomain()[3]}": true
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/RemoteGroups/LDAP1_${ReqBody/groupIndex}",
+                            "Interface": "bmc.kepler.AccountService.RemoteGroup",
+                            "Source": {
+                                "UserRoleId": "${Statements/GroupPrivilege()}"
+                            },
+                            "CallIf": {
+                                "${Statements/IsExist()}": true,
+                                "${ReqBody/groupPrivilege}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/RemoteGroups/LDAP1_${ReqBody/groupIndex}",
+                            "Interface": "bmc.kepler.AccountService.RemoteGroup",
+                            "Source": {
+                                "LoginInterface": "${Statements/GroupInterfacelist()}"
+                            },
+                            "CallIf": {
+                                "${Statements/IsExist()}": true,
+                                "${ReqBody/groupInterfaces}": "#WITH"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/bmc/kepler/AccountService/RemoteGroups/LDAP:ldap_id/:group_id",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "groupIndex${Statements/Suffix()}": "${Statements/MemberId()}",
+                        "groupName${Statements/Suffix()}": "${Statements/Name()}",
+                        "groupPrivilege${Statements/Suffix()}": "${Statements/UserRoleId()}",
+                        "groupInterfaces${Statements/Suffix()}": "${Statements/LoginInterfaceId()}",
+                        "groupDomain${Statements/Suffix()}": "${Statements/GroupDomain()}"
+                    },
+                    "Statements": {
+                        "MemberId": {
+                            "Input": "${Uri/ldap_id}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local _pos = string.find(Input, '_', 1) return string.sub(Input, _pos + 1, string.len(Input))"
+                                },
+                                {
+                                    "Type": "Convert",
+                                    "Formula": "StringToNumber"
+                                }
+                            ]
+                        },
+                        "Suffix": {
+                            "Input": "${Uri/group_id}",
+                            "Steps": [
+                                {
+                                    "Type": "Convert",
+                                    "Formula": "StringToNumber"
+                                },
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if Input > 1 then return Input end return ''"
+                                }
+                            ]
+                        },
+                        "Name": {
+                            "Input": "${ProcessingFlow[1]/Destination/Name}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": null,
+                                            "To": ""
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "Folder": {
+                            "Input": "${ProcessingFlow[1]/Destination/Folder}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": null,
+                                            "To": ""
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "LoginInterfaceId": {
+                            "Input": "${ProcessingFlow[1]/Destination/LoginInterface}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": null,
+                                            "To": []
+                                        }
+                                    ]
+                                },
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local res = 0 for i, v in pairs(Input) do if(v=='SSH') then res = res + 8 elseif(v=='Web') then res = res + 1 elseif(v=='Redfish') then res = res + 128 end end return res"
+                                }
+                            ]
+                        },
+                        "UserRoleId": {
+                            "Input": "${ProcessingFlow[1]/Destination/UserRoleId}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": null,
+                                            "To": 0
+                                        }
+                                    ]
+                                },
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if(Input > 1) then Input = Input - 1 end return Input"
+                                }
+                            ]
+                        },
+                        "GroupDomain": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if not ProcessingFlow[1].Destination.Name then return '' end return 'CN=' .. ProcessingFlow[1].Destination.Name .. ',OU=' .. ProcessingFlow[1].Destination.Folder .. ',DC='"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/RemoteGroups/LDAP${Uri/group_id}_${Statements/MemberId()}",
+                            "Interface": "bmc.kepler.AccountService.RemoteGroup",
+                            "Destination": {
+                                "Name": "Name",
+                                "Folder": "Folder",
+                                "UserRoleId": "UserRoleId",
+                                "LoginInterface": "LoginInterface"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

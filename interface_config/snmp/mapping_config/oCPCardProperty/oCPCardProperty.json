@@ -1,0 +1,191 @@
+{
+    "Resources": [
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.46.1/oCPCardProperty/Readonly",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "oCPCardEntireStatus": "${Statements/GetOCPCardEntireStatus()}"
+                    },
+                    "Statements": {
+                        "GetOCPCardEntireStatus": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.network_adapter.get_ocp_card_entire_status(ProcessingFlow[1].Destination.pcie_device_paths, ProcessingFlow[2].Destination.pcie_card_paths)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems",
+                            "Params": [
+                                3
+                            ],
+                            "Interface": "bmc.kepler.Systems.PCIeDevices.PCIeDevice",
+                            "Destination": {
+                                "Members": "pcie_device_paths"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems",
+                            "Params": [
+                                4
+                            ],
+                            "Interface": "bmc.kepler.Systems.PCIeDevices.PCIeCard",
+                            "Destination": {
+                                "Members": "pcie_card_paths"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.46.2/oCPCardProperty/Readonly",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "oCPCardMaxNum": "${Statements/GetOCPCardMaxNum()}"
+                    },
+                    "Statements": {
+                        "GetOCPCardMaxNum": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "for _, v in ipairs(ProcessingFlow[2].Destination.DeviceSpecication) do if v[1] == 'OCP' then return v[2] end end return 0"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Chassis",
+                            "Interface": "bmc.kepler.Chassis",
+                            "Destination": {
+                                "Members": "ChassistList"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/ChassistList[1]}",
+                            "Interface": "bmc.kepler.Chassis",
+                            "Destination": {
+                                "DeviceSpecication": "DeviceSpecication"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.46.50/oCPCardDescriptionTable/Readonly",
+            "Sequence": [
+                {
+                    "Name": "oCPCardIndex",
+                    "Type": "integer",
+                    "Access": "Readonly",
+                    "Primary": true
+                },
+                {
+                    "Name": "oCPCardPresence",
+                    "Type": "integer",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "oCPCardStatus",
+                    "Type": "integer",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "pCIeAvailability",
+                    "Type": "integer",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "oCPCardLocation",
+                    "Type": "string",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "oCPCardFunction",
+                    "Type": "string",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "oCPCardName",
+                    "Type": "string",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "oCPCardVID",
+                    "Type": "integer",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "oCPCardDID",
+                    "Type": "integer",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "oCPCardManufacturer",
+                    "Type": "string",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "oCPCardDescription",
+                    "Type": "string",
+                    "Access": "Readonly"
+                }
+            ],
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "Sequence": "${Statements/GetOcpCardInfo()}"
+                    },
+                    "Statements": {
+                        "GetOcpCardInfo": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.network_adapter.get_ocp_card_list(ProcessingFlow[1].Destination.NetCardList, ProcessingFlow[2].Destination.ComponentList)"
+                                },
+                                {
+                                    "Type": "Expand"
+                                },
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.network_adapter.get_list_index(Input)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/NetworkAdapters",
+                            "Destination": {
+                                "Members": "NetCardList"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/Components",
+                            "Interface": "bmc.kepler.Systems.Component",
+                            "Destination": {
+                                "Members": "ComponentList"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

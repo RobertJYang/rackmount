@@ -1,0 +1,95 @@
+{
+    "Resources": [
+        {
+            "Uri": "/cli/v1/certificate",
+            "Interfaces": [
+                {
+                    "Type": "Get",
+                    "Description": "Get SSL certificate information"
+                }
+            ]
+        },
+        {
+            "Uri": "/cli/v1/certificate/info",
+            "Interfaces": [
+                {
+                    "Type": "Get",
+                    "Description": "Get server certificate information",
+                    "Usage": "ipmcget -t certificate -d info",
+                    "RspBody": {
+                        "Subject": "${ProcessingFlow[2]/Destination/Subject}",
+                        "Issuer": "${ProcessingFlow[2]/Destination/Issuer}",
+                        "ValidNotBefore": "${ProcessingFlow[2]/Destination/ValidNotBefore}",
+                        "ValidNotAfter": "${ProcessingFlow[2]/Destination/ValidNotAfter}",
+                        "SerialNumber": "${ProcessingFlow[2]/Destination/SerialNumber}",
+                        "AlternativeNames": "${Statements/AlternativeNames()}"
+                    },
+                    "Statements": {
+                        "GetCertificatePathSuccess": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "for _, path in pairs(ProcessingFlow[1].Destination.Paths) do local s, e = string.find(path, 'NetworkProtocol/HTTPS/Certificates/1', 1, true) if s then return true end end"
+                                }
+                            ]
+                        },
+                        "GetCertificatePath": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "for _, path in pairs(ProcessingFlow[1].Destination.Paths) do local s, e = string.find(path, 'NetworkProtocol/HTTPS/Certificates/1', 1, true) if s then return path end end"
+                                }
+                            ]
+                        },
+                        "AlternativeNames": {
+                            "Input": "${ProcessingFlow[3]/Destination/AlternativeNames}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if (Input == {}) then return '' end return table.concat(Input,',')"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/CertificateService/CertificateLocations",
+                            "Interface": "bmc.kepler.CertificateService.CertificateLocation",
+                            "Destination": {
+                                "Paths": "Paths"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${Statements/GetCertificatePath()}",
+                            "Interface": "bmc.kepler.CertificateService.Certificate",
+                            "Destination": {
+                                "Subject": "Subject",
+                                "Issuer": "Issuer",
+                                "ValidNotBefore": "ValidNotBefore",
+                                "ValidNotAfter": "ValidNotAfter",
+                                "SerialNumber": "SerialNumber"
+                            },
+                            "CallIf": {
+                                "${Statements/GetCertificatePathSuccess()}": true
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/NetworkProtocol/HTTPS/Certificates/1/Subject",
+                            "Interface": "bmc.kepler.CertificateService.Certificate.Entity",
+                            "Destination": {
+                                "AlternativeNames": "AlternativeNames"
+                            }
+                        }
+                    ],
+                    "Echoes": [
+                        "ipmcget/certificate_info",
+                        ""
+                    ]
+                }
+            ]
+        }
+    ]
+}

@@ -1,0 +1,140 @@
+{
+    "Resources": [
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.26.1/temperatureEntireStatus/Readonly",
+            "Interfaces": [
+                {
+                    "Type": "Get",
+                    "RspBody": {
+                        "temperatureEntireStatus": "${Statements/GetTemperatureStatus()}"
+                    },
+                    "Statements": {
+                        "GetSensorsData": {
+                            "Input": "${ProcessingFlow[1]/Destination/Members}",
+                            "Steps": [
+                                {
+                                    "Type": "Expand"
+                                }
+                            ]
+                        },
+                        "GetTemperatureStatus": {
+                            "Input": "${Statements/GetSensorsData()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "get_temperature_status.lua"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/ThresholdSensors",
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.26.50/temperatureDescriptionTable/Readonly",
+            "Sequence": [
+                {
+                    "Name": "temperatureIndex",
+                    "Type": "integer",
+                    "Access": "Readonly",
+                    "Primary": true
+                },
+                {
+                    "Name": "temperatureObject",
+                    "Type": "string",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "temperatureReading",
+                    "Type": "integer",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "temperatureUpperNonRecoverable",
+                    "Type": "integer",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "temperatureUpperCritical",
+                    "Type": "integer",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "temperatureUpperMinor",
+                    "Type": "integer",
+                    "Access": "Readonly"
+                }
+            ],
+            "Interfaces": [
+                {
+                    "Type": "Get",
+                    "RspBody": {
+                        "Sequence": "${Statements/GetTemperatureInfo()}"
+                    },
+                    "Statements": {
+                        "GetTemperatureInfo": {
+                            "Input": "${ProcessingFlow[1]/Destination/SensorList}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "get_temperature_list.lua"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Chassis/1/Sensors",
+                            "Interface": "bmc.kepler.Chassis.Sensors",
+                            "Name": "GetThresholdSensorList",
+                            "Params": [],
+                            "Destination": {
+                                "SensorList": "SensorList"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/bmc/kepler/Systems/1/ThresholdSensors/:id",
+            "Interfaces": [
+                {
+                    "Type": "Get",
+                    "RspBody": {
+                        "SensorType": "${ProcessingFlow[1]/Destination/SensorType}",
+                        "Health": "${ProcessingFlow[2]/Destination/Health}"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/ThresholdSensors/${Uri/id}",
+                            "Interface": "bmc.kepler.Systems.ThresholdSensor",
+                            "Destination": {
+                                "SensorType": "SensorType"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/ThresholdSensors/${Uri/id}",
+                            "Interface": "bmc.kepler.Systems.ThresholdSensorDisplay",
+                            "Destination": {
+                                "Health": "Health"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

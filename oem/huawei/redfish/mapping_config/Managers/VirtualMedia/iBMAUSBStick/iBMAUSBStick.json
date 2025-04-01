@@ -1,0 +1,322 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/VirtualMedia/iBMAUSBStick",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true,
+                        "${ProcessingFlow[3]/Destination/State}": 0
+                    },
+                    "RspBody": {
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/VirtualMedia/iBMAUSBStick",
+                        "Id": "iBMAUSBStick",
+                        "Name": "Removable Virtual Media for iBMA",
+                        "MediaTypes": [
+                            "USBStick"
+                        ],
+                        "Image": null,
+                        "ImageName": null,
+                        "ConnectedVia": "${Statements/ConnectedVia()}",
+                        "Inserted": "${Statements/Inserted()}",
+                        "Oem": {
+                            "{{OemIdentifier}}": {
+                                "iBMAPacketInformation": "${Statements/GetiBMAPacketInformation()}",
+                                "iBMAPacketStatus": "${Statements/GetiBMAPacketStatus()}",
+                                "Actions": {
+                                    "#VirtualMedia.USBStickControl": {
+                                        "target": "/redfish/v1/Managers/${Uri/managerid}/VirtualMedia/iBMAUSBStick/Oem/{{OemIdentifier}}/Actions/VirtualMedia.USBStickControl",
+                                        "@Redfish.ActionInfo": "/redfish/v1/Managers/${Uri/managerid}/VirtualMedia/iBMAUSBStick/USBStickControlActionInfo"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        },
+                        "Inserted": {
+                            "Input": "${ProcessingFlow[1]/Destination/ConnectState}",
+                            "Steps": [
+                                {
+                                    "Type": "Convert",
+                                    "Formula": "NumberToBool"
+                                }
+                            ]
+                        },
+                        "ConnectedVia": {
+                            "Input": "${ProcessingFlow[1]/Destination/ConnectState}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 1,
+                                            "To": "Oem"
+                                        },
+                                        {
+                                            "To": "NotConnected"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetiBMAPacketInformation": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local packages = ProcessingFlow[3].Destination.Packages local result = {} for k, v in pairs(packages) do local tmp = {} tmp.OSType = k tmp.Version = v table.insert(result, tmp) end return result"
+                                }
+                            ]
+                        },
+                        "GetiBMAPacketStatus": {
+                            "Input": "${ProcessingFlow[3]/Destination/State}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": "iBMAPacketIsAvailable"
+                                        },
+                                        {
+                                            "Case": 1,
+                                            "To": "iBMAPartitionTableNotExist"
+                                        },
+                                        {
+                                            "Case": 2,
+                                            "To": "iBMAPacketNotExist"
+                                        },
+                                        {
+                                            "To": ""
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/UsbDevices/BMA",
+                            "Interface": "bmc.kepler.Managers.UsbDevice.Ums",
+                            "Destination": {
+                                "ConnectState": "ConnectState"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Managers.Ums.BMA",
+                                {},
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[2]/Destination/Path}",
+                            "Interface": "bmc.kepler.Managers.Ums.BMA",
+                            "Destination": {
+                                "State": "State",
+                                "Packages": "Packages"
+                            },
+                            "CallIf": "CheckUri"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/VirtualMedia/iBMAUSBStick/Oem/{{OemIdentifier}}/Actions/VirtualMedia.USBStickControl",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true,
+                        "${ProcessingFlow[5]/Destination/State}": 0
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "USBStickControlType": {
+                                "Type": "string",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "Connect",
+                                            "Disconnect"
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Managers.Ums",
+                                {
+                                    "Name": "USB Mass Storage for BMA"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Task",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Managers.Ums",
+                            "Name": "CreateUms",
+                            "Params": [
+                                0,
+                                1
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            },
+                            "CallIf": {
+                                "${ReqBody/USBStickControlType}": "Connect"
+                            }
+                        },
+                        {
+                            "Type": "Task",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Managers.Ums",
+                            "Name": "CloseUms",
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            },
+                            "CallIf": {
+                                "${ReqBody/USBStickControlType}": "Disconnect"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Managers.Ums.BMA",
+                                {},
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[4]/Destination/Path}",
+                            "Interface": "bmc.kepler.Managers.Ums.BMA",
+                            "Destination": {
+                                "State": "State"
+                            },
+                            "CallIf": "CheckUri"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/VirtualMedia/iBMAUSBStick/USBStickControlActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true,
+                        "${ProcessingFlow[2]/Destination/State}": 0
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/VirtualMedia/iBMAUSBStick/USBStickControlActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "iBMAUSBStickControlActionInfo",
+                        "Name": "iBMA USB Stick Control Action Info",
+                        "Parameters": [
+                            {
+                                "Name": "USBStickControlType",
+                                "Required": true,
+                                "DataType": "String",
+                                "AllowableValues": [
+                                    "Connect",
+                                    "Disconnect"
+                                ]
+                            }
+                        ],
+                        "Oem": {}
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Managers.Ums.BMA",
+                                {},
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Managers.Ums.BMA",
+                            "Destination": {
+                                "State": "State"
+                            },
+                            "CallIf": "CheckUri"
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

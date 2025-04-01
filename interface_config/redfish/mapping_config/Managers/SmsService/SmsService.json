@@ -1,0 +1,472 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/SmsService",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#HwSmsService.HwSmsService",
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/SmsService",
+                        "@odata.type": "#HwSmsService.v1_0_0.HwSmsService",
+                        "Name": "SmsService",
+                        "Id": "SmsService",
+                        "BobService": {
+                            "MappingTable": "${Statements/GetMappingTable()}",
+                            "MaxPort": "${ProcessingFlow[5]/Destination/ServerMaxPort}",
+                            "MinPort": "${ProcessingFlow[5]/Destination/ServerMinPort}",
+                            "AlarmDesc": ""
+                        },
+                        "CdevChannelEnabled": "${ProcessingFlow[1]/Destination/CdevChannelEnabled}",
+                        "ChannelType": "${Statements/ChannelType()}",
+                        "Actions": {
+                            "#SmsService.RefreshInstallableBma": {
+                                "target": "/redfish/v1/Managers/${Uri/managerid}/SmsService/Actions/SmsService.RefreshInstallableBma",
+                                "@Redfish.ActionInfo": "/redfish/v1/Managers/${Uri/managerid}/SmsService/RefreshInstallableBmaActionInfo"
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "ChannelType": {
+                            "Input": "${ProcessingFlow[1]/Destination/ChannelType}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": "PCIe-Veth"
+                                        },
+                                        {
+                                            "Case": 1,
+                                            "To": "PCIe-Cdev"
+                                        },
+                                        {
+                                            "Case": 2,
+                                            "To": "USB-Linux"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        },
+                        "TrapServer": {
+                            "Input": "${ProcessingFlow[3]/Destination/TrapServer}",
+                            "Steps": [
+                                {
+                                    "Type": "Expand",
+                                    "Formula": "1"
+                                }
+                            ]
+                        },
+                        "ServerPort": {
+                            "Input": "${ProcessingFlow[4]/Destination/ServerPort}",
+                            "Steps": [
+                                {
+                                    "Type": "Expand",
+                                    "Formula": "1"
+                                }
+                            ]
+                        },
+                        "GetMappingTable": {
+                            "Input": [
+                                "${Statements/TrapServer()}",
+                                "${Statements/ServerPort()}"
+                            ],
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Managers/SmsService/get_mapping_table.lua"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/Sms",
+                            "Interface": "bmc.kepler.Systems.Sms",
+                            "Destination": {
+                                "ChannelType": "ChannelType",
+                                "Id": "Id",
+                                "CdevChannelEnabled": "CdevChannelEnabled"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/Sms",
+                            "Interface": "bmc.kepler.Systems.Sms.Veth",
+                            "Destination": {
+                                "Port": "Port"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/EventService/Subscriptions/Snmp/Nmses",
+                            "Destination": {
+                                "Members": "TrapServer"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/Sms/1/AgentPorts",
+                            "Destination": {
+                                "Members": "ServerPort"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/Sms/1/AgentPorts",
+                            "Interface": "bmc.kepler.Systems.Sms.AgentPorts",
+                            "Destination": {
+                                "ServerMaxPort": "ServerMaxPort",
+                                "ServerMinPort": "ServerMinPort"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "ChannelType": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "PCIe-Veth",
+                                            "PCIe-Cdev",
+                                            "USB-Linux"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "BobService": {
+                                "Type": "object",
+                                "Properties": {
+                                    "MaxPort": {
+                                        "Type": "integer",
+                                        "Validator": [
+                                            {
+                                                "Type": "Range",
+                                                "Formula": [
+                                                    1,
+                                                    65535
+                                                ]
+                                            }
+                                        ]
+                                    },
+                                    "MinPort": {
+                                        "Type": "integer",
+                                        "Validator": [
+                                            {
+                                                "Type": "Range",
+                                                "Formula": [
+                                                    1,
+                                                    65535
+                                                ]
+                                            }
+                                        ]
+                                    }
+                                }
+                            },
+                            "CdevChannelEnabled": {
+                                "Type": "boolean"
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "ChannelType": {
+                            "Input": "${ReqBody/ChannelType}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "PCIe-Veth",
+                                            "To": 0
+                                        },
+                                        {
+                                            "Case": "PCIe-Cdev",
+                                            "To": 1
+                                        },
+                                        {
+                                            "Case": "USB-Linux",
+                                            "To": 2
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        },
+                        "IsValidPort": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.sms_service.is_valid_port(ReqBody.BobService.MaxPort, ReqBody.BobService.MinPort)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/Sms",
+                            "Interface": "bmc.kepler.Systems.Sms",
+                            "Source": {
+                                "ChannelType": "${Statements/ChannelType()}"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/Sms/1/AgentPorts",
+                            "Interface": "bmc.kepler.Systems.Sms.AgentPorts",
+                            "Source": {
+                                "ServerMaxPort": "${ReqBody/BobService/MaxPort}",
+                                "ServerMinPort": "${ReqBody/BobService/MinPort}"
+                            },
+                            "CallIf": {
+                                "${Statements/IsValidPort()}": true
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/1/Sms",
+                            "Interface": "bmc.kepler.Systems.Sms",
+                            "Name": "SetCdevChannelEnabled",
+                            "Params": [
+                                "${ReqBody/CdevChannelEnabled}"
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/bmc/kepler/Systems/1/Sms/1/AgentPorts/:id",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "ServiceType": "${ProcessingFlow[1]/Destination/ServiceType}",
+                        "VethPort": "${ProcessingFlow[1]/Destination/VethPort}"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/Sms/1/AgentPorts/${Uri/id}",
+                            "Interface": "bmc.kepler.Systems.Sms.AgentPort",
+                            "Destination": {
+                                "ServiceType": "ServiceType",
+                                "ServerPort": "VethPort"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/SmsService/Actions/SmsService.RefreshInstallableBma",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "Mode": {
+                                "Type": "string",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "Delete",
+                                            "Upgrade"
+                                        ]
+                                    },
+                                    {
+                                        "Type": "Script",
+                                        "Formula": "Managers/SmsService/refresh_bma_check_input.lua"
+                                    }
+                                ]
+                            },
+                            "ImageURI": {
+                                "Type": "string",
+                                "Sensitive": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Length",
+                                        "Formula": [
+                                            1,
+                                            1024
+                                        ]
+                                    }
+                                ]
+                            },
+                            "SignatureURI": {
+                                "Type": "string",
+                                "Sensitive": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Length",
+                                        "Formula": [
+                                            1,
+                                            1024
+                                        ]
+                                    }
+                                ]
+                            },
+                            "CrlURI": {
+                                "Type": "string",
+                                "Sensitive": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Length",
+                                        "Formula": [
+                                            1,
+                                            1024
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Managers.Ums.BMA",
+                                {},
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Managers.Ums.BMA",
+                            "Name": "DeletePackage",
+                            "CallIf": {
+                                "${ReqBody/Mode}": "Delete"
+                            }
+                        },
+                        {
+                            "Type": "Task",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Managers.Ums.BMA",
+                            "Name": "UpgradePackage",
+                            "Params": [
+                                "${ReqBody/ImageURI}",
+                                "${ReqBody/SignatureURI}",
+                                "${ReqBody/CrlURI}"
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            },
+                            "CallIf": {
+                                "${ReqBody/Mode}": "Upgrade"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/SmsService/RefreshInstallableBmaActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/SmsService/RefreshInstallableBmaActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "RefreshInstallableBmaActionInfo",
+                        "Name": "Refresh Installable BMA Action Info",
+                        "Parameters": [
+                            {
+                                "Name": "Mode",
+                                "Required": true,
+                                "DataType": "String",
+                                "AllowableValues": [
+                                    "Delete",
+                                    "Upgrade"
+                                ]
+                            },
+                            {
+                                "Name": "ImageURI",
+                                "Required": true,
+                                "DataType": "String"
+                            },
+                            {
+                                "Name": "SignatureURI",
+                                "Required": true,
+                                "DataType": "String"
+                            },
+                            {
+                                "Name": "CrlURI",
+                                "Required": true,
+                                "DataType": "String"
+                            }
+                        ],
+                        "Oem": {}
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    }
+                }
+            ]
+        }
+    ]
+}

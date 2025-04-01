@@ -1,0 +1,57 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/ProcessorsHistoryUsageRate",
+            "IgnoreEtags": [
+                "Data"
+            ],
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#HwProcessorsHistoryUsageRate.HwProcessorsHistoryUsageRate",
+                        "@odata.id": "/redfish/v1/Systems/1/ProcessorsHistoryUsageRate",
+                        "@odata.type": "#HwProcessorsHistoryUsageRate.v1_0_0.HwProcessorsHistoryUsageRate",
+                        "Id": "ProcessorsHistoryUsageRate",
+                        "Name": "Processors History Usage Rate",
+                        "Description": "Processors History Usage Rate",
+                        "Data": "${Statements/History()}"
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "History": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.systems.get_history_from_jsonstr(ProcessingFlow[1].Destination.History)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/Processors/CPU",
+                            "Interface": "bmc.kepler.Systems.Processor.ProcessorMetrics",
+                            "Name": "GetBandwidthHistory",
+                            "Params": [],
+                            "Destination": {
+                                "History": "History"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

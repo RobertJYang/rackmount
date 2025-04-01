@@ -1,0 +1,465 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/SessionService/Sessions",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#SessionCollection.SessionCollection",
+                        "@odata.id": "/redfish/v1/SessionService/Sessions",
+                        "@odata.type": "#SessionCollection.SessionCollection",
+                        "Name": "Session Collection",
+                        "Members@odata.count": "${Statements/GetMembersCount()}",
+                        "Members": "${Statements/GetMembers()}",
+                        "Members@odata.nextLink": "${Statements/nextLink()}"
+                    },
+                    "ResourceExist": {
+                        "${Statements/IsValidSkip()}": true
+                    },
+                    "Statements": {
+                        "IsValidSkip": {
+                            "Input": "${Statements/GetMembersCount()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "SessionService/Sessions/validate_skip.lua"
+                                }
+                            ]
+                        },
+                        "GetSessions": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.session.get_redfish_session_members(Context)"
+                                }
+                            ]
+                        },
+                        "GetMembersCount": {
+                            "Input": "${Statements/GetSessions()}",
+                            "Steps": [
+                                {
+                                    "Type": "Count"
+                                }
+                            ]
+                        },
+                        "GetMembers": {
+                            "Input": "${Statements/GetSessions()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "SessionService/Sessions/get_members.lua"
+                                },
+                                {
+                                    "Type": "L-Pair",
+                                    "Formula": "@odata.id"
+                                }
+                            ]
+                        },
+                        "nextLink": {
+                            "Input": "${Statements/GetMembersCount()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "SessionService/Sessions/get_next_link.lua"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/SessionService/Sessions",
+                            "Interface": "bmc.kepler.SessionService.Session",
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "Post",
+                    "Authentication": {
+                        "Condition": false
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "UserName": {
+                                "Type": "string",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Script",
+                                        "Formula": "SessionService/Sessions/check_user_name.lua"
+                                    }
+                                ]
+                            },
+                            "Password": {
+                                "Type": "string",
+                                "Required": true,
+                                "Sensitive": true
+                            },
+                            "Oem": {
+                                "Type": "object",
+                                "Properties": {
+                                    "{{OemIdentifier}}": {
+                                        "Type": "object",
+                                        "Properties": {
+                                            "Domain": {
+                                                "Type": "string"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#Session.Session",
+                        "@odata.type": "#Session.v1_7_2.Session",
+                        "@odata.id": "/redfish/v1/SessionService/Sessions/${ProcessingFlow[1]/Destination/SessionId}",
+                        "Name": "User Session",
+                        "Id": "${ProcessingFlow[1]/Destination/SessionId}",
+                        "ClientOriginIPAddress": "${ProcessingFlow[2]/Destination/ClientOriginIPAddress}",
+                        "CreatedTime": "${ProcessingFlow[2]/Destination/CreatedTime}",
+                        "Roles": "${ProcessingFlow[2]/Destination/Role}",
+                        "SessionType": "Redfish",
+                        "OemSessionType": "Redfish",
+                        "Oem": {
+                            "{{OemIdentifier}}": {
+                                "UserAccount": "${ProcessingFlow[2]/Destination/UserName}",
+                                "LoginTime": "${ProcessingFlow[2]/Destination/CreatedTime}",
+                                "UserId": "${ProcessingFlow[2]/Destination/AccountId}",
+                                "UserValidDays": "${Statements/GetUserValidDays()}",
+                                "AccountInsecurePromptEnabled": "${ProcessingFlow[3]/Destination/PasswordChangeRequired}",
+                                "UserIP": "${ProcessingFlow[2]/Destination/ClientOriginIPAddress}",
+                                "UserTag": "Redfish",
+                                "MySession": true,
+                                "UserRole": "${ProcessingFlow[2]/Destination/Role}"
+                            }
+                        }
+                    },
+                    "RspHeader": {
+                        "X-Auth-Token": "${ProcessingFlow[1]/Destination/Token}"
+                    },
+                    "Statements": {
+                        "GetDomain": {
+                            "Input": "${ReqBody/Oem/{{OemIdentifier}}/Domain}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": null,
+                                            "To": "AutomaticMatching"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetUserValidDays": {
+                            "Input": "${ProcessingFlow[3]/Destination/PasswordExpiration}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 4294967295,
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "IsLocalUser": {
+                            "Input": "${ProcessingFlow[2]/Destination/AccountId}",
+                            "Steps": [
+                                {
+                                    "Type": "Convert",
+                                    "Formula": "StringToNumber"
+                                },
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return Input < 1000"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/SessionService/Sessions",
+                            "Interface": "bmc.kepler.SessionService.Sessions",
+                            "Name": "NewSession",
+                            "Params": [
+                                "${ReqBody/UserName}",
+                                "${ReqBody/Password}",
+                                1,
+                                "${Statements/GetDomain()}",
+                                "${Context/ClientIp}",
+                                {"BrowserType": "0"}
+                            ],
+                            "ContextParams": {
+                                "UserName": "${ReqBody/UserName}"
+                            },
+                            "Destination": {
+                                "Token": "Token",
+                                "SessionId": "SessionId"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/SessionService/Sessions/${ProcessingFlow[1]/Destination/SessionId}",
+                            "Interface": "bmc.kepler.SessionService.Session",
+                            "Destination": {
+                                "UserName": "UserName",
+                                "CreatedTime": "CreatedTime",
+                                "AccountId": "AccountId",
+                                "ClientOriginIPAddress": "ClientOriginIPAddress",
+                                "Role": "Role"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/Accounts/${ProcessingFlow[2]/Destination/AccountId}",
+                            "Interface": "bmc.kepler.AccountService.ManagerAccount",
+                            "Destination": {
+                                "PasswordExpiration": "PasswordExpiration",
+                                "PasswordChangeRequired": "PasswordChangeRequired"
+                            },
+                            "CallIf": {
+                                "${Statements/IsLocalUser()}": true
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/SessionService/Sessions/:sessionid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${ProcessingFlow[3]/Destination/Valid}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#Session.Session",
+                        "@odata.id": "${Statements/GetOdataId()}",
+                        "@odata.type": "#Session.v1_7_2.Session",
+                        "Id": "${Statements/GetSessionId()}",
+                        "Name": "User Session",
+                        "ClientOriginIPAddress": "${ProcessingFlow[1]/Destination/ClientOriginIPAddress}",
+                        "CreatedTime": "${ProcessingFlow[1]/Destination/CreatedTime}",
+                        "Roles": "${ProcessingFlow[1]/Destination/Role}",
+                        "SessionType": "${Statements/ConvertSessionType()}",
+                        "OemSessionType": "${ProcessingFlow[1]/Destination/SessionType}",
+                        "Oem": {
+                            "{{OemIdentifier}}": {
+                                "UserAccount": "${ProcessingFlow[1]/Destination/UserName}",
+                                "LoginTime": "${ProcessingFlow[1]/Destination/CreatedTime}",
+                                "UserIP": "${ProcessingFlow[1]/Destination/ClientOriginIPAddress}",
+                                "UserTag": "${ProcessingFlow[1]/Destination/SessionType}",
+                                "MySession": "${Statements/IsMySession()}",
+                                "UserId": "${Statements/GetUserId()}",
+                                "UserValidDays": "${Statements/GetUserValidDays()}",
+                                "AccountInsecurePromptEnabled": "${ProcessingFlow[2]/Destination/PasswordChangeRequired}",
+                                "UserRole": "${ProcessingFlow[1]/Destination/Role}"
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "GetSessionId": {
+                            "Input": "${Uri/sessionid}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return string.lower(Input)"
+                                }
+                            ]
+                        },
+                        "GetOdataId": {
+                            "Input": "${Uri/sessionid}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return string.lower(Input)"
+                                },
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/redfish/v1/SessionService/Sessions/"
+                                }
+                            ]
+                        },
+                        "IsMySession": {
+                            "Input": "${ProcessingFlow[1]/Destination/UserName}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return Input == Context.UserName"
+                                }
+                            ]
+                        },
+                        "GetUserValidDays": {
+                            "Input": "${ProcessingFlow[2]/Destination/PasswordExpiration}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.account.get_pwd_valid_days(Input)"
+                                }
+                            ]
+                        },
+                        "GetUserId": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return tonumber(ProcessingFlow[1].Destination.AccountId)"
+                                }
+                            ]
+                        },
+                        "ConvertSessionType": {
+                            "Input": "${ProcessingFlow[1]/Destination/SessionType}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "GUI",
+                                            "To": "WebUI"
+                                        },
+                                        {
+                                            "Case": "Redfish",
+                                            "To": "Redfish"
+                                        },
+                                        {
+                                            "Case": "CLI",
+                                            "To": "ManagerConsole"
+                                        },
+                                        {
+                                            "Case": "SSO",
+                                            "To": "OEM"
+                                        },
+                                        {
+                                            "Case": "KVM(Shared)",
+                                            "To": "KVMIP"
+                                        },
+                                        {
+                                            "Case": "KVM(Private)",
+                                            "To": "KVMIP"
+                                        },
+                                        {
+                                            "Case": "VNC(Shared)",
+                                            "To": "OEM"
+                                        },
+                                        {
+                                            "Case": "VNC(Private)",
+                                            "To": "OEM"
+                                        },
+                                        {
+                                            "Case": "KVM_VMM",
+                                            "To": "KVMIP"
+                                        },
+                                        {
+                                            "Case": "VIDEO",
+                                            "To": "OEM"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/SessionService/Sessions/${Statements/GetSessionId()}",
+                            "Interface": "bmc.kepler.SessionService.Session",
+                            "Destination": {
+                                "UserName": "UserName",
+                                "CreatedTime": "CreatedTime",
+                                "ClientOriginIPAddress": "ClientOriginIPAddress",
+                                "AccountId": "AccountId",
+                                "Role": "Role",
+                                "SessionType": "SessionType"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/Accounts/${ProcessingFlow[1]/Destination/AccountId}",
+                            "Interface": "bmc.kepler.AccountService.ManagerAccount",
+                            "Destination": {
+                                "PasswordChangeRequired": "PasswordChangeRequired",
+                                "PasswordExpiration": "PasswordExpiration"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "IsValidPath",
+                            "Params": [
+                                "/bmc/kepler/SessionService/Sessions/${Statements/GetSessionId()}"
+                            ],
+                            "Destination": {
+                                "Valid": "Valid"
+                            },
+                            "CallIf": "CheckUri"
+                        }
+                    ]
+                },
+                {
+                    "Type": "DELETE",
+                    "LockdownAllow": true,
+                    "ResourceExist": {
+                        "${ProcessingFlow[1]/Destination/Valid}": true
+                    },
+                    "Statements": {
+                        "GetSessionId": {
+                            "Input": "${Uri/sessionid}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return string.lower(Input)"
+                                }
+                            ]
+                        },
+                        "GetOpType": {
+                            "Input": "${Statements/GetSessionId()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if not Context.SessionId then return 2 end return (string.lower(Context.SessionId) == Input) and 0 or 2"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "IsValidPath",
+                            "Params": [
+                                "/bmc/kepler/SessionService/Sessions/${Statements/GetSessionId()}"
+                            ],
+                            "Destination": {
+                                "Valid": "Valid"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/SessionService/Sessions/${Statements/GetSessionId()}",
+                            "Interface": "bmc.kepler.SessionService.Session",
+                            "Name": "SessionDelete",
+                            "Params": [
+                                "${Statements/GetOpType()}"
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

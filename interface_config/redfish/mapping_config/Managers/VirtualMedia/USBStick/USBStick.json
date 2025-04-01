@@ -1,0 +1,102 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/VirtualMedia/USBStick",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true,
+                        "${ProcessingFlow[3]/Destination/BiosSupport}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#VirtualMedia.VirtualMedia",
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/VirtualMedia/USBStick",
+                        "@odata.type": "#VirtualMedia.v1_0_2.VirtualMedia",
+                        "Id": "USBStick",
+                        "Name": "Removable Virtual Media",
+                        "MediaTypes": [
+                            "USBStick"
+                        ],
+                        "Image": null,
+                        "ImageName": null,
+                        "ConnectedVia": "${Statements/ConnectedVia()}",
+                        "Inserted": "${Statements/Inserted()}"
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        },
+                        "Inserted": {
+                            "Input": "${ProcessingFlow[1]/Destination/ConnectState}",
+                            "Steps": [
+                                {
+                                    "Type": "Convert",
+                                    "Formula": "NumberToBool"
+                                }
+                            ]
+                        },
+                        "ConnectedVia": {
+                            "Input": "${ProcessingFlow[1]/Destination/ConnectState}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 1,
+                                            "To": "Oem"
+                                        },
+                                        {
+                                            "To": "NotConnected"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/UsbDevices/SP",
+                            "Interface": "bmc.kepler.Managers.UsbDevice.Ums",
+                            "Destination": {
+                                "ConnectState": "ConnectState"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Managers.Ums",
+                                {
+                                    "Name": "USB Mass Storage for SP"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[2]/Destination/Path}",
+                            "Interface": "bmc.kepler.Managers.Ums",
+                            "Destination": {
+                                "BiosSupport": "BiosSupport"
+                            },
+                            "CallIf": "CheckUri"
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

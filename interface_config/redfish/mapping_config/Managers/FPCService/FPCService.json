@@ -1,0 +1,86 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/FPCService",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#FPCServiceCollection.FPCServiceCollection",
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/FPCService",
+                        "@odata.type": "#FPCServiceCollection.FPCServiceCollection",
+                        "Name": "FPCService",
+                        "Members@odata.count": "${Statements/ShowMembersCnt()}",
+                        "Members": "${Statements/ShowMembersInfo()}"
+                    },
+                    "Statements": {
+                        "LicenseFPCStates": {
+                            "Input": "${ProcessingFlow[2]/Destination/HostType}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "Multihost",
+                                            "To": true
+                                        },
+                                        {
+                                            "To": "${ProcessingFlow[1]/Destination/Status}"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        },
+                        "ShowMembersInfo": {
+                            "Input": "${Statements/LicenseFPCStates()}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.fpcmemory.get_fpc_members(Input, ${Uri/managerid})"
+                                }
+                            ]
+                        },
+                        "ShowMembersCnt": {
+                            "Input": "${Statements/ShowMembersInfo()}",
+                            "Steps": [
+                                {
+                                    "Type": "Count"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/LicenseService/Features/FPC",
+                            "Interface": "bmc.kepler.LicenseService.Feature",
+                            "Destination": {
+                                "Status": "Status"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/Multihost",
+                            "Interface": "bmc.kepler.Managers.Multihost",
+                            "Destination": {
+                                "HostType": "HostType"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

@@ -1,0 +1,98 @@
+{
+    "Resources": [
+        {
+            "Uri": "/UI/Rest/JobService/DeleteJobs",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "JobIds": {
+                                "Type": "array",
+                                "Required": true,
+                                "Items": {
+                                    "Type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "RspBody": {},
+                    "Statements": {
+                        "GetJobPath":{
+                            "Input": "${ReqBody/JobIds}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.sp.get_delete_job_path(Input)"
+                                }
+                            ]
+                        },
+                        "DeleteJobs": {
+                            "Input": "${Statements/GetJobPath()}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/SPService/Delete/Jobs"
+                                },
+                                {
+                                    "Type": "Expand"
+                                },
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return ''"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "IsValidPath",
+                            "Params": ["${Statements/DeleteJobs()}"],
+                            "Destination": {
+                                "Valid": "Valid"
+                            },
+                            "CallIf": "CheckUri"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/SPService/Delete/Jobs/bmc/kepler/JobService/Jobs/:id",
+            "Interfaces": [
+                {
+                    "Type": "Get",
+                    "RspBody": {},
+                    "Statements": {
+                        "Print": {
+                            "Input": "${Uri/id}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.sp.print_id(Input)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/JobService/Jobs/${Uri/id}",
+                            "Interface": "bmc.kepler.JobService.Job",
+                            "Name": "DeleteJob",
+                            "Params": [
+                                "${Statements/Print()}"
+                            ],
+                            "Destination": {}
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

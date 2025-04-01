@@ -1,0 +1,257 @@
+{
+    "Resources": [
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.15.1/cpuEntireStatus/Readonly",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "cpuEntireStatus": "${Statements/GetCpuEntireStatus()}"
+                    },
+                    "Statements": {
+                        "ExpandCPU": {
+                            "Input": "${ProcessingFlow[1]/Destination/Members}",
+                            "Steps": [
+                                {
+                                    "Type": "Expand"
+                                }
+                            ]
+                        },
+                        "GetCpuEntireStatus": {
+                            "Input": "${Statements/ExpandCPU()}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.health.get_entire_status(Input, 'cpuStatus')"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/Processors/CPU",
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.15.50/cpuDescriptionTable/Readonly",
+            "Sequence": [
+                {
+                    "Name": "cpuIndex",
+                    "Type": "integer",
+                    "Access": "Readonly",
+                    "Primary": true
+                },
+                {
+                    "Name": "cpuManufacturer",
+                    "Type": "string",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "cpuFamily",
+                    "Type": "string",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "cpuType",
+                    "Type": "string",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "cpuClockRate",
+                    "Type": "string",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "cpuStatus",
+                    "Type": "integer",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "cpuAvailability",
+                    "Type": "integer",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "cpuLocation",
+                    "Type": "string",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "cpuFunction",
+                    "Type": "string",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "cpuDevicename",
+                    "Type": "string",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "cpuProcessorID",
+                    "Type": "string",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "cpuCoreCount",
+                    "Type": "integer",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "cpuThreadCount",
+                    "Type": "integer",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "cpuMemoryTechnology",
+                    "Type": "string",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "cpuL1Cache-K",
+                    "Type": "integer",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "cpuL2Cache-K",
+                    "Type": "integer",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "cpuL3Cache-K",
+                    "Type": "integer",
+                    "Access": "Readonly"
+                }
+            ],
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "Sequence": "${Statements/GetCPUInfo()}"
+                    },
+                    "Statements": {
+                        "GetCPUInfo": {
+                            "Input": "${ProcessingFlow[1]/Destination/Members}",
+                            "Steps": [
+                                {
+                                    "Type": "Expand"
+                                },
+                                {
+                                    "Type": "Script",
+                                    "Formula": "get_cpu_list.lua"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/Processors/CPU",
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/bmc/kepler/Systems/:systemid/Processors/CPU/:cpu_id",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "cpuIndex": "${ProcessingFlow[1]/Destination/Id}",
+                        "cpuManufacturer": "${ProcessingFlow[1]/Destination/Manufacturer}",
+                        "cpuFamily": "${ProcessingFlow[1]/Destination/Family}",
+                        "cpuType": "${ProcessingFlow[1]/Destination/Model}",
+                        "cpuClockRate": "${Statements/GetCPUClockRate()}",
+                        "cpuStatus": "${Statements/GetCPUStatus()}",
+                        "cpuDevicename": "${ProcessingFlow[2]/Destination/DeviceLocator}",
+                        "Presence": "${ProcessingFlow[1]/Destination/Presence}",
+                        "cpuAvailability": 1,
+                        "cpuLocation": "${ProcessingFlow[1]/Destination/Position}",
+                        "cpuFunction": "processor",
+                        "cpuProcessorID": "${Statements/GetProcessorID()}",
+                        "cpuCoreCount": "${ProcessingFlow[2]/Destination/TotalCores}",
+                        "cpuThreadCount": "${ProcessingFlow[2]/Destination/TotalThreads}",
+                        "cpuMemoryTechnology": "${ProcessingFlow[2]/Destination/Characteristics}",
+                        "cpuL1Cache-K": "${ProcessingFlow[2]/Destination/L1Cache}",
+                        "cpuL2Cache-K": "${ProcessingFlow[2]/Destination/L2Cache}",
+                        "cpuL3Cache-K": "${ProcessingFlow[2]/Destination/L3Cache}"
+                    },
+                    "Statements": {
+                        "GetProcessorID": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "get_processor_id.lua"
+                                }
+                            ]
+                        },
+                        "GetCPUClockRate": {
+                            "Input": "${ProcessingFlow[2]/Destination/CurrentSpeedMHz}",
+                            "Steps": [
+                                {
+                                    "Type": "Convert",
+                                    "Formula": "NumberToString"
+                                },
+                                {
+                                    "Type": "Suffix-Add",
+                                    "Formula": " MHz"
+                                }
+                            ]
+                        },
+                        "GetCPUStatus": {
+                            "Input": "${ProcessingFlow[1]/Destination/Health}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return Input + 1"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/Processors/CPU/${Uri/cpu_id}",
+                            "Interface": "bmc.kepler.Systems.Processor",
+                            "Destination": {
+                                "Id": "Id",
+                                "Manufacturer": "Manufacturer",
+                                "Family": "Family",
+                                "Model": "Model",
+                                "Health": "Health",
+                                "Presence": "Presence",
+                                "Position": "Position"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/Processors/CPU/${Uri/cpu_id}",
+                            "Interface": "bmc.kepler.Systems.Processor.CPU",
+                            "Destination": {
+                                "CurrentSpeedMHz": "CurrentSpeedMHz",
+                                "DeviceLocator": "DeviceLocator",
+                                "ProcessorID": "ProcessorID",
+                                "TotalCores": "TotalCores",
+                                "TotalThreads": "TotalThreads",
+                                "Characteristics": "Characteristics",
+                                "L1Cache": "L1Cache",
+                                "L2Cache": "L2Cache",
+                                "L3Cache": "L3Cache"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

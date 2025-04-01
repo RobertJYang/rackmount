@@ -1,0 +1,325 @@
+{
+    "Resources": [
+        {
+            "Uri": "/cli/v1/_/ethport",
+            "Interfaces": [
+                {
+                    "Type": "Get",
+                    "Description": "Get usable eth port",
+                    "Usage": "ipmcget -d ethport",
+                    "RspBody": {
+                        "port_list": "${Statements/port_list()}"
+                    },
+                    "Statements": {
+                        "port_list": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.network.get_port_list(ProcessingFlow[1].Destination.port_list)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Managers/1/EthernetInterfaces",
+                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.MgmtPort",
+                            "Destination": {
+                                "Members": "port_list"
+                            }
+                        }
+                    ],
+                    "Echoes": [
+                        "ipmcget/_ethport"
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/bmc/kepler/Managers/1/EthernetInterfaces/:Id",
+            "Interfaces": [
+                {
+                    "Type": "Get",
+                    "RspBody": {
+                        "Id": "${ProcessingFlow[1]/Destination/EthId}",
+                        "Type": "${ProcessingFlow[1]/Destination/Type}",
+                        "LinkStatus": "${ProcessingFlow[1]/Destination/LinkStatus}"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/EthernetInterfaces/${Uri/Id}",
+                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.MgmtPort",
+                            "Destination": {
+                                "EthId": "EthId",
+                                "Type": "Type",
+                                "LinkStatus": "LinkStatus"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/expand/ethport/bmc/kepler/Systems/1/NetworkAdapters/:cardid/Ports/:portid",
+            "Interfaces": [
+                {
+                    "Type": "Get",
+                    "RspBody": {
+                        "Id": "${ProcessingFlow[1]/Destination/PortID}",
+                        "LinkStatus": "${ProcessingFlow[1]/Destination/LinkStatus}",
+                        "Type": "${ProcessingFlow[1]/Destination/Type}"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/NetworkAdapters/${Uri/cardid}/Ports/${Uri/portid}",
+                            "Interface": "bmc.kepler.Systems.NetworkPort",
+                            "Destination": {
+                                "PortID": "PortID",
+                                "LinkStatus": "LinkStatus",
+                                "Type": "Type"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/cli/v1/_/ipinfo",
+            "Interfaces": [
+                {
+                    "Type": "Get",
+                    "Description": "Get ip information",
+                    "Usage": "ipmcget -d ipinfo",
+                    "RspBody": {
+                        "NetMode": "${ProcessingFlow[1]/Destination/NetMode}",
+                        "EthName": "${ProcessingFlow[1]/Destination/EthName}",
+                        "Mac": "${ProcessingFlow[1]/Destination/Mac}",
+                        "LinkLocalAddress": "${ProcessingFlow[1]/Destination/LinkLocalAddress}",
+                        "SLAACAddressList": "${ProcessingFlow[1]/Destination/SLAACAddressList}",
+                        "NcsiEnable": "${ProcessingFlow[1]/Destination/NcsiEnable}",
+                        "NCSIVLANEnable": "${ProcessingFlow[1]/Destination/NCSIVLANEnable}",
+                        "NCSIVLANId": "${ProcessingFlow[1]/Destination/NCSIVLANId}",
+                        "IpModeIpv4": "${ProcessingFlow[2]/Destination/IpModeIpv4}",
+                        "IpAddrIpv4": "${ProcessingFlow[2]/Destination/IpAddrIpv4}",
+                        "SubnetMask": "${ProcessingFlow[2]/Destination/SubnetMask}",
+                        "DefaultGatewayIpv4": "${ProcessingFlow[2]/Destination/DefaultGatewayIpv4}",
+                        "BackupIpAddrIpv4": "${ProcessingFlow[2]/Destination/BackupIpAddrIpv4}",
+                        "BackupSubnetMaskIpv4": "${ProcessingFlow[2]/Destination/BackupSubnetMaskIpv4}",
+                        "IpModeIpv6": "${ProcessingFlow[3]/Destination/IpModeIpv6}",
+                        "IpAddrIpv6": "${ProcessingFlow[3]/Destination/IpAddrIpv6}",
+                        "PrefixLength": "${ProcessingFlow[3]/Destination/PrefixLength}",
+                        "DefaultGatewayIpv6": "${ProcessingFlow[3]/Destination/DefaultGatewayIpv6}",
+                        "DedicatedVLANEnable": "${ProcessingFlow[4]/Destination/DedicatedVLANEnable}",
+                        "DedicatedVLANId": "${ProcessingFlow[4]/Destination/DedicatedVLANId}",
+                        "BackupIpActivated": "${ProcessingFlow[1]/Destination/BackupIpActivated}",
+                        "ActivePort": "${Statements/get_active_port_info()}",
+                        "IpVersion": "${ProcessingFlow[1]/Destination/IpVersion}"
+                    },
+                    "Statements": {
+                        "get_active_port_info": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.bmc_network.get_active_port_info(ProcessingFlow[1].Destination.PortId)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/EthernetInterfaces",
+                            "Interface": "bmc.kepler.Managers.EthernetInterfaces",
+                            "Destination": {
+                                "NetMode": "NetMode",
+                                "EthName": "EthName",
+                                "Mac": "Mac",
+                                "PortId": "PortId",
+                                "LinkLocalAddress": "LinkLocalAddress",
+                                "SLAACAddressList": "SLAACAddressList",
+                                "NcsiEnable": "NcsiEnable",
+                                "VLANEnable": "NCSIVLANEnable",
+                                "VLANId": "NCSIVLANId",
+                                "BackupIpActivated": "BackupIpActivated",
+                                "IpVersion": "IpVersion"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/EthernetInterfaces/Ipv4",
+                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.Ipv4",
+                            "Destination": {
+                                "IpMode": "IpModeIpv4",
+                                "IpAddr": "IpAddrIpv4",
+                                "SubnetMask": "SubnetMask",
+                                "DefaultGateway": "DefaultGatewayIpv4",
+                                "BackupIpAddr": "BackupIpAddrIpv4",
+                                "BackupSubnetMask": "BackupSubnetMaskIpv4"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/EthernetInterfaces/Ipv6",
+                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.Ipv6",
+                            "Destination": {
+                                "IpMode": "IpModeIpv6",
+                                "IpAddr": "IpAddrIpv6",
+                                "PrefixLength": "PrefixLength",
+                                "DefaultGateway": "DefaultGatewayIpv6"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/EthernetInterfaces/1",
+                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.MgmtPort",
+                            "Destination": {
+                                "VLANEnabled": "DedicatedVLANEnable",
+                                "VLANId": "DedicatedVLANId"
+                            }
+                        }
+                    ],
+                    "Echoes": [
+                        "ipmcget/_ipinfo",
+                        ""
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/cli/v1/_/lldpinfo",
+            "Interfaces": [
+                {
+                    "Type": "Get",
+                    "Description": "Get LLDP information",
+                    "Usage": "ipmcget -d lldpinfo",
+                    "RspBody": {
+                        "Enabled": "${ProcessingFlow[1]/Destination/Enabled}"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/LldpConfig",
+                            "Interface": "bmc.kepler.Managers.LldpConfig",
+                            "Destination": {
+                                "Enabled": "Enabled"
+                            }
+                        }
+                    ],
+                    "Echoes": [
+                        "ipmcget/_lldpinfo",
+                        ""
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/cli/v1/_/macaddr",
+            "Interfaces": [
+                {
+                    "Type": "Get",
+                    "Description": "Get mac address",
+                    "Usage": "ipmcget -d macaddr",
+                    "RspBody": {
+                        "AdapterListExpand": "${Statements/AdapterListExpand()}"
+                    },
+                    "Statements": {
+                        "AdapterListExpand": {
+                            "Input": "${ProcessingFlow[1]/Destination/AdapterList}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/expand/macaddr"
+                                },
+                                {
+                                    "Type": "Expand"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/NetworkAdapters",
+                            "Destination": {
+                                "Members": "AdapterList"
+                            }
+                        }
+                    ],
+                    "Echoes": [
+                        "ipmcget/_macaddr"
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/expand/macaddr/bmc/kepler/Systems/1/NetworkAdapters/:NetworkAdapter_Id",
+            "Interfaces": [
+                {
+                    "Type": "Get",
+                    "RspBody": {
+                        "DeviceLocator": "${ProcessingFlow[1]/Destination/DeviceLocator}",
+                        "PortListExpand": "${Statements/PortListExpand()}"
+                    },
+                    "Statements": {
+                        "PortListExpand": {
+                            "Input": "${ProcessingFlow[2]/Destination/PortList}",
+                            "Steps": [
+                                {
+                                    "Type": "Expand"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/NetworkAdapters/${Uri/NetworkAdapter_Id}",
+                            "Interface": "bmc.kepler.Systems.NetworkAdapter",
+                            "Destination": {
+                                "DeviceLocator": "DeviceLocator"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/NetworkAdapters/${Uri/NetworkAdapter_Id}/Ports",
+                            "Interface": "bmc.kepler.Systems.NetworkPort",
+                            "Destination": {
+                                "Members": "PortList"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/bmc/kepler/Systems/1/NetworkAdapters/:Adapter_Id/Ports/:Port_Id",
+            "Interfaces": [
+                {
+                    "Type": "Get",
+                    "RspBody": {
+                        "PortID": "${ProcessingFlow[1]/Destination/PortID}",
+                        "NetDevFuncType": "${ProcessingFlow[1]/Destination/NetDevFuncType}",
+                        "MACAddress": "${ProcessingFlow[1]/Destination/MACAddress}",
+                        "PermanentMACAddress": "${ProcessingFlow[1]/Destination/PermanentMACAddress}"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/NetworkAdapters/${Uri/Adapter_Id}/Ports/${Uri/Port_Id}",
+                            "Interface": "bmc.kepler.Systems.NetworkPort",
+                            "Destination": {
+                                "PortID": "PortID",
+                                "NetDevFuncType": "NetDevFuncType",
+                                "MACAddress": "MACAddress",
+                                "PermanentMACAddress": "PermanentMACAddress"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

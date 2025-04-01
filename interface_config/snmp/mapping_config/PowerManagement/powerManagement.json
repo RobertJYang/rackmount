@@ -1,0 +1,286 @@
+{
+    "Resources": [
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.23.1/powerCappingEnable/Readwrite",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "powerCappingEnable": "${Statements/GetpowerCappingEnable()}"
+                    },
+                    "Statements": {
+                        "GetpowerCappingEnable": {
+                            "Input": "${ProcessingFlow[1]/Destination/PowerLimitEnabled}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": false,
+                                            "To": 1
+                                        },
+                                        {
+                                            "Case": true,
+                                            "To": 2
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/PowerStrategy",
+                            "Interface": "bmc.kepler.Systems.PowerStrategy",
+                            "Destination": {
+                                "PowerLimitEnabled": "PowerLimitEnabled"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "LockdownAllow": false,
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "powerCappingEnable": {
+                                "Type": "integer",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            1,
+                                            2
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "GetpowerCappingEnable": {
+                            "Input": "${ReqBody/powerCappingEnable}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 1,
+                                            "To": false
+                                        },
+                                        {
+                                            "Case": 2,
+                                            "To": true
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/1/PowerStrategy",
+                            "Interface": "bmc.kepler.Systems.PowerStrategy",
+                            "Name": "SetPowerLimitEnabled",
+                            "Params": [
+                                "${Statements/GetpowerCappingEnable()}"
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.23.2/powerCappingValue/Readwrite",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "powerCappingValue": "${Statements/GetpowerCappingValue()}"
+                    },
+                    "Statements": {
+                        "GetpowerCappingValue": {
+                            "Input": "${ProcessingFlow[1]/Destination/PowerLimitValue}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 65535,
+                                            "To": -1
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/PowerStrategy",
+                            "Interface": "bmc.kepler.Systems.PowerStrategy",
+                            "Destination": {
+                                "PowerLimitValue": "PowerLimitValue"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "LockdownAllow": false,
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "powerCappingValue": {
+                                "Type": "integer",
+                                "Required": true
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "CheckpowerCappingValue": {
+                            "Input": "${ReqBody/powerCappingValue}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if Input < 1 or Input > ProcessingFlow[1].Destination.MaxPowerLimitInWatts then error(custom_messages.ValueOutOfRange(Input)) else return true end"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/PowerStrategy",
+                            "Interface": "bmc.kepler.Systems.PowerStrategy",
+                            "Destination": {
+                                "MaxPowerLimitInWatts": "MaxPowerLimitInWatts"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/1/PowerStrategy",
+                            "Interface": "bmc.kepler.Systems.PowerStrategy",
+                            "Name": "SetPowerLimitValue",
+                            "Params": [
+                                "${ReqBody/powerCappingValue}"
+                            ],
+                            "CallIf": {
+                                "${Statements/CheckpowerCappingValue()}": true
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.23.3/powerCappingFailureAction/Readwrite",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "powerCappingFailureAction": "${Statements/GetpowerCappingFailureAction()}"
+                    },
+                    "Statements": {
+                        "GetpowerCappingFailureAction": {
+                            "Input": "${ProcessingFlow[1]/Destination/PowerLimitException}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "NoAction",
+                                            "To": 1
+                                        },
+                                        {
+                                            "Case": "HardPowerOff",
+                                            "To": 2
+                                        },
+                                        {
+                                            "Case": "Reset",
+                                            "To": 3
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/PowerStrategy",
+                            "Interface": "bmc.kepler.Systems.PowerStrategy",
+                            "Destination": {
+                                "PowerLimitException": "PowerLimitException"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "LockdownAllow": false,
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "powerCappingFailureAction": {
+                                "Type": "integer",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            1,
+                                            2,
+                                            3
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "GetpowerCappingFailureAction": {
+                            "Input": "${ReqBody/powerCappingFailureAction}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 1,
+                                            "To": "NoAction"
+                                        },
+                                        {
+                                            "Case": 2,
+                                            "To": "HardPowerOff"
+                                        },
+                                        {
+                                            "Case": 3,
+                                            "To": "Reset"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/PowerStrategy",
+                            "Interface": "bmc.kepler.Systems.PowerStrategy",
+                            "Source": {
+                                "PowerLimitException": "${Statements/GetpowerCappingFailureAction()}"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

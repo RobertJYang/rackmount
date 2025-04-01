@@ -1,0 +1,390 @@
+{
+    "Resources": [
+        {
+            "Uri": "/UI/Rest/AccessMgnt/Kerberos",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "Enabled": "${ProcessingFlow[1]/Destination/Enabled}",
+                        "IPAddress": "${ProcessingFlow[1]/Destination/IPAddress}",
+                        "Port": "${ProcessingFlow[1]/Destination/Port}",
+                        "Domain": "${ProcessingFlow[1]/Destination/Domain}",
+                        "Group": {
+                            "Count": 5,
+                            "Members": "${Statements/GetGroupMembers()}"
+                        }
+                    },
+                    "Statements": {
+                        "GetGroupMembers": {
+                            "Input": "${ProcessingFlow[2]/Destination/Members}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/Expand/Kerberos"
+                                },
+                                {
+                                    "Type": "Expand",
+                                    "Formula": "1"
+                                },
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local groups = cjson.json_object_new_array() for i in pairs(Input) do if Input[i].GroupType == 1 then Input[i].GroupType = nil groups[#groups + 1] = Input[i] end end return groups"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/Kerberos",
+                            "Interface": "bmc.kepler.AccountService.Kerberos",
+                            "Destination": {
+                                "Enabled": "Enabled",
+                                "Port": "Port",
+                                "Address": "IPAddress",
+                                "Realm": "Domain"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/AccountService/RemoteGroups",
+                            "Interface": "bmc.kepler.AccountService.RemoteGroup",
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "IPAddress": {
+                                "Type": "string"
+                            },
+                            "Port": {
+                                "Type": "number",
+                                "Validator": [
+                                    {
+                                        "Type": "Range",
+                                        "Formula": [
+                                            1,
+                                            65535
+                                        ]
+                                    }
+                                ]
+                            },
+                            "Domain": {
+                                "Type": "string"
+                            },
+                            "Group": {
+                                "Type": "array",
+                                "Items": {
+                                    "Type": "object",
+                                    "Properties": {
+                                        "ID": {
+                                            "Type": "integer",
+                                            "Validator": [
+                                                {
+                                                    "Type": "Range",
+                                                    "Formula": [
+                                                        0,
+                                                        5
+                                                    ]
+                                                }
+                                            ]
+                                        },
+                                        "Name": {
+                                            "Type": "string"
+                                        },
+                                        "DelGroupFlag": {
+                                            "Type": "boolean"
+                                        },
+                                        "SID": {
+                                            "Type": "string"
+                                        },
+                                        "RoleID": {
+                                            "Type": "string"
+                                        },
+                                        "LoginInterface": {
+                                            "Type": "array",
+                                            "Items": {
+                                                "Type": "string"
+                                            }
+                                        },
+                                        "LoginRule": {
+                                            "Type": "array",
+                                            "Items": {
+                                                "Type": "string"
+                                            }
+                                        },
+                                        "Domain": {
+                                            "Type": "string"
+                                        }
+                                    }
+                                }
+                            },
+                            "ReauthKey": {
+                                "Type": "string",
+                                "Sensitive": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Length",
+                                        "Formula": [
+                                            1,
+                                            128
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "Reauth": "${ReqBody/ReauthKey}",
+                    "Statements": {
+                        "GetUserRoleId": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "access_mgnt/get_kerberos_user_role_id.lua"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/Kerberos",
+                            "Interface": "bmc.kepler.AccountService.Kerberos",
+                            "Source": {
+                                "Address": "${ReqBody/IPAddress}",
+                                "Port": "${ReqBody/Port}",
+                                "Realm": "${ReqBody/Domain}"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/RemoteGroups/KERBEROS1_${#INDEX}",
+                            "Interface": "bmc.kepler.AccountService.RemoteGroup",
+                            "Source": {
+                                "Name": "${ReqBody/Group[#INDEX]/Name}",
+                                "Folder": "${ReqBody/Group[#INDEX]/Domain}",
+                                "SID": "${ReqBody/Group[#INDEX]/SID}",
+                                "UserRoleId": "${Statements/GetUserRoleId()[#INDEX]}",
+                                "PermitRuleIds": "${ReqBody/Group[#INDEX]/LoginRule}",
+                                "LoginInterface": "${ReqBody/Group[#INDEX]/LoginInterface}"
+                            },
+                            "Foreach": "${ReqBody/Group}"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/AccessMgnt/Kerberos/State",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "Enabled": "Enabled"
+                    }
+                },
+                {
+                    "Type": "PATCH",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "Enabled": {
+                                "Type": "boolean"
+                            }
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/Kerberos",
+                            "Interface": "bmc.kepler.AccountService.Kerberos",
+                            "Source": {
+                                "Enabled": "${ReqBody/Enabled}"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/Expand/Kerberos/bmc/kepler/AccountService/RemoteGroups/:groupid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "GroupType": "${ProcessingFlow[1]/Destination/GroupType}",
+                        "ID": "${Statements/GetID()}",
+                        "Name": "${ProcessingFlow[1]/Destination/Name}",
+                        "Domain": "${ProcessingFlow[1]/Destination/Domain}",
+                        "SID": "${ProcessingFlow[1]/Destination/SID}",
+                        "RoleID": "${Statements/GetRoleID()}",
+                        "LoginRule": "${Statements/GetLoginRule()}",
+                        "LoginInterface": "${ProcessingFlow[1]/Destination/LoginInterface}"
+                    },
+                    "Statements": {
+                        "GetID": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local p1, p2 = string.find(Uri.groupid, '_', 1, true) return tonumber(string.sub(Uri.groupid, p2 + 1)) - 1"
+                                }
+                            ]
+                        },
+                        "GetRoleID": {
+                            "Input": "${ProcessingFlow[1]/Destination/UserRoleId}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 2,
+                                            "To": "Common User"
+                                        },
+                                        {
+                                            "Case": 3,
+                                            "To": "Operator"
+                                        },
+                                        {
+                                            "Case": 4,
+                                            "To": "Administrator"
+                                        },
+                                        {
+                                            "Case": 5,
+                                            "To": "Custom Role 1"
+                                        },
+                                        {
+                                            "Case": 6,
+                                            "To": "Custom Role 2"
+                                        },
+                                        {
+                                            "Case": 7,
+                                            "To": "Custom Role 3"
+                                        },
+                                        {
+                                            "Case": 8,
+                                            "To": "Custom Role 4"
+                                        },
+                                        {
+                                            "To": "No Access"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetLoginRule": {
+                            "Input": "${ProcessingFlow[1]/Destination/PermitRuleIds}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Trim",
+                                    "Formula": "Rule"
+                                },
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/redfish/v1/Managers/1#/Oem/Huawei/LoginRule/"
+                                },
+                                {
+                                    "Type": "L-Pair",
+                                    "Formula": "@odata.id"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/RemoteGroups/${Uri/groupid}",
+                            "Interface": "bmc.kepler.AccountService.RemoteGroup",
+                            "Destination": {
+                                "GroupType": "GroupType",
+                                "Name": "Name",
+                                "Folder": "Domain",
+                                "SID": "SID",
+                                "UserRoleId": "UserRoleId",
+                                "PermitRuleIds": "PermitRuleIds",
+                                "LoginInterface": "LoginInterface"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/AccessMgnt/Kerberos/ImportKeyTab",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "Content": {
+                                "Type": "string",
+                                "Required": true
+                            },
+                            "ReauthKey": {
+                                "Type": "string",
+                                "Sensitive": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Length",
+                                        "Formula": [
+                                            1,
+                                            128
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "Reauth": "${ReqBody/ReauthKey}",
+                    "Statements": {
+                        "IsImportActionPermitted": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.utils.is_import_permitted('URI', ReqBody.Content, 'tab', 'Content', ProcessingFlow[1].Destination.Result)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/1/Security/File",
+                            "Interface": "bmc.kepler.Managers.Security.File",
+                            "Name": "IsPermitted",
+                            "Params": [
+                                "${ReqBody/Content}",
+                                "rw"
+                            ],
+                            "Destination": {
+                                "Result": "Result"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/AccountService/Kerberos",
+                            "Interface": "bmc.kepler.AccountService.Kerberos",
+                            "Name": "ImportKeyTable",
+                            "Params": [
+                                "${ReqBody/Content}"
+                            ],
+                            "CallIf": {
+                                "${Statements/IsImportActionPermitted()}": true
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

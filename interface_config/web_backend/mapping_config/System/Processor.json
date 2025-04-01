@@ -1,0 +1,260 @@
+{
+    "Resources": [
+        {
+            "Uri": "/UI/Rest/System/Processor",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "CPU": "${Statements/GetProcessor()}",
+                        "NPU": "${Statements/GetNpus()}"
+                    },
+                    "Statements": {
+                        "GetProcessor": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.processor.get_processor(ProcessingFlow[2].Destination.Members)"
+                                }
+                            ]
+                        },
+                        "GetNpus": {
+                            "Input": "${ProcessingFlow[3]/Destination/npu_list}",
+                            "Steps": [
+                                {
+                                    "Type": "Expand",
+                                    "Formula": 1
+                                },
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/get_npus.lua"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems",
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "${ProcessingFlow[1]/Destination/Members[#INDEX]}/Processors/CPU",
+                            "Destination": {
+                                "Members": "Members[#INDEX]"
+                            },
+                            "Foreach": "${ProcessingFlow[1]/Destination/Members}"
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/Processors/NPU",
+                            "Interface": "bmc.kepler.Systems.Processor",
+                            "Params": [
+                                1
+                            ],
+                            "Destination": {
+                                "Members": "npu_list"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/bmc/kepler/Systems/1/Processors/CPU/:cpuid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "DeviceLocator": "${Statements/GetDeviceLocator()}",
+                        "FrequencyMHz": "${ProcessingFlow[1]/Destination/FrequencyMHz}",
+                        "Identification": "${Statements/GetIdentification()}",
+                        "L1CacheKiB": "${ProcessingFlow[1]/Destination/L1CacheKiB}",
+                        "L2CacheKiB": "${ProcessingFlow[1]/Destination/L2CacheKiB}",
+                        "L3CacheKiB": "${ProcessingFlow[1]/Destination/L3CacheKiB}",
+                        "OtherParameters": "${ProcessingFlow[1]/Destination/OtherParameters}",
+                        "TotalCores": "${ProcessingFlow[1]/Destination/TotalCores}",
+                        "TotalThreads": "${ProcessingFlow[1]/Destination/TotalThreads}",
+                        "TotalEnabledThreads": "${ProcessingFlow[1]/Destination/TotalEnabledThreads}",
+                        "TotalEnabledCores": "${ProcessingFlow[1]/Destination/TotalEnabledCores}",
+                        "EnabledSetting": true,
+                        "Manufacturer": "${ProcessingFlow[2]/Destination/Manufacturer}",
+                        "Model": "${ProcessingFlow[2]/Destination/Model}",
+                        "PartNumber": "${ProcessingFlow[2]/Destination/PartNumber}",
+                        "SerialNumber": "${ProcessingFlow[2]/Destination/SerialNumber}",
+                        "State": "${Statements/GetState()}",
+                        "Position": "${ProcessingFlow[2]/Destination/Position}"
+                    },
+                    "Statements": {
+                        "GetDeviceLocator": {
+                            "Input": "${ProcessingFlow[1]/Destination/DeviceLocator}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if type(Input) ~= 'number' then return Input end return 'CPU' .. Input"
+                                }
+                            ]
+                        },
+                        "GetIdentification": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/get_format_identification.lua"
+                                }
+                            ]
+                        },
+                        "GetState": {
+                            "Input": "${ProcessingFlow[2]/Destination/State}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 1,
+                                            "To": "Present"
+                                        },
+                                        {
+                                            "To": "Absent"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/Processors/CPU/${Uri/cpuid}",
+                            "Interface": "bmc.kepler.Systems.Processor.CPU",
+                            "Destination": {
+                                "PhysicalId": "DeviceLocator",
+                                "CurrentSpeedMHz": "FrequencyMHz",
+                                "ProcessorID": "Identification",
+                                "L1Cache": "L1CacheKiB",
+                                "L2Cache": "L2CacheKiB",
+                                "L3Cache": "L3CacheKiB",
+                                "Characteristics": "OtherParameters",
+                                "TotalCores": "TotalCores",
+                                "TotalThreads": "TotalThreads",
+                                "TotalEnabledCores": "TotalEnabledCores",
+                                "TotalEnabledThreads": "TotalEnabledThreads"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/Processors/CPU/${Uri/cpuid}",
+                            "Interface": "bmc.kepler.Systems.Processor",
+                            "Destination": {
+                                "Manufacturer": "Manufacturer",
+                                "Model": "Model",
+                                "PartNumber": "PartNumber",
+                                "Presence": "State",
+                                "SN": "SerialNumber",
+                                "Position": "Position"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/bmc/kepler/Systems/:systemid/Processors/NPU/:npuid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "ComputeCapability": "${ProcessingFlow[1]/Destination/ComputeCapability}",
+                        "FirmwareVersion": "${ProcessingFlow[2]/Destination/FirmwareVersion}",
+                        "Name": "${ProcessingFlow[2]/Destination/Name}",
+                        "Manufacturer": "${ProcessingFlow[2]/Destination/Manufacturer}",
+                        "SerialNumber": "${ProcessingFlow[2]/Destination/SN}",
+                        "BoardSerialNumber": "${ProcessingFlow[4]/Destination/SerialNumber}",
+                        "State": "${Statements/GetState()}",
+                        "Model": "${Statements/GetModel()}",
+                        "PowerWatts": null
+                    },
+                    "Statements": {
+                        "GetState": {
+                            "Input": "${ProcessingFlow[2]/Destination/Presence}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 1,
+                                            "To": "Present"
+                                        },
+                                        {
+                                            "To": "Absent"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetModel": {
+                            "Input": "${ProcessingFlow[1]/Destination/Version}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local model = Input local position = string.find(model, ' ') if position == nil then return model else return string.sub(model, 1, position - 1) end"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/Processors/NPU/${Uri/npuid}",
+                            "Interface": "bmc.kepler.Systems.Processor.NPU",
+                            "Destination": {
+                                "ComputeCapability": "ComputeCapability",
+                                "Version": "Version",
+                                "Power": "Power"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/Processors/NPU/${Uri/npuid}",
+                            "Interface": "bmc.kepler.Systems.Processor",
+                            "Destination": {
+                                "Manufacturer": "Manufacturer",
+                                "FirmwareVersion": "FirmwareVersion",
+                                "Name": "Name",
+                                "SN": "SN",
+                                "Presence": "Presence",
+                                "Position": "Position"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.Board",
+                                {
+                                    "DeviceName": "${ProcessingFlow[2]/Destination/Position}"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[3]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.Board",
+                            "Destination": {
+                                "SerialNumber": "SerialNumber"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

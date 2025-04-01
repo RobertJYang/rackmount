@@ -1,0 +1,97 @@
+{
+    "Resources": [
+        {
+            "Uri": "/UI/Rest/BMCSettings/USBMgmtService",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${ProcessingFlow[1]/Destination/Supported}": true,
+                        "${ProcessingFlow[1]/Destination/Presence}": true
+                    },
+                    "RspBody": {
+                        "ServiceEnabled": "${ProcessingFlow[1]/Destination/Enabled}",
+                        "USBDevicePresence": "${ProcessingFlow[1]/Destination/USBDevicePresence}",
+                        "USBUncompressPassword": null
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/LocalOMService",
+                            "Interface": "bmc.kepler.Managers.LocalOMService.USB",
+                            "Destination": {
+                                "Supported": "Supported",
+                                "Presence": "Presence",
+                                "Enabled": "Enabled",
+                                "USBDevicePresence": "USBDevicePresence"
+                            },
+                            "CallIf": "CheckUri"
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ResourceExist": {
+                        "${ProcessingFlow[1]/Destination/Supported}": true,
+                        "${ProcessingFlow[1]/Destination/Presence}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "ServiceEnabled": {
+                                "Type": "boolean"
+                            },
+                            "USBUncompressPassword": {
+                                "Type": "string",
+                                "Sensitive": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Length",
+                                        "Formula": [
+                                            1,
+                                            32
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/LocalOMService",
+                            "Interface": "bmc.kepler.Managers.LocalOMService.USB",
+                            "Destination": {
+                                "Supported": "Supported",
+                                "Presence": "Presence"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/1/LocalOMService",
+                            "Interface": "bmc.kepler.Managers.LocalOMService.USB",
+                            "Name": "SetEnabled",
+                            "Params": [
+                                "${ReqBody/ServiceEnabled}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/ServiceEnabled}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/1/USBPorts",
+                            "Interface": "bmc.kepler.Managers.USBAuthentication",
+                            "Name": "SetDecryptPassword",
+                            "Params": [
+                                "${ReqBody/USBUncompressPassword}"
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

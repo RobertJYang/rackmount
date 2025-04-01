@@ -1,0 +1,362 @@
+{
+    "Resources": [
+        {
+            "Uri": "/UI/Rest/BMCSettings/NTP",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "AddressMode": "${ProcessingFlow[2]/Destination/NTPMode}",
+                        "MinPollingInterval": "${ProcessingFlow[2]/Destination/MinPoll}",
+                        "AuthEnabled": "${ProcessingFlow[8]/Destination/AuthEnabled}",
+                        "TimeZoneConfigurable": "${ProcessingFlow[3]/Destination/TimeZoneConfigurable}",
+                        "MaxPollingInterval": "${ProcessingFlow[2]/Destination/MaxPoll}",
+                        "DateTimeLocalOffset": "${ProcessingFlow[3]/Destination/TimeZoneName}",
+                        "ExtraServer": "${Statements/ExtraServer()}",
+                        "TimeZone": "${ProcessingFlow[3]/Destination/DateTimeLocalOffset}",
+                        "Enabled": "${ProcessingFlow[2]/Destination/Enabled}",
+                        "DHCPv4Enable": "${Statements/DHCPv4Enable()}",
+                        "DHCPv6Enable": "${Statements/DHCPv6Enable()}",
+                        "PreferredServer": "${ProcessingFlow[2]/Destination/PreferServer}",
+                        "ServerCount": "${ProcessingFlow[2]/Destination/NTPServerCount}",
+                        "AlternateServer": "${ProcessingFlow[2]/Destination/AlternateServer}"
+                    },
+                    "Statements": {
+                        "ExtraServer": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return table.concat(ProcessingFlow[2].Destination.ExtraServers, ',')"
+                                }
+                            ]
+                        },
+                        "DHCPv4Enable": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return not (ProcessingFlow[6].Destination.IpVersion == 'IPv6' or ProcessingFlow[4].Destination.IpMode == 'Static')"
+                                }
+                            ]
+                        },
+                        "DHCPv6Enable": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return not (ProcessingFlow[6].Destination.IpVersion == 'IPv4' or ProcessingFlow[5].Destination.IpMode == 'Static')"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Managers",
+                            "Interface": "bmc.kepler.Managers.Ntp",
+                            "Destination": {
+                                "Members": "NtpPaths"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/NtpPaths[1]}",
+                            "Interface": "bmc.kepler.Managers.Ntp",
+                            "Destination": {
+                                "Enabled": "Enabled",
+                                "PreferServer": "PreferServer",
+                                "AlternateServer": "AlternateServer",
+                                "ExtraServers": "ExtraServers",
+                                "NTPServerCount": "NTPServerCount",
+                                "NTPMode": "NTPMode",
+                                "MinPoll": "MinPoll",
+                                "MaxPoll": "MaxPoll"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/NtpPaths[1]}",
+                            "Interface": "bmc.kepler.Managers.Time",
+                            "Destination": {
+                                "DateTimeLocalOffset": "DateTimeLocalOffset",
+                                "TimeZoneName": "TimeZoneName",
+                                "TimeZoneConfigurable": "TimeZoneConfigurable"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/EthernetInterfaces/Ipv4",
+                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.Ipv4",
+                            "Destination": {
+                                "IpMode": "IpMode"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/EthernetInterfaces/Ipv6",
+                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.Ipv6",
+                            "Destination": {
+                                "IpMode": "IpMode"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/EthernetInterfaces",
+                            "Interface": "bmc.kepler.Managers.EthernetInterfaces",
+                            "Destination": {
+                                "IpVersion": "IpVersion"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Managers",
+                            "Interface": "bmc.kepler.Managers.Ntp.Auth",
+                            "Destination": {
+                                "Members": "NtpPaths"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[7]/Destination/NtpPaths[1]}",
+                            "Interface": "bmc.kepler.Managers.Ntp.Auth",
+                            "Destination": {
+                                "AuthEnabled": "AuthEnabled"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "DateTimeLocalOffset": {
+                                "Type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "Validator": [
+                                    {
+                                        "Type": "Length",
+                                        "Formula": [
+                                            1,
+                                            255
+                                        ]
+                                    }
+                                ]
+                            },
+                            "DateTime": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Length",
+                                        "Formula": [
+                                            1,
+                                            255
+                                        ]
+                                    }
+                                ]
+                            },
+                            "Enabled": {
+                                "Type": [
+                                    "boolean",
+                                    "null"
+                                ]
+                            },
+                            "AddressMode": {
+                                "Type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "IPv4",
+                                            "IPv6",
+                                            "Static",
+                                            null
+                                        ]
+                                    }
+                                ]
+                            },
+                            "PreferredServer": {
+                                "Type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "Validator": [
+                                    {
+                                        "Type": "Length",
+                                        "Formula": [
+                                            0,
+                                            67
+                                        ]
+                                    }
+                                ]
+                            },
+                            "AlternateServer": {
+                                "Type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "Validator": [
+                                    {
+                                        "Type": "Length",
+                                        "Formula": [
+                                            0,
+                                            67
+                                        ]
+                                    }
+                                ]
+                            },
+                            "ExtraServer": {
+                                "Type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "Validator": [
+                                    {
+                                        "Type": "Length",
+                                        "Formula": [
+                                            0,
+                                            271
+                                        ]
+                                    }
+                                ]
+                            },
+                            "MinPollingInterval": {
+                                "Type": [
+                                    "integer",
+                                    "null"
+                                ],
+                                "Validator": [
+                                    {
+                                        "Type": "Range",
+                                        "Formula": [
+                                            3,
+                                            17
+                                        ]
+                                    }
+                                ]
+                            },
+                            "MaxPollingInterval": {
+                                "Type": [
+                                    "integer",
+                                    "null"
+                                ],
+                                "Validator": [
+                                    {
+                                        "Type": "Range",
+                                        "Formula": [
+                                            3,
+                                            17
+                                        ]
+                                    }
+                                ]
+                            },
+                            "AuthEnabled": {
+                                "Type": [
+                                    "boolean",
+                                    "null"
+                                ]
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "ExtraNtpServer": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "bmc_setting/get_ntp_extra_servers.lua"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Managers",
+                            "Interface": "bmc.kepler.Managers.Ntp",
+                            "Destination": {
+                                "Members": "NtpPaths"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/NtpPaths[1]}",
+                            "Interface": "bmc.kepler.Managers.Ntp",
+                            "Source": {
+                                "Enabled": "${ReqBody/Enabled}",
+                                "AlternateServer": "${ReqBody/AlternateServer}",
+                                "PreferServer": "${ReqBody/PreferredServer}",
+                                "NTPMode": "${ReqBody/AddressMode}",
+                                "ExtraServers": "${Statements/ExtraNtpServer()}"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Managers",
+                            "Interface": "bmc.kepler.Managers.Ntp.Auth",
+                            "Destination": {
+                                "Members": "NtpPaths"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[3]/Destination/NtpPaths[1]}",
+                            "Interface": "bmc.kepler.Managers.Ntp.Auth",
+                            "Source": {
+                                "AuthEnabled": "${ReqBody/AuthEnabled}"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/NtpPaths[1]}",
+                            "Interface": "bmc.kepler.Managers.Time",
+                            "Source": {
+                                "DateTime": "${ReqBody/DateTime}",
+                                "TimeZoneName": "${ReqBody/DateTimeLocalOffset}"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/NtpPaths[1]}",
+                            "Interface": "bmc.kepler.Managers.Ntp",
+                            "Source": {
+                                "MinPoll": "${ReqBody/MinPollingInterval}"
+                            },
+                            "CallIf": {
+                                "${ReqBody/MaxPollingInterval}": "#WITHOUT"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/NtpPaths[1]}",
+                            "Interface": "bmc.kepler.Managers.Ntp",
+                            "Source": {
+                                "MaxPoll": "${ReqBody/MaxPollingInterval}"
+                            },
+                            "CallIf": {
+                                "${ReqBody/MinPollingInterval}": "#WITHOUT"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/NtpPaths[1]}",
+                            "Interface": "bmc.kepler.Managers.Ntp",
+                            "Name": "SetPollingInterval",
+                            "Params": [
+                                "${ReqBody/MinPollingInterval}",
+                                "${ReqBody/MaxPollingInterval}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/MinPollingInterval}": "#WITH",
+                                "${ReqBody/MaxPollingInterval}": "#WITH"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

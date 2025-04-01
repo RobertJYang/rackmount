@@ -1,0 +1,384 @@
+{
+    "Resources": [
+        {
+            "Uri": "/UI/Rest/BMCSettings/UpdateService",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "ActiveMode": "Immediately",
+                        "ActiveModeSupported": false,
+                        "FirmwareVersion": {
+                            "ActiveBMCVersion": "${ProcessingFlow[1]/Destination/ActiveVersion}",
+                            "AvailableBMCVersion": "${ProcessingFlow[2]/Destination/AvailableVersion}",
+                            "BackupBMCVersion": "${ProcessingFlow[3]/Destination/BackupVersion}"
+                        },
+                        "UpgradeResource": "${Statements/UpgradeResource()}",
+                        "UpdatingFlag": "${Statements/GetValidTaskInfo()[1]}",
+                        "UpgradeUrl": "${Statements/GetValidTaskInfo()[2]}"
+                    },
+                    "Statements": {
+                        "GetValidTaskInfo": {
+                            "Input": "${ProcessingFlow[5]/Destination/Members}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/Expand/Upgrade"
+                                },
+                                {
+                                    "Type": "Expand",
+                                    "Formula": 1
+                                },
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.upgrade.get_updating_task_uri(Input)"
+                                }
+                            ]
+                        },
+                        "GetFirmwareList": {
+                            "Input": "${ProcessingFlow[4]/Destination/Members}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/Expand/Upgrade"
+                                },
+                                {
+                                    "Type": "Expand",
+                                    "Formula": 1
+                                }
+                            ]
+                        },
+                        "UpgradeResource": {
+                            "Input": "${Statements/GetFirmwareList()}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.upgrade.get_upgrade_resource(ProcessingFlow[1].Destination.ActiveVersion, Input)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/UpdateService/FirmwareInventory/ActiveBMC",
+                            "Interface": "bmc.kepler.UpdateService.FirmwareInfo",
+                            "Destination": {
+                                "Version": "ActiveVersion"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/UpdateService/FirmwareInventory/AvailableBMC",
+                            "Interface": "bmc.kepler.UpdateService.FirmwareInfo",
+                            "Destination": {
+                                "Version": "AvailableVersion"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/UpdateService/FirmwareInventory/BackupBMC",
+                            "Interface": "bmc.kepler.UpdateService.FirmwareInfo",
+                            "Destination": {
+                                "Version": "BackupVersion"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/UpdateService/FirmwareInventory",
+                            "Interface": "bmc.kepler.UpdateService.FirmwareInfo",
+                            "Params": [
+                                1
+                            ],
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/UpdateService/TaskService/Tasks",
+                            "Interface": "bmc.kepler.TaskService.Task",
+                            "Params": [
+                                1
+                            ],
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/Expand/Upgrade/bmc/kepler/UpdateService/TaskService/Tasks/:taskid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "Id": "${ProcessingFlow[1]/Destination/Id}",
+                        "State": "${ProcessingFlow[1]/Destination/State}"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/UpdateService/TaskService/Tasks/${Uri/taskid}",
+                            "Interface": "bmc.kepler.TaskService.Task",
+                            "Destination": {
+                                "Id": "Id",
+                                "State": "State"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/Expand/Upgrade/bmc/kepler/UpdateService/FirmwareInventory/:firmwareid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "Id": "${ProcessingFlow[1]/Destination/Id}",
+                        "Name": "${ProcessingFlow[1]/Destination/Name}",
+                        "Version": "${ProcessingFlow[1]/Destination/Version}"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/UpdateService/FirmwareInventory/${Uri/firmwareid}",
+                            "Interface": "bmc.kepler.UpdateService.FirmwareInfo",
+                            "Destination": {
+                                "Id": "Id",
+                                "Name": "Name",
+                                "Version": "Version"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/BMCSettings/UpdateService/SwitchImage",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/UpdateService",
+                            "Interface": "bmc.kepler.UpdateService",
+                            "Name": "Rollback",
+                            "Params": [
+                                1,
+                                "ActiveBMC"
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/BMCSettings/UpdateService/Reset",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MacaService",
+                            "Interface": "bmc.kepler.SystemControl",
+                            "Name": "GracefulReset",
+                            "Params": [
+                                0
+                            ],
+                            "Destination": {
+                                "ResultCode": "ResultCode"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/BMCSettings/UpdateService/UpdateProgress/:taskid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidPath()}": true
+                    },
+                    "Privilege": "BasicSetting",
+                    "RspBody": {
+                        "Component": "${ProcessingFlow[1]/Destination/FirmwareType}",
+                        "TaskName": "Upgrade Task",
+                        "ErrorCode": "${ProcessingFlow[1]/Destination/ResultCode}",
+                        "Percentage": "${Statements/GetPercentage()}",
+                        "TaskState": "${Statements/GetTaskState()}"
+                    },
+                    "Statements": {
+                        "GetTaskId": {
+                            "Input": "${Uri/taskid}",
+                            "Steps": [
+                                {
+                                    "Type": "Convert",
+                                    "Formula": "StringToNumber"
+                                }
+                            ]
+                        },
+                        "GetPercentage": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return string.format('%d%%', ProcessingFlow[1].Destination.Progress)"
+                                }
+                            ]
+                        },
+                        "GetTaskState": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if ProcessingFlow[1].Destination.ResultCode ~= 0 then return 'Warning' elseif ProcessingFlow[1].Destination.Progress < 100 then return 'Running' else return 'Completed' end"
+                                }
+                            ]
+                        },
+                        "IsValidPath": {
+                            "Input": "${Uri/taskid}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.utils.is_valid_path('/bmc/kepler/UpdateService/TaskService/Tasks/' .. Input)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/UpdateService",
+                            "Interface": "bmc.kepler.UpdateService",
+                            "Name": "GetUpgradeStatus",
+                            "Params": [
+                                "${Statements/GetTaskId()}"
+                            ],
+                            "Destination": {
+                                "FirmwareType": "FirmwareType",
+                                "ResultCode": "ResultCode",
+                                "Progress": "Progress"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/BMCSettings/UpdateService/FirmwareUpdate",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "FilePath": {
+                                "Required": true,
+                                "Type": "string"
+                            },
+                            "RestoreFactorySettings": {
+                                "Type": "boolean"
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsFilePermitted": {
+                            "Input": "${ProcessingFlow[1]/Destination/Result}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return Input or error(base_messages.InsufficientPrivilege())"
+                                }
+                            ]
+                        },
+                        "GetExpandParameters": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.firmware_update.get_expand_parameters(ReqBody.RestoreFactorySettings)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/1/Security/File",
+                            "Interface": "bmc.kepler.Managers.Security.File",
+                            "Name": "IsPermitted",
+                            "Params": [
+                                "${ReqBody/FilePath}",
+                                "rw"
+                            ],
+                            "Destination": {
+                                "Result": "Result"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/UpdateService/FirmwareInventory/ActiveBMC",
+                            "Interface": "bmc.kepler.UpdateService.FirmwareInfo",
+                            "Source": {
+                                "ActiveMode": "Immediately"
+                            },
+                            "CallIf": {
+                                "${Statements/IsFilePermitted()}": true
+                            }
+                        },
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/UpdateService",
+                            "Interface": "bmc.kepler.UpdateService",
+                            "Name": "StartUpgrade",
+                            "Params": [
+                                "${ReqBody/FilePath}",
+                                "${Statements/GetExpandParameters()}"
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            },
+                            "CallIf": {
+                                "${Statements/IsFilePermitted()}": true
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/ReauthBeforeUpload",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "ReauthKey": {
+                                "Type": "string",
+                                "Sensitive": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Length",
+                                        "Formula": [
+                                            1,
+                                            128
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "Reauth": "${ReqBody/ReauthKey}"
+                }
+            ]
+        }
+    ]
+}

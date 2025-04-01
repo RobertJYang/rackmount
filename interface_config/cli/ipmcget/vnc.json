@@ -1,0 +1,151 @@
+{
+    "Resources": [
+        {
+            "Uri": "/cli/v1/vnc",
+            "Interfaces": [
+                {
+                    "Type": "Get",
+                    "Description": "Get VNC information"
+                }
+            ]
+        },
+        {
+            "Uri": "/cli/v1/vnc/info",
+            "Interfaces": [
+                {
+                    "Type": "Get",
+                    "Description": "Get VNC information",
+                    "Usage": "ipmcget -t vnc -d info",
+                    "RspBody": {
+                        "SessionTimeoutMinutes": "${Statements/SessionTimeoutMinutes()}",
+                        "SSLEncryptionEnabled": "${Statements/SSLEncryptionEnabled()}",
+                        "NumberOfActivatedSessions": "${Statements/ActivatedSessionsNum()}",
+                        "KeyboardLayout": "${ProcessingFlow[2]/Destination/KeyboardLayout}",
+                        "PasswordValidityDays": "${Statements/GetPasswordValidDays()}"
+                    },
+                    "Statements": {
+                        "SessionTimeoutMinutes": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return ProcessingFlow[1].Destination.SessionTimeout // 60"
+                                }
+                            ]
+                        },
+                        "GetSessionMembers": {
+                            "Input": "${ProcessingFlow[3]/Destination/Members}",
+                            "Steps": [
+                                {
+                                    "Type": "Expand",
+                                    "Formula": "1"
+                                }
+                            ]
+                        },
+                        "ActivatedSessionsNum": {
+                            "Input": "${Statements/GetSessionMembers()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "get_vnc_activated_sessions.lua"
+                                }
+                            ]
+                        },
+                        "SSLEncryptionEnabled": {
+                            "Input": "${ProcessingFlow[2]/Destination/SSLEncryptionEnabled}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": true,
+                                            "To": "enabled"
+                                        },
+                                        {
+                                            "Case": false,
+                                            "To": "disabled"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetPasswordValidDays": {
+                            "Input": "${ProcessingFlow[4]/Destination/PasswordExpiration}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 4294967295,
+                                            "To": "Indefinite"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/SessionService/VNC",
+                            "Interface": "bmc.kepler.SessionService",
+                            "Destination": {
+                                "SessionTimeout": "SessionTimeout"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/VncService",
+                            "Interface": "bmc.kepler.Managers.VncService",
+                            "Destination": {
+                                "SSLEncryptionEnabled": "SSLEncryptionEnabled",
+                                "KeyboardLayout": "KeyboardLayout"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/SessionService/Sessions",
+                            "Interface": "bmc.kepler.SessionService.Session",
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/Accounts/18",
+                            "Interface": "bmc.kepler.AccountService.ManagerAccount",
+                            "Destination": {
+                                "PasswordExpiration": "PasswordExpiration"
+                            }
+                        }
+                    ],
+                    "Echoes": [
+                        "ipmcget/vnc_info"
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/bmc/kepler/SessionService/Sessions/:sessionid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "SessionType": "${ProcessingFlow[1]/Destination/SessionType}",
+                        "SessionId": "${ProcessingFlow[1]/Destination/SessionId}"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/SessionService/Sessions/${Uri/sessionid}",
+                            "Interface": "bmc.kepler.SessionService.Session",
+                            "Destination": {
+                                "SessionType": "SessionType",
+                                "SessionId": "SessionId"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

@@ -1,0 +1,676 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Oem/{{OemIdentifier}}/SystemAssembly",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#SystemAssembly.SystemAssembly",
+                        "@odata.id": "/redfish/v1/Oem/{{OemIdentifier}}/SystemAssembly",
+                        "@odata.type": "#SystemAssembly.v1_0_0.SystemAssembly",
+                        "Id": "SystemAssembly",
+                        "Name": "System Assembly",
+                        "Systems": "${Statements/SystemsExpand()}",
+                        "Actions": {
+                            "#SystemAssembly.Reset": {
+                                "target": "/redfish/v1/Oem/{{OemIdentifier}}/SystemAssembly/Actions/SystemAssembly.Reset",
+                                "@Redfish.ActionInfo": "/redfish/v1/Oem/{{OemIdentifier}}/SystemAssembly/ResetActionInfo"
+                            },
+                            "#SystemAssembly.ResetBootCert": {
+                                "target": "/redfish/v1/Oem/{{OemIdentifier}}/SystemAssembly/Actions/SystemAssembly.ResetBootCert",
+                                "@Redfish.ActionInfo": "/redfish/v1/Oem/{{OemIdentifier}}/SystemAssembly/ResetBootCertActionInfo"
+                            },
+                            "#SystemAssembly.ImportBootCert": {
+                                "target": "/redfish/v1/Oem/{{OemIdentifier}}/SystemAssembly/Actions/SystemAssembly.ImportBootCert",
+                                "@Redfish.ActionInfo": "/redfish/v1/Oem/{{OemIdentifier}}/SystemAssembly/ImportBootCertActionInfo"
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "SystemsExpand": {
+                            "Input": "${ProcessingFlow[1]/Destination/Members}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/Expand/SystemAssembly"
+                                },
+                                {
+                                    "Type": "Expand"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems",
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "Systems": {
+                                "Type": "array",
+                                "Items": {
+                                    "SystemId": {
+                                        "Type": "string"
+                                    },
+                                    "BiosSettings": {
+                                        "Type": "object",
+                                        "Properties": {
+                                            "Attributes": {
+                                                "Type": "object"
+                                            }
+                                        }
+                                    },
+                                    "Boot": {
+                                        "Type": "object",
+                                        "Properties": {
+                                            "BootSourceOverrideTarget": {
+                                                "Type": "string"
+                                            },
+                                            "BootSourceOverrideMode": {
+                                                "Type": "string"
+                                            },
+                                            "BootSourceOverrideEnabled": {
+                                                "Type": "string"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "GetAttributes": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.systemassembly.get_req_bios_attributes(ReqBody.Systems)"
+                                }
+                            ]
+                        },
+                        "GetBootOptionsTarget": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.systemassembly.get_req_bootoptions(ReqBody.Systems, 'BootSourceOverrideTarget')"
+                                }
+                            ]
+                        },
+                        "GetBootOptionsEnabled": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.systemassembly.get_req_bootoptions(ReqBody.Systems, 'BootSourceOverrideEnabled')"
+                                }
+                            ]
+                        },
+                        "GetBootOptionsMode": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.systemassembly.get_req_bootoptions(ReqBody.Systems, 'BootSourceOverrideMode')"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "${Statements/GetAttributes()[#INDEX]/Path}",
+                            "Interface": "bmc.kepler.Systems.Bios",
+                            "Name": "ImportBiosSetup",
+                            "Params": [
+                                "Setting",
+                                "${Statements/GetAttributes()[#INDEX]/Param}"
+                            ],
+                            "Foreach": "${Statements/GetAttributes()}",
+                            "CallIf": {
+                                "${ReqBody/Systems}": "#WITH"
+                            },
+                            "RelatedProperties": [
+                                "Systems"
+                            ]
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${Statements/GetBootOptionsTarget()[#INDEX]/Path}",
+                            "Interface": "bmc.kepler.Systems.BootOptions",
+                            "Name": "SetStartOption",
+                            "Params": [
+                                "${Statements/GetBootOptionsTarget()[#INDEX]/Param}"
+                            ],
+                            "Foreach": "${Statements/GetBootOptionsTarget()}",
+                            "CallIf": {
+                                "${ReqBody/Systems}": "#WITH"
+                            },
+                            "RelatedProperties": [
+                                "Systems"
+                            ]
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${Statements/GetBootOptionsEnabled()[#INDEX]/Path}",
+                            "Interface": "bmc.kepler.Systems.BootOptions",
+                            "Name": "SetStartOptionFlag",
+                            "Params": [
+                                "${Statements/GetBootOptionsEnabled()[#INDEX]/Param}"
+                            ],
+                            "Foreach": "${Statements/GetBootOptionsEnabled()}",
+                            "CallIf": {
+                                "${ReqBody/Systems}": "#WITH"
+                            },
+                            "RelatedProperties": [
+                                "Systems"
+                            ]
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${Statements/GetBootOptionsMode()[#INDEX]/Path}",
+                            "Interface": "bmc.kepler.Systems.BootOptions",
+                            "Name": "SetBootMode",
+                            "Params": [
+                                "${Statements/GetBootOptionsMode()[#INDEX]/Param}"
+                            ],
+                            "Foreach": "${Statements/GetBootOptionsMode()}",
+                            "CallIf": {
+                                "${ReqBody/Systems}": "#WITH"
+                            },
+                            "RelatedProperties": [
+                                "Systems"
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Oem/{{OemIdentifier}}/SystemAssembly/ResetActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/Oem/{{OemIdentifier}}/SystemAssembly/ResetActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "ResetActionInfo",
+                        "Name": "Multihost Compute System Reset Action Info",
+                        "Parameters": [
+                            {
+                                "Name": "SystemId",
+                                "DataType": "Array"
+                            },
+                            {
+                                "Name": "ResetType",
+                                "Required": true,
+                                "DataType": "String",
+                                "AllowableValues": [
+                                    "On",
+                                    "ForceOff",
+                                    "GracefulShutdown",
+                                    "ForceRestart",
+                                    "Nmi",
+                                    "ForcePowerCycle",
+                                    "PowerCycle"
+                                ]
+                            }
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Oem/{{OemIdentifier}}/SystemAssembly/ResetBootCertActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/Oem/{{OemIdentifier}}/SystemAssembly/ResetBootCertActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "ResetBootCertActionInfo",
+                        "Name": "Multihost Reset Boot Cert Action Info",
+                        "Parameters": [
+                            {
+                                "Name": "SystemId",
+                                "DataType": "Array"
+                            },
+                            {
+                                "Name": "ResetKeysType",
+                                "Required": true,
+                                "DataType": "String",
+                                "AllowableValues": [
+                                    "DeleteAllKeys",
+                                    "ResetAllKeysToDefault"
+                                ]
+                            }
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Oem/{{OemIdentifier}}/SystemAssembly/ImportBootCertActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/Oem/{{OemIdentifier}}/SystemAssembly/ImportBootCertActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "ImportBootCertActionInfo",
+                        "Name": "Multihost Import Boot Cert Action Info",
+                        "Parameters": [
+                            {
+                                "Name": "SystemId",
+                                "DataType": "Array"
+                            },
+                            {
+                                "Name": "CertificateString",
+                                "Required": true,
+                                "DataType": "String"
+                            },
+                            {
+                                "Name": "CertificateType",
+                                "Required": false,
+                                "DataType": "String",
+                                "AllowableValues": [
+                                    "PEM"
+                                ]
+                            }
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Oem/{{OemIdentifier}}/SystemAssembly/Actions/SystemAssembly.Reset",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "LockdownAllow": true,
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "SystemId": {
+                                "Type": "array",
+                                "Items": {
+                                    "Type": "string"
+                                }
+                            },
+                            "ResetType": {
+                                "Type": "string",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "On",
+                                            "ForceOff",
+                                            "GracefulShutdown",
+                                            "ForceRestart",
+                                            "Nmi",
+                                            "ForcePowerCycle",
+                                            "PowerCycle"
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "GetMultiHostFruList": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.systemassembly.get_multihost_fru_list(ReqBody.SystemId)"
+                                }
+                            ]
+                        },
+                        "GetSystemId": {
+                            "Input": "${ReqBody/SystemId}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": null,
+                                            "To": ["1"]
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "IsValidSystemIds": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.systemassembly.is_valid_system_ids(ReqBody.SystemId)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "${Statements/GetMultiHostFruList()[#INDEX]}",
+                            "Interface": "bmc.kepler.Systems.FruCtrl",
+                            "Name": "FruPowerCtrl",
+                            "Params": [
+                                "${ReqBody/ResetType}",
+                                "ChassisControlCommand",
+                                0
+                            ],
+                            "ContextParams": {
+                                "SystemId": "${Statements/GetSystemId()[#INDEX]}"
+                            },
+                            "Foreach": "${Statements/GetSystemId()}",
+                            "CallIf": {
+                                "${Statements/IsValidSystemIds()}": true
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Oem/{{OemIdentifier}}/SystemAssembly/Actions/SystemAssembly.ResetBootCert",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "SystemId": {
+                                "Type": "array",
+                                "Items": {
+                                    "Type": "string"
+                                }
+                            },
+                            "ResetKeysType": {
+                                "Sensitive": true,
+                                "Required": true,
+                                "Type": "string"
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "GetSystemId": {
+                            "Input": "${ReqBody/SystemId}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": null,
+                                            "To": ["1"]
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "IsValidSystemIds": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.systemassembly.is_valid_system_ids(ReqBody.SystemId)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/${Statements/GetSystemId()[#INDEX]}/BootOptions",
+                            "Interface": "bmc.kepler.Systems.BootOptions",
+                            "Name": "ResetCertificate",
+                            "Params": [
+                                "${ReqBody/ResetKeysType}"
+                            ],
+                            "Foreach": "${Statements/GetSystemId()}",
+                            "CallIf": {
+                                "${Statements/IsValidSystemIds()}": true
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Oem/{{OemIdentifier}}/SystemAssembly/Actions/SystemAssembly.ImportBootCert",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "SystemId": {
+                                "Type": "array",
+                                "Items": {
+                                    "Type": "string"
+                                }
+                            },
+                            "CertificateString": {
+                                "Type": "string",
+                                "Required": true
+                            },
+                            "CertificateType": {
+                                "Type": "string"
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "GetSystemId": {
+                            "Input": "${ReqBody/SystemId}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": null,
+                                            "To": ["1"]
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "CertificateType": {
+                            "Input": "${ReqBody/CertificateType}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": null,
+                                            "To": "PEM"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "IsValidSystemIds": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.systemassembly.is_valid_system_ids(ReqBody.SystemId)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/${Statements/GetSystemId()[#INDEX]}/BootOptions",
+                            "Interface": "bmc.kepler.Systems.BootOptions",
+                            "Name": "ImportCertificate",
+                            "Params": [
+                                "${ReqBody/CertificateString}",
+                                "${Statements/CertificateType()}"
+                            ],
+                            "Foreach": "${Statements/GetSystemId()}",
+                            "CallIf": {
+                                "${Statements/IsValidSystemIds()}": true
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/Expand/SystemAssembly/bmc/kepler/Systems/:systemid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true
+                    },
+                    "RspBody": {
+                        "SystemId": "${Uri/systemid}",
+                        "BiosSettings": {
+                            "Attributes": "${Statements/BiosAttributes()}"
+                        },
+                        "Boot": {
+                            "BootSourceOverrideTarget": "${Statements/GetBootSourceOverrideTarget()}",
+                            "BootSourceOverrideEnabled": "${Statements/GetBootSourceOverrideEnabled()}",
+                            "BootSourceOverrideMode": "${Statements/GetBootSourceOverrideMode()}",
+                            "BootSourceOverrideTarget@Redfish.AllowableValues": [
+                                "None",
+                                "Pxe",
+                                "Floppy",
+                                "Cd",
+                                "Hdd",
+                                "BiosSetup"
+                            ]
+                        },
+                        "PowerState": "${Statements/GetMultiHostPowerState()}"
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "GetMultiHostPowerState": {
+                            "Input": "${ProcessingFlow[3]/Destination/PowerState}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "ON",
+                                            "To": "On"
+                                        },
+                                        {
+                                            "Case": "OFF",
+                                            "To": "Off"
+                                        },
+                                        {
+                                            "Case": "ONING",
+                                            "To": "Off"
+                                        },
+                                        {
+                                            "Case": "OFFING",
+                                            "To": "On"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "BiosAttributes": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.bios.get_setting_attributes(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "GetBootSourceOverrideMode": {
+                            "Input": "${ProcessingFlow[1]/Destination/BootSourceOverrideMode}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetBootSourceOverrideEnabled": {
+                            "Input": "${ProcessingFlow[1]/Destination/BootSourceOverrideEnabled}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetBootSourceOverrideTarget": {
+                            "Input": "${ProcessingFlow[1]/Destination/BootSourceOverrideTarget}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/BootOptions",
+                            "Interface": "bmc.kepler.Systems.BootOptions",
+                            "Destination": {
+                                "BootSourceOverrideTarget": "BootSourceOverrideTarget",
+                                "BootSourceOverrideEnabled": "BootSourceOverrideEnabled",
+                                "BootSourceOverrideMode": "BootSourceOverrideMode"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/FruCtrl",
+                            "Destination": {
+                                "Members": "FruCtrlList"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[2]/Destination/FruCtrlList[1]}",
+                            "Interface": "bmc.kepler.Systems.FruCtrl",
+                            "Destination": {
+                                "PowerState": "PowerState"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

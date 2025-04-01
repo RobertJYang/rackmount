@@ -1,0 +1,59 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Chassis/:chassisid/DiscreteSensors",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidChassisId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#HwDiscreteSensor.HwDiscreteSensor",
+                        "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/DiscreteSensors",
+                        "@odata.type": "#HwDiscreteSensor.HwDiscreteSensor",
+                        "Name": "DiscreteSensors",
+                        "Sensors": "${Statements/GetSensors()}"
+                    },
+                    "Statements": {
+                        "IsValidChassisId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_chassis_id(Uri.chassisid)"
+                                }
+                            ]
+                        },
+                        "GetSensors": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.sensor.get_discrete_sensors(ProcessingFlow[1].Destination.SensorList, ProcessingFlow[2].Destination.HostType)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Chassis/1/Sensors",
+                            "Interface": "bmc.kepler.Chassis.Sensors",
+                            "Name": "GetDiscreteSensorList",
+                            "Destination": {
+                                "SensorList": "SensorList"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/Multihost",
+                            "Interface": "bmc.kepler.Managers.Multihost",
+                            "Destination": {
+                                "HostType": "HostType"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

@@ -1,0 +1,156 @@
+{
+    "Resources": [
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.11.50/firmwareDescriptionTable/Readonly",
+            "Sequence": [
+                {
+                    "Name": "firmwareName",
+                    "Type": "string",
+                    "Access": "Readonly",
+                    "Primary": true
+                },
+                {
+                    "Name": "firmwareType",
+                    "Type": "integer",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "firmwareReleaseDate",
+                    "Type": "string",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "firmwareVersion",
+                    "Type": "string",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "firmwareLocation",
+                    "Type": "string",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "fruNumber",
+                    "Type": "integer",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "firmwareBoard",
+                    "Type": "string",
+                    "Access": "Readonly"
+                }
+            ],
+            "Interfaces": [
+                {
+                    "Type": "Get",
+                    "RspBody": {
+                        "Sequence": "${Statements/FirmwareInventory()}"
+                    },
+                    "Statements": {
+                        "FirmwareInventory": {
+                            "Input": "${ProcessingFlow[1]/Destination/FirmwareInventory}",
+                            "Steps": [
+                                {
+                                    "Type": "Expand",
+                                    "Formula": "1"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/UpdateService/FirmwareInventory",
+                            "Destination": {
+                                "Members": "FirmwareInventory"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/bmc/kepler/UpdateService/FirmwareInventory/:id",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsSnmpFirmware()}": true
+                    },
+                    "RspBody": {
+                        "firmwareName": "${ProcessingFlow[1]/Destination/Name}",
+                        "firmwareType": "${Statements/GetFirmwareType()}",
+                        "firmwareReleaseDate": "${ProcessingFlow[1]/Destination/ReleaseDate}",
+                        "firmwareVersion": "${ProcessingFlow[1]/Destination/Version}",
+                        "firmwareLocation": "${ProcessingFlow[1]/Destination/Location}",
+                        "fruNumber": "${Statements/GetFruNumber()}",
+                        "firmwareBoard": "${Statements/GetFirmwareBoard()}"
+                    },
+                    "Statements": {
+                        "IsSnmpFirmware": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.firmware_property.is_snmp_firmware(ProcessingFlow[1].Destination.Id)"
+                                }
+                            ]
+                        },
+                        "GetFirmwareType": {
+                            "Input": "${ProcessingFlow[1]/Destination/Id}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.firmware_property.get_firmware_type(Input)"
+                                }
+                            ]
+                        },
+                        "GetFruNumber": {
+                            "Input": "${ProcessingFlow[1]/Destination/Id}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.firmware_property.get_fru_number(Input, ProcessingFlow[2].Destination.Members)"
+                                }
+                            ]
+                        },
+                        "GetFirmwareBoard": {
+                            "Input": "${ProcessingFlow[1]/Destination/Id}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.firmware_property.get_firmware_board(Input, ProcessingFlow[2].Destination.Members)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/UpdateService/FirmwareInventory/${Uri/id}",
+                            "Interface": "bmc.kepler.UpdateService.FirmwareInfo",
+                            "Destination": {
+                                "Id": "Id",
+                                "Name": "Name",
+                                "ReleaseDate": "ReleaseDate",
+                                "Version": "Version",
+                                "Location": "Location"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/",
+                            "Interface": "bmc.kepler.Systems.Board",
+                            "Params": [
+                                4
+                            ],
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

@@ -1,0 +1,57 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/MemoryHistoryUsageRate",
+            "IgnoreEtags": [
+                "Data"
+            ],
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#HwMemoryHistoryUsageRate.HwMemoryHistoryUsageRate",
+                        "@odata.id": "/redfish/v1/Systems/1/MemoryHistoryUsageRate",
+                        "@odata.type": "#HwMemoryHistoryUsageRate.v1_1_0.HwMemoryHistoryUsageRate",
+                        "Id": "MemoryHistoryUsageRate",
+                        "Name": "Memory History Usage Rate",
+                        "Description": "Memory History Usage Rate",
+                        "Data": "${Statements/History()}"
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "History": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.systems.get_history_from_jsonstr(ProcessingFlow[1].Destination.History)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/Memory",
+                            "Interface": "bmc.kepler.Systems.Memory.MemoryMetrics",
+                            "Name": "GetBandwidthHistory",
+                            "Params": [],
+                            "Destination": {
+                                "History": "History"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

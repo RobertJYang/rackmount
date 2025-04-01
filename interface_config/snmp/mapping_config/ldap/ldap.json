@@ -1,0 +1,1021 @@
+{
+    "Resources": [
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.3.1/LdapEnable/Readwrite",
+            "Interfaces": [
+                {
+                    "Type": "Get",
+                    "RspBody": {
+                        "Enabled": "${Statements/Enabled()}"
+                    },
+                    "Statements": {
+                        "Enabled": {
+                            "Input": "${ProcessingFlow[1]/Destination/Enabled}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": false,
+                                            "To": 1
+                                        },
+                                        {
+                                            "Case": true,
+                                            "To": 2
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/LDAP",
+                            "Interface": "bmc.kepler.AccountService.LDAP",
+                            "Destination": {
+                                "Enabled": "Enabled"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "Enabled": {
+                                "Required": true,
+                                "Type": "integer",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            1,
+                                            2
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "Enabled": {
+                            "Input": "${ReqBody/Enabled}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 1,
+                                            "To": false
+                                        },
+                                        {
+                                            "Case": 2,
+                                            "To": true
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/LDAP",
+                            "Interface": "bmc.kepler.AccountService.LDAP",
+                            "Source": {
+                                "Enabled": "${Statements/Enabled()}"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.3.2/ldapDomainServer1/Readwrite",
+            "Interfaces": [
+                {
+                    "Type": "Get",
+                    "RspBody": {
+                        "ldapDomainServer1": "${ProcessingFlow[1]/Destination/ldapDomainServer1}"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/LDAP/LDAPController/1",
+                            "Interface": "bmc.kepler.AccountService.LDAP.LDAPController",
+                            "Destination": {
+                                "HostAddr": "ldapDomainServer1"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "ldapDomainServer1": {
+                                "Required": true,
+                                "Type": "string"
+                            }
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/LDAP/LDAPController/1",
+                            "Interface": "bmc.kepler.AccountService.LDAP.LDAPController",
+                            "Source": {
+                                "HostAddr": "${ReqBody/ldapDomainServer1}"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.3.3/ldapUserDomain1/Readwrite",
+            "Interfaces": [
+                {
+                    "Type": "Get",
+                    "RspBody": {
+                        "ldapDomainServer1": "${Statements/GetUserDomain()}"
+                    },
+                    "Statements": {
+                        "GetUserDomain": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.ldap.get_user_domain(ProcessingFlow[1].Destination.Folder, ProcessingFlow[1].Destination.UserDomain)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/LDAP/LDAPController/1",
+                            "Interface": "bmc.kepler.AccountService.LDAP.LDAPController",
+                            "Destination": {
+                                "UserDomain": "UserDomain",
+                                "Folder": "Folder"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "ldapUserDomain1": {
+                                "Required": true,
+                                "Type": "string"
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "SplitUserDomain": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.ldap.split_user_domain(ReqBody.ldapUserDomain1)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/LDAP/LDAPController/1",
+                            "Interface": "bmc.kepler.AccountService.LDAP.LDAPController",
+                            "Source": {
+                                "Folder": "${Statements/SplitUserDomain()[1]}",
+                                "UserDomain": "${Statements/SplitUserDomain()[2]}"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.3.4/ldapPort1/Readwrite",
+            "Interfaces": [
+                {
+                    "Type": "Get",
+                    "RspBody": {
+                        "ldapDomainServer1": "${ProcessingFlow[1]/Destination/ldapPort1}"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/LDAP/LDAPController/1",
+                            "Interface": "bmc.kepler.AccountService.LDAP.LDAPController",
+                            "Destination": {
+                                "Port": "ldapPort1"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "ldapPort1": {
+                                "Required": true,
+                                "Type": "integer"
+                            }
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/LDAP/LDAPController/1",
+                            "Interface": "bmc.kepler.AccountService.LDAP.LDAPController",
+                            "Source": {
+                                "Port": "${ReqBody/ldapPort1}"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.3.5/ldapDomainServer2/Readwrite",
+            "Interfaces": [
+                {
+                    "Type": "Get",
+                    "RspBody": {
+                        "ldapDomainServer2": "${ProcessingFlow[1]/Destination/ldapDomainServer2}"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/LDAP/LDAPController/2",
+                            "Interface": "bmc.kepler.AccountService.LDAP.LDAPController",
+                            "Destination": {
+                                "HostAddr": "ldapDomainServer2"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "ldapDomainServer2": {
+                                "Required": true,
+                                "Type": "string"
+                            }
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/LDAP/LDAPController/2",
+                            "Interface": "bmc.kepler.AccountService.LDAP.LDAPController",
+                            "Source": {
+                                "HostAddr": "${ReqBody/ldapDomainServer2}"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.3.6/ldapUserDomain2/Readwrite",
+            "Interfaces": [
+                {
+                    "Type": "Get",
+                    "RspBody": {
+                        "ldapDomainServer2": "${Statements/GetUserDomain()}"
+                    },
+                    "Statements": {
+                        "GetUserDomain": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.ldap.get_user_domain(ProcessingFlow[1].Destination.Folder, ProcessingFlow[1].Destination.UserDomain)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/LDAP/LDAPController/2",
+                            "Interface": "bmc.kepler.AccountService.LDAP.LDAPController",
+                            "Destination": {
+                                "UserDomain": "UserDomain",
+                                "Folder": "Folder"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "ldapUserDomain2": {
+                                "Required": true,
+                                "Type": "string"
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "SplitUserDomain": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.ldap.split_user_domain(ReqBody.ldapUserDomain2)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/LDAP/LDAPController/2",
+                            "Interface": "bmc.kepler.AccountService.LDAP.LDAPController",
+                            "Source": {
+                                "Folder": "${Statements/SplitUserDomain()[1]}",
+                                "UserDomain": "${Statements/SplitUserDomain()[2]}"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.3.7/ldapPort2/Readwrite",
+            "Interfaces": [
+                {
+                    "Type": "Get",
+                    "RspBody": {
+                        "ldapDomainServer2": "${ProcessingFlow[1]/Destination/ldapPort2}"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/LDAP/LDAPController/2",
+                            "Interface": "bmc.kepler.AccountService.LDAP.LDAPController",
+                            "Destination": {
+                                "Port": "ldapPort2"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "ldapPort2": {
+                                "Required": true,
+                                "Type": "integer"
+                            }
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/LDAP/LDAPController/2",
+                            "Interface": "bmc.kepler.AccountService.LDAP.LDAPController",
+                            "Source": {
+                                "Port": "${ReqBody/ldapPort2}"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.3.8/ldapDomainServer3/Readwrite",
+            "Interfaces": [
+                {
+                    "Type": "Get",
+                    "RspBody": {
+                        "ldapDomainServer3": "${ProcessingFlow[1]/Destination/ldapDomainServer3}"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/LDAP/LDAPController/3",
+                            "Interface": "bmc.kepler.AccountService.LDAP.LDAPController",
+                            "Destination": {
+                                "HostAddr": "ldapDomainServer3"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "ldapDomainServer3": {
+                                "Required": true,
+                                "Type": "string"
+                            }
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/LDAP/LDAPController/3",
+                            "Interface": "bmc.kepler.AccountService.LDAP.LDAPController",
+                            "Source": {
+                                "HostAddr": "${ReqBody/ldapDomainServer3}"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.3.9/ldapUserDomain3/Readwrite",
+            "Interfaces": [
+                {
+                    "Type": "Get",
+                    "RspBody": {
+                        "ldapDomainServer3": "${Statements/GetUserDomain()}"
+                    },
+                    "Statements": {
+                        "GetUserDomain": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.ldap.get_user_domain(ProcessingFlow[1].Destination.Folder, ProcessingFlow[1].Destination.UserDomain)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/LDAP/LDAPController/3",
+                            "Interface": "bmc.kepler.AccountService.LDAP.LDAPController",
+                            "Destination": {
+                                "UserDomain": "UserDomain",
+                                "Folder": "Folder"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "ldapUserDomain3": {
+                                "Required": true,
+                                "Type": "string"
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "SplitUserDomain": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.ldap.split_user_domain(ReqBody.ldapUserDomain3)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/LDAP/LDAPController/3",
+                            "Interface": "bmc.kepler.AccountService.LDAP.LDAPController",
+                            "Source": {
+                                "Folder": "${Statements/SplitUserDomain()[1]}",
+                                "UserDomain": "${Statements/SplitUserDomain()[2]}"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.3.10/ldapPort3/Readwrite",
+            "Interfaces": [
+                {
+                    "Type": "Get",
+                    "RspBody": {
+                        "ldapDomainServer3": "${ProcessingFlow[1]/Destination/ldapPort3}"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/LDAP/LDAPController/3",
+                            "Interface": "bmc.kepler.AccountService.LDAP.LDAPController",
+                            "Destination": {
+                                "Port": "ldapPort3"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "ldapPort3": {
+                                "Required": true,
+                                "Type": "integer"
+                            }
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/LDAP/LDAPController/3",
+                            "Interface": "bmc.kepler.AccountService.LDAP.LDAPController",
+                            "Source": {
+                                "Port": "${ReqBody/ldapPort3}"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.3.11/ldapDomainServer4/Readwrite",
+            "Interfaces": [
+                {
+                    "Type": "Get",
+                    "RspBody": {
+                        "ldapDomainServer4": "${ProcessingFlow[1]/Destination/ldapDomainServer4}"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/LDAP/LDAPController/4",
+                            "Interface": "bmc.kepler.AccountService.LDAP.LDAPController",
+                            "Destination": {
+                                "HostAddr": "ldapDomainServer4"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "ldapDomainServer4": {
+                                "Required": true,
+                                "Type": "string"
+                            }
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/LDAP/LDAPController/4",
+                            "Interface": "bmc.kepler.AccountService.LDAP.LDAPController",
+                            "Source": {
+                                "HostAddr": "${ReqBody/ldapDomainServer4}"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.3.12/ldapUserDomain4/Readwrite",
+            "Interfaces": [
+                {
+                    "Type": "Get",
+                    "RspBody": {
+                        "ldapDomainServer4": "${Statements/GetUserDomain()}"
+                    },
+                    "Statements": {
+                        "GetUserDomain": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.ldap.get_user_domain(ProcessingFlow[1].Destination.Folder, ProcessingFlow[1].Destination.UserDomain)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/LDAP/LDAPController/4",
+                            "Interface": "bmc.kepler.AccountService.LDAP.LDAPController",
+                            "Destination": {
+                                "UserDomain": "UserDomain",
+                                "Folder": "Folder"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "ldapUserDomain4": {
+                                "Required": true,
+                                "Type": "string"
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "SplitUserDomain": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.ldap.split_user_domain(ReqBody.ldapUserDomain4)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/LDAP/LDAPController/4",
+                            "Interface": "bmc.kepler.AccountService.LDAP.LDAPController",
+                            "Source": {
+                                "Folder": "${Statements/SplitUserDomain()[1]}",
+                                "UserDomain": "${Statements/SplitUserDomain()[2]}"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.3.13/ldapPort4/Readwrite",
+            "Interfaces": [
+                {
+                    "Type": "Get",
+                    "RspBody": {
+                        "ldapDomainServer4": "${ProcessingFlow[1]/Destination/ldapPort4}"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/LDAP/LDAPController/4",
+                            "Interface": "bmc.kepler.AccountService.LDAP.LDAPController",
+                            "Destination": {
+                                "Port": "ldapPort4"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "ldapPort4": {
+                                "Required": true,
+                                "Type": "integer"
+                            }
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/LDAP/LDAPController/4",
+                            "Interface": "bmc.kepler.AccountService.LDAP.LDAPController",
+                            "Source": {
+                                "Port": "${ReqBody/ldapPort4}"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.3.14/ldapDomainServer5/Readwrite",
+            "Interfaces": [
+                {
+                    "Type": "Get",
+                    "RspBody": {
+                        "ldapDomainServer5": "${ProcessingFlow[1]/Destination/ldapDomainServer5}"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/LDAP/LDAPController/5",
+                            "Interface": "bmc.kepler.AccountService.LDAP.LDAPController",
+                            "Destination": {
+                                "HostAddr": "ldapDomainServer5"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "ldapDomainServer5": {
+                                "Required": true,
+                                "Type": "string"
+                            }
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/LDAP/LDAPController/5",
+                            "Interface": "bmc.kepler.AccountService.LDAP.LDAPController",
+                            "Source": {
+                                "HostAddr": "${ReqBody/ldapDomainServer5}"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.3.15/ldapUserDomain5/Readwrite",
+            "Interfaces": [
+                {
+                    "Type": "Get",
+                    "RspBody": {
+                        "ldapDomainServer5": "${Statements/GetUserDomain()}"
+                    },
+                    "Statements": {
+                        "GetUserDomain": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.ldap.get_user_domain(ProcessingFlow[1].Destination.Folder, ProcessingFlow[1].Destination.UserDomain)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/LDAP/LDAPController/5",
+                            "Interface": "bmc.kepler.AccountService.LDAP.LDAPController",
+                            "Destination": {
+                                "UserDomain": "UserDomain",
+                                "Folder": "Folder"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "ldapUserDomain5": {
+                                "Required": true,
+                                "Type": "string"
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "SplitUserDomain": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.ldap.split_user_domain(ReqBody.ldapUserDomain5)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/LDAP/LDAPController/5",
+                            "Interface": "bmc.kepler.AccountService.LDAP.LDAPController",
+                            "Source": {
+                                "Folder": "${Statements/SplitUserDomain()[1]}",
+                                "UserDomain": "${Statements/SplitUserDomain()[2]}"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.3.16/ldapPort5/Readwrite",
+            "Interfaces": [
+                {
+                    "Type": "Get",
+                    "RspBody": {
+                        "ldapDomainServer5": "${ProcessingFlow[1]/Destination/ldapPort5}"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/LDAP/LDAPController/5",
+                            "Interface": "bmc.kepler.AccountService.LDAP.LDAPController",
+                            "Destination": {
+                                "Port": "ldapPort5"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "ldapPort5": {
+                                "Required": true,
+                                "Type": "integer"
+                            }
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/LDAP/LDAPController/5",
+                            "Interface": "bmc.kepler.AccountService.LDAP.LDAPController",
+                            "Source": {
+                                "Port": "${ReqBody/ldapPort5}"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.3.17/ldapDomainServer6/Readwrite",
+            "Interfaces": [
+                {
+                    "Type": "Get",
+                    "RspBody": {
+                        "ldapDomainServer6": "${ProcessingFlow[1]/Destination/ldapDomainServer6}"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/LDAP/LDAPController/6",
+                            "Interface": "bmc.kepler.AccountService.LDAP.LDAPController",
+                            "Destination": {
+                                "HostAddr": "ldapDomainServer6"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "ldapDomainServer6": {
+                                "Required": true,
+                                "Type": "string"
+                            }
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/LDAP/LDAPController/6",
+                            "Interface": "bmc.kepler.AccountService.LDAP.LDAPController",
+                            "Source": {
+                                "HostAddr": "${ReqBody/ldapDomainServer6}"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.3.18/ldapUserDomain6/Readwrite",
+            "Interfaces": [
+                {
+                    "Type": "Get",
+                    "RspBody": {
+                        "ldapDomainServer6": "${Statements/GetUserDomain()}"
+                    },
+                    "Statements": {
+                        "GetUserDomain": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.ldap.get_user_domain(ProcessingFlow[1].Destination.Folder, ProcessingFlow[1].Destination.UserDomain)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/LDAP/LDAPController/6",
+                            "Interface": "bmc.kepler.AccountService.LDAP.LDAPController",
+                            "Destination": {
+                                "UserDomain": "UserDomain",
+                                "Folder": "Folder"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "ldapUserDomain6": {
+                                "Required": true,
+                                "Type": "string"
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "SplitUserDomain": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.ldap.split_user_domain(ReqBody.ldapUserDomain6)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/LDAP/LDAPController/6",
+                            "Interface": "bmc.kepler.AccountService.LDAP.LDAPController",
+                            "Source": {
+                                "Folder": "${Statements/SplitUserDomain()[1]}",
+                                "UserDomain": "${Statements/SplitUserDomain()[2]}"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.3.19/ldapPort6/Readwrite",
+            "Interfaces": [
+                {
+                    "Type": "Get",
+                    "RspBody": {
+                        "ldapDomainServer6": "${ProcessingFlow[1]/Destination/ldapPort6}"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/LDAP/LDAPController/6",
+                            "Interface": "bmc.kepler.AccountService.LDAP.LDAPController",
+                            "Destination": {
+                                "Port": "ldapPort6"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "ldapPort6": {
+                                "Required": true,
+                                "Type": "integer"
+                            }
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/LDAP/LDAPController/6",
+                            "Interface": "bmc.kepler.AccountService.LDAP.LDAPController",
+                            "Source": {
+                                "Port": "${ReqBody/ldapPort6}"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

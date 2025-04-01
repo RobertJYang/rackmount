@@ -1,0 +1,1084 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/AccountService/LdapService/LdapControllers",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#HwLdapControllerCollection.HwLdapControllerCollection",
+                        "@odata.id": "/redfish/v1/AccountService/LdapService/LdapControllers",
+                        "@odata.type": "#HwLdapControllerCollection.HwLdapControllerCollection",
+                        "Name": "Ldap Controller Collection",
+                        "Members@odata.count": "${Statements/LDAPControllersCount()}",
+                        "Members": "${Statements/LDAPControllers()}"
+                    },
+                    "Statements": {
+                        "LDAPControllersCount": {
+                            "Input": "${ProcessingFlow[1]/Destination/LDAPControllers}",
+                            "Steps": [
+                                {
+                                    "Type": "Count"
+                                }
+                            ]
+                        },
+                        "LDAPControllers": {
+                            "Input": "${ProcessingFlow[1]/Destination/LDAPControllers}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Trim",
+                                    "Formula": "/bmc/kepler/AccountService/LDAP/LDAPController/"
+                                },
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/redfish/v1/AccountService/LdapService/LdapControllers/"
+                                },
+                                {
+                                    "Type": "L-Pair",
+                                    "Formula": "@odata.id"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/AccountService/LDAP/LDAPController",
+                            "Interface": "bmc.kepler.AccountService.LDAP.LDAPController",
+                            "Destination": {
+                                "Members": "LDAPControllers"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/AccountService/LdapService/LdapControllers/:controllerid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${ProcessingFlow[3]/Destination/Valid}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#HwLdapController.HwLdapController",
+                        "@odata.id": "/redfish/v1/AccountService/LdapService/LdapControllers/${Uri/controllerid}",
+                        "@odata.type": "#HwLdapController.v1_0_0.HwLdapController",
+                        "Id": "${Uri/controllerid}",
+                        "Name": "Ldap Controller",
+                        "LdapServerAddress": "${Statements/LdapServerAddress()}",
+                        "LdapPort": "${ProcessingFlow[1]/Destination/LdapPort}",
+                        "UserDomain": "${Statements/GetUserDomain()}",
+                        "BindDN": "${ProcessingFlow[1]/Destination/BindDN}",
+                        "BindPassword": null,
+                        "CertificateVerificationEnabled": "${ProcessingFlow[1]/Destination/CertificateVerificationEnabled}",
+                        "CrlVerificationEnabled": "${Statements/GetCertificateInformation()[2]}",
+                        "CrlValidFrom": "${Statements/GetCertificateInformation()[3]}",
+                        "CrlValidTo": "${Statements/GetCertificateInformation()[4]}",
+                        "CertificateVerificationLevel": "${Statements/CertificateVerificationLevel()}",
+                        "CertificateInformation": "${Statements/GetCertificateInformation()[1]}",
+                        "CertificateChainInformation": "${Statements/GetCertificateChainInformation()[1]}",
+                        "LdapGroups": "${Statements/GroupsExpand()}",
+                        "Actions": {
+                            "#HwLdapController.ImportCert": {
+                                "target": "/redfish/v1/AccountService/LdapService/LdapControllers/${Uri/controllerid}/Actions/HwLdapController.ImportCert",
+                                "@Redfish.ActionInfo": "/redfish/v1/AccountService/LdapService/LdapControllers/${Uri/controllerid}/ImportCertActionInfo"
+                            },
+                            "#LdapController.ImportCrl": {
+                                "target": "/redfish/v1/AccountService/LdapService/LdapControllers/${Uri/controllerid}/Actions/LdapController.ImportCrl",
+                                "@Redfish.ActionInfo": "/redfish/v1/AccountService/LdapService/LdapControllers/${Uri/controllerid}/ImportCrlActionInfo"
+                            },
+                            "#LdapController.DeleteCrl": {
+                                "target": "/redfish/v1/AccountService/LdapService/LdapControllers/${Uri/controllerid}/Actions/LdapController.DeleteCrl",
+                                "@Redfish.ActionInfo": "/redfish/v1/AccountService/LdapService/LdapControllers/${Uri/controllerid}/DeleteCrlActionInfo"
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "LdapServerAddress": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if #ProcessingFlow[1].Destination.LdapServerAddress == 0 then return nil else return ProcessingFlow[1].Destination.LdapServerAddress end"
+                                }
+                            ]
+                        },
+                        "GetUserDomain": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.managers.get_user_domain(ProcessingFlow[1].Destination.Folder, ProcessingFlow[1].Destination.UserDomain)"
+                                }
+                            ]
+                        },
+                        "CertificateVerificationLevel": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local level = {[2]='Demand', [3]='Allow'} return level[ProcessingFlow[1].Destination.CertificateVerificationLevel]"
+                                }
+                            ]
+                        },
+                        "GroupsExpand": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "AccountService/LdapService/get_groups.lua"
+                                },
+                                {
+                                    "Type": "Expand",
+                                    "Formula": "1"
+                                }
+                            ]
+                        },
+                        "GetCertificateInformation": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.certificate.get_ca_cert_info(1, false, false, 2, ProcessingFlow[4].Destination.CertificatesList)"
+                                }
+                            ]
+                        },
+                        "GetCertificateChainInformation": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.certificate.get_ca_cert_info(1, true, false, 0, ProcessingFlow[4].Destination.CertificatesList)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/LDAP/LDAPController/${Uri/controllerid}",
+                            "Interface": "bmc.kepler.AccountService.LDAP.LDAPController",
+                            "Destination": {
+                                "HostAddr": "LdapServerAddress",
+                                "Port": "LdapPort",
+                                "Folder": "Folder",
+                                "UserDomain": "UserDomain",
+                                "BindDN": "BindDN",
+                                "CertVerifyEnabled": "CertificateVerificationEnabled",
+                                "CertVerifyLevel": "CertificateVerificationLevel"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/AccountService/RemoteGroups",
+                            "Interface": "bmc.kepler.AccountService.RemoteGroup",
+                            "Destination": {
+                                "Members": "Groups"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "IsValidPath",
+                            "Params": [
+                                "/bmc/kepler/AccountService/LDAP/LDAPController/${Uri/controllerid}"
+                            ],
+                            "Destination": {
+                                "Valid": "Valid"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Managers/1/Certificates",
+                            "Interface": "bmc.kepler.CertificateService.Certificate",
+                            "Destination": {
+                                "Members": "CertificatesList"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "LdapServerAddress": {
+                                "Type": "string"
+                            },
+                            "LdapPort": {
+                                "Type": "integer",
+                                "Validator": [
+                                    {
+                                        "Type": "Range",
+                                        "Formula": [
+                                            1,
+                                            65535
+                                        ]
+                                    }
+                                ]
+                            },
+                            "UserDomain": {
+                                "Type": "string"
+                            },
+                            "BindDN": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Length",
+                                        "Formula": [
+                                            0,
+                                            255
+                                        ]
+                                    }
+                                ]
+                            },
+                            "BindPassword": {
+                                "Type": "string",
+                                "Sensitive": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Length",
+                                        "Formula": [
+                                            0,
+                                            20
+                                        ]
+                                    }
+                                ]
+                            },
+                            "CertificateVerificationEnabled": {
+                                "Type": "boolean"
+                            },
+                            "CertificateVerificationLevel": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "Demand",
+                                            "Allow"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "LdapGroups": {
+                                "Type": "array",
+                                "Items": {
+                                    "Type": "object",
+                                    "Properties": {
+                                        "GroupName": {
+                                            "Type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "Validator": [
+                                                {
+                                                    "Type": "Script",
+                                                    "Formula": "AccountService/LdapService/check_group_name_domain.lua"
+                                                }
+                                            ]
+                                        },
+                                        "GroupFolder": {
+                                            "Type": "string",
+                                            "Validator": [
+                                                {
+                                                    "Type": "Script",
+                                                    "Formula": "AccountService/LdapService/check_group_folder_domain.lua"
+                                                }
+                                            ]
+                                        },
+                                        "GroupDomain": {
+                                            "Type": "string"
+                                        },
+                                        "GroupRole": {
+                                            "Type": "string",
+                                            "Validator": [
+                                                {
+                                                    "Type": "Enum",
+                                                    "Formula": [
+                                                        "No Access",
+                                                        "Common User",
+                                                        "Operator",
+                                                        "Administrator",
+                                                        "Custom Role 1",
+                                                        "Custom Role 2",
+                                                        "Custom Role 3",
+                                                        "Custom Role 4",
+                                                        ""
+                                                    ]
+                                                }
+                                            ]
+                                        },
+                                        "GroupLoginRule": {
+                                            "Type": "array",
+                                            "Items": {
+                                                "Type": "string"
+                                            }
+                                        },
+                                        "GroupLoginInterface": {
+                                            "Type": "array",
+                                            "Items": {
+                                                "Type": "string"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "Groups": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "AccountService/LdapService/get_groups.lua"
+                                }
+                            ]
+                        },
+                        "GroupRole": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "AccountService/LdapService/get_group_role.lua"
+                                }
+                            ]
+                        },
+                        "SplitUserDomain": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.managers.split_user_domain(ReqBody.UserDomain)"
+                                }
+                            ]
+                        },
+                        "CertVerifyLevel": {
+                            "Input": "${ReqBody/CertificateVerificationLevel}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "Demand",
+                                            "To": 2
+                                        },
+                                        {
+                                            "Case": "Allow",
+                                            "To": 3
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetOpType": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "AccountService/LdapService/get_group_op_type.lua"
+                                }
+                            ]
+                        },
+                        "IsValidRoldID": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "AccountService/LdapService/is_valid_group_role.lua"
+                                }
+                            ]
+                        },
+                        "GetLoginRule": {
+                            "Input": "${Statements/GetOpType()}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.ldap.get_login_rule_with_op_type(Input, ReqBody.LdapGroups)"
+                                }
+                            ]
+                        },
+                        "GetLoginInterface": {
+                            "Input": "${Statements/GetOpType()}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.ldap.get_login_interface_with_op_type(Input, ReqBody.LdapGroups)"
+                                }
+                            ]
+                        },
+                        "GetGroupNameFolderDomain": {
+                            "Input": "${Statements/GetOpType()}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.ldap.get_param_with_op_type(Input, ReqBodyOriginal.LdapGroups, ReqBody.LdapGroups)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/LDAP/LDAPController/${Uri/controllerid}",
+                            "Interface": "bmc.kepler.AccountService.LDAP.LDAPController",
+                            "Source": {
+                                "HostAddr": "${ReqBody/LdapServerAddress}",
+                                "Port": "${ReqBody/LdapPort}",
+                                "Folder": "${Statements/SplitUserDomain()[1]}",
+                                "UserDomain": "${Statements/SplitUserDomain()[2]}",
+                                "BindDN": "${ReqBody/BindDN}",
+                                "CertVerifyEnabled": "${ReqBody/CertificateVerificationEnabled}",
+                                "CertVerifyLevel": "${Statements/CertVerifyLevel()}"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/AccountService/RemoteGroups",
+                            "Interface": "bmc.kepler.AccountService.RemoteGroup",
+                            "Destination": {
+                                "Members": "Groups"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/AccountService/LDAP/LDAPController/${Uri/controllerid}",
+                            "Interface": "bmc.kepler.AccountService.LDAP.LDAPController",
+                            "Name": "SetBindDnPassword",
+                            "Params": [
+                                "${ReqBody/BindPassword}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/BindPassword}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/AccountService/RemoteGroups",
+                            "Interface": "bmc.kepler.AccountService.RemoteGroups",
+                            "Name": "New",
+                            "Params": [
+                                0,
+                                "${Uri/controllerid}",
+                                "${#INDEX}",
+                                "${Statements/GetGroupNameFolderDomain()[#INDEX].group_name}",
+                                "${Statements/GetGroupNameFolderDomain()[#INDEX].group_folder}",
+                                "NA",
+                                "${Statements/GroupRole()[#INDEX]}",
+                                "${Statements/GetLoginRule()[#INDEX]}",
+                                "${Statements/GetLoginInterface()[#INDEX]}"
+                            ],
+                            "Foreach": "${ReqBody/LdapGroups}",
+                            "CallIf": {
+                                "${Statements/GetOpType()[#INDEX]}": "add",
+                                "${Statements/GetGroupNameFolderDomain()[#INDEX].flag}": true
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${Statements/Groups()[#INDEX]}",
+                            "Interface": "bmc.kepler.AccountService.RemoteGroup",
+                            "Source": {
+                                "Name": "${Statements/GetGroupNameFolderDomain()[#INDEX].group_name}",
+                                "Folder": "${Statements/GetGroupNameFolderDomain()[#INDEX].group_folder}"
+                            },
+                            "Foreach": "${ReqBody/LdapGroups}",
+                            "CallIf": {
+                                "${Statements/GetOpType()[#INDEX]}": "modify",
+                                "${Statements/GetGroupNameFolderDomain()[#INDEX].flag}": true
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${Statements/Groups()[#INDEX]}",
+                            "Interface": "bmc.kepler.AccountService.RemoteGroup",
+                            "Source": {
+                                "PermitRuleIds": "${Statements/GetLoginRule()[#INDEX]}"
+                            },
+                            "Foreach": "${ReqBody/LdapGroups}",
+                            "CallIf": {
+                                "${Statements/GetOpType()[#INDEX]}": "modify"
+                            },
+                            "RelatedProperties": [
+                                "LdapGroups[#INDEX]/GroupLoginRule"
+                            ]
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${Statements/Groups()[#INDEX]}",
+                            "Interface": "bmc.kepler.AccountService.RemoteGroup",
+                            "Source": {
+                                "LoginInterface": "${Statements/GetLoginInterface()[#INDEX]}"
+                            },
+                            "Foreach": "${ReqBody/LdapGroups}",
+                            "CallIf": {
+                                "${Statements/GetOpType()[#INDEX]}": "modify"
+                            },
+                            "RelatedProperties": [
+                                "LdapGroups[#INDEX]/GroupLoginInterface"
+                            ]
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${Statements/Groups()[#INDEX]}",
+                            "Interface": "bmc.kepler.AccountService.RemoteGroup",
+                            "Source": {
+                                "UserRoleId": "${Statements/GroupRole()[#INDEX]}"
+                            },
+                            "Foreach": "${ReqBody/LdapGroups}",
+                            "CallIf": {
+                                "${Statements/IsValidRoldID()[#INDEX]}": true,
+                                "${Statements/GetOpType()[#INDEX]}": "modify"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${Statements/Groups()[#INDEX]}",
+                            "Interface": "bmc.kepler.AccountService.RemoteGroup",
+                            "Name": "Delete",
+                            "Params": [],
+                            "Foreach": "${ReqBody/LdapGroups}",
+                            "CallIf": {
+                                "${Statements/GetOpType()[#INDEX]}": "delete"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/bmc/kepler/AccountService/RemoteGroups/:groupid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "MemberId": "${Statements/MemberId()}",
+                        "GroupName": "${ProcessingFlow[1]/Destination/Name}",
+                        "GroupFolder": "${ProcessingFlow[1]/Destination/Folder}",
+                        "GroupRole": "${Statements/GroupRole()}",
+                        "GroupDomain": "${Statements/GroupDomain()}",
+                        "GroupLoginRule": "${Statements/GroupLoginRule()}",
+                        "GroupLoginInterface": "${ProcessingFlow[1]/Destination/LoginInterface}"
+                    },
+                    "Statements": {
+                        "MemberId": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return string.match(Uri.groupid, '.*_(%d+)') - 1"
+                                }
+                            ]
+                        },
+                        "GroupRole": {
+                            "Input": "${ProcessingFlow[1]/Destination/UserRoleId}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": "No Access"
+                                        },
+                                        {
+                                            "Case": 2,
+                                            "To": "Common User"
+                                        },
+                                        {
+                                            "Case": 3,
+                                            "To": "Operator"
+                                        },
+                                        {
+                                            "Case": 4,
+                                            "To": "Administrator"
+                                        },
+                                        {
+                                            "Case": 5,
+                                            "To": "Custom Role 1"
+                                        },
+                                        {
+                                            "Case": 6,
+                                            "To": "Custom Role 2"
+                                        },
+                                        {
+                                            "Case": 7,
+                                            "To": "Custom Role 3"
+                                        },
+                                        {
+                                            "Case": 8,
+                                            "To": "Custom Role 4"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GroupDomain": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return 'CN=' .. ProcessingFlow[1].Destination.Name .. ',OU=' .. ProcessingFlow[1].Destination.Folder .. ',DC='"
+                                }
+                            ]
+                        },
+                        "GroupLoginRule": {
+                            "Input": "${ProcessingFlow[1]/Destination/PermitRuleIds}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Trim",
+                                    "Formula": "Rule"
+                                },
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/redfish/v1/Managers/1#/Oem/{{OemIdentifier}}/LoginRule/"
+                                },
+                                {
+                                    "Type": "L-Pair",
+                                    "Formula": "@odata.id"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/RemoteGroups/${Uri/groupid}",
+                            "Interface": "bmc.kepler.AccountService.RemoteGroup",
+                            "Destination": {
+                                "GroupType": "GroupType",
+                                "Name": "Name",
+                                "Folder": "Folder",
+                                "UserRoleId": "UserRoleId",
+                                "PermitRuleIds": "PermitRuleIds",
+                                "LoginInterface": "LoginInterface"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/bmc/kepler/AccountService/RemoteGroupDefault/:groupid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "MemberId": "${Statements/ID()}",
+                        "GroupName": null,
+                        "GroupFolder": null,
+                        "GroupDomain": "CN=,OU=,DC=",
+                        "GroupRole": "No Access",
+                        "GroupLoginRule": [],
+                        "GroupLoginInterface": [
+                            "Web",
+                            "SSH",
+                            "Redfish"
+                        ]
+                    },
+                    "Statements": {
+                        "ID": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return Uri.groupid - 1"
+                                }
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/AccountService/LdapService/LdapControllers/:controllerid/ImportCertActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${ProcessingFlow[1]/Destination/Valid}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/AccountService/LdapService/LdapControllers/${Uri/controllerid}/ImportCertActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "ImportCertActionInfo",
+                        "Name": "Import Cert Action Info",
+                        "Parameters": [
+                            {
+                                "Name": "Type",
+                                "Required": true,
+                                "DataType": "String",
+                                "AllowableValues": [
+                                    "text",
+                                    "URI"
+                                ]
+                            },
+                            {
+                                "Name": "Content",
+                                "Required": true,
+                                "DataType": "String"
+                            }
+                        ],
+                        "Oem": {}
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "IsValidPath",
+                            "Params": [
+                                "/bmc/kepler/AccountService/LDAP/LDAPController/${Uri/controllerid}"
+                            ],
+                            "Destination": {
+                                "Valid": "Valid"
+                            },
+                            "CallIf": "CheckUri"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/AccountService/LdapService/LdapControllers/:controllerid/ImportCrlActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${ProcessingFlow[1]/Destination/Valid}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/AccountService/LdapService/LdapControllers/${Uri/controllerid}/ImportCrlActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "ImportCrlActionInfo",
+                        "Name": "Import Crl Action Info",
+                        "Parameters": [
+                            {
+                                "Name": "Type",
+                                "Required": true,
+                                "DataType": "String",
+                                "AllowableValues": [
+                                    "text",
+                                    "URI"
+                                ]
+                            },
+                            {
+                                "Name": "Content",
+                                "Required": true,
+                                "DataType": "String"
+                            }
+                        ],
+                        "Oem": {}
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "IsValidPath",
+                            "Params": [
+                                "/bmc/kepler/AccountService/LDAP/LDAPController/${Uri/controllerid}"
+                            ],
+                            "Destination": {
+                                "Valid": "Valid"
+                            },
+                            "CallIf": "CheckUri"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/AccountService/LdapService/LdapControllers/:controllerid/DeleteCrlActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${ProcessingFlow[1]/Destination/Valid}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/AccountService/LdapService/LdapControllers/${Uri/controllerid}/DeleteCrlActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "DeleteCrlActionInfo",
+                        "Name": "Delete LdapControllers(id:${Uri/controllerid}) Certificate CRL Action Info",
+                        "Parameters": [
+                            {
+                                "Name": "RootCertId",
+                                "Required": true,
+                                "DataType": "number",
+                                "MaximumValue": 32,
+                                "MinimumValue": 1
+                            }
+                        ],
+                        "Oem": {}
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "IsValidPath",
+                            "Params": [
+                                "/bmc/kepler/AccountService/LDAP/LDAPController/${Uri/controllerid}"
+                            ],
+                            "Destination": {
+                                "Valid": "Valid"
+                            },
+                            "CallIf": "CheckUri"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/AccountService/LdapService/LdapControllers/:controllerid/Actions/HwLdapController.ImportCert",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ResourceExist": {
+                        "${ProcessingFlow[3]/Destination/Valid}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "Type": {
+                                "Type": "string",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "text",
+                                            "URI"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "Content": {
+                                "Type": "string",
+                                "Required": true,
+                                "Sensitive": true
+                            }
+                        }
+                    },
+                    "RspBody": {
+                        "Message": "The LDAP certificate is imported successfully.",
+                        "MessageId": "${Statements/GetMessageId()}"
+                    },
+                    "Statements": {
+                        "IsImportActionPermitted": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.certificate.is_import_permitted(ReqBody.Type, ReqBody.Content, 'cert', 'Content', ProcessingFlow[1].Destination.Result)"
+                                }
+                            ]
+                        },
+                        "GetMessageId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.get_registry_prefix()"
+                                },
+                                {
+                                    "Type": "Suffix-Add",
+                                    "Formula": ".1.0.LDAPCertImportSuccess"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/1/Security/File",
+                            "Interface": "bmc.kepler.Managers.Security.File",
+                            "Name": "IsPermitted",
+                            "Params": [
+                                "${ReqBody/Content}",
+                                "rw"
+                            ],
+                            "Destination": {
+                                "Result": "Result"
+                            }
+                        },
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/CertificateService",
+                            "Interface": "bmc.kepler.CertificateService",
+                            "Name": "ImportCert",
+                            "Params": [
+                                0,
+                                "${ReqBody/Type}",
+                                "${ReqBody/Content}",
+                                0
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            },
+                            "CallIf": {
+                                "${Statements/IsImportActionPermitted()}": true
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "IsValidPath",
+                            "Params": [
+                                "/bmc/kepler/AccountService/LDAP/LDAPController/${Uri/controllerid}"
+                            ],
+                            "Destination": {
+                                "Valid": "Valid"
+                            },
+                            "CallIf": "CheckUri"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/AccountService/LdapService/LdapControllers/:controllerid/Actions/LdapController.ImportCrl",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ResourceExist": {
+                        "${ProcessingFlow[3]/Destination/Valid}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "Type": {
+                                "Type": "string",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "text",
+                                            "URI"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "Content": {
+                                "Type": "string",
+                                "Required": true,
+                                "Sensitive": true
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsImportActionPermitted": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.certificate.is_import_permitted(ReqBody.Type, ReqBody.Content, 'crl', 'Content', ProcessingFlow[1].Destination.Result)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/1/Security/File",
+                            "Interface": "bmc.kepler.Managers.Security.File",
+                            "Name": "IsPermitted",
+                            "Params": [
+                                "${ReqBody/Content}",
+                                "rw"
+                            ],
+                            "Destination": {
+                                "Result": "Result"
+                            }
+                        },
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/CertificateService",
+                            "Interface": "bmc.kepler.CertificateService",
+                            "Name": "ImportCRL",
+                            "Params": [
+                                "${ReqBody/Type}",
+                                "${ReqBody/Content}",
+                                0
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            },
+                            "CallIf": {
+                                "${Statements/IsImportActionPermitted()}": true
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "IsValidPath",
+                            "Params": [
+                                "/bmc/kepler/AccountService/LDAP/LDAPController/${Uri/controllerid}"
+                            ],
+                            "Destination": {
+                                "Valid": "Valid"
+                            },
+                            "CallIf": "CheckUri"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/AccountService/LdapService/LdapControllers/:controllerid/Actions/LdapController.DeleteCrl",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ResourceExist": {
+                        "${ProcessingFlow[1]/Destination/Valid}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "RootCertId": {
+                                "Type": "integer",
+                                "Required": false
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "GetCACertId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.certificate.get_ca_cert_id(ReqBody.RootCertId, ProcessingFlow[2].Destination.CertificatesList)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "IsValidPath",
+                            "Params": [
+                                "/bmc/kepler/AccountService/LDAP/LDAPController/${Uri/controllerid}"
+                            ],
+                            "Destination": {
+                                "Valid": "Valid"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Managers/1/Certificates",
+                            "Interface": "bmc.kepler.CertificateService.Certificate",
+                            "Destination": {
+                                "Members": "CertificatesList"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/1/Certificates/${Statements/GetCACertId()}",
+                            "Interface": "bmc.kepler.CertificateService.Certificate",
+                            "Name": "DeleteCRL"
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

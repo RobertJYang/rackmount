@@ -1,0 +1,768 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Chassis/:chassisid/ThermalSubsystem",
+            "IgnoreEtags": [
+                "Oem/{{OemIdentifier}}/LiquidManualModeTimeoutSeconds",
+                "Pumps/PumpSpeedPercent/Reading",
+                "Pumps/PumpSpeedPercent/SpeedRPM",
+                "Pumps/Status"
+            ],
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidChassisId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ThermalSubsystem.ThermalSubsystem",
+                        "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/ThermalSubsystem",
+                        "@odata.type": "#ThermalSubsystem.v1_3_2.ThermalSubsystem",
+                        "Actions":{
+                            "Oem":{
+                                "{{OemIdentifier}}":{
+                                    "#ThermalControlUnitGroup.SetExpectedSpeedPercent":{
+                                        "target":"/redfish/v1/Chassis/${Uri/chassisid}/ThermalSubsystem/Actions/Oem/{{OemIdentifier}}/ThermalControlUnitGroup.SetExpectedSpeedPercent",
+                                        "@redfish.Actioninfo":"/redfish/v1/Chassis/${Uri/chassisid}/ThermalSubsystem/Actions/Oem/{{OemIdentifier}}/SetExpectedSpeedPercentActionInfo"
+                                    }
+                                }
+                            }
+                        },
+                        "Id": "ThermalSubsystem",
+                        "Name": "ThermalSubsystem",
+                        "LeakDetection": {
+                            "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/ThermalSubsystem/LeakDetection"
+                        },
+                        "Oem": {
+                            "{{OemIdentifier}}": {
+                                "LiquidSpeedAdjustmentMode": "${Statements/GetLiquidSpeedAdjustmentMode()}",
+                                "LiquidCoolingUnitsLevel": "${ProcessingFlow[1]/Destination/ManualLevel}",
+                                "LiquidManualModeTimeoutSeconds": "${ProcessingFlow[1]/Destination/TimeOut}",
+                                "ThermalControlUnitGroup":{
+                                    "FanGroups":"${Statements/GetFanGroups()}",
+                                    "PumpGroups":"${Statements/GetPumpGroups()}"
+                                } 
+                            }
+                        },
+                        "Pumps": "${Statements/Pumps()}",
+                        "Fans": {
+                            "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/ThermalSubsystem/Fans"
+                        }
+                    },
+                    "Statements": {
+                        "GetPumpGroups": {
+                            "Input": "${ProcessingFlow[3]/Destination/PumpGroupList}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/Expand/PumpGroups"
+                                },
+                                {
+                                    "Type": "Expand"
+                                }
+                            ]
+                        },
+                        "GetFanGroups": {
+                            "Input": "${ProcessingFlow[4]/Destination/FanGroupList}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/Expand/FanGroups"
+                                },
+                                {
+                                    "Type": "Expand"
+                                }
+                            ]
+                        },
+                        "IsValidChassisId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.chassisid)"
+                                }
+                            ]
+                        },
+                        "GetLiquidSpeedAdjustmentMode": {
+                            "Input": "${ProcessingFlow[1]/Destination/CtrlMode}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "Auto",
+                                            "To": "Automatic"
+                                        },
+                                        {
+                                            "Case": "Manual",
+                                            "To": "Manual"
+                                        },
+                                        {
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "Pumps": {
+                            "Input": "${ProcessingFlow[2]/Destination/Members}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/Expand/Thermal/${Uri/chassisid}/Pump"
+                                },
+                                {
+                                    "Type": "Expand"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/LiquidCoolingConfig",
+                            "Interface": "bmc.kepler.Systems.LiquidCoolingConfig",
+                            "Destination": {
+                                "CtrlMode": "CtrlMode",
+                                "ManualLevel": "ManualLevel",
+                                "TimeOut": "TimeOut"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/Thermal/Pumps",
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Chassis/1/ThermalSubsystem/PumpGroups",
+                            "Destination": {
+                                "Members": "PumpGroupList"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Chassis/1/ThermalSubsystem/FanGroups",
+                            "Destination": {
+                                "Members": "FanGroupList"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ResourceExist": {
+                        "${Statements/IsValidChassisId()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "Oem": {
+                                "Type": "object",
+                                "Properties": {
+                                    "{{OemIdentifier}}": {
+                                        "Type": "object",
+                                        "Properties": {
+                                            "LiquidSpeedAdjustmentMode": {
+                                                "Type": "string",
+                                                "Validator": [
+                                                    {
+                                                        "Type": "Enum",
+                                                        "Formula": [
+                                                            "Automatic",
+                                                            "Manual"
+                                                        ]
+                                                    }
+                                                ]
+                                            },
+                                            "LiquidCoolingUnitsLevel": {
+                                                "Type": "integer",
+                                                "Validator": [
+                                                    {
+                                                        "Type": "Range",
+                                                        "Formula": [
+                                                            0,
+                                                            100
+                                                        ]
+                                                    }
+                                                ]
+                                            },
+                                            "LiquidManualModeTimeoutSeconds": {
+                                                "Type": "integer",
+                                                "Validator": [
+                                                    {
+                                                        "Type": "Range",
+                                                        "Formula": [
+                                                            0,
+                                                            100000000
+                                                        ]
+                                                    }
+                                                ]
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsValidChassisId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.chassisid)"
+                                }
+                            ]
+                        },
+                        "PumpCtrlSupported": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_path('/bmc/kepler/Systems/' .. Uri.chassisid .. '/LiquidCoolingConfig')"
+                                }
+                            ]
+                        },
+                        "GetLiquidCtrlMode": {
+                            "Input": "${ReqBody/Oem/{{OemIdentifier}}/LiquidSpeedAdjustmentMode}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "Automatic",
+                                            "To": "Auto"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "LiquidCoolingModeAndTimeoutNotConflict": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.thermal.liquid_cooling_mode_and_timeout_not_conflict(ReqBody.Oem.{{OemIdentifier}}.LiquidSpeedAdjustmentMode, ReqBody.Oem.{{OemIdentifier}}.LiquidManualModeTimeoutSeconds)"
+                                }
+                            ]
+                        },
+                        "LiquidCoolingLevelSetSupported": {
+                            "Input": "${Statements/PumpCtrlSupported()}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.thermal.liquid_cooling_level_set_supported(Input)"
+                                }
+                            ]
+                        },
+                        "LiquidCoolingModeSetSupported": {
+                            "Input": "${Statements/PumpCtrlSupported()}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.thermal.liquid_cooling_mode_set_supported(Input, ReqBody.Oem.{{OemIdentifier}}.LiquidSpeedAdjustmentMode, nil)"
+                                }
+                            ]
+                        },
+                        "LiquidCoolingTimeoutSetSupported": {
+                            "Input": "${Statements/PumpCtrlSupported()}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.thermal.liquid_cooling_mode_set_supported(Input, nil, ReqBody.Oem.{{OemIdentifier}}.LiquidManualModeTimeoutSeconds)"
+                                }
+                            ]
+                        },
+                        "LiquidCoolingModeAndTimeoutSetSupported": {
+                            "Input": "${Statements/PumpCtrlSupported()}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.thermal.liquid_cooling_mode_set_supported(Input, ReqBody.Oem.{{OemIdentifier}}.LiquidSpeedAdjustmentMode, ReqBody.Oem.{{OemIdentifier}}.LiquidManualModeTimeoutSeconds)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/1/LiquidCoolingConfig",
+                            "Interface": "bmc.kepler.Systems.LiquidCoolingConfig",
+                            "Name": "SetManualLevel",
+                            "Params": [
+                                255,
+                                "${ReqBody/Oem/{{OemIdentifier}}/LiquidCoolingUnitsLevel}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/Oem/{{OemIdentifier}}/LiquidCoolingUnitsLevel}": "#WITH",
+                                "${Statements/LiquidCoolingLevelSetSupported()}": true
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/1/LiquidCoolingConfig",
+                            "Interface": "bmc.kepler.Systems.LiquidCoolingConfig",
+                            "Name": "SetCtrlMode",
+                            "Params": [
+                                "${Statements/GetLiquidCtrlMode()}",
+                                30
+                            ],
+                            "CallIf": {
+                                "${ReqBody/Oem/{{OemIdentifier}}/LiquidSpeedAdjustmentMode}": "#WITH",
+                                "${Statements/LiquidCoolingModeSetSupported()}": true,
+                                "${ReqBody/Oem/{{OemIdentifier}}/LiquidManualModeTimeoutSeconds}": "#WITHOUT"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/1/LiquidCoolingConfig",
+                            "Interface": "bmc.kepler.Systems.LiquidCoolingConfig",
+                            "Name": "SetCtrlMode",
+                            "Params": [
+                                "Manual",
+                                "${ReqBody/Oem/{{OemIdentifier}}/LiquidManualModeTimeoutSeconds}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/Oem/{{OemIdentifier}}/LiquidManualModeTimeoutSeconds}": "#WITH",
+                                "${Statements/LiquidCoolingTimeoutSetSupported()}": true,
+                                "${ReqBody/Oem/{{OemIdentifier}}/LiquidSpeedAdjustmentMode}": "#WITHOUT"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/1/LiquidCoolingConfig",
+                            "Interface": "bmc.kepler.Systems.LiquidCoolingConfig",
+                            "Name": "SetCtrlMode",
+                            "Params": [
+                                "${Statements/GetLiquidCtrlMode()}",
+                                "${ReqBody/Oem/{{OemIdentifier}}/LiquidManualModeTimeoutSeconds}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/Oem/{{OemIdentifier}}/LiquidSpeedAdjustmentMode}": "#WITH",
+                                "${ReqBody/Oem/{{OemIdentifier}}/LiquidManualModeTimeoutSeconds}": "#WITH",
+                                "${Statements/LiquidCoolingModeAndTimeoutSetSupported()}": true,
+                                "${Statements/LiquidCoolingModeAndTimeoutNotConflict()}": true
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Chassis/:chassisid/ThermalSubsystem/Actions/Oem/{{OemIdentifier}}/SetExpectedSpeedPercentActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidChassisId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/ThermalSubsystem/Actions/Oem/{{OemIdentifier}}/SetExpectedSpeedPercentActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "SetExpectedSpeedPercentActionInfo",
+                        "Name": "Set Expected Speed Percent Action Info",
+                        "Parameters": [
+                            {
+                                "Name": "GroupId",
+                                "Required": true,
+                                "DataType": "integer"
+                            },
+                            {
+                                "Name": "ExpectedSpeedPercent",
+                                "Required": true,
+                                "DataType": "integer"
+                            }
+                        ]
+                    },
+                    "Statements": {
+                        "IsValidChassisId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_chassis_id(Uri.chassisid)"
+                                }
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Chassis/:chassisid/ThermalSubsystem/Actions/Oem/{{OemIdentifier}}/ThermalControlUnitGroup.SetExpectedSpeedPercent",
+            "IgnoreEtags": [],
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ResourceExist": {
+                        "${Statements/IsValidChassisId()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "Oem": {
+                                "Type": "object",
+                                "Properties": {
+                                    "{{OemIdentifier}}": {
+                                        "Type": "object",
+                                        "Properties": {
+                                            "ThermalControlUnitGroup":{
+                                                "Type": "object",
+                                                "Properties": {
+                                                    "FanGroups": {
+                                                        "Type": "array",
+                                                        "Items": {
+                                                            "Type": "object",
+                                                            "Properties": {
+                                                                "GroupId": {
+                                                                    "Type": "integer",
+                                                                    "Required": true
+                                                                },
+                                                                "ExpectedSpeedPercent": {
+                                                                    "Type": "integer",
+                                                                    "Required": true
+                                                                }
+                                                            }
+                                                        }
+                                                    },
+                                                    "PumpGroups": {
+                                                        "Type": "array",
+                                                        "Items": {
+                                                            "Type": "object",
+                                                            "Properties": {
+                                                                "GroupId": {
+                                                                    "Type": "integer",
+                                                                    "Required": true
+                                                                },
+                                                                "ExpectedSpeedPercent": {
+                                                                    "Type": "integer",
+                                                                    "Required": true
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "RspBody": {},
+                    "Statements": {
+                        "IsValidChassisId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_chassis_id(Uri.chassisid)"
+                                }
+                            ]
+                        },
+                        "ExpectedSpeedPercentIsSupported": {
+                            "Input": "${ProcessingFlow[1]/Destination/MixedModeSupported}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if not Input then error(custom_messages.PropertyModificationNotSupported('ExpectedSpeedPercent')) end return true"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/CoolingConfig",
+                            "Interface": "bmc.kepler.Systems.CoolingConfig",
+                            "Destination": {
+                                "MixedModeSupported": "MixedModeSupported"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Chassis.FanGroup",
+                                {
+                                    "Id": "${ReqBody/Oem/{{OemIdentifier}}/ThermalControlUnitGroup/FanGroups[#INDEX]/GroupId}"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path[#INDEX]"
+                            },
+                            "Foreach": "${ReqBody/Oem/{{OemIdentifier}}/ThermalControlUnitGroup/FanGroups}"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[2]/Destination/Path[#INDEX]}",
+                            "Interface": "bmc.kepler.Chassis.FanGroup",
+                            "Source": {
+                                "ExpectedSpeedPercent": "${ReqBody/Oem/{{OemIdentifier}}/ThermalControlUnitGroup/FanGroups[#INDEX]/ExpectedSpeedPercent}"
+                            },
+                            "Foreach": "${ReqBody/Oem/{{OemIdentifier}}/ThermalControlUnitGroup/FanGroups}",
+                            "CallIf": {
+                                "${ReqBody/Oem/{{OemIdentifier}}/ThermalControlUnitGroup/FanGroups[#INDEX]/GroupId}": "#WITH",
+                                "${ReqBody/Oem/{{OemIdentifier}}/ThermalControlUnitGroup/FanGroups[#INDEX]/ExpectedSpeedPercent}": "#WITH",
+                                "${Statements/ExpectedSpeedPercentIsSupported()}": true
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Chassis.PumpGroup",
+                                {
+                                    "Id": "${ReqBody/Oem/{{OemIdentifier}}/ThermalControlUnitGroup/PumpGroups[#INDEX]/GroupId}"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path[#INDEX]"
+                            },
+                            "Foreach": "${ReqBody/Oem/{{OemIdentifier}}/ThermalControlUnitGroup/PumpGroups}"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[4]/Destination/Path[#INDEX]}",
+                            "Interface": "bmc.kepler.Chassis.PumpGroup",
+                            "Source": {
+                                "ExpectedSpeedPercent": "${ReqBody/Oem/{{OemIdentifier}}/ThermalControlUnitGroup/PumpGroups[#INDEX]/ExpectedSpeedPercent}"
+                            },
+                            "Foreach": "${ReqBody/Oem/{{OemIdentifier}}/ThermalControlUnitGroup/PumpGroups}",
+                            "CallIf": {
+                                "${ReqBody/Oem/{{OemIdentifier}}/ThermalControlUnitGroup/PumpGroups[#INDEX]/GroupId}": "#WITH",
+                                "${ReqBody/Oem/{{OemIdentifier}}/ThermalControlUnitGroup/PumpGroups[#INDEX]/ExpectedSpeedPercent}": "#WITH",
+                                "${Statements/ExpectedSpeedPercentIsSupported()}": true
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/Expand/Thermal/:chassisid/Pump/bmc/kepler/Systems/1/Thermal/Pumps/:id",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/ThermalSubsystem#/Pumps/${ProcessingFlow[1]/Destination/Id}",
+                        "@odata.type": "#Pump.v1_2_0.Pump",
+                        "Id": "${ProcessingFlow[1]/Destination/Id}",
+                        "Name": "${Statements/GetName()}",
+                        "PartNumber": "${ProcessingFlow[1]/Destination/PartNumber}",
+                        "Status": {
+                            "State": "${Statements/GetPumpState()}",
+                            "Health": "${ProcessingFlow[3]/Destination/Health}"
+                        },
+                        "PumpSpeedPercent": {
+                            "Reading": "${Statements/GetPumpSpeedPercent()}",
+                            "SpeedRPM": "${ProcessingFlow[1]/Destination/SpeedRPM}"
+                        }
+                    },
+                    "Statements": {
+                        "GetName": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return 'Pump' .. ProcessingFlow[1].Destination.Id"
+                                }
+                            ]
+                        },
+                        "GetPumpSpeedPercent": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local max_speed = ProcessingFlow[1].Destination.MaxSpeedRPM if not max_speed then return end return ProcessingFlow[1].Destination.SpeedRPM * 100 // max_speed"
+                                }
+                            ]
+                        },
+                        "GetSensorName": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return 'PUMP' .. ProcessingFlow[1].Destination.Id .. ' Speed'"
+                                }
+                            ]
+                        },
+                        "GetPumpState": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Chassis/ThermalSubsystem/get_pump_state.lua"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/Thermal/Pumps/${Uri/id}",
+                            "Interface": "bmc.kepler.Systems.Pump",
+                            "Destination": {
+                                "Id": "Id",
+                                "PartNumber": "PartNumber",
+                                "SpeedRPM": "SpeedRPM",
+                                "MaxSpeedRPM": "MaxSpeedRPM",
+                                "Presence": "Presence"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.ThresholdSensor",
+                                {
+                                    "SensorName": "${Statements/GetSensorName()}"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[2]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.ThresholdSensorDisplay",
+                            "Destination": {
+                                "Status": "Status",
+                                "Health": "Health",
+                                "ReadingDisplay": "ReadingDisplay"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/Expand/FanGroups/bmc/kepler/Chassis/:chassisid/ThermalSubsystem/FanGroups/:fanid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "GroupId":"${ProcessingFlow[1]/Destination/Id}",
+                        "Fans": "${Statements/GetFans()}",
+                        "ExpectedSpeedPercent": "${Statements/GetExpectedSpeedPercent()}"
+                    },
+                    "Statements": {
+                        "GetFans": {
+                            "Input": "${ProcessingFlow[1]/Destination/FanSlots}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local fans = {} for _, slot in ipairs(Input) do table.insert(fans, {['@odata.id'] = '/redfish/v1/Chassis/' .. Uri.chassisid .. '/ThermalSubsystem/Fans/' .. slot}) end return fans"
+                                }
+                            ]
+                        },
+                        "GetExpectedSpeedPercent": {
+                            "Input": "${ProcessingFlow[2]/Destination/MixedModeSupported}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": true,
+                                            "To": "${ProcessingFlow[1]/Destination/ExpectedSpeedPercent}"
+                                        },
+                                        {
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Chassis/${Uri/chassisid}/ThermalSubsystem/FanGroups/${Uri/fanid}",
+                            "Interface": "bmc.kepler.Chassis.FanGroup",
+                            "Destination": {
+                                "Id": "Id",
+                                "FanSlots": "FanSlots",
+                                "ExpectedSpeedPercent": "ExpectedSpeedPercent"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/CoolingConfig",
+                            "Interface": "bmc.kepler.Systems.CoolingConfig",
+                            "Destination": {
+                                "MixedModeSupported": "MixedModeSupported"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/Expand/PumpGroups/bmc/kepler/Chassis/:chassisid/ThermalSubsystem/PumpGroups/:pumpid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "GroupId":"${ProcessingFlow[1]/Destination/Id}",
+                        "Pumps": "${Statements/GetPumps()}",
+                        "ExpectedSpeedPercent": "${Statements/GetExpectedSpeedPercent()}"
+                    },
+                    "Statements": {
+                        "GetPumps": {
+                            "Input": "${ProcessingFlow[1]/Destination/PumpSlots}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local pumps = {} for _, slot in ipairs(Input) do table.insert(pumps, {['@odata.id'] = '/redfish/v1/Chassis/' .. Uri.chassisid .. '/ThermalSubsystem/Pumps/' .. slot}) end return pumps"
+                                }
+                            ]
+                        },
+                        "GetExpectedSpeedPercent": {
+                            "Input": "${ProcessingFlow[2]/Destination/MixedModeSupported}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": true,
+                                            "To": "${ProcessingFlow[1]/Destination/ExpectedSpeedPercent}"
+                                        },
+                                        {
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Chassis/${Uri/chassisid}/ThermalSubsystem/PumpGroups/${Uri/pumpid}",
+                            "Interface": "bmc.kepler.Chassis.PumpGroup",
+                            "Destination": {
+                                "Id": "Id",
+                                "PumpSlots": "PumpSlots",
+                                "ExpectedSpeedPercent": "ExpectedSpeedPercent"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/CoolingConfig",
+                            "Interface": "bmc.kepler.Systems.CoolingConfig",
+                            "Destination": {
+                                "MixedModeSupported": "MixedModeSupported"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

@@ -1,0 +1,62 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Chassis/:chassisid/ThresholdSensors",
+            "IgnoreEtags": [
+                "Sensors/ReadingValue"
+            ],
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidChassisId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#HwThresholdSensor.HwThresholdSensor",
+                        "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/ThresholdSensors",
+                        "@odata.type": "#HwThresholdSensor.HwThresholdSensor",
+                        "Name": "ThresholdSensors",
+                        "Sensors": "${Statements/GetSensors()}"
+                    },
+                    "Statements": {
+                        "IsValidChassisId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_chassis_id(Uri.chassisid)"
+                                }
+                            ]
+                        },
+                        "GetSensors": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.sensor.get_threshold_sensors(ProcessingFlow[1].Destination.SensorList, ProcessingFlow[2].Destination.HostType)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Chassis/1/Sensors",
+                            "Interface": "bmc.kepler.Chassis.Sensors",
+                            "Name": "GetThresholdSensorList",
+                            "Destination": {
+                                "SensorList": "SensorList"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/Multihost",
+                            "Interface": "bmc.kepler.Managers.Multihost",
+                            "Destination": {
+                                "HostType": "HostType"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

@@ -1,0 +1,78 @@
+{
+    "Resources": [
+        {
+            "Uri": "/UI/Rest/JobService/CreateJob",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "JobType": {
+                                "Type": "string",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "SPOSInstall",
+                                            "SPDiagnose",
+                                            "SPFWUpdate"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "InitialStartTime": {
+                                "Type": "string",
+                                "Required": true
+                            },
+                            "Payload": {
+                                "Type": "object",
+                                "Required": true,
+                                "Properties": {
+                                    "JsonBody": {
+                                        "Type": "string",
+                                        "Required": true
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "RspBody": {
+                        "Id": "${ProcessingFlow[1]/Destination/Id}"
+                    },
+                    "Statements": {
+                        "GetCreateJobParams":{
+                            "Input":[
+                                "${ReqBody/JobType}",
+                                "${ReqBody/InitialStartTime}",
+                                "${ReqBody/Payload/JsonBody}"
+                            ],
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.sp.get_create_job_params(Input[1], Input[2], Input[3])"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/JobService/Jobs",
+                            "Interface": "bmc.kepler.JobService.Jobs",
+                            "Name": "CreateJob",
+                            "Params": [
+                                "${Statements/GetCreateJobParams()}"
+                            ],
+                            "Destination": {
+                                "Id": "Id"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

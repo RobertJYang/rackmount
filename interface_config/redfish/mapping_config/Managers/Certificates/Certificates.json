@@ -1,0 +1,295 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/Certificates",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#CertificateCollection.CertificateCollection",
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/Certificates",
+                        "@odata.type": "#CertificateCollection.CertificateCollection",
+                        "Id": "ManagerCACertificates",
+                        "Name": "Manager CA Certificates",
+                        "Members@odata.count": "${Statements/CertCount()}",
+                        "Members": "${Statements/CertPaths()}"
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        },
+                        "CertCount": {
+                            "Input": "${ProcessingFlow[1]/Destination/CertificatesList}",
+                            "Steps": [
+                                {
+                                    "Type": "Count"
+                                }
+                            ]
+                        },
+                        "CertPaths": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.certificate.get_ca_certificate_paths(ProcessingFlow[1].Destination.CertificatesList)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Managers/1/Certificates",
+                            "Interface": "bmc.kepler.CertificateService.Certificate",
+                            "Destination": {
+                                "Members": "CertificatesList"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/Certificates/:id",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidCertPath()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#Certificate.Certificate",
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/Certificates/${Uri/id}",
+                        "@odata.type": "#Certificate.v1_3_0.Certificate",
+                        "Id": "${Uri/id}",
+                        "Name": "Manager CA Certificate",
+                        "CertificateString": "${Statements/GetCertString()}",
+                        "CertificateType": "${Statements/GetCertType()}",
+                        "Subject": "${Statements/GetCertIssuerAndSubject()/Subject}",
+                        "Issuer": "${Statements/GetCertIssuerAndSubject()/Issuer}",
+                        "ValidNotBefore": "${ProcessingFlow[1]/Destination/ValidNotBefore}",
+                        "ValidNotAfter": "${ProcessingFlow[1]/Destination/ValidNotAfter}",
+                        "SerialNumber": "${Statements/GetFormattedSerialNumber()}",
+                        "SignatureAlgorithm": "${ProcessingFlow[1]/Destination/SignatureAlgorithm}",
+                        "KeyUsage": "${Statements/GetFormattedKeyUsage()}",
+                        "PublicKeyLengthBits": "${ProcessingFlow[1]/Destination/KeyLength}",
+                        "Fingerprint": "${Statements/GetFormattedFingerprint()}",
+                        "FingerprintHashAlgorithm": "${ProcessingFlow[1]/Destination/FingerprintHashAlgorithm}",
+                        "Oem": {
+                            "{{OemIdentifier}}": {
+                                "IsImportCrl": "${Statements/IsImportCrl()}",
+                                "CrlValidFrom": "${ProcessingFlow[1]/Destination/CRLStartTime}",
+                                "CrlValidTo": "${ProcessingFlow[1]/Destination/CRLExpireTime}",
+                                "CertificateChainInfo": "${Statements/GetCertificateInformation()}",
+                                "Actions": {
+                                    "#Certificate.DeleteCACertificateCRL": {
+                                        "target": "/redfish/v1/Managers/${Uri/managerid}/Certificates/${Uri/id}/Actions/Certificate.DeleteCACertificateCRL",
+                                        "@Redfish.ActionInfo": "/redfish/v1/Managers/${Uri/managerid}/Certificates/${Uri/id}/DeleteCACertificateCRLActionInfo"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/Certificates/${Uri/id}",
+                            "Interface": "bmc.kepler.CertificateService.Certificate",
+                            "Destination": {
+                                "Subject": "Subject",
+                                "Issuer": "Issuer",
+                                "ValidNotBefore": "ValidNotBefore",
+                                "ValidNotAfter": "ValidNotAfter",
+                                "SerialNumber": "SerialNumber",
+                                "SignatureAlgorithm": "SignatureAlgorithm",
+                                "KeyLength": "KeyLength",
+                                "CRLStartTime": "CRLStartTime",
+                                "CRLExpireTime": "CRLExpireTime",
+                                "Fingerprint": "Fingerprint",
+                                "FingerprintHashAlgorithm": "FingerprintHashAlgorithm",
+                                "CertificateType": "CertificateType",
+                                "FilePath": "FilePath",
+                                "KeyUsage": "KeyUsage"
+                            }
+                        }
+                    ],
+                    "Statements": {
+                        "GetCertificateInformation": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.certificate.get_certificate_information(0, ${Uri/id})"
+                                }
+                            ]
+                        },
+                        "IsImportCrl": {
+                            "Input": "${ProcessingFlow[1]/Destination/CRLStartTime}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": false
+                                        },
+                                        {
+                                            "To": true
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "IsValidCertPath": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.certificate.is_valid_cert_path(Uri.managerid, Uri.id)"
+                                }
+                            ]
+                        },
+                        "GetCertString": {
+                            "Input": "${ProcessingFlow[1]/Destination/FilePath}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.certificate.get_cert_string_by_path(Input)"
+                                }
+                            ]
+                        },
+                        "GetCertType": {
+                            "Input": "${ProcessingFlow[1]/Destination/CertificateType}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": "PEM"
+                                        },
+                                        {
+                                            "Case": 1,
+                                            "To": "PEMchain"
+                                        },
+                                        {
+                                            "Case": 2,
+                                            "To": "PKCS7"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetFormattedFingerprint": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local f_str = ProcessingFlow[1].Destination.Fingerprint return (#f_str % 2 == 1 and '0' .. f_str or f_str):gsub('(%x%x)', '%1:'):sub(1, -2)"
+                                }
+                            ]
+                        },
+                        "GetFormattedKeyUsage": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.certificate.get_formatted_key_usage(ProcessingFlow[1].Destination.KeyUsage)"
+                                }
+                            ]
+                        },
+                        "GetFormattedSerialNumber": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local sn_str = ProcessingFlow[1].Destination.SerialNumber return sn_str:gsub(' ', ':')"
+                                }
+                            ]
+                        },
+                        "GetCertIssuerAndSubject": {
+                            "Input": ["${Statements/GetCertificateInformation()/ServerCert/Issuer}", "${Statements/GetCertificateInformation()/ServerCert/Subject}"],
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.certificate.get_cert_issuer_and_subject(Input[1], Input[2])"
+                                }
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/Certificates/:id/DeleteCACertificateCRLActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidCertPath()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/Certificates/${Uri/id}/DeleteCACertificateCRLActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "DeleteCACertificateCRLActionInfo",
+                        "Name": "Delete CA(id:${Uri/id}) CRL Action Info",
+                        "Parameters": [],
+                        "Oem": {}
+                    },
+                    "Statements": {
+                        "IsValidCertPath": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.certificate.is_valid_cert_path(Uri.managerid, Uri.id)"
+                                }
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/Certificates/:id/Actions/Certificate.DeleteCACertificateCRL",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "Privilege": "SecurityMgmt",
+                    "ResourceExist": {
+                        "${Statements/IsValidCertPath()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {}
+                    },
+                    "RspBody": {
+                        "@odata.type": "#Message.v1_0_0.Message",
+                        "Message": "Successfully Completed Request"
+                    },
+                    "Statements": {
+                        "IsValidCertPath": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.certificate.is_valid_cert_path(Uri.managerid, Uri.id)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/1/Certificates/${Uri/id}",
+                            "Interface": "bmc.kepler.CertificateService.Certificate.CA",
+                            "Name": "DeleteCRL"
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

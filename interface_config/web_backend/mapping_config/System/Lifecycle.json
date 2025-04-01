@@ -1,0 +1,81 @@
+{
+    "Resources": [
+        {
+            "Uri": "/UI/Rest/System/Lifecycle/RetireSystem",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "Status": "${ProcessingFlow[1]/Destination/Status}",
+                        "Progress": "${ProcessingFlow[1]/Destination/Progress}",
+                        "Details": "${Statements/GetDetails()}"
+                    },
+                    "Statements": {
+                        "GetDetails": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.lifecycle.get_task_details(ProcessingFlow[1].Destination.Details)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/1/Product",
+                            "Interface": "bmc.kepler.Systems.Product",
+                            "Name": "GetRetirementStatus",
+                            "Destination": {
+                                "Status": "Status",
+                                "Progress": "Progress",
+                                "Details": "Details"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "POST",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "PreserveLog": {
+                                "Type": "boolean",
+                                "Required": true
+                            },
+                            "ReauthKey": {
+                                "Type": "string",
+                                "Sensitive": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Length",
+                                        "Formula": [
+                                            1,
+                                            128
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "Reauth": "${ReqBody/ReauthKey}",
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/1/Product",
+                            "Interface": "bmc.kepler.Systems.Product",
+                            "Name": "RetireSystem",
+                            "Params": [
+                                "${ReqBody/PreserveLog}"
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

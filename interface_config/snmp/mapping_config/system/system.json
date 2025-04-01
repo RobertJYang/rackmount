@@ -1,0 +1,1916 @@
+{
+    "Resources": [
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.1.1/systemHealth/Readonly",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "systemHealth": "${Statements/health()}"
+                    },
+                    "Statements": {
+                        "health": {
+                            "Input": "${ProcessingFlow[1]/Destination/Health}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "Minor",
+                                            "To": 2
+                                        },
+                                        {
+                                            "Case": "Major",
+                                            "To": 3
+                                        },
+                                        {
+                                            "Case": "Critical",
+                                            "To": 4
+                                        },
+                                        {
+                                            "To": 1
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/Events",
+                            "Interface": "bmc.kepler.Systems.Events",
+                            "Destination": {
+                                "Health": "Health"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.1.2/systemBootsequence/Readwrite",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "systemBootsequence": "${Statements/GetBootSourceOverrideTarget()}"
+                    },
+                    "Statements": {
+                        "GetBootSourceOverrideTarget": {
+                            "Input": "${ProcessingFlow[1]/Destination/BootSourceOverrideTarget}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "None",
+                                            "To": 1
+                                        },
+                                        {
+                                            "Case": "Pxe",
+                                            "To": 2
+                                        },
+                                        {
+                                            "Case": "Hdd",
+                                            "To": 3
+                                        },
+                                        {
+                                            "Case": "Cd",
+                                            "To": 4
+                                        },
+                                        {
+                                            "Case": "Floppy",
+                                            "To": 5
+                                        },
+                                        {
+                                            "Case": "BiosSetup",
+                                            "To": 7
+                                        },
+                                        {
+                                            "To": 6
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/BootOptions",
+                            "Interface": "bmc.kepler.Systems.BootOptions",
+                            "Destination": {
+                                "BootSourceOverrideTarget": "BootSourceOverrideTarget"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "Bootsequence": {
+                                "Type": "integer",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Script",
+                                        "Formula": "if not (Input ~= 6 and (Input >= 1 and Input <= 7)) then error(base_messages.PropertyValueNotInList(Input, PropertyName)) end"
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "GetBootSourceOverrideTarget": {
+                            "Input": "${ReqBody/Bootsequence}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 1,
+                                            "To": "None"
+                                        },
+                                        {
+                                            "Case": 2,
+                                            "To": "Pxe"
+                                        },
+                                        {
+                                            "Case": 3,
+                                            "To": "Hdd"
+                                        },
+                                        {
+                                            "Case": 4,
+                                            "To": "Cd"
+                                        },
+                                        {
+                                            "Case": 5,
+                                            "To": "Floppy"
+                                        },
+                                        {
+                                            "Case": 7,
+                                            "To": "BiosSetup"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/1/BootOptions",
+                            "Interface": "bmc.kepler.Systems.BootOptions",
+                            "Name": "SetStartOption",
+                            "Params": [
+                                "${Statements/GetBootSourceOverrideTarget()}"
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.1.3/systemTime/Readonly",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "DateTime": "${Statements/DateTime()}"
+                    },
+                    "Statements": {
+                        "DateTime": {
+                            "Input": "${ProcessingFlow[2]/Destination/DateTime}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "get_date_time.lua"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Managers",
+                            "Interface": "bmc.kepler.Managers.Time",
+                            "Destination": {
+                                "Members": "TimeIntfs"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/TimeIntfs[1]}",
+                            "Interface": "bmc.kepler.Managers.Time",
+                            "Destination": {
+                                "DateTime": "DateTime"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.1.4/systemTimeZone/Readwrite",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "TimeZone": "${Statements/TimeZone()}"
+                    },
+                    "Statements": {
+                        "TimeZone": {
+                            "Input": "${ProcessingFlow[2]/Destination/DateTimeLocalOffset}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "get_time_zone_min.lua"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Managers",
+                            "Interface": "bmc.kepler.Managers.Time",
+                            "Destination": {
+                                "Members": "TimeIntfs"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/TimeIntfs[1]}",
+                            "Interface": "bmc.kepler.Managers.Time",
+                            "Destination": {
+                                "DateTimeLocalOffset": "DateTimeLocalOffset"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "TimeZone": {
+                                "Type": "integer",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Range",
+                                        "Formula": [
+                                            -720,
+                                            840
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "TimeZone": {
+                            "Input": "${ReqBody/TimeZone}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.time.format_number_time_zone(Input, ProcessingFlow[2].Destination.TimeZoneConfigurable)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Managers",
+                            "Interface": "bmc.kepler.Managers.Time",
+                            "Destination": {
+                                "Members": "TimeIntfs"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/TimeIntfs[1]}",
+                            "Interface": "bmc.kepler.Managers.Time",
+                            "Destination": {
+                                "TimeZoneConfigurable": "TimeZoneConfigurable"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/TimeIntfs[1]}",
+                            "Interface": "bmc.kepler.Managers.Time",
+                            "Source": {
+                                "TimeZoneName": "${Statements/TimeZone()}"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.1.5/safepowerofftime/Readwrite",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "SafePowerOffTime": "${Statements/GetSafePowerOffTime()}"
+                    },
+                    "Statements": {
+                        "GetSafePowerOffTime": {
+                            "Input": "${ProcessingFlow[2]/Destination/GracefulShutdownTimeoutEnabled}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 1,
+                                            "To": "${ProcessingFlow[2]/Destination/GracefulShutdownTimeoutSeconds}"
+                                        },
+                                        {
+                                            "To": 0
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/FruCtrl",
+                            "Interface": "bmc.kepler.Systems.FruCtrl",
+                            "Destination": {
+                                "Members": "fru_list"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/fru_list[1]}",
+                            "Interface": "bmc.kepler.Systems.FruCtrl",
+                            "Destination": {
+                                "GracefulShutdownTimeoutSeconds": "GracefulShutdownTimeoutSeconds",
+                                "GracefulShutdownTimeoutEnabled": "GracefulShutdownTimeoutEnabled"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "SafePowerOffTime": {
+                                "Required": true,
+                                "Type": "integer",
+                                "Validator": [
+                                    {
+                                        "Type": "Script",
+                                        "Formula": "if not (Input == 0 or (Input >= 10 and Input <= 6000)) then error(base_messages.PropertyValueNotInList(Input, PropertyName)) end"
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsTimeoutEnable": {
+                            "Input": "${ReqBody/SafePowerOffTime}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": 0
+                                        },
+                                        {
+                                            "To": 1
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/FruCtrl",
+                            "Interface": "bmc.kepler.Systems.FruCtrl",
+                            "Destination": {
+                                "Members": "fru_list"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/fru_list[1]}",
+                            "Interface": "bmc.kepler.Systems.FruCtrl",
+                            "Source": {
+                                "GracefulShutdownTimeoutEnabled": 0
+                            },
+                            "CallIf": {
+                                "${Statements/IsTimeoutEnable()}": 0
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/fru_list[1]}",
+                            "Interface": "bmc.kepler.Systems.FruCtrl",
+                            "Source": {
+                                "GracefulShutdownTimeoutEnabled": 1,
+                                "GracefulShutdownTimeoutSeconds": "${ReqBody/SafePowerOffTime}"
+                            },
+                            "CallIf": {
+                                "${Statements/IsTimeoutEnable()}": 1
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.1.6/deviceName/Readonly",
+            "Interfaces": [
+                {
+                    "Type": "Get",
+                    "RspBody": {
+                        "deviceName": "${ProcessingFlow[1]/Destination/Name}"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/Product",
+                            "Interface": "bmc.kepler.Systems.Product.Device",
+                            "Destination": {
+                                "Name": "Name"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.1.7/deviceSerialNo/Readonly",
+            "Interfaces": [
+                {
+                    "Type": "Get",
+                    "RspBody": {
+                        "deviceSerialNo": "${ProcessingFlow[1]/Destination/SerialNumber}"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/Product",
+                            "Interface": "bmc.kepler.Systems.Product.Device",
+                            "Destination": {
+                                "SerialNumber": "SerialNumber"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.1.8/powerOnPolicy/Readwrite",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "PowerOnPolicy": "${Statements/DisplayStrategy()}"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/FruCtrl",
+                            "Interface": "bmc.kepler.Systems.FruCtrl",
+                            "Destination": {
+                                "Members": "fru_list"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/fru_list[1]}",
+                            "Interface": "bmc.kepler.Systems.FruCtrl",
+                            "Destination": {
+                                "PowerOnStrategy": "PowerOnStrategy"
+                            }
+                        }
+                    ],
+                    "Statements": {
+                        "DisplayStrategy": {
+                            "Input": "${ProcessingFlow[2]/Destination/PowerOnStrategy}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "AlwaysPowerOff",
+                                            "To": 1
+                                        },
+                                        {
+                                            "Case": "LastState",
+                                            "To": 2
+                                        },
+                                        {
+                                            "Case": "AlwaysPowerOn",
+                                            "To": 3
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "Type": "PATCH",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "PowerOnPolicy": {
+                                "Type": "integer",
+                                "Required": true,
+                                "validator": [
+                                    {
+                                        "Type": "Range",
+                                        "Formula": [
+                                            1,
+                                            3
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "PowerOnStrategy": {
+                            "Input": "${ReqBody/PowerOnPolicy}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 1,
+                                            "To": "AlwaysPowerOff"
+                                        },
+                                        {
+                                            "Case": 2,
+                                            "To": "LastState"
+                                        },
+                                        {
+                                            "Case": 3,
+                                            "To": "AlwaysPowerOn"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/FruCtrl",
+                            "Interface": "bmc.kepler.Systems.FruCtrl",
+                            "Destination": {
+                                "Members": "fru_list"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/fru_list[1]}",
+                            "Interface": "bmc.kepler.Systems.FruCtrl",
+                            "Source": {
+                                "PowerOnStrategy": "${Statements/PowerOnStrategy()}"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.1.9/hostName/Readwrite",
+            "Interfaces": [
+                {
+                    "Type": "Get",
+                    "RspBody": {
+                        "HostName": "${ProcessingFlow[1]/Destination/HostName}"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/Assembly",
+                            "Interface": "bmc.kepler.Assembly",
+                            "Destination": {
+                                "HostName": "HostName"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "HostName": {
+                                "Type": "string",
+                                "Required": true
+                            }
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/Assembly",
+                            "Interface": "bmc.kepler.Assembly",
+                            "Source": {
+                                "HostName": "${ReqBody/HostName}"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.1.10/systemGuid/Readonly",
+            "Interfaces": [
+                {
+                    "Type": "Get",
+                    "RspBody": {
+                        "systemGuid": "${ProcessingFlow[1]/Destination/SystemGUID}"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/Assembly",
+                            "Interface": "bmc.kepler.Assembly",
+                            "Destination": {
+                                "SystemGUID": "SystemGUID"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.1.11/identify/Readwrite",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "identify": {
+                                "Type": "string",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Regex",
+                                        "Formula": "^(0|2|(1(,([1-9]|[1-9][0-9]|1[0-9][0-9]|2[0-4][0-9]|25[0-5]))?))$"
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "GetIdentify": {
+                            "Input": "${ReqBody/identify}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "0",
+                                            "To": 0
+                                        },
+                                        {
+                                            "Case": "2",
+                                            "To": 255
+                                        },
+                                        {
+                                            "To": 5
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetUIDLedPath": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.chassis.get_uid_led_path()"
+                                }
+                            ]
+                        },
+                        "GetInterval": {
+                            "Input": "${ReqBody/identify}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if Input == '0' or Input == '2' then return 0 end interval = string.match(Input, '1,(%d+)') return interval and interval or 15"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "${Statements/GetUIDLedPath()}",
+                            "Interface": "bmc.kepler.Systems.Led",
+                            "Name": "SetState",
+                            "Params": [
+                                "${Statements/GetIdentify()}",
+                                "${Statements/GetInterval()}"
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "identify": "${Statements/GetIdentify()}"
+                    },
+                    "Statements": {
+                        "GetIdentify": {
+                            "Input": "${ProcessingFlow[1]/Destination/State}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": "0"
+                                        },
+                                        {
+                                            "Case": 255,
+                                            "To": "2"
+                                        },
+                                        {
+                                            "To": "1"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetUIDLedPath": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.chassis.get_uid_led_path()"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "${Statements/GetUIDLedPath()}",
+                            "Interface": "bmc.kepler.Systems.Led",
+                            "Destination": {
+                                "State": "State"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.1.12/systemPowerState/Readwrite",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "SystemPowerState": "${Statements/DisplayPowerState()}"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/FruCtrl",
+                            "Interface": "bmc.kepler.Systems.FruCtrl",
+                            "Destination": {
+                                "Members": "fru_list"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/fru_list[1]}",
+                            "Interface": "bmc.kepler.Systems.FruCtrl",
+                            "Destination": {
+                                "PowerState": "PowerState"
+                            }
+                        }
+                    ],
+                    "Statements": {
+                        "DisplayPowerState": {
+                            "Input": "${ProcessingFlow[2]/Destination/PowerState}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "ON",
+                                            "To": 2
+                                        },
+                                        {
+                                            "Case": "OFF",
+                                            "To": 1
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "Type": "PATCH",
+                    "LockdownAllow": true,
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "SystemPowerState": {
+                                "Type": "integer",
+                                "Required": true,
+                                "validator": [
+                                    {
+                                        "Type": "Range",
+                                        "Formula": [
+                                            1,
+                                            5
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "GetStrategy": {
+                            "Input": "${ReqBody/SystemPowerState}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 1,
+                                            "To": "GracefulShutdown"
+                                        },
+                                        {
+                                            "Case": 2,
+                                            "To": "On"
+                                        },
+                                        {
+                                            "Case": 3,
+                                            "To": "ForceRestart"
+                                        },
+                                        {
+                                            "Case": 4,
+                                            "To": "ForcePowerCycle"
+                                        },
+                                        {
+                                            "Case": 5,
+                                            "To": "ForceOff"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/FruCtrl",
+                            "Interface": "bmc.kepler.Systems.FruCtrl",
+                            "Destination": {
+                                "Members": "fru_list"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/fru_list[1]}",
+                            "Interface": "bmc.kepler.Systems.FruCtrl",
+                            "Name": "FruPowerCtrl",
+                            "Params": [
+                                "${Statements/GetStrategy()}",
+                                "ChassisControlCommand",
+                                0
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.1.13/presentSystemPower/Readonly",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "presentSystemPower": "${ProcessingFlow[1]/Destination/SystemPower}"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/EnergyMetric",
+                            "Interface": "bmc.kepler.Systems.EnergyMetric",
+                            "Destination": {
+                                "SystemPower": "SystemPower"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.1.14/deviceOwnerID/Readonly",
+            "Interfaces": [
+                {
+                    "Type": "Get",
+                    "RspBody": {
+                        "deviceSerialNo": "${ProcessingFlow[1]/Destination/SerialNumber}"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/Product",
+                            "Interface": "bmc.kepler.Systems.Product.Device",
+                            "Destination": {
+                                "SerialNumber": "SerialNumber"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.1.15/deviceslotID/Readonly",
+            "Interfaces": [
+                {
+                    "Type": "Get",
+                    "RspBody": {
+                        "LocationId": "${Statements/deviceslotID()}"
+                    },
+                    "Statements": {
+                        "deviceslotID": {
+                            "Input": "${ProcessingFlow[1]/Destination/LocationId}",
+                            "Steps": [
+                                {
+                                    "Type": "Convert",
+                                    "Formula": "NumberToString"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/NodeLocation",
+                            "Interface": "bmc.kepler.Managers.NodeLocation",
+                            "Destination": {
+                                "LocationId": "LocationId"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.1.16/remoteOEMInfo/Readwrite",
+            "Interfaces": [
+                {
+                    "Type": "Get",
+                    "RspBody": {
+                        "remoteOEMInfo": "${Statements/GetRemoteOEMInfo()}"
+                    },
+                    "Statements": {
+                        "GetRemoteOEMInfo": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local byte_array = ProcessingFlow[1].Destination.remoteOEMInfo or {} if #byte_array == 0 then return '' end local result = '' local last_index = #byte_array < byte_array[1] + 1 and #byte_array or byte_array[1] + 1 for i = 2, last_index do result = result .. string.char(byte_array[i]) end return result"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/Product",
+                            "Interface": "bmc.kepler.Systems.Product.Custom",
+                            "Destination": {
+                                "OemData": "remoteOEMInfo"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "remoteOEMInfo": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Length",
+                                        "Formula": [
+                                            0,
+                                            255
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "ConvertRemoteOEMInfo": {
+                            "Input": "${ReqBody/remoteOEMInfo}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local s = ReqBody.remoteOEMInfo local result = {} result[#result + 1] = string.len(s) for i = 1,string.len(s) do result[#result + 1] = string.byte(s,i) end return result"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/Product",
+                            "Interface": "bmc.kepler.Systems.Product.Custom",
+                            "Source": {
+                                "OemData": "${Statements/ConvertRemoteOEMInfo()}"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.1.17/DeviceLocationInfo/Readwrite",
+            "Interfaces": [
+                {
+                    "Type": "Get",
+                    "RspBody": {
+                        "DeviceLocation": "${ProcessingFlow[2]/Destination/Location}"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Chassis",
+                                {
+                                    "Name": "1"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "ChassisPath"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/ChassisPath}",
+                            "Interface": "bmc.kepler.Chassis",
+                            "Destination": {
+                                "Location": "Location"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "DeviceLocation": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Length",
+                                        "Formula": [
+                                            0,
+                                            64
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Chassis",
+                                {
+                                    "Name": "1"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "ChassisPath"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/ChassisPath}",
+                            "Interface": "bmc.kepler.Chassis",
+                            "Source": {
+                                "Location": "${ReqBody/DeviceLocation}"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.1.19/bmcReboot/Setonly",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "ResetType": {
+                                "Type": "integer",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            1
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MacaService",
+                            "Interface": "bmc.kepler.SystemControl",
+                            "Name": "GracefulReset",
+                            "Params": [
+                                0
+                            ],
+                            "CallIf": {
+                                "${ReqBody/ResetType}": 1
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.1.22/productUniqueID/Readonly",
+            "Interfaces": [
+                {
+                    "Type": "Get",
+                    "RspBody": {
+                        "productUniqueID": "${ProcessingFlow[1]/Destination/ProductUniqueID}"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/Product",
+                            "Interface": "bmc.kepler.Systems.Product",
+                            "Destination": {
+                                "ProductUniqueID": "ProductUniqueID"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.1.23/systemCpuUsage/Readonly",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "systemCpuUsage": "${Statements/GetCpuUsage()}"
+                    },
+                    "Statements": {
+                        "GetCpuUsage": {
+                            "Input": "${ProcessingFlow[1]/Destination/BandwidthPercent}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if Input <= 0 or Input >=100 then return -1 end return Input"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/Processors/CPU",
+                            "Interface": "bmc.kepler.Systems.Processor.ProcessorMetrics",
+                            "Destination": {
+                                "BandwidthPercent": "BandwidthPercent"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.1.24/systemBootOnce/Readwrite",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "systemBootOnce": "${Statements/GetSystemBootOnce()}"
+                    },
+                    "Statements": {
+                        "GetSystemBootOnce": {
+                            "Input": "${ProcessingFlow[1]/Destination/BootSourceOverrideEnabled}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "Once",
+                                            "To": 1
+                                        },
+                                        {
+                                            "Case": "Continuous",
+                                            "To": 2
+                                        },
+                                        {
+                                            "To": 0
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/BootOptions",
+                            "Interface": "bmc.kepler.Systems.BootOptions",
+                            "Destination": {
+                                "BootSourceOverrideEnabled": "BootSourceOverrideEnabled"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "POST",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "systemBootOnce": {
+                                "Type": "integer",
+                                "Validator": [
+                                    {
+                                        "Type": "Range",
+                                        "Formula": [
+                                            1,
+                                            2
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "GetSystemBootOnce": {
+                            "Input": "${ReqBody/systemBootOnce}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 1,
+                                            "To": "Once"
+                                        },
+                                        {
+                                            "Case": 2,
+                                            "To": "Continuous"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/1/BootOptions",
+                            "Interface": "bmc.kepler.Systems.BootOptions",
+                            "Name": "SetStartOptionFlag",
+                            "Params": [
+                                "${Statements/GetSystemBootOnce()}"
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.1.25/systemMemUsage/Readonly",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "systemMemUsage": "${Statements/GetMemUsage()}"
+                    },
+                    "Statements": {
+                        "GetMemUsage": {
+                            "Input": "${ProcessingFlow[1]/Destination/BandwidthPercent}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if Input <= 0 or Input >=100 then return -1 end return Input"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/Memory",
+                            "Interface": "bmc.kepler.Systems.Memory.MemoryMetrics",
+                            "Destination": {
+                                "BandwidthPercent": "BandwidthPercent"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.1.26/systemCpuUsageThre/Readwrite",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "systemCpuUsageThre": "${ProcessingFlow[1]/Destination/BandwidthThresholdPercent}"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/Processors/CPU",
+                            "Interface": "bmc.kepler.Systems.Processor.ProcessorMetrics",
+                            "Destination": {
+                                "BandwidthThresholdPercent": "BandwidthThresholdPercent"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "systemCpuUsageThre": {
+                                "Type": "integer",
+                                "Validator": [
+                                    {
+                                        "Type": "Range",
+                                        "Formula": [
+                                            0,
+                                            100
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/1/Processors/CPU",
+                            "Interface": "bmc.kepler.Systems.Processor.ProcessorMetrics",
+                            "Name": "SetBandwidthThreshold",
+                            "Params": [
+                                "${ReqBody/systemCpuUsageThre}"
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.1.27/systemMemUsageThre/Readwrite",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "systemMemUsage": "${ProcessingFlow[1]/Destination/BandwidthThresholdPercent}"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/Memory",
+                            "Interface": "bmc.kepler.Systems.Memory.MemoryMetrics",
+                            "Destination": {
+                                "BandwidthThresholdPercent": "BandwidthThresholdPercent"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "POST",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "systemMemUsageThre": {
+                                "Type": "integer",
+                                "Validator": [
+                                    {
+                                        "Type": "Range",
+                                        "Formula": [
+                                            0,
+                                            100
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/1/Memory",
+                            "Interface": "bmc.kepler.Systems.Memory.MemoryMetrics",
+                            "Name": "SetBandwidthThreshold",
+                            "Params": [
+                                "${ReqBody/systemMemUsageThre}"
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.1.28/systemDiskPartitionUsageThre/Readwrite",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "systemDiskPartitionUsageThre": "${ProcessingFlow[1]/Destination/DiskPartitionUsagePercentageThreshold}"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/Storage",
+                            "Interface": "bmc.kepler.Systems.Storage.StorageConfig",
+                            "Destination": {
+                                "DiskPartitionUsagePercentageThreshold": "DiskPartitionUsagePercentageThreshold"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "POST",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "systemDiskPartitionUsageThre": {
+                                "Type": "integer",
+                                "Validator": [
+                                    {
+                                        "Type": "Range",
+                                        "Formula": [
+                                            0,
+                                            100
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/Storage",
+                            "Interface": "bmc.kepler.Systems.Storage.StorageConfig",
+                            "Source": {
+                                "DiskPartitionUsagePercentageThreshold": "${ReqBody/systemDiskPartitionUsageThre}"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.1.29/systemTimeZoneStr/Readwrite",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "TimeZoneStr": "${ProcessingFlow[2]/Destination/TimeZoneName}"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Managers",
+                            "Interface": "bmc.kepler.Managers.Time",
+                            "Destination": {
+                                "Members": "TimeIntfs"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/TimeIntfs[1]}",
+                            "Interface": "bmc.kepler.Managers.Time",
+                            "Destination": {
+                                "TimeZoneName": "TimeZoneName"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "TimeZoneStr": {
+                                "Type": "string",
+                                "Required": true
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "TimeZone": {
+                            "Input": "${ReqBody/TimeZoneStr}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.time.format_string_time_zone(Input, ProcessingFlow[2].Destination.TimeZoneConfigurable)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Managers",
+                            "Interface": "bmc.kepler.Managers.Time",
+                            "Destination": {
+                                "Members": "TimeIntfs"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/TimeIntfs[1]}",
+                            "Interface": "bmc.kepler.Managers.Time",
+                            "Destination": {
+                                "TimeZoneConfigurable": "TimeZoneConfigurable"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/TimeIntfs[1]}",
+                            "Interface": "bmc.kepler.Managers.Time",
+                            "Source": {
+                                "TimeZoneName": "${Statements/TimeZone()}"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.1.30/systemLeakStrategy/Readwrite",
+            "Interfaces": [
+                {
+                    "Type": "Get",
+                    "Privilege": "ReadOnly",
+                    "RspBody": {
+                        "SystemLeakStrategy": "${Statements/GetLeakPowerPolicy()}"
+                    },
+                    "Statements": {
+                        "GetLeakPowerPolicy": {
+                            "Input": "${ProcessingFlow[1]/Destination/Enabled}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.chassis.get_leak_power_policy(Input, ProcessingFlow[1].Destination.LeakPowerPolicy)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Chassis/1/ThermalSubsystem/LeakDetection",
+                            "Interface": "bmc.kepler.Chassis.LeakDetection",
+                            "Destination": {
+                                "Enabled": "Enabled",
+                                "LeakPowerPolicy": "LeakPowerPolicy"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "LockdownAllow": false,
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "LeakPolicy": {
+                                "Type": "integer",
+                                "Description": "1: Manual power off, 2: Auto power off",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            1,
+                                            2
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "LeakPowerPolicy": {
+                            "Input": "${ReqBody/LeakPolicy}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 1,
+                                            "To": 0
+                                        },
+                                        {
+                                            "Case": 2,
+                                            "To": 1
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetLeakdetectSupport": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.chassis.get_leakdetect_support()"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Chassis/1/ThermalSubsystem/LeakDetection",
+                            "Interface": "bmc.kepler.Chassis.LeakDetection",
+                            "Name": "SetLeakPolicy",
+                            "Params": [
+                                255,
+                                "${Statements/LeakPowerPolicy()}"
+                            ],
+                            "CallIf": {
+                                "${Statements/GetLeakdetectSupport()}": true
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.1.50/systemHealthEventDescriptionTable/Readonly",
+            "Sequence": [
+                {
+                    "Name": "eventIndex",
+                    "Type": "integer",
+                    "Access": "Readonly",
+                    "Primary": true
+                },
+                {
+                    "Name": "eventSensorName",
+                    "Type": "string",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "eventAlertTime",
+                    "Type": "string",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "eventAlertSeverity",
+                    "Type": "integer",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "eventDescription",
+                    "Type": "string",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "eventCode",
+                    "Type": "string",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "eventOID",
+                    "Type": "ObjectIdentifier",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "newEventCode",
+                    "Type": "string",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "newEventOID",
+                    "Type": "ObjectIdentifier",
+                    "Access": "Readonly"
+                }
+            ],
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "systemHealthEventDescriptionTable": "${Statements/GetAlarms()}"
+                    },
+                    "Statements": {
+                        "GetAlarms": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.alarm.get_alarms(ProcessingFlow[1].Destination.EventList)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/1/Events",
+                            "Interface": "bmc.kepler.Systems.Events",
+                            "Name": "GetAlarmList",
+                            "Params": [
+                                1,
+                                10000,
+                                {}
+                            ],
+                            "Destination": {
+                                "EventList": "EventList"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/snmp/1.3.6.1.2.1.1.4/sysContact/Readwrite",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "sysContact": "${ProcessingFlow[1]/Destination/SysContact}"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/NetworkProtocol/SNMP",
+                            "Interface": "bmc.kepler.Managers.NetworkProtocol.SNMP",
+                            "Destination": {
+                                "SysContact": "SysContact"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "sysContact": {
+                                "Type": "string",
+                                "Required": true
+                            }
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/NetworkProtocol/SNMP",
+                            "Interface": "bmc.kepler.Managers.NetworkProtocol.SNMP",
+                            "Source": {
+                                "SysContact": "${ReqBody/sysContact}"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/snmp/1.3.6.1.2.1.1.5/sysName/Readwrite",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "sysName": "${ProcessingFlow[1]/Destination/SysName}"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/NetworkProtocol/SNMP",
+                            "Interface": "bmc.kepler.Managers.NetworkProtocol.SNMP",
+                            "Destination": {
+                                "SysName": "SysName"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "sysName": {
+                                "Type": "string",
+                                "Required": true
+                            }
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/NetworkProtocol/SNMP",
+                            "Interface": "bmc.kepler.Managers.NetworkProtocol.SNMP",
+                            "Source": {
+                                "SysName": "${ReqBody/sysName}"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/snmp/1.3.6.1.2.1.1.6/sysLocation/Readwrite",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "sysLocation": "${ProcessingFlow[1]/Destination/SysLocation}"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/NetworkProtocol/SNMP",
+                            "Interface": "bmc.kepler.Managers.NetworkProtocol.SNMP",
+                            "Destination": {
+                                "SysLocation": "SysLocation"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "sysLocation": {
+                                "Type": "string",
+                                "Required": true
+                            }
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/NetworkProtocol/SNMP",
+                            "Interface": "bmc.kepler.Managers.NetworkProtocol.SNMP",
+                            "Source": {
+                                "SysLocation": "${ReqBody/sysLocation}"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

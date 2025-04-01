@@ -1,0 +1,686 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/Bios/Oem/{{OemIdentifier}}/BootCertificates",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#BootCertificates.BootCertificates",
+                        "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/Bios/Oem/{{OemIdentifier}}/BootCertificates",
+                        "@odata.type": "#BootCertificates.v1_0_0.BootCertificates",
+                        "Id": "BootCertificates",
+                        "Name": "Bios Boot Certificates",
+                        "Certificates": "${Statements/Certificates()}",
+                        "Actions": {
+                            "#BootCertificates.ImportBootCert": {
+                                "target": "/redfish/v1/Systems/${Uri/systemid}/Bios/Oem/{{OemIdentifier}}/BootCertificates/Actions/BootCertificates.ImportBootCert",
+                                "@Redfish.ActionInfo": "/redfish/v1/Systems/${Uri/systemid}/Bios/Oem/{{OemIdentifier}}/BootCertificates/ImportBootCertActionInfo"
+                            },
+                            "#BootCertificates.ImportBootCrl": {
+                                "target": "/redfish/v1/Systems/${Uri/systemid}/Bios/Oem/{{OemIdentifier}}/BootCertificates/Actions/BootCertificates.ImportBootCrl",
+                                "@Redfish.ActionInfo": "/redfish/v1/Systems/${Uri/systemid}/Bios/Oem/{{OemIdentifier}}/BootCertificates/ImportBootCrlActionInfo"
+                            },
+                            "#BootCertificates.ResetBootCert": {
+                                "target": "/redfish/v1/Systems/${Uri/systemid}/Bios/Oem/{{OemIdentifier}}/BootCertificates/Actions/BootCertificates.ResetBootCert",
+                                "@Redfish.ActionInfo": "/redfish/v1/Systems/${Uri/systemid}/Bios/Oem/{{OemIdentifier}}/BootCertificates/ResetBootCertActionInfo"
+                            },
+                            "#BootCertificates.ResetBootCrl": {
+                                "target": "/redfish/v1/Systems/${Uri/systemid}/Bios/Oem/{{OemIdentifier}}/BootCertificates/Actions/BootCertificates.ResetBootCrl",
+                                "@Redfish.ActionInfo": "/redfish/v1/Systems/${Uri/systemid}/Bios/Oem/{{OemIdentifier}}/BootCertificates/ResetBootCrlActionInfo"
+                            },
+                            "#BootCertificates.ImportSecureBootCert": {
+                                "target": "/redfish/v1/Systems/${Uri/systemid}/Bios/Oem/{{OemIdentifier}}/BootCertificates/Actions/BootCertificates.ImportSecureBootCert",
+                                "@Redfish.ActionInfo": "/redfish/v1/Systems/${Uri/systemid}/Bios/Oem/{{OemIdentifier}}/BootCertificates/ImportSecureBootCertActionInfo"
+                            },
+                            "#BootCertificates.ResetSecureBootCert": {
+                                "target": "/redfish/v1/Systems/${Uri/systemid}/Bios/Oem/{{OemIdentifier}}/BootCertificates/Actions/BootCertificates.ResetSecureBootCert",
+                                "@Redfish.ActionInfo": "/redfish/v1/Systems/${Uri/systemid}/Bios/Oem/{{OemIdentifier}}/BootCertificates/ResetSecureBootCertActionInfo"
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "Certificates": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.bios.get_certificates(ProcessingFlow[1].Destination.CertInfo,ProcessingFlow[2].Destination.CertInfo)"
+                                }
+                            ]
+                        },
+                        "GetSecureBootCert": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.bios.get_secureboot_cert(ProcessingFlow[1].Destination.CertInfo)"
+                                }
+                            ]
+                        },
+                        "GetBootCert": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.bios.get_boot_cert(ProcessingFlow[2].Destination.CertInfo)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/SecureBootOptions",
+                            "Interface": "bmc.kepler.Systems.SecureBootOptions",
+                            "Name": "GetCertificate",
+                            "Destination": {
+                                "CertInfo": "CertInfo"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/BootOptions",
+                            "Interface": "bmc.kepler.Systems.BootOptions",
+                            "Name": "GetCertificate",
+                            "Destination": {
+                                "CertInfo": "CertInfo"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/Bios/Oem/{{OemIdentifier}}/BootCertificates/Actions/BootCertificates.ImportSecureBootCert",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "Database": {
+                                "Required": true,
+                                "Type": "string"
+                            },
+                            "CertificateString": {
+                                "Type": "string",
+                                "Required": true
+                            },
+                            "CertificateType": {
+                                "Type": "string"
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "CertificateType": {
+                            "Input": "${ReqBody/CertificateType}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": null,
+                                            "To": "PEM"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/SecureBootOptions",
+                            "Interface": "bmc.kepler.Systems.SecureBootOptions",
+                            "Name": "ImportCertificate",
+                            "Params": [
+                                "${ReqBody/Database}",
+                                "${ReqBody/CertificateString}",
+                                "${Statements/CertificateType()}"
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/Bios/Oem/{{OemIdentifier}}/BootCertificates/Actions/BootCertificates.ResetSecureBootCert",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "Database": {
+                                "Required": true,
+                                "Type": "string"
+                            },
+                            "ResetKeysType": {
+                                "Sensitive": true,
+                                "Required": true,
+                                "Type": "string"
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/SecureBootOptions",
+                            "Interface": "bmc.kepler.Systems.SecureBootOptions",
+                            "Name": "ResetCertificate",
+                            "Params": [
+                                "${ReqBody/Database}",
+                                "${ReqBody/ResetKeysType}"
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/Bios/Oem/{{OemIdentifier}}/BootCertificates/Actions/BootCertificates.ImportBootCert",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "CertificateString": {
+                                "Type": "string",
+                                "Required": true
+                            },
+                            "CertificateType": {
+                                "Type": "string"
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "CertificateType": {
+                            "Input": "${ReqBody/CertificateType}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": null,
+                                            "To": "PEM"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/BootOptions",
+                            "Interface": "bmc.kepler.Systems.BootOptions",
+                            "Name": "ImportCertificate",
+                            "Params": [
+                                "${ReqBody/CertificateString}",
+                                "${Statements/CertificateType()}"
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/Bios/Oem/{{OemIdentifier}}/BootCertificates/Actions/BootCertificates.ResetBootCert",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "ResetKeysType": {
+                                "Sensitive": true,
+                                "Required": true,
+                                "Type": "string"
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/BootOptions",
+                            "Interface": "bmc.kepler.Systems.BootOptions",
+                            "Name": "ResetCertificate",
+                            "Params": [
+                                "${ReqBody/ResetKeysType}"
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/Bios/Oem/{{OemIdentifier}}/BootCertificates/Actions/BootCertificates.ImportBootCrl",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "CertificateString": {
+                                "Type": "string",
+                                "Required": true
+                            },
+                            "CertificateType": {
+                                "Type": "string"
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "CertificateType": {
+                            "Input": "${ReqBody/CertificateType}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": null,
+                                            "To": "PEM"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/BootOptions",
+                            "Interface": "bmc.kepler.Systems.BootOptions",
+                            "Name": "ImportCrl",
+                            "Params": [
+                                "${ReqBody/CertificateString}",
+                                "${Statements/CertificateType()}"
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/Bios/Oem/{{OemIdentifier}}/BootCertificates/Actions/BootCertificates.ResetBootCrl",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "ResetKeysType": {
+                                "Sensitive": true,
+                                "Required": true,
+                                "Type": "string"
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/BootOptions",
+                            "Interface": "bmc.kepler.Systems.BootOptions",
+                            "Name": "ResetCrl",
+                            "Params": [
+                                "${ReqBody/ResetKeysType}"
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/Bios/Oem/{{OemIdentifier}}/BootCertificates/ImportBootCertActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/Bios/Oem/{{OemIdentifier}}/BootCertificates/ImportBootCertActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "ImportBootCertActionInfo",
+                        "Name": "Import Boot Cert Action Info",
+                        "Parameters": [
+                            {
+                                "Name": "CertificateString",
+                                "Required": true,
+                                "DataType": "String"
+                            },
+                            {
+                                "Name": "CertificateType",
+                                "Required": false,
+                                "DataType": "String",
+                                "AllowableValues": [
+                                    "PEM"
+                                ]
+                            }
+                        ]
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/Bios/Oem/{{OemIdentifier}}/BootCertificates/ImportBootCrlActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/Bios/Oem/{{OemIdentifier}}/BootCertificates/ImportBootCrlActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "ImportBootCrlActionInfo",
+                        "Name": "Import Boot Crl Action Info",
+                        "Parameters": [
+                            {
+                                "Name": "CertificateString",
+                                "Required": true,
+                                "DataType": "String"
+                            },
+                            {
+                                "Name": "CertificateType",
+                                "Required": false,
+                                "DataType": "String",
+                                "AllowableValues": [
+                                    "PEM"
+                                ]
+                            }
+                        ]
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/Bios/Oem/{{OemIdentifier}}/BootCertificates/ResetBootCertActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/Bios/Oem/{{OemIdentifier}}/BootCertificates/ResetBootCertActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "ResetBootCertActionInfo",
+                        "Name": "Reset Boot Cert Action Info",
+                        "Parameters": [
+                            {
+                                "Name": "ResetKeysType",
+                                "Required": true,
+                                "DataType": "String",
+                                "AllowableValues": [
+                                    "DeleteAllKeys",
+                                    "ResetAllKeysToDefault"
+                                ]
+                            }
+                        ]
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/Bios/Oem/{{OemIdentifier}}/BootCertificates/ResetBootCrlActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/Bios/Oem/{{OemIdentifier}}/BootCertificates/ResetBootCrlActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "ResetBootCrlActionInfo",
+                        "Name": "Reset Boot Crl Action Info",
+                        "Parameters": [
+                            {
+                                "Name": "ResetKeysType",
+                                "Required": true,
+                                "DataType": "String",
+                                "AllowableValues": [
+                                    "DeleteAllKeys",
+                                    "ResetAllKeysToDefault"
+                                ]
+                            }
+                        ]
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/Bios/Oem/{{OemIdentifier}}/BootCertificates/ImportSecureBootCertActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/Bios/Oem/{{OemIdentifier}}/BootCertificates/ImportSecureBootCertActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "ImportSecureBootCertActionInfo",
+                        "Name": "Import Secure Boot Certificate Action Info",
+                        "Parameters": [
+                            {
+                                "Name": "CertificateString",
+                                "Required": true,
+                                "DataType": "String"
+                            },
+                            {
+                                "Name": "CertificateType",
+                                "Required": false,
+                                "DataType": "String",
+                                "AllowableValues": [
+                                    "PEM"
+                                ]
+                            },
+                            {
+                                "Name": "Database",
+                                "Required": true,
+                                "DataType": "String",
+                                "AllowableValues": [
+                                    "db",
+                                    "dbx"
+                                ]
+                            }
+                        ]
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/Bios/Oem/{{OemIdentifier}}/BootCertificates/ResetSecureBootCertActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/Bios/Oem/{{OemIdentifier}}/BootCertificates/ResetSecureBootCertActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "ResetSecureBootCertActionInfo",
+                        "Name": "Reset Secure Boot Certificate Action Info",
+                        "Parameters": [
+                            {
+                                "Name": "Database",
+                                "Required": true,
+                                "DataType": "String",
+                                "AllowableValues": [
+                                    "db",
+                                    "dbx"
+                                ]
+                            },
+                            {
+                                "Name": "ResetKeysType",
+                                "Required": true,
+                                "DataType": "String",
+                                "AllowableValues": [
+                                    "ResetAllKeysToDefault",
+                                    "DeleteAllKeys"
+                                ]
+                            }
+                        ]
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        }
+                    }
+                }
+            ]
+        }
+    ]
+}

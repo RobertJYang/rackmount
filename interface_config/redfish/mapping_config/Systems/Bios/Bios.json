@@ -1,0 +1,294 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/Bios",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/Bios",
+                        "@odata.type": "#Bios.v1_2_3.Bios",
+                        "@odata.context": "/redfish/v1/$metadata#Bios.Bios",
+                        "Id": "Bios",
+                        "Name": "BIOS Configuration Current Settings",
+                        "AttributeRegistry": "${Statements/GetRegistryVersion()}",
+                        "Attributes": "${Statements/GetAttributes()}",
+                        "SoftwareImages": [
+                            "${Statements/GetActiveSoftwareImage()}"
+                        ],
+                        "ActiveSoftwareImage": "${Statements/GetActiveSoftwareImage()}",
+                        "ResetBiosToDefaultsPending": "${ProcessingFlow[1]/Destination/ResetBiosToDefaultsPending}",
+                        "Actions": {
+                            "#Bios.ChangePassword": {
+                                "@Redfish.ActionInfo": "/redfish/v1/Systems/${Uri/systemid}/Bios/ChangePasswordActionInfo",
+                                "target": "/redfish/v1/Systems/${Uri/systemid}/Bios/Actions/Bios.ChangePassword"
+                            },
+                            "#Bios.ResetBios": {
+                                "@Redfish.ActionInfo": "/redfish/v1/Systems/${Uri/systemid}/Bios/ResetBiosActionInfo",
+                                "target": "/redfish/v1/Systems/${Uri/systemid}/Bios/Actions/Bios.ResetBios"
+                            }
+                        },
+                        "@Redfish.Settings": {
+                            "Messages": "${Statements/GetMessages()}",
+                            "Time": "${ProcessingFlow[3]/Destination/DateTime}",
+                            "@odata.type": "#Settings.v1_0_2.Settings",
+                            "ETag": "${Statements/GetETag()}",
+                            "SettingsObject": {
+                                "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/Bios/Settings"
+                            }
+                        },
+                        "Oem": {
+                            "{{OemIdentifier}}": {
+                                "BootCertificates": {
+                                    "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/Bios/Oem/{{OemIdentifier}}/BootCertificates"
+                                }
+                            }
+                        },
+                        "PolicyConfig": {
+                            "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/Bios/PolicyConfig"
+                        }
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "GetAttributes": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.bios.get_attributes(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "GetRegistryVersion": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.bios.get_registry_version(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "GetMessages": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.bios.get_messages(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "GetETag": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.bios.get_etag(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "GetActiveSoftwareImage": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.bios.get_active_software_image(Uri.systemid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/Bios",
+                            "Interface": "bmc.kepler.Systems.Bios",
+                            "Destination": {
+                                "ResetBiosToDefaultsPending": "ResetBiosToDefaultsPending"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Managers",
+                            "Interface": "bmc.kepler.Managers.Time",
+                            "Destination": {
+                                "Members": "time_list"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[2]/Destination/time_list[1]}",
+                            "Interface": "bmc.kepler.Managers.Time",
+                            "Destination": {
+                                "DateTime": "DateTime"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/Bios/Actions/Bios.ChangePassword",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "OldPassword": {
+                                "Sensitive": true,
+                                "Type": "string",
+                                "Required": true
+                            },
+                            "NewPassword": {
+                                "Sensitive": true,
+                                "Type": "string",
+                                "Required": true
+                            },
+                            "PasswordName": {
+                                "Sensitive": true,
+                                "Type": "string",
+                                "Required": true
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/Bios",
+                            "Interface": "bmc.kepler.Systems.Bios",
+                            "Name": "ChangePassword",
+                            "Params": [
+                                "${ReqBody/PasswordName}",
+                                "${ReqBody/OldPassword}",
+                                "${ReqBody/NewPassword}"
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/Bios/Actions/Bios.ResetBios",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/Bios",
+                            "Interface": "bmc.kepler.Systems.Bios",
+                            "Name": "ClearCmos"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/Bios/ChangePasswordActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/Bios/ChangePasswordActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "ChangePasswordActionInfo",
+                        "Name": "Change Password Action Info",
+                        "Parameters": [
+                            {
+                                "Name": "OldPassword",
+                                "Required": true,
+                                "DataType": "String"
+                            },
+                            {
+                                "Name": "NewPassword",
+                                "Required": true,
+                                "DataType": "String"
+                            },
+                            {
+                                "Name": "PasswordName",
+                                "Required": true,
+                                "DataType": "String"
+                            }
+                        ],
+                        "Oem": {}
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/Bios/ResetBiosActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/Bios/ResetBiosActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "ResetBiosActionInfo",
+                        "Name": "Reset Bios Action Info",
+                        "Parameters": [],
+                        "Oem": {}
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        }
+                    }
+                }
+            ]
+        }
+    ]
+}

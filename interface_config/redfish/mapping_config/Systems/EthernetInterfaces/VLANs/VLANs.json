@@ -1,0 +1,1052 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/EthernetInterfaces/:ethernetinterfaceid/VLANs",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemsId()}": true,
+                        "${Statements/IsValidEthernetinterfaceId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#VLanNetworkInterfaceCollection.VLanNetworkInterfaceCollection",
+                        "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/EthernetInterfaces/${Statements/UriNodeId()}/VLANs",
+                        "@odata.type": "#VLanNetworkInterfaceCollection.VLanNetworkInterfaceCollection",
+                        "Name": "VLAN Network Interface Collection",
+                        "Members@odata.count": "${Statements/VLANCount()}",
+                        "Members": "${Statements/VLANs()}"
+                    },
+                    "Statements": {
+                        "UriNodeId": {
+                            "Input": "${ProcessingFlow[3]/Destination}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/EthernetInterfaces/get_port_node_id.lua"
+                                }
+                            ]
+                        },
+                        "NetworkAdapterID": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/EthernetInterfaces/get_network_adapter_id.lua"
+                                }
+                            ]
+                        },
+                        "PortID": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/EthernetInterfaces/get_port_id.lua"
+                                }
+                            ]
+                        },
+                        "VLANCount": {
+                            "Input": "${ProcessingFlow[2]/Destination/VLANs}",
+                            "Steps": [
+                                {
+                                    "Type": "Count"
+                                }
+                            ]
+                        },
+                        "VLANs": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/EthernetInterfaces/VLANs/get_vlan_members.lua"
+                                },
+                                {
+                                    "Type": "L-Pair",
+                                    "Formula": "@odata.id"
+                                }
+                            ]
+                        },
+                        "IsValidSystemsId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "IsValidEthernetinterfaceId": {
+                            "Input": "${ProcessingFlow[1]/Destination/Path}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/EthernetInterfaces/is_valid_ethernet_interface_id.lua"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.NetworkPort",
+                                {
+                                    "NetworkAdapterId": "${Statements/NetworkAdapterID()}",
+                                    "PortID": "${Statements/PortID()}"
+                                },
+                                true
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}/VLANs",
+                            "Destination": {
+                                "Members": "VLANs"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.NetworkPort",
+                            "Destination": {
+                                "NetworkAdapterId": "NetworkAdapterId",
+                                "PortID": "PortID",
+                                "BDF": "BDF",
+                                "Type": "Type"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "POST",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemsId()}": true,
+                        "${Statements/IsValidEthernetinterfaceId()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "VLANEnable": {
+                                "Type": "boolean",
+                                "Required": true
+                            },
+                            "VLANId": {
+                                "Type": "number",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Range",
+                                        "Formula": [
+                                            1,
+                                            4094
+                                        ]
+                                    }
+                                ]
+                            },
+                            "Oem": {
+                                "Type": "object",
+                                "Properties": {
+                                    "{{OemIdentifier}}": {
+                                        "Type": "object",
+                                        "Properties": {
+                                            "IPv4Addresses": {
+                                                "Type": "array",
+                                                "Items": {
+                                                    "Type": "object",
+                                                    "Properties": {
+                                                        "Address": {
+                                                            "Type": "string",
+                                                            "Validator": [
+                                                                {
+                                                                    "Type": "IPFormat"
+                                                                }
+                                                            ]
+                                                        },
+                                                        "SubnetMask": {
+                                                            "Type": "string"
+                                                        },
+                                                        "Gateway": {
+                                                            "Type": "string",
+                                                            "Validator": [
+                                                                {
+                                                                    "Type": "IPFormat"
+                                                                }
+                                                            ]
+                                                        },
+                                                        "AddressOrigin": {
+                                                            "Type": "string",
+                                                            "Validator": [
+                                                                {
+                                                                    "Type": "Enum",
+                                                                    "Formula": [
+                                                                        "Static",
+                                                                        "DHCP"
+                                                                    ]
+                                                                }
+                                                            ]
+                                                        }
+                                                    }
+                                                }
+                                            },
+                                            "IsOnBoot": {
+                                                "Type": "boolean"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsValidSystemsId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "IsValidEthernetinterfaceId": {
+                            "Input": "${ProcessingFlow[1]/Destination/Path}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/EthernetInterfaces/is_valid_ethernet_interface_id.lua"
+                                }
+                            ]
+                        },
+                        "NetworkAdapterID": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/EthernetInterfaces/get_network_adapter_id.lua"
+                                }
+                            ]
+                        },
+                        "PortID": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/EthernetInterfaces/get_port_id.lua"
+                                }
+                            ]
+                        },
+                        "GetRequest": {
+                            "Input": "${ReqBody}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/EthernetInterfaces/VLANs/get_createvlan_req.lua"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.NetworkPort",
+                                {
+                                    "NetworkAdapterId": "${Statements/NetworkAdapterID()}",
+                                    "PortID": "${Statements/PortID()}"
+                                },
+                                true
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Task",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}/VLANs",
+                            "Interface": "bmc.kepler.Systems.NetworkPort.VLANs",
+                            "Name": "CreateVLAN",
+                            "Params": [
+                                "${Statements/GetRequest()}"
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/EthernetInterfaces/:ethernetinterfaceid/VLANs/:vlanid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemsId()}": true,
+                        "${Statements/IsValidEthernetinterfaceId()}": true,
+                        "${Statements/IsValidVLANId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#VLanNetworkInterface.VLanNetworkInterface",
+                        "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/EthernetInterfaces/${Statements/UriNodeId()}/VLANs/${Uri/vlanid}",
+                        "@odata.type": "#VLanNetworkInterface.v1_0_2.VLanNetworkInterface",
+                        "Id": "${Uri/vlanid}",
+                        "Name": "VLAN Network Interface",
+                        "VLANEnable": "${ProcessingFlow[2]/Destination/VLANEnabled}",
+                        "VLANId": "${Statements/VLANId()}",
+                        "Oem": {
+                            "{{OemIdentifier}}": {
+                                "PriorityEnabled": "${Statements/VLANPriority()}",
+                                "IPv4Addresses": "${Statements/IPv4Addresses()}",
+                                "IPv6Addresses": "${Statements/IPv6Addresses()}",
+                                "IsOnBoot": "${ProcessingFlow[2]/Destination/AutoConnectOnBoot}"
+                            }
+                        },
+                        "Actions": {
+                            "#VLanNetworkInterface.Configure": {
+                                "target": "/redfish/v1/Systems/${Uri/systemid}/EthernetInterfaces/${Statements/UriNodeId()}/VLANs/${Uri/vlanid}/Actions/Oem/{{OemIdentifier}}/VLanNetworkInterface.Configure",
+                                "@Redfish.ActionInfo": "/redfish/v1/Systems/${Uri/systemid}/EthernetInterfaces/${Statements/UriNodeId()}/VLANs/${Uri/vlanid}/Actions/Oem/{{OemIdentifier}}/ConfigureActionInfo"
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "UriNodeId": {
+                            "Input": "${ProcessingFlow[6]/Destination}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/EthernetInterfaces/get_port_node_id.lua"
+                                }
+                            ]
+                        },
+                        "NetworkAdapterID": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/EthernetInterfaces/get_network_adapter_id.lua"
+                                }
+                            ]
+                        },
+                        "PortID": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/EthernetInterfaces/get_port_id.lua"
+                                }
+                            ]
+                        },
+                        "VLANId": {
+                            "Input": "${Uri/vlanid}",
+                            "Steps": [
+                                {
+                                    "Type": "Convert",
+                                    "Formula": "StringToNumber"
+                                }
+                            ]
+                        },
+                        "VLANPriority": {
+                            "Input": "${ProcessingFlow[2]/Destination/VLANPriority}",
+                            "Steps": [
+                                {
+                                    "Type": "Convert",
+                                    "Formula": "NumberToBool"
+                                }
+                            ]
+                        },
+                        "IPv4Address": {
+                            "Input": "${ProcessingFlow[1]/Destination/Path}",
+                            "Steps": [
+                                {
+                                    "Type": "Suffix-Add",
+                                    "Formula": "/IPv4Addresses"
+                                }
+                            ]
+                        },
+                        "IPv4Addresses": {
+                            "Input": "${ProcessingFlow[3]/Destination/IPv4Addresses}",
+                            "Steps": [
+                                {
+                                    "Type": "Expand",
+                                    "Formula": "1"
+                                }
+                            ]
+                        },
+                        "IPv6Address": {
+                            "Input": "${ProcessingFlow[1]/Destination/Path}",
+                            "Steps": [
+                                {
+                                    "Type": "Suffix-Add",
+                                    "Formula": "/IPv6Addresses"
+                                }
+                            ]
+                        },
+                        "IPv6Addresses": {
+                            "Input": "${ProcessingFlow[4]/Destination/IPv6Addresses}",
+                            "Steps": [
+                                {
+                                    "Type": "Expand",
+                                    "Formula": "1"
+                                }
+                            ]
+                        },
+                        "IsValidSystemsId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "IsValidEthernetinterfaceId": {
+                            "Input": "${ProcessingFlow[5]/Destination/Path}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/EthernetInterfaces/is_valid_ethernet_interface_id.lua"
+                                }
+                            ]
+                        },
+                        "IsValidVLANId": {
+                            "Input": "${ProcessingFlow[1]/Destination/Path}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": false
+                                        },
+                                        {
+                                            "To": true
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.NetworkPort.VLAN",
+                                {
+                                    "VLANId": "${Statements/VLANId()}"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.NetworkPort.VLAN",
+                            "Destination": {
+                                "VLANEnabled": "VLANEnabled",
+                                "VLANPriority": "VLANPriority",
+                                "AutoConnectOnBoot": "AutoConnectOnBoot"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "${Statements/IPv4Address()}",
+                            "Interface": "bmc.kepler.Systems.IPv4Address",
+                            "Params": [
+                                1
+                            ],
+                            "Destination": {
+                                "Members": "IPv4Addresses"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "${Statements/IPv6Address()}",
+                            "Interface": "bmc.kepler.Systems.IPv6Address",
+                            "Params": [
+                                1
+                            ],
+                            "Destination": {
+                                "Members": "IPv6Addresses"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.NetworkPort",
+                                {
+                                    "NetworkAdapterId": "${Statements/NetworkAdapterID()}",
+                                    "PortID": "${Statements/PortID()}"
+                                },
+                                true
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[5]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.NetworkPort",
+                            "Destination": {
+                                "NetworkAdapterId": "NetworkAdapterId",
+                                "PortID": "PortID",
+                                "BDF": "BDF",
+                                "Type": "Type"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "DELETE",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemsId()}": true,
+                        "${Statements/IsValidEthernetinterfaceId()}": true,
+                        "${Statements/IsValidVLANId()}": true
+                    },
+                    "Statements": {
+                        "VLANId": {
+                            "Input": "${Uri/vlanid}",
+                            "Steps": [
+                                {
+                                    "Type": "Convert",
+                                    "Formula": "StringToNumber"
+                                }
+                            ]
+                        },
+                        "IsValidSystemsId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "IsValidEthernetinterfaceId": {
+                            "Input": "${ProcessingFlow[1]/Destination/Path}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/EthernetInterfaces/is_valid_ethernet_interface_id.lua"
+                                }
+                            ]
+                        },
+                        "IsValidVLANId": {
+                            "Input": "${ProcessingFlow[2]/Destination/Path}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": false
+                                        },
+                                        {
+                                            "To": true
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "NetworkAdapterID": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/EthernetInterfaces/get_network_adapter_id.lua"
+                                }
+                            ]
+                        },
+                        "PortID": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/EthernetInterfaces/get_port_id.lua"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.NetworkPort",
+                                {
+                                    "NetworkAdapterId": "${Statements/NetworkAdapterID()}",
+                                    "PortID": "${Statements/PortID()}"
+                                },
+                                true
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.NetworkPort.VLAN",
+                                {
+                                    "VLANId": "${Statements/VLANId()}"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Task",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}/VLANs/${Uri/vlanid}",
+                            "Interface": "bmc.kepler.Systems.NetworkPort.VLAN",
+                            "Name": "DeleteVLAN",
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/EthernetInterfaces/:ethernetinterfaceid/VLANs/:vlanid/Actions/Oem/{{OemIdentifier}}/ConfigureActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemsId()}": true,
+                        "${Statements/IsValidEthernetinterfaceId()}": true,
+                        "${Statements/IsValidVLANId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/EthernetInterfaces/${Statements/UriNodeId()}/VLANs/${Uri/vlanid}/Actions/Oem/{{OemIdentifier}}/ConfigureActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "ConfigureActionInfo",
+                        "Name": "Config Vlan Action Info",
+                        "Parameters": [
+                            {
+                                "Name": "VLANEnable",
+                                "Required": true,
+                                "DataType": "boolean"
+                            },
+                            {
+                                "Name": "IPv4Addresses",
+                                "Required": false,
+                                "DataType": "ObjectArray"
+                            },
+                            {
+                                "Name": "IsOnBoot",
+                                "Required": false,
+                                "DataType": "boolean"
+                            }
+                        ],
+                        "Oem": {}
+                    },
+                    "Statements": {
+                        "IsValidSystemsId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "IsValidEthernetinterfaceId": {
+                            "Input": "${ProcessingFlow[1]/Destination/Path}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/EthernetInterfaces/is_valid_ethernet_interface_id.lua"
+                                }
+                            ]
+                        },
+                        "IsValidVLANId": {
+                            "Input": "${ProcessingFlow[2]/Destination/Path}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": false
+                                        },
+                                        {
+                                            "To": true
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "NetworkAdapterID": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/EthernetInterfaces/get_network_adapter_id.lua"
+                                }
+                            ]
+                        },
+                        "PortID": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/EthernetInterfaces/get_port_id.lua"
+                                }
+                            ]
+                        },
+                        "VLANId": {
+                            "Input": "${Uri/vlanid}",
+                            "Steps": [
+                                {
+                                    "Type": "Convert",
+                                    "Formula": "StringToNumber"
+                                }
+                            ]
+                        },
+                        "UriNodeId": {
+                            "Input": "${ProcessingFlow[3]/Destination}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/EthernetInterfaces/get_port_node_id.lua"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.NetworkPort",
+                                {
+                                    "NetworkAdapterId": "${Statements/NetworkAdapterID()}",
+                                    "PortID": "${Statements/PortID()}"
+                                },
+                                true
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.NetworkPort.VLAN",
+                                {
+                                    "VLANId": "${Statements/VLANId()}"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.NetworkPort",
+                            "Destination": {
+                                "NetworkAdapterId": "NetworkAdapterId",
+                                "PortID": "PortID",
+                                "BDF": "BDF",
+                                "Type": "Type"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/bmc/kepler/Systems/:systemid/NetworkAdapters/:networkadapterid/Ports/:portid/VLANs/:vlanid/IPv4Addresses/:ipid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true
+                    },
+                    "RspBody": {
+                        "Address": "${ProcessingFlow[1]/Destination/Address}",
+                        "SubnetMask": "${ProcessingFlow[1]/Destination/SubnetMask}",
+                        "Gateway": "${ProcessingFlow[1]/Destination/Gateway}",
+                        "AddressOrigin": "${ProcessingFlow[1]/Destination/AddressOrigin}"
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/NetworkAdapters/${Uri/networkadapterid}/Ports/${Uri/portid}/VLANs/${Uri/vlanid}/IPv4Addresses/${Uri/ipid}",
+                            "Interface": "bmc.kepler.Systems.IPv4Address",
+                            "Destination": {
+                                "Address": "Address",
+                                "SubnetMask": "SubnetMask",
+                                "Gateway": "Gateway",
+                                "AddressOrigin": "AddressOrigin"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/bmc/kepler/Systems/:systemid/NetworkAdapters/:networkadapterid/Ports/:portid/VLANs/:vlanid/IPv6Addresses/:ipid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true
+                    },
+                    "RspBody": {
+                        "Address": "${ProcessingFlow[1]/Destination/Address}",
+                        "PrefixLength": "${ProcessingFlow[1]/Destination/PrefixLength}",
+                        "AddressOrigin": "${ProcessingFlow[1]/Destination/AddressOrigin}",
+                        "AddressState": "${ProcessingFlow[1]/Destination/AddressState}",
+                        "Gateway": "${ProcessingFlow[1]/Destination/Gateway}"
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/NetworkAdapters/${Uri/networkadapterid}/Ports/${Uri/portid}/VLANs/${Uri/vlanid}/IPv6Addresses/${Uri/ipid}",
+                            "Interface": "bmc.kepler.Systems.IPv6Address",
+                            "Destination": {
+                                "Address": "Address",
+                                "PrefixLength": "PrefixLength",
+                                "AddressOrigin": "AddressOrigin",
+                                "AddressState": "AddressState",
+                                "Gateway": "Gateway"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/EthernetInterfaces/:ethernetinterfaceid/VLANs/:vlanid/Actions/Oem/{{OemIdentifier}}/VLanNetworkInterface.Configure",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemsId()}": true,
+                        "${Statements/IsValidEthernetinterfaceId()}": true,
+                        "${Statements/IsValidVLANId()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "VLANEnable": {
+                                "Type": "boolean",
+                                "Required": true
+                            },
+                            "IPv4Addresses": {
+                                "Type": "array",
+                                "Items": {
+                                    "Type": "object",
+                                    "Properties": {
+                                        "Address": {
+                                            "Type": "string",
+                                            "Validator": [
+                                                {
+                                                    "Type": "IPFormat"
+                                                }
+                                            ]
+                                        },
+                                        "SubnetMask": {
+                                            "Type": "string"
+                                        },
+                                        "Gateway": {
+                                            "Type": "string",
+                                            "Validator": [
+                                                {
+                                                    "Type": "IPFormat"
+                                                }
+                                            ]
+                                        },
+                                        "AddressOrigin": {
+                                            "Type": "string",
+                                            "Validator": [
+                                                {
+                                                    "Type": "Enum",
+                                                    "Formula": [
+                                                        "Static",
+                                                        "DHCP"
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    }
+                                }
+                            },
+                            "IsOnBoot": {
+                                "Type": "boolean"
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsValidSystemsId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "IsValidEthernetinterfaceId": {
+                            "Input": "${ProcessingFlow[1]/Destination/Path}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/EthernetInterfaces/is_valid_ethernet_interface_id.lua"
+                                }
+                            ]
+                        },
+                        "IsValidVLANId": {
+                            "Input": "${ProcessingFlow[2]/Destination/Path}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": false
+                                        },
+                                        {
+                                            "To": true
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetRequest": {
+                            "Input": "${ReqBody}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/EthernetInterfaces/VLANs/get_configvlan_req.lua"
+                                }
+                            ]
+                        },
+                        "NetworkAdapterID": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/EthernetInterfaces/get_network_adapter_id.lua"
+                                }
+                            ]
+                        },
+                        "PortID": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/EthernetInterfaces/get_port_id.lua"
+                                }
+                            ]
+                        },
+                        "VLANId": {
+                            "Input": "${Uri/vlanid}",
+                            "Steps": [
+                                {
+                                    "Type": "Convert",
+                                    "Formula": "StringToNumber"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.NetworkPort",
+                                {
+                                    "NetworkAdapterId": "${Statements/NetworkAdapterID()}",
+                                    "PortID": "${Statements/PortID()}"
+                                },
+                                true
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.NetworkPort.VLAN",
+                                {
+                                    "VLANId": "${Statements/VLANId()}"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Task",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}/VLANs/${Uri/vlanid}",
+                            "Interface": "bmc.kepler.Systems.NetworkPort.VLAN",
+                            "Name": "ConfigureVLAN",
+                            "Params": [
+                                "${Statements/GetRequest()}"
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

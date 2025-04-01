@@ -1,0 +1,867 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/EthernetInterfaces",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemsId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#EthernetInterfaceCollection.EthernetInterfaceCollection",
+                        "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/EthernetInterfaces",
+                        "@odata.type": "#EthernetInterfaceCollection.EthernetInterfaceCollection",
+                        "Name": "Ethernet Interface Collection",
+                        "Members@odata.count": "${Statements/MembersCount()}",
+                        "Members": "${Statements/getEthernetInterfaces()}"
+                    },
+                    "Statements": {
+                        "getEthernetInterfaces": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.networkadapter.get_adapter_ids_from_port_paths(ProcessingFlow[2].Destination.NetworkAdaptersPorts, ProcessingFlow[3].Destination.NetworkAdaptersPorts, ${Uri/systemid})"
+                                },
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/redfish/v1/Systems/${Uri/systemid}/EthernetInterfaces/"
+                                },
+                                {
+                                    "Type": "L-Pair",
+                                    "Formula": "@odata.id"
+                                }
+                            ]
+                        },
+                        "IsValidSystemsId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "MembersCount": {
+                            "Input": "${Statements/getEthernetInterfaces()}",
+                            "Steps": [
+                                {
+                                    "Type": "Count"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/NetworkAdapters",
+                            "Interface": "bmc.kepler.Systems.NetworkAdapters",
+                            "Name": "GetNetworkPortNum",
+                            "Destination": {
+                                "NetworkPortNum": "NetworkPortNum"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/NetworkAdapters",
+                            "Interface": "bmc.kepler.Systems.NetworkPort",
+                            "Params": [
+                                3
+                            ],
+                            "Destination": {
+                                "Members": "NetworkAdaptersPorts"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/NetworkAdapters",
+                            "Interface": "bmc.kepler.Systems.NetworkPort",
+                            "Params": [
+                                3
+                            ],
+                            "Destination": {
+                                "Members": "NetworkAdaptersPorts"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/EthernetInterfaces/:ethernetinterfaceid",
+            "IgnoreEtags": [
+                "Oem/{{OemIdentifier}}/BroadcastPacketsTransmitted",
+                "Oem/{{OemIdentifier}}/MulticastPacketsTransmitted",
+                "Oem/{{OemIdentifier}}/BroadcastPacketsReceived",
+                "Oem/{{OemIdentifier}}/UnicastPacketsReceived",
+                "Oem/{{OemIdentifier}}/TotalBytesReceived",
+                "Oem/{{OemIdentifier}}/TotalBytesTransmitted",
+                "Oem/{{OemIdentifier}}/MulticastPacketsReceived",
+                "Oem/{{OemIdentifier}}/UnicastPacketsTransmitted",
+                "Oem/{{OemIdentifier}}/BandwidthUsage"
+            ],
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemsId()}": true,
+                        "${Statements/IsValidEthernetinterfaceId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#EthernetInterface.EthernetInterface",
+                        "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/EthernetInterfaces/${Statements/UriNodeId()}",
+                        "@odata.type": "#EthernetInterface.v1_2_0.EthernetInterface",
+                        "Id": "${Statements/UriNodeId()}",
+                        "Name": "${Statements/GetEthName()}",
+                        "PermanentMACAddress": "${Statements/GetPermanentMACAddress()}",
+                        "MACAddress": "${Statements/GetMACAddress()}",
+                        "LinkStatus": "${Statements/GetLinkStatus()}",
+                        "SpeedMbps": "${Statements/GetSpeedMbps()}",
+                        "AutoNeg": "${Statements/GetAutoNeg()}",
+                        "FullDuplex": "${Statements/GetFullDuplex()}",
+                        "IPv4Addresses": "${Statements/IPv4Addresses()}",
+                        "IPv6Addresses": "${Statements/IPv6Addresses()}",
+                        "IPv6DefaultGateway": "${ProcessingFlow[2]/Destination/IPv6DefaultGateway}",
+                        "VLANs": {
+                            "@odata.id": "${Statements/RelatedVLANs()}"
+                        },
+                        "Oem": {
+                            "{{OemIdentifier}}": {
+                                "InterfaceType": "${ProcessingFlow[2]/Destination/FunctionType}",
+                                "BandwidthUsage": "${ProcessingFlow[7]/Destination/BandwidthUsagePercent}",
+                                "BDF": "${ProcessingFlow[2]/Destination/BDF}",
+                                "NetworkAdapterName": "${ProcessingFlow[6]/Destination/Name}",
+                                "RelatedPort": {
+                                    "@odata.id": "${Statements/RelatedPort()}"
+                                },
+                                "IsOnBoot": "${ProcessingFlow[2]/Destination/AutoConnectOnBoot}",
+                                "AlignmentErrors": "${Statements/GetAlignmentErrors()}",
+                                "Up2cos": "${ProcessingFlow[8]/Destination/Up2cos}",
+                                "Pgid": "${ProcessingFlow[8]/Destination/Uppgid}",
+                                "PGPCT": "${ProcessingFlow[8]/Destination/Pgpct}",
+                                "PgStrict": "${ProcessingFlow[8]/Destination/PgStrict}",
+                                "Pfcup": "${ProcessingFlow[8]/Destination/Pfcmap}",
+                                "TotalBytesReceived": "${ProcessingFlow[7]/Destination/RXFrames}",
+                                "TotalBytesTransmitted": "${ProcessingFlow[7]/Destination/TXFrames}",
+                                "UnicastPacketsReceived": "${ProcessingFlow[7]/Destination/RXUnicastFrames}",
+                                "MulticastPacketsReceived": "${ProcessingFlow[7]/Destination/RXMulticastFrames}",
+                                "BroadcastPacketsReceived": "${ProcessingFlow[7]/Destination/RXBroadcastFrames}",
+                                "UnicastPacketsTransmitted": "${ProcessingFlow[7]/Destination/TXUnicastFrames}",
+                                "MulticastPacketsTransmitted": "${ProcessingFlow[7]/Destination/TXMulticastFrames}",
+                                "BroadcastPacketsTransmitted": "${ProcessingFlow[7]/Destination/TXBroadcastFrames}",
+                                "FcsReceiveErrors": "${ProcessingFlow[7]/Destination/RXFCSErrors}",
+                                "RuntPacketsReceived": "${ProcessingFlow[7]/Destination/RXUndersizeFrames}",
+                                "JabberPacketsReceived": "${ProcessingFlow[7]/Destination/RXOversizeFrames}",
+                                "SingleCollisionTransmitFrames": "${ProcessingFlow[7]/Destination/TXSingleCollisions}",
+                                "MultipleCollisionTransmitFrames": "${ProcessingFlow[7]/Destination/TXMultipleCollisions}",
+                                "LateCollisionFrames": "${ProcessingFlow[7]/Destination/TXLateCollisions}",
+                                "ExcessiveCollisionFrames": "${ProcessingFlow[7]/Destination/TXExcessiveCollisions}",
+                                "SwitchName": "${ProcessingFlow[9]/Destination/SystemName}",
+                                "SwitchConnectionID": "${ProcessingFlow[9]/Destination/ChassisId}",
+                                "SwitchConnectionPortID": "${ProcessingFlow[9]/Destination/PortId}",
+                                "SwitchPortVlanID": "${ProcessingFlow[9]/Destination/ManagementVlanId}"
+                            }
+                        },
+                        "Actions": {
+                            "Oem": {
+                                "{{OemIdentifier}}": {
+                                    "#EthernetInterface.Configure": {
+                                        "target": "/redfish/v1/Systems/${Uri/systemid}/EthernetInterfaces/${Uri/ethernetinterfaceid}/Actions/Oem/{{OemIdentifier}}/EthernetInterface.Configure",
+                                        "@Redfish.ActionInfo": "/redfish/v1/Systems/${Uri/systemid}/EthernetInterfaces/${Uri/ethernetinterfaceid}/ConfigureActionInfo"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "UriNodeId": {
+                            "Input": "${ProcessingFlow[2]/Destination}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/EthernetInterfaces/get_port_node_id.lua"
+                                }
+                            ]
+                        },
+                        "NetworkAdapterID": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/EthernetInterfaces/get_network_adapter_id.lua"
+                                }
+                            ]
+                        },
+                        "PortID": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/EthernetInterfaces/get_port_id.lua"
+                                }
+                            ]
+                        },
+                        "IPv4Address": {
+                            "Input": "${ProcessingFlow[1]/Destination/Path}",
+                            "Steps": [
+                                {
+                                    "Type": "Suffix-Add",
+                                    "Formula": "/IPv4Addresses"
+                                }
+                            ]
+                        },
+                        "IPv4Addresses": {
+                            "Input": "${ProcessingFlow[3]/Destination/IPv4Addresses}",
+                            "Steps": [
+                                {
+                                    "Type": "Expand",
+                                    "Formula": "1"
+                                }
+                            ]
+                        },
+                        "IPv6Address": {
+                            "Input": "${ProcessingFlow[1]/Destination/Path}",
+                            "Steps": [
+                                {
+                                    "Type": "Suffix-Add",
+                                    "Formula": "/IPv6Addresses"
+                                }
+                            ]
+                        },
+                        "IPv6Addresses": {
+                            "Input": "${ProcessingFlow[4]/Destination/IPv6Addresses}",
+                            "Steps": [
+                                {
+                                    "Type": "Expand",
+                                    "Formula": "1"
+                                }
+                            ]
+                        },
+                        "RelatedPort": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return '/redfish/v1/Chassis/1' .. '/NetworkAdapters/' .. ProcessingFlow[2].Destination.NetworkAdapterId .. '/NetworkPorts/' .. (ProcessingFlow[2].Destination.PortID + 1)"
+                                }
+                            ]
+                        },
+                        "IsValidSystemsId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.networkadapter.is_valid_system_id(Uri.systemid, ProcessingFlow[6].Destination.CardId, ProcessingFlow[2].Destination.PortID, ProcessingFlow[1].Destination.Path)"
+                                }
+                            ]
+                        },
+                        "IsValidEthernetinterfaceId": {
+                            "Input": "${ProcessingFlow[1]/Destination/Path}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/EthernetInterfaces/is_valid_ethernet_interface_id.lua"
+                                }
+                            ]
+                        },
+                        "GetFullDuplex": {
+                            "Input": "${ProcessingFlow[6]/Destination/Type}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 1,
+                                            "To": null
+                                        },
+                                        {
+                                            "To": "${ProcessingFlow[2]/Destination/FullDuplex}"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetAutoNeg": {
+                            "Input": "${ProcessingFlow[6]/Destination/Type}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 1,
+                                            "To": null
+                                        },
+                                        {
+                                            "To": "${ProcessingFlow[2]/Destination/AutoSpeedNegotiation}"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetSpeedMbps": {
+                            "Input": "${ProcessingFlow[2]/Destination/SpeedMbps}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 4294967295,
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetEthName": {
+                            "Input": "${ProcessingFlow[2]/Destination/Name}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": "System Ethernet Interface"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "RelatedVLANs":{
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if string.find(Uri.ethernetinterfaceid, 'ROH') then return null end return string.format('/redfish/v1/Systems/%s/EthernetInterfaces/%s/VLANs', Uri.systemid, Uri.ethernetinterfaceid)"
+                                }
+                            ]
+                        },
+                        "GetAlignmentErrors": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/EthernetInterfaces/get_alignment_errors.lua"
+                                }
+                            ]
+                        },
+                        "GetPermanentMACAddress": {
+                            "Input": "${ProcessingFlow[2]/Destination/PermanentMACAddress}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if Input == '00:00:00:00:00:00' or Input == 'N/A' then return cjson.null end return Input"
+                                }
+                            ]
+                        },
+                        "GetMACAddress": {
+                            "Input": [
+                                "${ProcessingFlow[2]/Destination/MACAddress}",
+                                "${ProcessingFlow[2]/Destination/PermanentMACAddress}"
+                            ],
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local res = Input[1] if Input[1] == '00:00:00:00:00:00' or Input[1] == 'N/A' then res = Input[2] end if res == '00:00:00:00:00:00' or res == 'N/A' then return cjson.null end return res"
+                                }
+                            ]
+                        },
+                        "GetLinkStatus": {
+                            "Input": "${ProcessingFlow[2]/Destination/LinkStatus}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "LinkUp",
+                                            "To": "LinkUp"
+                                        },
+                                        {
+                                            "Case": "NoLink",
+                                            "To": "NoLink"
+                                        },
+                                        {
+                                            "Case": "LinkDown",
+                                            "To": "LinkDown"
+                                        },
+                                        {
+                                            "Case": "Disconnected",
+                                            "To": "NoLink"
+                                        },
+                                        {
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.NetworkPort",
+                                {
+                                    "NetworkAdapterId": "${Statements/NetworkAdapterID()}",
+                                    "PortID": "${Statements/PortID()}"
+                                },
+                                true
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.NetworkPort",
+                            "Destination": {
+                                "NetworkAdapterId": "NetworkAdapterId",
+                                "PortID": "PortID",
+                                "PermanentMACAddress": "PermanentMACAddress",
+                                "MACAddress": "MACAddress",
+                                "LinkStatus": "LinkStatus",
+                                "SpeedMbps": "SpeedMbps",
+                                "AutoSpeedNegotiation": "AutoSpeedNegotiation",
+                                "FullDuplex": "FullDuplex",
+                                "FunctionType": "FunctionType",
+                                "BDF": "BDF",
+                                "AutoConnectOnBoot": "AutoConnectOnBoot",
+                                "IPv6DefaultGateway": "IPv6DefaultGateway",
+                                "Name": "Name",
+                                "SystemID": "SystemID",
+                                "Type": "Type"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "${Statements/IPv4Address()}",
+                            "Interface": "bmc.kepler.Systems.IPv4Address",
+                            "Params": [
+                                1
+                            ],
+                            "Destination": {
+                                "Members": "IPv4Addresses"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "${Statements/IPv6Address()}",
+                            "Interface": "bmc.kepler.Systems.IPv6Address",
+                            "Params": [
+                                1
+                            ],
+                            "Destination": {
+                                "Members": "IPv6Addresses"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.NetworkAdapter",
+                                {
+                                    "NodeId": "${Statements/NetworkAdapterID()}"
+                                },
+                                true
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[5]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.NetworkAdapter",
+                            "Destination": {
+                                "Name": "Name",
+                                "Type": "Type",
+                                "SlotNumber": "CardId"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.NetworkPort.Metrics",
+                            "Destination": {
+                                "RXFrameAlignmentErrors": "RXFrameAlignmentErrors",
+                                "RXFrames": "RXFrames",
+                                "TXFrames": "TXFrames",
+                                "RXUnicastFrames": "RXUnicastFrames",
+                                "RXMulticastFrames": "RXMulticastFrames",
+                                "RXBroadcastFrames": "RXBroadcastFrames",
+                                "TXUnicastFrames": "TXUnicastFrames",
+                                "TXMulticastFrames": "TXMulticastFrames",
+                                "TXBroadcastFrames": "TXBroadcastFrames",
+                                "RXUndersizeFrames": "RXUndersizeFrames",
+                                "RXFCSErrors": "RXFCSErrors",
+                                "RXOversizeFrames": "RXOversizeFrames",
+                                "TXSingleCollisions": "TXSingleCollisions",
+                                "TXMultipleCollisions": "TXMultipleCollisions",
+                                "TXLateCollisions": "TXLateCollisions",
+                                "TXExcessiveCollisions": "TXExcessiveCollisions",
+                                "BandwidthUsagePercent": "BandwidthUsagePercent"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.NetworkPort.DataCenterBridging",
+                            "Destination": {
+                                "Up2cos": "Up2cos",
+                                "Uppgid": "Uppgid",
+                                "Pgpct": "Pgpct",
+                                "PgStrict": "PgStrict",
+                                "Pfcmap": "Pfcmap"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.NetworkPort.LLDPReceive",
+                            "Destination": {
+                                "SystemName": "SystemName",
+                                "PortId": "PortId",
+                                "ManagementVlanId": "ManagementVlanId",
+                                "ChassisId": "ChassisId"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/bmc/kepler/Systems/:systemid/NetworkAdapters/:networkadapterid/Ports/:portid/IPv4Addresses/:ipid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true
+                    },
+                    "RspBody": {
+                        "Address": "${ProcessingFlow[1]/Destination/Address}",
+                        "SubnetMask": "${ProcessingFlow[1]/Destination/SubnetMask}",
+                        "Gateway": "${ProcessingFlow[1]/Destination/Gateway}",
+                        "AddressOrigin": "${ProcessingFlow[1]/Destination/AddressOrigin}"
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/NetworkAdapters/${Uri/networkadapterid}/Ports/${Uri/portid}/IPv4Addresses/${Uri/ipid}",
+                            "Interface": "bmc.kepler.Systems.IPv4Address",
+                            "Destination": {
+                                "Address": "Address",
+                                "SubnetMask": "SubnetMask",
+                                "Gateway": "Gateway",
+                                "AddressOrigin": "AddressOrigin"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/bmc/kepler/Systems/:systemid/NetworkAdapters/:networkadapterid/Ports/:portid/IPv6Addresses/:ipid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true
+                    },
+                    "RspBody": {
+                        "Address": "${ProcessingFlow[1]/Destination/Address}",
+                        "PrefixLength": "${ProcessingFlow[1]/Destination/PrefixLength}",
+                        "AddressOrigin": "${ProcessingFlow[1]/Destination/AddressOrigin}",
+                        "AddressState": "${ProcessingFlow[1]/Destination/AddressState}",
+                        "Oem": {
+                            "{{OemIdentifier}}": {
+                                "Gateway": [
+                                    "${ProcessingFlow[1]/Destination/Gateway}"
+                                ]
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/NetworkAdapters/${Uri/networkadapterid}/Ports/${Uri/portid}/IPv6Addresses/${Uri/ipid}",
+                            "Interface": "bmc.kepler.Systems.IPv6Address",
+                            "Destination": {
+                                "Address": "Address",
+                                "PrefixLength": "PrefixLength",
+                                "AddressOrigin": "AddressOrigin",
+                                "AddressState": "AddressState",
+                                "Gateway": "Gateway"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/EthernetInterfaces/:ethernetinterfaceid/Actions/Oem/{{OemIdentifier}}/EthernetInterface.Configure",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemsId()}": true,
+                        "${Statements/IsValidEthernetinterfaceId()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "LinkStatus": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "LinkUp",
+                                            "LinkDown"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "IPv4Addresses": {
+                                "Type": "array",
+                                "Items": {
+                                    "Type": "object",
+                                    "Properties": {
+                                        "Address": {
+                                            "Type": "string",
+                                            "Validator": [
+                                                {
+                                                    "Type": "IPFormat"
+                                                }
+                                            ]
+                                        },
+                                        "SubnetMask": {
+                                            "Type": "string"
+                                        },
+                                        "Gateway": {
+                                            "Type": "string",
+                                            "Validator": [
+                                                {
+                                                    "Type": "IPFormat"
+                                                }
+                                            ]
+                                        },
+                                        "AddressOrigin": {
+                                            "Type": "string",
+                                            "Validator": [
+                                                {
+                                                    "Type": "Enum",
+                                                    "Formula": [
+                                                        "Static",
+                                                        "DHCP"
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    }
+                                }
+                            },
+                            "IsOnBoot": {
+                                "Type": "boolean"
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsValidSystemsId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "IsValidEthernetinterfaceId": {
+                            "Input": "${ProcessingFlow[1]/Destination/Path}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/EthernetInterfaces/is_valid_ethernet_interface_id.lua"
+                                }
+                            ]
+                        },
+                        "GetRequest": {
+                            "Input": "${ReqBody}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/EthernetInterfaces/get_config_req.lua"
+                                }
+                            ]
+                        },
+                        "NetworkAdapterID": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/EthernetInterfaces/get_network_adapter_id.lua"
+                                }
+                            ]
+                        },
+                        "PortID": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/EthernetInterfaces/get_port_id.lua"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.NetworkPort",
+                                {
+                                    "NetworkAdapterId": "${Statements/NetworkAdapterID()}",
+                                    "PortID": "${Statements/PortID()}"
+                                },
+                                true
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Task",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.NetworkPort",
+                            "Name": "Configure",
+                            "Params": [
+                                "${Statements/GetRequest()}"
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/EthernetInterfaces/:ethernetinterfaceid/ConfigureActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "Get",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemsId()}": true,
+                        "${Statements/IsValidEthernetinterfaceId()}": true
+                    },
+                    "Statements": {
+                        "IsValidSystemsId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "IsValidEthernetinterfaceId": {
+                            "Input": "${ProcessingFlow[1]/Destination/Path}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/EthernetInterfaces/is_valid_ethernet_interface_id.lua"
+                                }
+                            ]
+                        },
+                        "NetworkAdapterID": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/EthernetInterfaces/get_network_adapter_id.lua"
+                                }
+                            ]
+                        },
+                        "PortID": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/EthernetInterfaces/get_port_id.lua"
+                                }
+                            ]
+                        }
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/EthernetInterfaces/${Uri/ethernetinterfaceid}/ConfigureActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "ConfigureActionInfo",
+                        "Name": "Configure Action Info",
+                        "Parameters": [
+                            {
+                                "Name": "LinkStatus",
+                                "Required": false,
+                                "DataType": "string",
+                                "AllowableValues": [
+                                    "LinkUp",
+                                    "LinkDown"
+                                ]
+                            },
+                            {
+                                "Name": "IPv4Addresses",
+                                "Required": false,
+                                "DataType": "ObjectArray"
+                            },
+                            {
+                                "Name": "IsOnBoot",
+                                "Required": false,
+                                "DataType": "boolean"
+                            }
+                        ],
+                        "Oem": {}
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.NetworkPort",
+                                {
+                                    "NetworkAdapterId": "${Statements/NetworkAdapterID()}",
+                                    "PortID": "${Statements/PortID()}"
+                                },
+                                true
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

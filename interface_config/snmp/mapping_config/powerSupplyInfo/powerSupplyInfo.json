@@ -1,0 +1,592 @@
+{
+    "Resources": [
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.6.1/powerSupplyEntireStatus/Readonly",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "powerSupplyEntireStatus": "${Statements/GetPowerSupplyEntireStatus()}"
+                    },
+                    "Statements": {
+                        "GetPowerSupplyEntireStatus": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.power_supply_info.get_ps_component_health()"
+                                }
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.6.2/settedPowerSupplyEntireMode/Readwrite",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "settedPowerSupplyEntireMode": "${Statements/GetPowerWorkingMode()}"
+                    },
+                    "Statements": {
+                        "GetPowerWorkingMode": {
+                            "Input": "${ProcessingFlow[1]/Destination/ActiveStandbySupported}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": false,
+                                            "To": false
+                                        },
+                                        {
+                                            "Case": true,
+                                            "To": "${ProcessingFlow[1]/Destination/PowerWorkingMode}"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "LoadBalancing",
+                                            "To": 1
+                                        },
+                                        {
+                                            "Case": "Active/Standby",
+                                            "To": 2
+                                        },
+                                        {
+                                            "Case": false,
+                                            "To": 3
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/PowerStrategy",
+                            "Interface": "bmc.kepler.Systems.PowerStrategy",
+                            "Destination": {
+                                "ActiveStandbySupported": "ActiveStandbySupported",
+                                "PowerWorkingMode": "PowerWorkingMode"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "LockdownAllow": false,
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "settedPowerSupplyEntireMode": {
+                                "Type": "integer",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            1,
+                                            2
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "CheckActiveStandbySupported": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if ProcessingFlow[1].Destination.ActiveStandbySupported == true then return true else error(base_messages.ResourceMissingAtURI()) end"
+                                }
+                            ]
+                        },
+                        "GetExpectedWorkingMode": {
+                            "Input": "${ReqBody/settedPowerSupplyEntireMode}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 1,
+                                            "To": "LoadBalancing"
+                                        },
+                                        {
+                                            "Case": 2,
+                                            "To": "Active/Standby"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/PowerStrategy",
+                            "Interface": "bmc.kepler.Systems.PowerStrategy",
+                            "Destination": {
+                                "ActiveStandbySupported": "ActiveStandbySupported"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/1/PowerStrategy",
+                            "Interface": "bmc.kepler.Systems.PowerStrategy",
+                            "Name": "SetPowerWorkingMode",
+                            "Params": [
+                                "${Statements/GetExpectedWorkingMode()}",
+                                {}
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.6.3/actualPowerSupplyEntireMode/Readonly",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "actualPowerSupplyEntireMode": "${Statements/GetPowerActualWorkingMode()}"
+                    },
+                    "Statements": {
+                        "GetPowerActualWorkingMode": {
+                            "Input": "${ProcessingFlow[1]/Destination/ActiveStandbySupported}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": false,
+                                            "To": false
+                                        },
+                                        {
+                                            "Case": true,
+                                            "To": "${ProcessingFlow[1]/Destination/PowerActualWorkingMode}"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "LoadBalancing",
+                                            "To": 1
+                                        },
+                                        {
+                                            "Case": "Active/Standby",
+                                            "To": 2
+                                        },
+                                        {
+                                            "Case": false,
+                                            "To": 3
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/PowerStrategy",
+                            "Interface": "bmc.kepler.Systems.PowerStrategy",
+                            "Destination": {
+                                "ActiveStandbySupported": "ActiveStandbySupported",
+                                "PowerActualWorkingMode": "PowerActualWorkingMode"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.6.4/settedActivePowerSupply/Readwrite",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "settedActivePowerSupply": "${Statements/GetsettedActivePowerSupply()}"
+                    },
+                    "Statements": {
+                        "GetsettedActivePowerSupply": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.power.get_setted_active_power(ProcessingFlow[1].Destination.DeviceSpecication, ProcessingFlow[2].Destination.ActiveStandbySupported, ProcessingFlow[2].Destination.PowerWorkingMode, ProcessingFlow[2].Destination.ExpectedActivePSU)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Chassis/1",
+                            "Interface": "bmc.kepler.Chassis",
+                            "Destination": {
+                                "DeviceSpecication": "DeviceSpecication"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/PowerStrategy",
+                            "Interface": "bmc.kepler.Systems.PowerStrategy",
+                            "Destination": {
+                                "ActiveStandbySupported": "ActiveStandbySupported",
+                                "PowerWorkingMode": "PowerWorkingMode",
+                                "ExpectedActivePSU": "ExpectedActivePSU"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "LockdownAllow": false,
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "settedActivePowerSupply": {
+                                "Type": "integer",
+                                "Required": true
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "GetsettedActivePowerSupply": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.power.get_setted_active_psu_table(ProcessingFlow[1].Destination.DeviceSpecication, ProcessingFlow[2].Destination.ActiveStandbySupported, ReqBody.settedActivePowerSupply)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Chassis/1",
+                            "Interface": "bmc.kepler.Chassis",
+                            "Destination": {
+                                "DeviceSpecication": "DeviceSpecication"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/PowerStrategy",
+                            "Interface": "bmc.kepler.Systems.PowerStrategy",
+                            "Destination": {
+                                "ActiveStandbySupported": "ActiveStandbySupported",
+                                "ExpectedActivePSU": "ExpectedActivePSU"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/1/PowerStrategy",
+                            "Interface": "bmc.kepler.Systems.PowerStrategy",
+                            "Name": "SetPowerWorkingMode",
+                            "Params": [
+                                "",
+                                "${Statements/GetsettedActivePowerSupply()}"
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.6.50/powerSupplyDescriptionTable/Readonly",
+            "Sequence": [
+                {
+                    "Name": "powerSupplyIndex",
+                    "Type": "integer",
+                    "Access": "Readonly",
+                    "Primary": true
+                },
+                {
+                    "Name": "powerSupplymanufacture",
+                    "Type": "string",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "powerSupplyInputMode",
+                    "Type": "integer",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "powerSupplyModel",
+                    "Type": "string",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "powerSupplyVersion",
+                    "Type": "string",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "powerSupplyPowerRating",
+                    "Type": "integer",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "powerSupplyStatus",
+                    "Type": "integer",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "powerSupplyInputPower",
+                    "Type": "integer",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "powerSupplyPresence",
+                    "Type": "integer",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "powerSupplyProtocol",
+                    "Type": "integer",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "powerSupplyLocation",
+                    "Type": "string",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "powerSupplyFunction",
+                    "Type": "string",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "powerSupplyDevicename",
+                    "Type": "string",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "powerSupplyWorkMode",
+                    "Type": "integer",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "powerSupplySN",
+                    "Type": "string",
+                    "Access": "Readonly"
+                }
+            ],
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "Sequence": "${Statements/PowerSupply()}"
+                    },
+                    "Statements": {
+                        "PowerSupply": {
+                            "Input": "${ProcessingFlow[1]/Destination/PowerSupply}",
+                            "Steps": [
+                                {
+                                    "Type": "Expand"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/PowerMgmt",
+                            "Destination": {
+                                "Members": "PowerSupply"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/bmc/kepler/Systems/:system_id/PowerMgmt/:power_id",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "powerSupplyIndex": "${ProcessingFlow[1]/Destination/SlotNumber}",
+                        "powerSupplymanufacture": "${ProcessingFlow[1]/Destination/Manufacturer}",
+                        "powerSupplyInputMode": "${Statements/GetPowerSupplyInputMode()}",
+                        "powerSupplyModel": "${ProcessingFlow[1]/Destination/Model}",
+                        "powerSupplyVersion": "${ProcessingFlow[1]/Destination/FirmwareVersion}",
+                        "powerSupplyPowerRating": "${ProcessingFlow[2]/Destination/Rate}",
+                        "powerSupplyStatus": "${Statements/GetStatus()}",
+                        "powerSupplyInputPower": "${ProcessingFlow[2]/Destination/InputPowerWatts}",
+                        "powerSupplyPresence": "${Statements/GetPresence()}",
+                        "powerSupplyProtocol": "${Statements/GetPowerSupplyProtocol()}",
+                        "powerSupplyLocation": "${ProcessingFlow[1]/Destination/Position}",
+                        "powerSupplyFunction": "power supply",
+                        "powerSupplyDevicename": "${ProcessingFlow[1]/Destination/DeviceLocator}",
+                        "powerSupplyWorkMode": "${Statements/GetPowerSupplyWorkMode()}",
+                        "powerSupplySN": "${ProcessingFlow[1]/Destination/SerialNumber}"
+                    },
+                    "Statements": {
+                        "GetPowerSupplyWorkMode": {
+                            "Input": "${ProcessingFlow[1]/Destination/WorkMode}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "Enabled",
+                                            "To": 1
+                                        },
+                                        {
+                                            "Case": "StandbySpare",
+                                            "To": 2
+                                        },
+                                        {
+                                            "To": 3
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetPowerSupplyProtocol": {
+                            "Input": "${ProcessingFlow[1]/Destination/Protocol}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "psmi",
+                                            "To": 1
+                                        },
+                                        {
+                                            "Case": "pmbus",
+                                            "To": 2
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetPowerSupplyInputMode": {
+                            "Input": "${ProcessingFlow[1]/Destination/PowerSupplyType}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": 2
+                                        },
+                                        {
+                                            "Case": 1,
+                                            "To": 1
+                                        },
+                                        {
+                                            "Case": 2,
+                                            "To": 3
+                                        },
+                                        {
+                                            "To": -1
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "PowerId": {
+                            "Input": "${Uri/power_id}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local r_str = string.reverse(Input) local r_pos = string.find(r_str, '_') local pos = string.len(Input) - r_pos + 1 return string.sub(Input, pos + 1, string.len(Input))"
+                                }
+                            ]
+                        },
+                        "GetStatus": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return ProcessingFlow[3].Destination.Health + 1"
+                                }
+                            ]
+                        },
+                        "GetPresence": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return ProcessingFlow[1].Destination.Presence + 1"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/system_id}/PowerMgmt/${Uri/power_id}",
+                            "Interface": "bmc.kepler.Systems.PowerMgmt.OnePower",
+                            "Destination": {
+                                "SlotNumber": "SlotNumber",
+                                "Manufacturer": "Manufacturer",
+                                "Model": "Model",
+                                "Presence": "Presence",
+                                "DeviceLocator": "DeviceLocator",
+                                "PowerSupplyType": "PowerSupplyType",
+                                "FirmwareVersion": "FirmwareVersion",
+                                "Protocol": "Protocol",
+                                "Position": "Position",
+                                "WorkMode": "WorkMode",
+                                "SerialNumber": "SerialNumber"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/system_id}/PowerMgmt/${Uri/power_id}",
+                            "Interface": "bmc.kepler.Systems.PowerMgmt.OnePower.Metrics",
+                            "Destination": {
+                                "Rate": "Rate",
+                                "InputPowerWatts": "InputPowerWatts"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/system_id}/Components/Component_PowerSupply_${Statements/PowerId()}",
+                            "Interface": "bmc.kepler.Systems.Component",
+                            "Destination": {
+                                "Health": "Health"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/bmc/kepler/Systems/:systemid/Components/:id",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "Name": "${ProcessingFlow[1]/Destination/Name}",
+                        "Health": "${ProcessingFlow[1]/Destination/Health}"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/Components/${Uri/id}",
+                            "Interface": "bmc.kepler.Systems.Component",
+                            "Destination": {
+                                "Name": "Name",
+                                "Health": "Health"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

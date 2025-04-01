@@ -1,0 +1,311 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/AccountService/Roles",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#RoleCollection.RoleCollection",
+                        "@odata.id": "/redfish/v1/AccountService/Roles",
+                        "@odata.type": "#RoleCollection.RoleCollection",
+                        "Name": "Roles Collection",
+                        "Members@odata.count": "${Statements/GetMembersCount()}",
+                        "Members": "${Statements/GetMembers()}"
+                    },
+                    "Statements": {
+                        "GetMembersCount": {
+                            "Input": "${Statements/GetMembers()}",
+                            "Steps": [
+                                {
+                                    "Type": "Count"
+                                }
+                            ]
+                        },
+                        "GetMembers": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.role.get_role_members(Context)"
+                                },
+                                {
+                                    "Type": "L-Pair",
+                                    "Formula": "@odata.id"
+                                }
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/AccountService/Roles/:id",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/GetId()}": "#WITH"
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#Role.Role",
+                        "@odata.id": "${Statements/GetOdataId()}",
+                        "@odata.type": "#Role.v1_0_2.Role",
+                        "Id": "${Statements/GetId()}",
+                        "Name": "User Role",
+                        "IsPredefined": "${Statements/IsPredefined()}",
+                        "AssignedPrivileges": "${Statements/GetAssignedPrivileges()}",
+                        "OemPrivileges": "${Statements/GetOemPrivileges()}"
+                    },
+                    "Statements": {
+                        "GetId": {
+                            "Input": "${Uri/id}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.role.get_role_member_id(Input)"
+                                }
+                            ]
+                        },
+                        "GetOdataId": {
+                            "Input": "${Uri/id}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.role.get_role_member_id(Input)"
+                                },
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/redfish/v1/AccountService/Roles/"
+                                }
+                            ]
+                        },
+                        "IsPredefined": {
+                            "Input": "${Uri/id}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.role.is_predefined_role(Input)"
+                                }
+                            ]
+                        },
+                        "GetAssignedPrivileges": {
+                            "Input": "${Uri/id}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.role.get_assigned_privileges(Input)"
+                                }
+                            ]
+                        },
+                        "GetOemPrivileges": {
+                            "Input": "${Uri/id}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.role.get_oem_privileges(Input)"
+                                }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "Type": "PATCH",
+                    "ResourceExist": {
+                        "${Statements/GetRoleId()}": "#WITH"
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "AssignedPrivileges": {
+                                "Type": "array",
+                                "Validator": [
+                                    {
+                                        "Type": "Script",
+                                        "Formula": "AccountService/Roles/check_login_privilege.lua"
+                                    }
+                                ],
+                                "Items": {
+                                    "Type": "string",
+                                    "Validator": [
+                                        {
+                                            "Type": "Enum",
+                                            "Formula": [
+                                                "Login",
+                                                "ConfigureComponents",
+                                                "ConfigureSelf"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            },
+                            "OemPrivileges": {
+                                "Type": "array",
+                                "Items": {
+                                    "Type": "string",
+                                    "Validator": [
+                                        {
+                                            "Type": "Enum",
+                                            "Formula": [
+                                                "OemKvm",
+                                                "OemVmm",
+                                                "OemSecurityMgmt",
+                                                "OemPowerControl",
+                                                "OemDiagnosis"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "GetRoleId": {
+                            "Input": "${Uri/id}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.role.get_role_id(Input)"
+                                }
+                            ]
+                        },
+                        "ConfigureComponentsEnabled": {
+                            "Input": "${ReqBody/AssignedPrivileges}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.role.enable_assigned_privileges(Input, 'BasicSetting')"
+                                }
+                            ]
+                        },
+                        "OemKvmEnabled": {
+                            "Input": "${ReqBody/OemPrivileges}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.role.enable_oem_privileges(Input, 'KVMMgmt')"
+                                }
+                            ]
+                        },
+                        "OemVmmEnabled": {
+                            "Input": "${ReqBody/OemPrivileges}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.role.enable_oem_privileges(Input, 'VMMMgmt')"
+                                }
+                            ]
+                        },
+                        "OemSecurityMgmtEnabled": {
+                            "Input": "${ReqBody/OemPrivileges}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.role.enable_oem_privileges(Input, 'SecurityMgmt')"
+                                }
+                            ]
+                        },
+                        "OemPowerControlEnabled": {
+                            "Input": "${ReqBody/OemPrivileges}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.role.enable_oem_privileges(Input, 'PowerMgmt')"
+                                }
+                            ]
+                        },
+                        "OemDiagnosisEnabled": {
+                            "Input": "${ReqBody/OemPrivileges}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.role.enable_oem_privileges(Input, 'DiagnoseMgmt')"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/AccountService/Roles/${Statements/GetRoleId()}",
+                            "Interface": "bmc.kepler.AccountService.Role",
+                            "Name": "SetRolePrivilege",
+                            "Params": [
+                                "${Statements/ConfigureComponentsEnabled()[1]}",
+                                "${Statements/ConfigureComponentsEnabled()[2]}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/AssignedPrivileges}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/AccountService/Roles/${Statements/GetRoleId()}",
+                            "Interface": "bmc.kepler.AccountService.Role",
+                            "Name": "SetRolePrivilege",
+                            "Params": [
+                                "${Statements/OemKvmEnabled()[1]}",
+                                "${Statements/OemKvmEnabled()[2]}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/OemPrivileges}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/AccountService/Roles/${Statements/GetRoleId()}",
+                            "Interface": "bmc.kepler.AccountService.Role",
+                            "Name": "SetRolePrivilege",
+                            "Params": [
+                                "${Statements/OemVmmEnabled()[1]}",
+                                "${Statements/OemVmmEnabled()[2]}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/OemPrivileges}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/AccountService/Roles/${Statements/GetRoleId()}",
+                            "Interface": "bmc.kepler.AccountService.Role",
+                            "Name": "SetRolePrivilege",
+                            "Params": [
+                                "${Statements/OemSecurityMgmtEnabled()[1]}",
+                                "${Statements/OemSecurityMgmtEnabled()[2]}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/OemPrivileges}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/AccountService/Roles/${Statements/GetRoleId()}",
+                            "Interface": "bmc.kepler.AccountService.Role",
+                            "Name": "SetRolePrivilege",
+                            "Params": [
+                                "${Statements/OemPowerControlEnabled()[1]}",
+                                "${Statements/OemPowerControlEnabled()[2]}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/OemPrivileges}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/AccountService/Roles/${Statements/GetRoleId()}",
+                            "Interface": "bmc.kepler.AccountService.Role",
+                            "Name": "SetRolePrivilege",
+                            "Params": [
+                                "${Statements/OemDiagnosisEnabled()[1]}",
+                                "${Statements/OemDiagnosisEnabled()[2]}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/OemPrivileges}": "#WITH"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

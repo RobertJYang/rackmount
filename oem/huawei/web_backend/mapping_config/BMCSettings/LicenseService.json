@@ -1,0 +1,438 @@
+{
+    "Resources": [
+        {
+            "Uri": "/UI/Rest/BMCSettings/LicenseService",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": "${Statements/GetLicenseInfo()}",
+                    "Statements": {
+                        "GetLSNPath": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return ProcessingFlow[1].Destination.Members[1] or '/bmc/kepler/LicenseNotInstalled'"
+                                }
+                            ]
+                        },
+                        "GetLicenseInfo": {
+                            "Input": "${Statements/GetLSNPath()}",
+                            "Steps": [
+                                {
+                                    "Type": "Expand",
+                                    "Formula": "1"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/LicenseService/Licenses",
+                            "Interface": "bmc.kepler.LicenseService.License",
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/bmc/kepler/LicenseService/Licenses/:lsn",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "DeviceESN": "${ProcessingFlow[2]/Destination/ESN}",
+                        "InstalledStatus": "${Statements/GetInstalledStatus()}",
+                        "RevokeTicket": "${ProcessingFlow[3]/Destination/RevokeTicket}",
+                        "LicenseClass": "Advanced",
+                        "LicenseStatus": "${ProcessingFlow[3]/Destination/Status}",
+                        "LicenseInfo": "${Statements/DecodeLicenseInfo()}",
+                        "AlarmInfo": {
+                            "RemainGraceDay": "${ProcessingFlow[3]/Destination/RemainGraceDays}",
+                            "RemainCommissioningDay": "${ProcessingFlow[3]/Destination/RemainCommissioningDays}",
+                            "ProductESNValidState": "${ProcessingFlow[2]/Destination/ESNState}",
+                            "FileState": "${ProcessingFlow[2]/Destination/FileState}",
+                            "ProductESNMatchState": "Matched",
+                            "ProductVersionMatchState": "Matched"
+                        }
+                    },
+                    "Statements": {
+                        "DecodeLicenseInfo": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return cjson.decode(ProcessingFlow[1].Destination.Content)"
+                                }
+                            ]
+                        },
+                        "GetInstalledStatus": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.license.get_installed_status(ProcessingFlow[4].Destination.Tasks, 'Installed')"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/LicenseService/Licenses/${Uri/lsn}",
+                            "Interface": "bmc.kepler.LicenseService.License",
+                            "Name": "GetContent",
+                            "Destination": {
+                                "Content": "Content"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/LicenseService",
+                            "Interface": "bmc.kepler.LicenseService",
+                            "Destination": {
+                                "Capability": "Capability",
+                                "ESN": "ESN",
+                                "ESNState": "ESNState",
+                                "FileState": "FileState"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/LicenseService/Licenses/${Uri/lsn}",
+                            "Interface": "bmc.kepler.LicenseService.License",
+                            "Destination": {
+                                "RevokeTicket": "RevokeTicket",
+                                "Status": "Status",
+                                "RemainGraceDays": "RemainGraceDays",
+                                "RemainCommissioningDays": "RemainCommissioningDays"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/LicenseService/TaskService/Tasks",
+                            "Interface": "bmc.kepler.TaskService.Task",
+                            "Destination": {
+                                "Members": "Tasks"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/bmc/kepler/LicenseNotInstalled",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "DeviceESN": "${ProcessingFlow[1]/Destination/ESN}",
+                        "InstalledStatus": "${Statements/GetInstalledStatus()}",
+                        "RevokeTicket": "",
+                        "LicenseClass": "NotInstalled",
+                        "LicenseStatus": "N/A",
+                        "LicenseInfo": {
+                            "FileFormatVersion": "",
+                            "GeneralInfo": {
+                                "CopyRight": "",
+                                "LSN": "",
+                                "LicenseType": "",
+                                "GraceDay": 0,
+                                "Creator": "",
+                                "Issuer": "",
+                                "CreateTime": ""
+                            },
+                            "CustomerInfo": {
+                                "Customer": "",
+                                "Country": "",
+                                "Office": ""
+                            },
+                            "NodeInfo": {
+                                "Name": "",
+                                "ESN": ""
+                            },
+                            "SaleInfo": {
+                                "OfferingProduct": {
+                                    "ProductName": "",
+                                    "SaleItem": [
+                                        {
+                                            "Name": "iBMCV2-02-AF01",
+                                            "Value": 0,
+                                            "ValidDate": "",
+                                            "IsControlled": "Controlled",
+                                            "Description": "iBMC V2 Advanced-1 Server preinstall-license",
+                                            "FeatureKey": [
+                                                {
+                                                    "Name": "Smart Provisioning, Data Acquisition",
+                                                    "Group": "",
+                                                    "Value": "${Statements/GetStatus()}",
+                                                    "ValidDate": "",
+                                                    "IsControlled": "Controlled",
+                                                    "State": "N/A",
+                                                    "RemoteControlValue": "${Statements/GetStatus()}"
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                }
+                            },
+                            "KeyInfo": {
+                                "FeatureKey": [
+                                    {
+                                        "Name": "Smart Provisioning, Data Acquisition",
+                                        "Group": "",
+                                        "Value": "${Statements/GetStatus()}",
+                                        "ValidDate": "",
+                                        "IsControlled": "Controlled",
+                                        "State": "N/A",
+                                        "RemoteControlValue": "${Statements/GetStatus()}"
+                                    },
+                                    {
+                                        "Name": "Kunpeng accelerator SEC Function",
+                                        "Group": "",
+                                        "Value": 0,
+                                        "ValidDate": "",
+                                        "IsControlled": "Controlled",
+                                        "State": "N/A",
+                                        "RemoteControlValue": 0
+                                    },
+                                    {
+                                        "Name": "Kunpeng accelerator HPRE Function",
+                                        "Group": "",
+                                        "Value": 0,
+                                        "ValidDate": "",
+                                        "IsControlled": "Controlled",
+                                        "State": "N/A",
+                                        "RemoteControlValue": 0
+                                    },
+                                    {
+                                        "Name": "Kunpeng accelerator RDE Function",
+                                        "Group": "",
+                                        "Value": 0,
+                                        "ValidDate": "",
+                                        "IsControlled": "Controlled",
+                                        "State": "N/A",
+                                        "RemoteControlValue": 0
+                                    },
+                                    {
+                                        "Name": "Kunpeng accelerator ZIP Function",
+                                        "Group": "",
+                                        "Value": 0,
+                                        "ValidDate": "",
+                                        "IsControlled": "Controlled",
+                                        "State": "N/A",
+                                        "RemoteControlValue": 0
+                                    },
+                                    {
+                                        "Name": "Kunpeng TEE Function",
+                                        "Group": "",
+                                        "Value": 0,
+                                        "ValidDate": "",
+                                        "IsControlled": "Controlled",
+                                        "State": "N/A",
+                                        "RemoteControlValue": 0
+                                    }
+                                ]
+                            }
+                        },
+                        "AlarmInfo": {
+                            "RemainGraceDay": 0,
+                            "RemainCommissioningDay": 0,
+                            "ProductESNValidState": "${ProcessingFlow[1]/Destination/ESNState}",
+                            "FileState": "N/A",
+                            "ProductESNMatchState": "N/A",
+                            "ProductVersionMatchState": "N/A"
+                        }
+                    },
+                    "Statements": {
+                        "GetInstalledStatus": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.license.get_installed_status(ProcessingFlow[2].Destination.Tasks, 'NotInstalled')"
+                                }
+                            ]
+                        },
+                        "GetStatus": {
+                            "Input": "${ProcessingFlow[3]/Destination/Status}",
+                            "Steps": [
+                                {
+                                    "Type": "Convert",
+                                    "Formula": "BoolToNumber"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/LicenseService",
+                            "Interface": "bmc.kepler.LicenseService",
+                            "Destination": {
+                                "ESN": "ESN",
+                                "ESNState": "ESNState"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/LicenseService/TaskService/Tasks",
+                            "Interface": "bmc.kepler.TaskService.Task",
+                            "Destination": {
+                                "Members": "Tasks"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/LicenseService/Features/DataAcquisition",
+                            "Interface": "bmc.kepler.LicenseService.Feature",
+                            "Destination": {
+                                "Status": "Status"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/BMCSettings/LicenseService/InstallLicense",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "Content": {
+                                "Type": "string",
+                                "Required": true
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsImportActionPermitted": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.license.is_import_permitted(ReqBody.Content, ProcessingFlow[1].Destination.Result, Context)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/1/Security/File",
+                            "Interface": "bmc.kepler.Managers.Security.File",
+                            "Name": "IsPermitted",
+                            "Params": [
+                                "${ReqBody/Content}",
+                                "rw"
+                            ],
+                            "Destination": {
+                                "Result": "Result"
+                            }
+                        },
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/LicenseService",
+                            "Interface": "bmc.kepler.LicenseService",
+                            "Name": "InstallFromLocal",
+                            "Params": [
+                                "URI",
+                                "${ReqBody/Content}",
+                                "iBMC"
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            },
+                            "CallIf": {
+                                "${Statements/IsImportActionPermitted()}": true
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/BMCSettings/LicenseService/ExportLicense",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "LockdownAllow": true,
+                    "RspBody": {
+                        "url": "/tmp/web/license.xml"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/LicenseService",
+                            "Interface": "bmc.kepler.LicenseService",
+                            "Name": "Export",
+                            "Params": [
+                                "",
+                                "/tmp/web/license.xml"
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/1/Security/File",
+                            "Interface": "bmc.kepler.Managers.Security.File",
+                            "Name": "ChangeOwner",
+                            "Params": [
+                                "/tmp/web/license.xml"
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/BMCSettings/LicenseService/DisableLicense",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "RspBody": {
+                        "RevokeTicket": "${ProcessingFlow[1]/Destination/RevokeTicket}"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/LicenseService",
+                            "Interface": "bmc.kepler.LicenseService",
+                            "Name": "Revoke",
+                            "Params": [
+                                ""
+                            ],
+                            "Destination": {
+                                "RevokeTicket": "RevokeTicket"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/BMCSettings/LicenseService/DeleteLicense",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/LicenseService",
+                            "Interface": "bmc.kepler.LicenseService",
+                            "Name": "Delete",
+                            "Params": [
+                                ""
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

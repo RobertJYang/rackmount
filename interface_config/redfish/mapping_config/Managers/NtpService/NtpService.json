@@ -1,0 +1,248 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/NtpService",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#HwNtpService.HwNtpService",
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/NtpService",
+                        "@odata.type": "#HwNtpService.v1_0_0.HwNtpService",
+                        "Id": "NtpService",
+                        "Name": "Ntp Service",
+                        "Description": "NtpService Settings",
+                        "ServiceEnabled": "${ProcessingFlow[2]/Destination/Enabled}",
+                        "PreferredNtpServer": "${ProcessingFlow[2]/Destination/PreferServer}",
+                        "AlternateNtpServer": "${ProcessingFlow[2]/Destination/AlternateServer}",
+                        "ExtraNtpServer": "${Statements/ExtraServers()}",
+                        "NtpServerCount": "${ProcessingFlow[2]/Destination/NTPServerCount}",
+                        "NtpAddressOrigin": "${ProcessingFlow[2]/Destination/NTPMode}",
+                        "MinPollingInterval": "${ProcessingFlow[2]/Destination/MinPoll}",
+                        "MaxPollingInterval": "${ProcessingFlow[2]/Destination/MaxPoll}",
+                        "ServerAuthenticationEnabled": "${ProcessingFlow[4]/Destination/AuthEnabled}"
+                    },
+                    "Statements": {
+                        "ExtraServers": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return table.concat(ProcessingFlow[2].Destination.ExtraServers, ',')"
+                                }
+                            ]
+                        },
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Managers",
+                            "Interface": "bmc.kepler.Managers.Ntp",
+                            "Destination": {
+                                "Members": "ntp_list"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/ntp_list[1]}",
+                            "Interface": "bmc.kepler.Managers.Ntp",
+                            "Destination": {
+                                "Enabled": "Enabled",
+                                "PreferServer": "PreferServer",
+                                "AlternateServer": "AlternateServer",
+                                "ExtraServers": "ExtraServers",
+                                "NTPServerCount": "NTPServerCount",
+                                "NTPMode": "NTPMode",
+                                "MinPoll": "MinPoll",
+                                "MaxPoll": "MaxPoll"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Managers",
+                            "Interface": "bmc.kepler.Managers.Ntp.Auth",
+                            "Destination": {
+                                "Members": "ntp_list"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[3]/Destination/ntp_list[1]}",
+                            "Interface": "bmc.kepler.Managers.Ntp.Auth",
+                            "Destination": {
+                                "AuthEnabled": "AuthEnabled"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "ServiceEnabled": {
+                                "Type": "boolean"
+                            },
+                            "AlternateNtpServer": {
+                                "Type": "string"
+                            },
+                            "PreferredNtpServer": {
+                                "Type": "string"
+                            },
+                            "ExtraNtpServer": {
+                                "Type": "string"
+                            },
+                            "ServerAuthenticationEnabled": {
+                                "Type": "boolean"
+                            },
+                            "NtpAddressOrigin": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "IPv4",
+                                            "IPv6",
+                                            "Static"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "MinPollingInterval": {
+                                "Type": "integer",
+                                "Validator": [
+                                    {
+                                        "Type": "Range",
+                                        "Formula": [
+                                            3,
+                                            17
+                                        ]
+                                    }
+                                ]
+                            },
+                            "MaxPollingInterval": {
+                                "Type": "integer",
+                                "Validator": [
+                                    {
+                                        "Type": "Range",
+                                        "Formula": [
+                                            3,
+                                            17
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "ExtraNtpServer": {
+                            "Input": "${ReqBody/ExtraNtpServer}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Managers/NtpService/get_extra_servers.lua"
+                                }
+                            ]
+                        },
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Managers",
+                            "Interface": "bmc.kepler.Managers.Ntp",
+                            "Destination": {
+                                "Members": "ntp_list"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/ntp_list[1]}",
+                            "Interface": "bmc.kepler.Managers.Ntp",
+                            "Source": {
+                                "Enabled": "${ReqBody/ServiceEnabled}",
+                                "AlternateServer": "${ReqBody/AlternateNtpServer}",
+                                "PreferServer": "${ReqBody/PreferredNtpServer}",
+                                "NTPMode": "${ReqBody/NtpAddressOrigin}",
+                                "ExtraServers": "${Statements/ExtraNtpServer()}"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Managers",
+                            "Interface": "bmc.kepler.Managers.Ntp.Auth",
+                            "Destination": {
+                                "Members": "ntp_list"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[3]/Destination/ntp_list[1]}",
+                            "Interface": "bmc.kepler.Managers.Ntp.Auth",
+                            "Source": {
+                                "AuthEnabled": "${ReqBody/ServerAuthenticationEnabled}"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/ntp_list[1]}",
+                            "Interface": "bmc.kepler.Managers.Ntp",
+                            "Source": {
+                                "MinPoll": "${ReqBody/MinPollingInterval}"
+                            },
+                            "CallIf": {
+                                "${ReqBody/MaxPollingInterval}": "#WITHOUT"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/ntp_list[1]}",
+                            "Interface": "bmc.kepler.Managers.Ntp",
+                            "Source": {
+                                "MaxPoll": "${ReqBody/MaxPollingInterval}"
+                            },
+                            "CallIf": {
+                                "${ReqBody/MinPollingInterval}": "#WITHOUT"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/ntp_list[1]}",
+                            "Interface": "bmc.kepler.Managers.Ntp",
+                            "Name": "SetPollingInterval",
+                            "Params": [
+                                "${ReqBody/MinPollingInterval}",
+                                "${ReqBody/MaxPollingInterval}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/MinPollingInterval}": "#WITH",
+                                "${ReqBody/MaxPollingInterval}": "#WITH"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

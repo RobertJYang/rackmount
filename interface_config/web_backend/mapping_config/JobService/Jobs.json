@@ -1,0 +1,157 @@
+{
+    "Resources": [
+        {
+            "Uri": "/UI/Rest/JobService/Jobs",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "Query": {
+                        "JobType": "",
+                        "JobId": ""
+                    },
+                    "RspBody": {
+                        "Jobs": "${Statements/SelectJobs()}"
+                    },
+                    "Statements": {
+                        "GetJobs": {
+                            "Input": "${ProcessingFlow[1]/Destination/Jobs}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/SPService/Get/Jobs"
+                                },
+                                {
+                                    "Type": "Expand"
+                                }
+                            ]
+                        },
+                        "SelectJobs": {
+                            "Input": [
+                                "${Query/JobType}",
+                                "${Query/JobId}",
+                                "${Statements/GetJobs()}"
+                            ],
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.sp.format_get_jobs(Input[1], Input[2], Input[3], Context.Privilege)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/JobService/Jobs",
+                            "Interface": "bmc.kepler.JobService.Job",
+                            "Destination": {
+                                "Members": "Jobs"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/SPService/Get/Jobs/bmc/kepler/JobService/Jobs/:id",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "Id": "${ProcessingFlow[1]/Destination/Id}",
+                        "EndTime": "${Statements/GetEndTime()}",
+                        "JobState": "${ProcessingFlow[1]/Destination/JobState}",
+                        "JobType": "${ProcessingFlow[1]/Destination/JobType}",
+                        "InitialStartTime": "${Statements/GetInitialStartTime()}",
+                        "JsonBody": "${Statements/GetJsonBody()}",
+                        "CreateTime": "${Statements/GetCreateTime()}",
+                        "Abortable": "${ProcessingFlow[1]/Destination/Abortable}",
+                        "Origin": "${ProcessingFlow[1]/Destination/Origin}"
+                    },
+                    "Statements": {
+                        "GetJsonBody": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "job_service/get_job_payload.lua"
+                                }
+                            ]
+                        },
+                        "GetCreateTime": {
+                            "Input": "${ProcessingFlow[1]/Destination/CreateTime}",
+                            "Steps": [
+                                {
+                                    "Type": "DateFormat",
+                                    "Formula": [
+                                        "!%Y-%m-%dT%H:%M:%S",
+                                        false
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetInitialStartTime": {
+                            "Input": "${ProcessingFlow[1]/Destination/InitialStartTime}",
+                            "Steps": [
+                                {
+                                    "Type": "DateFormat",
+                                    "Formula": [
+                                        "!%Y-%m-%dT%H:%M:%S",
+                                        false
+                                    ]
+                                },
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "1970-01-01T00:00:00",
+                                            "To": ""
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetEndTime": {
+                            "Input": "${ProcessingFlow[1]/Destination/EndTime}",
+                            "Steps": [
+                                {
+                                    "Type": "DateFormat",
+                                    "Formula": [
+                                        "!%Y-%m-%dT%H:%M:%S",
+                                        false
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/JobService/Jobs/${Uri/id}",
+                            "Interface": "bmc.kepler.JobService.Job",
+                            "Destination": {
+                                "Id": "Id",
+                                "EndTime": "EndTime",
+                                "JobState": "JobState",
+                                "JobType": "JobType",
+                                "InitialStartTime": "InitialStartTime",
+                                "JsonBody": "JsonBody",
+                                "CreateTime": "CreateTime",
+                                "Abortable": "Abortable",
+                                "Origin": "Origin"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/JobService",
+                            "Interface": "bmc.kepler.JobService",
+                            "Name": "GetJobTypes",
+                            "Destination": {
+                                "Data": "Data"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

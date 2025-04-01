@@ -1,0 +1,990 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/DiagnosticService",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.id": "/redfish/v1/Managers/1/DiagnosticService",
+                        "@odata.type": "#HwDiagnosticService.v1_0_0.HwDiagnosticService",
+                        "@odata.context": "/redfish/v1/$metadata#HwDiagnosticService.HwDiagnosticService",
+                        "Id": "DiagnosticService",
+                        "Name": "Diagnostic",
+                        "VideoRecordingEnabled": "${ProcessingFlow[1]/Destination/VideoRecordingEnabled}",
+                        "ScreenShotEnabled": "${ProcessingFlow[1]/Destination/ScreenShotEnabled}",
+                        "PCIeInterfaceEnabled": "${ProcessingFlow[2]/Destination/PCIeInterfaceEnabled}",
+                        "BlackBoxDumpEnabled": "${ProcessingFlow[2]/Destination/BlackBoxDumpEnabled}",
+                        "BlackBoxEnabled": "${Statements/BlackBoxEnabled()}",
+                        "SerialPortDataEnabled": "${ProcessingFlow[5]/Destination/UartDataEnabled}",
+                        "DfpServiceEnabled": "${ProcessingFlow[4]/Destination/DfpServiceEnabled}",
+                        "DiskSubhealthFunction": {
+                            "LifespanEstimateEnabled":"${ProcessingFlow[6]/Destination/LifespanEstimateEnabled}",
+                            "LifespanEstimateAlarmEnabled":"${ProcessingFlow[6]/Destination/LifespanEstimateAlarmEnabled}"
+                        },
+                        "VideoPlaybackConnNum": "${Statements/GetVideoPlaybackConnNum()}",
+                        "VideoRecordInfo": "${Statements/GetVideoAttributes()}",
+                        "ScreenShotCreateTime": "${Statements/GetScreenshotCreateTime()}",
+                        "Oem": {
+                            "{{OemIdentifier}}": {
+                                "BlackBoxSize": 4194304,
+                                "SerialPortDataSize": "${ProcessingFlow[5]/Destination/SystemLogSize}"
+                            }
+                        },
+                        "WorkRecord": {
+                            "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/DiagnosticService/WorkRecord"
+                        },
+                        "PRBSTest": {
+                            "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/DiagnosticService/PRBSTest"
+                        },
+                        "Actions": {
+                            "#DiagnosticService.StopVideoPlayback": {
+                                "target": "/redfish/v1/Managers/1/DiagnosticService/Actions/DiagnosticService.StopVideoPlayback",
+                                "@Redfish.ActionInfo": "/redfish/v1/Managers/1/DiagnosticService/StopVideoPlaybackActionInfo"
+                            },
+                            "#DiagnosticService.ExportVideo": {
+                                "target": "/redfish/v1/Managers/1/DiagnosticService/Actions/DiagnosticService.ExportVideo",
+                                "@Redfish.ActionInfo": "/redfish/v1/Managers/1/DiagnosticService/ExportVideoActionInfo"
+                            },
+                            "#DiagnosticService.CaptureScreenShot": {
+                                "target": "/redfish/v1/Managers/1/DiagnosticService/Actions/DiagnosticService.CaptureScreenShot",
+                                "@Redfish.ActionInfo": "/redfish/v1/Managers/1/DiagnosticService/CaptureScreenShotActionInfo"
+                            },
+                            "#DiagnosticService.DeleteScreenShot": {
+                                "target": "/redfish/v1/Managers/1/DiagnosticService/Actions/DiagnosticService.DeleteScreenShot",
+                                "@Redfish.ActionInfo": "/redfish/v1/Managers/1/DiagnosticService/DeleteScreenShotActionInfo"
+                            },
+                            "#DiagnosticService.ExportBlackBox": {
+                                "target": "/redfish/v1/Managers/1/DiagnosticService/Actions/DiagnosticService.ExportBlackBox",
+                                "@Redfish.ActionInfo": "/redfish/v1/Managers/1/DiagnosticService/ExportBlackBoxActionInfo"
+                            },
+                            "#DiagnosticService.ExportSerialPortData": {
+                                "target": "/redfish/v1/Managers/1/DiagnosticService/Actions/DiagnosticService.ExportSerialPortData",
+                                "@Redfish.ActionInfo": "/redfish/v1/Managers/1/DiagnosticService/ExportSerialPortDataActionInfo"
+                            },
+                            "#DiagnosticService.ExportNPULog": {
+                                "target": "/redfish/v1/Managers/1/DiagnosticService/Actions/DiagnosticService.ExportNPULog",
+                                "@Redfish.ActionInfo": "/redfish/v1/Managers/1/DiagnosticService/ExportNPULogActionInfo"
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        },
+                        "BlackBoxEnabled": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return ProcessingFlow[2].Destination.BlackBoxDumpEnabled and ProcessingFlow[2].Destination.PCIeInterfaceEnabled"
+                                }
+                            ]
+                        },
+                        "GetVideoPlaybackConnNum": {
+                            "Input": "${ProcessingFlow[3]/Destination/Members}",
+                            "Steps": [
+                                {
+                                    "Type": "Expand",
+                                    "Formula": "1"
+                                },
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Managers/DiagnosticService/get_video_activated_sessions.lua"
+                                }
+                            ]
+                        },
+                        "GetVideoAttributes": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.diagnosticservice.get_video_attributes()"
+                                }
+                            ]
+                        },
+                        "GetScreenshotCreateTime": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.diagnosticservice.get_screenshot_createtime()"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/GraphicalConsole",
+                            "Interface": "bmc.kepler.Managers.GraphicalConsole",
+                            "Destination": {
+                                "VideoEnabled": "VideoRecordingEnabled",
+                                "ScreenshotEnabled": "ScreenShotEnabled",
+                                "VideoAttributes": "VideoAttributes",
+                                "ScreenshotAttributes": "ScreenshotAttributes"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/SOC",
+                            "Interface": "bmc.kepler.Managers.SOC",
+                            "Destination": {
+                                "BlackBoxEnabled": "BlackBoxDumpEnabled",
+                                "PCIeControllerEnabled": "PCIeInterfaceEnabled"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/SessionService/Sessions",
+                            "Interface": "bmc.kepler.SessionService.Session",
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/FaultPrediction",
+                            "Interface": "bmc.kepler.Managers.FaultPrediction",
+                            "Destination": {
+                                "DfpEnable": "DfpServiceEnabled"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/UartData",
+                            "Interface": "bmc.kepler.Managers.UartData",
+                            "Destination": {
+                                "Enabled": "UartDataEnabled",
+                                "SystemLogSize": "SystemLogSize"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/FaultPrediction",
+                            "Interface": "bmc.kepler.Managers.FaultPrediction",
+                            "Destination": {
+                                "DiskLifespanEstimateEnabled": "LifespanEstimateEnabled",
+                                "DiskLifespanEstimateAlarmEnabled": "LifespanEstimateAlarmEnabled"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "VideoRecordingEnabled": {
+                                "Type": "boolean"
+                            },
+                            "ScreenShotEnabled": {
+                                "Type": "boolean"
+                            },
+                            "PCIeInterfaceEnabled": {
+                                "Type": "boolean"
+                            },
+                            "BlackBoxDumpEnabled": {
+                                "Type": "boolean"
+                            },
+                            "BlackBoxEnabled": {
+                                "Type": "boolean"
+                            },
+                            "SerialPortDataEnabled": {
+                                "Type": "boolean"
+                            },
+                            "DfpServiceEnabled": {
+                                "Type": "boolean"
+                            },
+                            "DiskSubhealthFunction": {
+                                "Type": "object",
+                                "Properties": {
+                                    "LifespanEstimateEnabled": {
+                                        "Type": "boolean"
+                                    },
+                                    "LifespanEstimateAlarmEnabled": {
+                                        "Type": "boolean"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/1/GraphicalConsole",
+                            "Interface": "bmc.kepler.Managers.GraphicalConsole",
+                            "Name": "SetVideoEnabled",
+                            "Params": [
+                                "${ReqBody/VideoRecordingEnabled}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/VideoRecordingEnabled}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/1/GraphicalConsole",
+                            "Interface": "bmc.kepler.Managers.GraphicalConsole",
+                            "Name": "SetScreenshotEnabled",
+                            "Params": [
+                                "${ReqBody/ScreenShotEnabled}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/ScreenShotEnabled}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/SOC",
+                            "Interface": "bmc.kepler.Managers.SOC",
+                            "Source": {
+                                "BlackBoxEnabled": "${ReqBody/BlackBoxDumpEnabled}"
+                            },
+                            "CallIf": {
+                                "${ReqBody/BlackBoxDumpEnabled}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/SOC",
+                            "Interface": "bmc.kepler.Managers.SOC",
+                            "Source": {
+                                "PCIeControllerEnabled": "${ReqBody/PCIeInterfaceEnabled}"
+                            },
+                            "CallIf": {
+                                "${ReqBody/PCIeInterfaceEnabled}": true
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/SOC",
+                            "Interface": "bmc.kepler.Managers.SOC",
+                            "Source": {
+                                "PCIeControllerEnabled": "${ReqBody/PCIeInterfaceEnabled}",
+                                "BlackBoxEnabled": "${ReqBody/PCIeInterfaceEnabled}"
+                            },
+                            "CallIf": {
+                                "${ReqBody/PCIeInterfaceEnabled}": false
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/SOC",
+                            "Interface": "bmc.kepler.Managers.SOC",
+                            "Source": {
+                                "BlackBoxEnabled": "${ReqBody/BlackBoxEnabled}",
+                                "PCIeControllerEnabled": "${ReqBody/BlackBoxEnabled}"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/FaultPrediction",
+                            "Interface": "bmc.kepler.Managers.FaultPrediction",
+                            "Source": {
+                                "DfpEnable": "${ReqBody/DfpServiceEnabled}"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/UartData",
+                            "Interface": "bmc.kepler.Managers.UartData",
+                            "Source": {
+                                "Enabled": "${ReqBody/SerialPortDataEnabled}"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/FaultPrediction",
+                            "Interface": "bmc.kepler.Managers.FaultPrediction",
+                            "Source": {
+                                "DiskLifespanEstimateEnabled": "${ReqBody/DiskSubhealthFunction/LifespanEstimateEnabled}",
+                                "DiskLifespanEstimateAlarmEnabled": "${ReqBody/DiskSubhealthFunction/LifespanEstimateAlarmEnabled}"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/DiagnosticService/Actions/DiagnosticService.CaptureScreenShot",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "LockdownAllow": true,
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/Managers/1/GraphicalConsole",
+                            "Interface": "bmc.kepler.Managers.GraphicalConsole",
+                            "Name": "CaptureScreenshot",
+                            "Params": [
+                                0,
+                                "/tmp/web"
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/DiagnosticService/Actions/DiagnosticService.DeleteScreenShot",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/1/GraphicalConsole",
+                            "Interface": "bmc.kepler.Managers.GraphicalConsole",
+                            "Name": "RemoveScreenshot"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/DiagnosticService/Actions/DiagnosticService.StopVideoPlayback",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/1/GraphicalConsole",
+                            "Interface": "bmc.kepler.Managers.GraphicalConsole",
+                            "Name": "ExitVideoPlay"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/DiagnosticService/CaptureScreenShotActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/Managers/1/DiagnosticService/CaptureScreenShotActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_0.ActionInfo",
+                        "Id": "CaptureScreenShotActionInfo",
+                        "Name": "Capture Screen Shot Action Info",
+                        "Parameters": [],
+                        "Oem": {}
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/DiagnosticService/DeleteScreenShotActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/Managers/1/DiagnosticService/DeleteScreenShotActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_0.ActionInfo",
+                        "Id": "DeleteScreenShotActionInfo",
+                        "Name": "Delete Screen Shot Action Info",
+                        "Parameters": [],
+                        "Oem": {}
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/DiagnosticService/StopVideoPlaybackActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/Managers/1/DiagnosticService/StopVideoPlaybackActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_0.ActionInfo",
+                        "Id": "StopVideoPlaybackActionInfo",
+                        "Name": "Stop Video Playback Action Info",
+                        "Parameters": [],
+                        "Oem": {}
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/DiagnosticService/ExportBlackBoxActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/DiagnosticService/ExportBlackBoxActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_0.ActionInfo",
+                        "Id": "ExportBlackBoxActionInfo",
+                        "Name": "Export Black Box Action Info",
+                        "Parameters": [
+                            {
+                                "Name": "Type",
+                                "Required": true,
+                                "DataType": "String",
+                                "AllowableValues": [
+                                    "URI"
+                                ]
+                            },
+                            {
+                                "Name": "Content",
+                                "Required": true,
+                                "DataType": "String"
+                            }
+                        ],
+                        "Oem": {}
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/DiagnosticService/ExportNPULogActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/DiagnosticService/ExportNPULogActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_0.ActionInfo",
+                        "Id": "ExportNPULogActionInfo",
+                        "Name": "Export NPU Log Action Info",
+                        "Parameters": [
+                            {
+                                "Name": "NpuId",
+                                "DataType": "integer",
+                                "Required": true
+                            },
+                            {
+                                "Name": "Type",
+                                "Required": true,
+                                "DataType": "String",
+                                "AllowableValues": [
+                                    "URI"
+                                ]
+                            },
+                            {
+                                "Name": "Content",
+                                "Required": true,
+                                "DataType": "String"
+                            }
+                        ],
+                        "Oem": {}
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/DiagnosticService/Actions/DiagnosticService.ExportBlackBox",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "LockdownAllow": true,
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "Type": {
+                                "Type": "string",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Regex",
+                                        "Formula": "^(text|URI)$"
+                                    }
+                                ]
+                            },
+                            "Content": {
+                                "Type": "string",
+                                "Required": true,
+                                "Sensitive": true
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/Managers/1/BlackBox",
+                            "Interface": "bmc.kepler.Managers.BlackBox",
+                            "Name": "DumpData",
+                            "Params": [
+                                "${ReqBody/Content}"
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            },
+                            "PostTaskProcess": [
+                                {
+                                    "Type": "ChangeOwner",
+                                    "Params": [
+                                        "${ReqBody/Content}"
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/DiagnosticService/Actions/DiagnosticService.ExportSerialPortData",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "LockdownAllow": true,
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "Type": {
+                                "Type": "string",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "URI"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "Content": {
+                                "Type": "string",
+                                "Required": true,
+                                "Sensitive": true
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/Managers/1/UartData",
+                            "Interface": "bmc.kepler.Managers.UartData",
+                            "Name": "Export",
+                            "Params": [
+                                "SYS COM",
+                                "${ReqBody/Content}"
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            },
+                            "PostTaskProcess": [
+                                {
+                                    "Type": "ChangeOwner",
+                                    "Params": [
+                                        "${ReqBody/Content}"
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/DiagnosticService/ExportSerialPortDataActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/DiagnosticService/ExportSerialPortDataActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "ExportSerialPortDataActionInfo",
+                        "Name": "Export Serial Port Data Action Info",
+                        "Parameters": [
+                            {
+                                "Name": "Type",
+                                "Required": true,
+                                "DataType": "String",
+                                "AllowableValues": [
+                                    "URI"
+                                ]
+                            },
+                            {
+                                "Name": "Content",
+                                "Required": true,
+                                "DataType": "String"
+                            }
+                        ],
+                        "Oem": {}
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/DiagnosticService/Actions/DiagnosticService.ExportVideo",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "LockdownAllow": true,
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "Type": {
+                                "Type": "string",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "URI"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "Content": {
+                                "Type": "string",
+                                "Required": true,
+                                "Sensitive": true
+                            },
+                            "VideoType": {
+                                "Type": "string",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "CaterrorVideo",
+                                            "PoweroffVideo",
+                                            "OsresetVideo"
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/GraphicalConsole",
+                            "Interface": "bmc.kepler.Managers.GraphicalConsole",
+                            "Name": "ExportVideo",
+                            "Params": [
+                                "${ReqBody/VideoType}",
+                                "${ReqBody/Content}"
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            },
+                            "PostTaskProcess": [
+                                {
+                                    "Type": "ChangeOwner",
+                                    "Params": [
+                                        "${ReqBody/Content}"
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/DiagnosticService/ExportVideoActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/DiagnosticService/ExportVideoActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_0.ActionInfo",
+                        "Id": "ExportVideoActionInfo",
+                        "Name": "Export Video Action Info",
+                        "Parameters": [
+                            {
+                                "Name": "Type",
+                                "Required": true,
+                                "DataType": "String",
+                                "AllowableValues": [
+                                    "URI"
+                                ]
+                            },
+                            {
+                                "Name": "Content",
+                                "Required": true,
+                                "DataType": "String"
+                            },
+                            {
+                                "Name": "VideoType",
+                                "Required": true,
+                                "DataType": "String",
+                                "AllowableValues": [
+                                    "OsresetVideo",
+                                    "CaterrorVideo",
+                                    "PoweroffVideo"
+                                ]
+                            }
+                        ],
+                        "Oem": {}
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/DiagnosticService/Actions/DiagnosticService.ExportNPULog",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "LockdownAllow": true,
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "NpuId": {
+                                "Type": "integer",
+                                "Required": true
+                            },
+                            "Type": {
+                                "Type": "string",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Regex",
+                                        "Formula": "^(text|URI)$"
+                                    }
+                                ]
+                            },
+                            "Content": {
+                                "Type": "string",
+                                "Required": true,
+                                "Sensitive": true
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/Systems/1/Processors/NPU",
+                            "Interface": "bmc.kepler.Systems.Processor.NPUs",
+                            "Name": "DumpNpuLog",
+                            "Params": [
+                                "${ReqBody/NpuId}",
+                                "/tmp/npu.tar.gz"
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            },
+                            "PostTaskProcess": [
+                                {
+                                    "Type": "ChangeOwner",
+                                    "Params": [
+                                        "/tmp/npu.tar.gz"
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

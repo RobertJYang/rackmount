@@ -1,0 +1,96 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Chassis/:chassisid/ThermalSubsystem/Fans",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#FanCollection.FanCollection",
+                        "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/ThermalSubsystem/Fans",
+                        "@odata.type": "#FanCollection.FanCollection",
+                        "Name": "Fan Collection",
+                        "Members@odata.count": "${Statements/GetFanCount()}",
+                        "Members": "${Statements/GetFan()}"
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.chassisid)"
+                                }
+                            ]
+                        },
+                        "GetFanCount": {
+                            "Input": "${ProcessingFlow[1]/Destination/Members}",
+                            "Steps": [
+                                {
+                                    "Type": "Count"
+                                }
+                            ]
+                        },
+                        "GetFan": {
+                            "Input": "${ProcessingFlow[1]/Destination/Members}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/Expand"
+                                },
+                                {
+                                    "Type": "Expand",
+                                    "Formula": "1"
+                                },
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local res = {} for i in pairs(Input) do res[#res + 1] = Input[i].FanId end table.sort(res) return res"
+                                },
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/redfish/v1/Chassis/${Uri/chassisid}/ThermalSubsystem/Fans/"
+                                },
+                                {
+                                    "Type": "L-Pair",
+                                    "Formula": "@odata.id"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/Thermal/Fans",
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/Expand/bmc/kepler/Systems/:systemid/Thermal/Fans/:fanid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "FanId": "${ProcessingFlow[1]/Destination/FanId}"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/Thermal/Fans/${Uri/fanid}",
+                            "Interface": "bmc.kepler.Systems.Fan",
+                            "Destination": {
+                                "FanId": "FanId"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

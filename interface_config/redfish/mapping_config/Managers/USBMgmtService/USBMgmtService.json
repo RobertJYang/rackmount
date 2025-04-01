@@ -1,0 +1,125 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/USBMgmtService",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true,
+                        "${ProcessingFlow[1]/Destination/Supported}": true,
+                        "${ProcessingFlow[1]/Destination/Presence}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#USBMgmtService.USBMgmtService",
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/USBMgmtService",
+                        "@odata.type": "#USBMgmtService.v1_0_0.USBMgmtService",
+                        "Description": "USB Mgmt Service",
+                        "Id": "USBMgmtService",
+                        "Name": "USBMgmtService",
+                        "ServiceEnabled": "${ProcessingFlow[1]/Destination/Enabled}",
+                        "USBDevicePresence": "${ProcessingFlow[1]/Destination/USBDevicePresence}",
+                        "USBUncompressPassword": null
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/LocalOMService",
+                            "Interface": "bmc.kepler.Managers.LocalOMService.USB",
+                            "Destination": {
+                                "Supported": "Supported",
+                                "Presence": "Presence",
+                                "Enabled": "Enabled",
+                                "USBDevicePresence": "USBDevicePresence"
+                            },
+                            "CallIf": "CheckUri"
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true,
+                        "${ProcessingFlow[1]/Destination/Supported}": true,
+                        "${ProcessingFlow[1]/Destination/Presence}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "ServiceEnabled": {
+                                "Type": "boolean"
+                            },
+                            "USBUncompressPassword": {
+                                "Type": "string",
+                                "Sensitive": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Length",
+                                        "Formula": [
+                                            1,
+                                            32
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/LocalOMService",
+                            "Interface": "bmc.kepler.Managers.LocalOMService.USB",
+                            "Destination": {
+                                "Supported": "Supported",
+                                "Presence": "Presence"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/LocalOMService",
+                            "Interface": "bmc.kepler.Managers.LocalOMService.USB",
+                            "Name": "SetEnabled",
+                            "Params": [
+                                "${ReqBody/ServiceEnabled}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/ServiceEnabled}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/USBPorts",
+                            "Interface": "bmc.kepler.Managers.USBAuthentication",
+                            "Name": "SetDecryptPassword",
+                            "Params": [
+                                "${ReqBody/USBUncompressPassword}"
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

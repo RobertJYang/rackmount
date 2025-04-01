@@ -1,0 +1,134 @@
+{
+    "Resources": [
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.10.50/componentDescriptionTable/Readonly",
+            "Sequence": [
+                {
+                    "Name": "componentName",
+                    "Type": "string",
+                    "Access": "Readonly",
+                    "Primary": true
+                },
+                {
+                    "Name": "componentType",
+                    "Type": "integer",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "componentPCBVersion",
+                    "Type": "string",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "componentBoardID",
+                    "Type": "string",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "componentStatus",
+                    "Type": "integer",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "componentUniqueID",
+                    "Type": "string",
+                    "Access": "Readonly"
+                }
+            ],
+            "Interfaces": [
+                {
+                    "Type": "Get",
+                    "Description": "Get fru information",
+                    "RspBody": {
+                        "GetFruList": "${Statements/GetFruList()}"
+                    },
+                    "Statements": {
+                        "GetFruList": {
+                            "Input": "${ProcessingFlow[1]/Destination/FruList}",
+                            "Steps": [
+                                {
+                                    "Type": "Expand"
+                                },
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.frudata.get_snmp_component_list(Input)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/Frus",
+                            "Interface": "bmc.kepler.Systems.Fru",
+                            "Destination": {
+                                "Members": "FruList"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/bmc/kepler/Systems/1/Frus/:Id",
+            "Interfaces": [
+                {
+                    "Type": "Get",
+                    "RspBody": {
+                        "componentName": "${ProcessingFlow[1]/Destination/FruName}",
+                        "componentType": "${Statements/GetComponentType()}",
+                        "componentPCBVersion": "${ProcessingFlow[1]/Destination/PcbVersion}",
+                        "componentBoardID": "${Statements/GetComponentBoardID()}",
+                        "componentStatus": "${Statements/GetComponentStatus()}",
+                        "componentUniqueID": "${ProcessingFlow[1]/Destination/UniqueId}"
+                    },
+                    "Statements": {
+                        "GetComponentType": {
+                            "Input": "${ProcessingFlow[1]/Destination/Type}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.frudata.get_snmp_type(Input)"
+                                }
+                            ]
+                        },
+                        "GetComponentStatus": {
+                            "Input": "${ProcessingFlow[1]/Destination/Health}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return Input + 1"
+                                }
+                            ]
+                        },
+                        "GetComponentBoardID": {
+                            "Input": "${ProcessingFlow[1]/Destination/BoardId}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return string.format('0x%04x', Input)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/Frus/${Uri/Id}",
+                            "Interface": "bmc.kepler.Systems.Fru",
+                            "Destination": {
+                                "FruId": "FruId",
+                                "FruName": "FruName",
+                                "Type": "Type",
+                                "PcbVersion": "PcbVersion",
+                                "BoardId": "BoardId",
+                                "Health": "Health",
+                                "UniqueId": "UniqueId"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

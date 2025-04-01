@@ -1,0 +1,60 @@
+{
+    "Resources": [
+        {
+            "Uri": "/cli/v1/maintenance",
+            "Interfaces": [
+                {
+                    "Type": "Get",
+                    "Description": "Get maintenance information"
+                }
+            ]
+        },
+        {
+            "Uri": "/cli/v1/maintenance/boardlog",
+            "Interfaces": [
+                {
+                    "Type": "Get",
+                    "Description": "Get board log",
+                    "Usage": "ipmcget -t maintenance -d boardlog [-s <systemid>]",
+                    "ReqHeader": {
+                        "SystemId": [
+                            255
+                        ]
+                    },
+                    "RspBody": {
+                        "TaskId": "${ProcessingFlow[2]/Destination/TaskId}"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/",
+                            "Params": [
+                                4
+                            ],
+                            "Interface": "bmc.kepler.Debug.Systems.FDMDomain.BoardRAS",
+                            "Destination": {
+                                "Members": "board_list"
+                            }
+                        },
+                        {
+                            "Type": "Task",
+                            "Path": "${ProcessingFlow[1]/Destination/board_list[1]}",
+                            "Interface": "bmc.kepler.Debug.Systems.FDMDomain.BoardRAS",
+                            "Name": "DumpBoardLog",
+                            "Params": [
+                                "${ReqHeader/SystemId[1]}"
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            }
+                        }
+                    ],
+                    "Echoes": [
+                        "ipmcget/_boardlog",
+                        ""
+                    ]
+                }
+            ]
+        }
+    ]
+}

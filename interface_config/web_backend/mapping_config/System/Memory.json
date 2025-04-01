@@ -1,0 +1,259 @@
+{
+    "Resources": [
+        {
+            "Uri": "/UI/Rest/System/Memory",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "MaxNumber": "${Statements/GetMaxNumber()}",
+                        "List": "${Statements/GetSortedMemory()}"
+                    },
+                    "Statements": {
+                        "GetMaxNumber": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.memory.get_memory_count(ProcessingFlow[2].Destination.Members)"
+                                }
+                            ]
+                        },
+                        "GetSortedMemory": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.memory.get_memory(ProcessingFlow[2].Destination.Members)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems",
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "${ProcessingFlow[1]/Destination/Members[#INDEX]}/Memory",
+                            "Destination": {
+                                "Members": "Members[#INDEX]"
+                            },
+                            "Foreach": "${ProcessingFlow[1]/Destination/Members}"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/System/Memory/:memoryid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidMemoryId()}": true
+                    },
+                    "RspBody": {
+                        "General": {
+                            "AllowedSpeedsMHz": "${ProcessingFlow[2]/Destination/AllowedSpeedsMHz}",
+                            "CapacityMiB": "${ProcessingFlow[2]/Destination/CapacityMiB}",
+                            "DataWidthBits": "${ProcessingFlow[2]/Destination/DataWidthBits}",
+                            "DeviceLocator": "${ProcessingFlow[2]/Destination/DeviceLocator}",
+                            "DeviceType": "${Statements/GetDeviceType()}",
+                            "Manufacturer": "${ProcessingFlow[2]/Destination/Manufacturer}",
+                            "ManufacturerID": "${ProcessingFlow[2]/Destination/ManufacturerID}",
+                            "ManufacturingDate": "${ProcessingFlow[2]/Destination/ManufacturingDate}",
+                            "ManufacturingLocation": "${ProcessingFlow[2]/Destination/ManufacturingLocation}",
+                            "MinVoltageMillivolt": "${ProcessingFlow[2]/Destination/MinVoltageMillivolt}",
+                            "OperatingSpeedMHz": "${ProcessingFlow[2]/Destination/OperatingSpeedMHz}",
+                            "PartNumber": "${ProcessingFlow[2]/Destination/PartNumber}",
+                            "Position": "${Statements/Position()}",
+                            "RankCount": "${ProcessingFlow[2]/Destination/RankCount}",
+                            "SerialNumber": "${ProcessingFlow[2]/Destination/SerialNumber}",
+                            "TypeDetail": "${ProcessingFlow[2]/Destination/TypeDetail}"
+                        }
+                    },
+                    "Statements": {
+                        "Position": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local position = ProcessingFlow[2].Destination.Position if not position or position == '' then return 'mainboard' end return position"
+                                }
+                            ]
+                        },
+                        "GetDeviceType": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local device_type = ProcessingFlow[2].Destination.DeviceType if not device_type then return '' end if device_type == 'DDR5' then return 'DDR' end return device_type"
+                                }
+                            ]
+                        },
+                        "IsValidMemoryId": {
+                            "Input": "${ProcessingFlow[1]/Destination/Path}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": false
+                                        },
+                                        {
+                                            "To": true
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetNode": {
+                            "Input": "${Uri/memoryid}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local id = string.lower(Input) local a, b = string.match(id, '^(cpuboard%d+)(.*)') return {a, b}"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.Memory",
+                                {
+                                    "Position": "${Statements/GetNode()[1]}",
+                                    "DeviceLocator": "${Statements/GetNode()[2]}"
+                                },
+                                true
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.Memory",
+                            "Destination": {
+                                "AllowedSpeedsMHz": "AllowedSpeedsMHz",
+                                "CapacityMiB": "CapacityMiB",
+                                "DataWidthBits": "DataWidthBits",
+                                "DimmName": "DeviceLocator",
+                                "Manufacturer": "Manufacturer",
+                                "MemoryDeviceType": "DeviceType",
+                                "MinVoltageMillivolt": "MinVoltageMillivolt",
+                                "OperatingSpeedMhz": "OperatingSpeedMHz",
+                                "PartNumber": "PartNumber",
+                                "Position": "Position",
+                                "Presence": "Presence",
+                                "RankCount": "RankCount",
+                                "SerialNumber": "SerialNumber",
+                                "MemoryType": "TypeDetail",
+                                "ManufacturerID": "ManufacturerID",
+                                "ManufacturingLocation": "ManufacturingLocation",
+                                "ManufacturingDate": "ManufacturingDate"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/bmc/kepler/Systems/1/Memory/:memoryid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": "${Statements/GetRspBody()}",
+                    "Statements": {
+                        "GetPosition": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local position = ProcessingFlow[1].Destination.Position if not position or position == '' then return 'mainboard' end return position"
+                                }
+                            ]
+                        },
+                        "GetDeviceType": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local device_type = ProcessingFlow[1].Destination.DeviceType if not device_type then return '' end if device_type == 'DDR5' then return 'DDR' end return device_type"
+                                }
+                            ]
+                        },
+                        "GetRspBody": {
+                            "Input": "${ProcessingFlow[1]/Destination/Presence}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 1,
+                                            "To": {
+                                                "General": {
+                                                    "AllowedSpeedsMHz": "${ProcessingFlow[1]/Destination/AllowedSpeedsMHz}",
+                                                    "CapacityMiB": "${ProcessingFlow[1]/Destination/CapacityMiB}",
+                                                    "DataWidthBits": "${ProcessingFlow[1]/Destination/DataWidthBits}",
+                                                    "DeviceLocator": "${ProcessingFlow[1]/Destination/DeviceLocator}",
+                                                    "DeviceType": "${Statements/GetDeviceType()}",
+                                                    "Manufacturer": "${ProcessingFlow[1]/Destination/Manufacturer}",
+                                                    "ManufacturerID": "${ProcessingFlow[1]/Destination/ManufacturerID}",
+                                                    "ManufacturingDate": "${ProcessingFlow[1]/Destination/ManufacturingDate}",
+                                                    "ManufacturingLocation": "${ProcessingFlow[1]/Destination/ManufacturingLocation}",
+                                                    "MinVoltageMillivolt": "${ProcessingFlow[1]/Destination/MinVoltageMillivolt}",
+                                                    "OperatingSpeedMHz": "${ProcessingFlow[1]/Destination/OperatingSpeedMHz}",
+                                                    "PartNumber": "${ProcessingFlow[1]/Destination/PartNumber}",
+                                                    "Position": "${Statements/GetPosition()}",
+                                                    "RankCount": "${ProcessingFlow[1]/Destination/RankCount}",
+                                                    "SerialNumber": "${ProcessingFlow[1]/Destination/SerialNumber}",
+                                                    "TypeDetail": "${ProcessingFlow[1]/Destination/TypeDetail}"
+                                                }
+                                            }
+                                        },
+                                        {
+                                            "To": {}
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/Memory/${Uri/memoryid}",
+                            "Interface": "bmc.kepler.Systems.Memory",
+                            "Destination": {
+                                "AllowedSpeedsMHz": "AllowedSpeedsMHz",
+                                "CapacityMiB": "CapacityMiB",
+                                "DataWidthBits": "DataWidthBits",
+                                "DimmName": "DeviceLocator",
+                                "Manufacturer": "Manufacturer",
+                                "MemoryDeviceType": "DeviceType",
+                                "MinVoltageMillivolt": "MinVoltageMillivolt",
+                                "OperatingSpeedMhz": "OperatingSpeedMHz",
+                                "PartNumber": "PartNumber",
+                                "Position": "Position",
+                                "Presence": "Presence",
+                                "RankCount": "RankCount",
+                                "SerialNumber": "SerialNumber",
+                                "MemoryType": "TypeDetail",
+                                "ManufacturerID": "ManufacturerID",
+                                "ManufacturingLocation": "ManufacturingLocation",
+                                "ManufacturingDate": "ManufacturingDate"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

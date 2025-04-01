@@ -1,0 +1,411 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/SPService/SPFWUpdate",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true,
+                        "${ProcessingFlow[2]/Destination/BiosSupport}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#HwSPFWUpdateCollection.HwSPFWUpdateCollection",
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/SPService/SPFWUpdate",
+                        "@odata.type": "#HwSPFWUpdateCollection.HwSPFWUpdateCollection",
+                        "Name": "SP Framework Update Collection",
+                        "Members@odata.count": 1,
+                        "Members": [
+                            {
+                                "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/SPService/SPFWUpdate/1"
+                            }
+                        ]
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Managers.Ums",
+                                {
+                                    "Name": "USB Mass Storage for SP"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Managers.Ums",
+                            "Destination": {
+                                "BiosSupport": "BiosSupport"
+                            },
+                            "CallIf": "CheckUri"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/SPService/SPFWUpdate/:memberid",
+            "IgnoreEtags": [
+                "TransferProgressPercent",
+                "TransferState",
+                "UpgradeProgress",
+                "Messages"
+            ],
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true,
+                        "${ProcessingFlow[2]/Destination/BiosSupport}": true,
+                        "${Uri/memberid}": "1"
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#HwSPFWUpdate.HwSPFWUpdate",
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/SPService/SPFWUpdate/${Uri/memberid}",
+                        "@odata.type": "#HwSPFWUpdate.v1_0_0.HwSPFWUpdate",
+                        "Id": "${Uri/memberid}",
+                        "Name": "SP Framework Update",
+                        "TransferState": "${Statements/GetTransferState()}",
+                        "TransferFileName": "${Statements/GetTransferFileName()}",
+                        "TransferProgressPercent": "${ProcessingFlow[3]/Destination/TransProgress}",
+                        "UpgradeProgress": "${ProcessingFlow[3]/Destination/UpgradeProgress}",
+                        "Messages": "${Statements/GetMessages()}",
+                        "FileList": "${Statements/GetFileList()}",
+                        "Actions": {
+                            "#SPFWUpdate.SimpleUpdate": {
+                                "target": "/redfish/v1/Managers/${Uri/managerid}/SPService/SPFWUpdate/${Uri/memberid}/Actions/SPFWUpdate.SimpleUpdate",
+                                "@Redfish.ActionInfo": "/redfish/v1/Managers/${Uri/managerid}/SPService/SPFWUpdate/${Uri/memberid}/SimpleUpdateActionInfo"
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        },
+                        "GetMessages": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.sp.get_spfwupdate_messages(ProcessingFlow[3].Destination.MessageId, ProcessingFlow[3].Destination.MessageArgs)"
+                                }
+                            ]
+                        },
+                        "GetFileList": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.sp.get_file_list(4)"
+                                }
+                            ]
+                        },
+                        "GetTransferState": {
+                            "Input": "${ProcessingFlow[3]/Destination/Status}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetTransferFileName": {
+                            "Input": "${ProcessingFlow[3]/Destination/TransFileName}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Managers.Ums",
+                                {
+                                    "Name": "USB Mass Storage for SP"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Managers.Ums",
+                            "Destination": {
+                                "BiosSupport": "BiosSupport"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}/SP",
+                            "Interface": "bmc.kepler.Managers.Ums.Upgrade",
+                            "Destination": {
+                                "UpgradeProgress": "UpgradeProgress",
+                                "TransProgress": "TransProgress",
+                                "TransFileName": "TransFileName",
+                                "Status": "Status",
+                                "MessageArgs": "MessageArgs",
+                                "MessageId": "MessageId"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/SPService/SPFWUpdate/1/Actions/SPFWUpdate.SimpleUpdate",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true,
+                        "${ProcessingFlow[2]/Destination/BiosSupport}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "ImageURI": {
+                                "Type": "string",
+                                "Required": true,
+                                "Sensitive": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Script",
+                                        "Formula": "Managers/SPService/check_image_uri.lua"
+                                    }
+                                ]
+                            },
+                            "SignalURI": {
+                                "Type": "string",
+                                "Required": true,
+                                "Sensitive": true
+                            },
+                            "ImageType": {
+                                "Type": "string",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "Firmware",
+                                            "SP"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "Parameter": {
+                                "Type": "string",
+                                "Required": true
+                            },
+                            "UpgradeMode": {
+                                "Type": "string",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "Auto",
+                                            "Full",
+                                            "Recover",
+                                            "APP",
+                                            "Driver"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "ActiveMethod": {
+                                "Type": "string",
+                                "Required": true
+                            }
+                        }
+                    },
+                    "RspBody": {},
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Managers.Ums",
+                                {
+                                    "Name": "USB Mass Storage for SP"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Managers.Ums",
+                            "Destination": {
+                                "BiosSupport": "BiosSupport"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}/SP",
+                            "Interface": "bmc.kepler.Managers.Ums.SP",
+                            "Name": "UpdateFirmware",
+                            "Params": [
+                                "${ReqBody/ImageURI}",
+                                "${ReqBody/SignalURI}",
+                                "${ReqBody/Parameter}",
+                                "${ReqBody/ActiveMethod}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/ImageType}": "Firmware"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}/SP",
+                            "Interface": "bmc.kepler.Managers.Ums.SP",
+                            "Name": "UpdateSP",
+                            "Params": [
+                                "${ReqBody/ImageURI}",
+                                "${ReqBody/UpgradeMode}",
+                                "${ReqBody/ActiveMethod}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/ImageType}": "SP"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/SPService/SPFWUpdate/:memberid/SimpleUpdateActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true,
+                        "${Uri/memberid}": "1"
+                    },
+                    "RspBody": {
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/SPService/SPFWUpdate/${Uri/memberid}/SimpleUpdateActionInfo",
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "SimpleUpdateActionInfo",
+                        "Name": "Simple Update Action Info",
+                        "Parameters": [
+                            {
+                                "Name": "ImageURI",
+                                "Required": true,
+                                "DataType": "String"
+                            },
+                            {
+                                "Name": "SignalURI",
+                                "Required": true,
+                                "DataType": "String"
+                            },
+                            {
+                                "Name": "ImageType",
+                                "Required": true,
+                                "DataType": "String",
+                                "AllowableValues": [
+                                    "Firmware",
+                                    "SP"
+                                ]
+                            },
+                            {
+                                "Name": "Parameter",
+                                "Required": true,
+                                "DataType": "String"
+                            },
+                            {
+                                "Name": "UpgradeMode",
+                                "Required": true,
+                                "DataType": "String",
+                                "AllowableValues": [
+                                    "Auto",
+                                    "Full",
+                                    "Recover",
+                                    "APP",
+                                    "Driver"
+                                ]
+                            },
+                            {
+                                "Name": "ActiveMethod",
+                                "Required": true,
+                                "DataType": "String"
+                            }
+                        ],
+                        "Oem": {}
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    }
+                }
+            ]
+        }
+    ]
+}

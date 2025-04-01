@@ -1,0 +1,59 @@
+{
+    "Resources": [
+        {
+            "Uri": "/UI/Rest/MutualHandler",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSerial()}": true
+                    },
+                    "Authentication": {
+                        "Condition": false
+                    },
+                    "RspHeader": {
+                        "Set-Cookie": "${Statements/GetRspBody()/header/set_cookie}"
+                    },
+                    "RspBody": "${Statements/GetRspBody()/rsp}",
+                    "Statements": {
+                        "GetNewSessionByCert": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.login.get_new_session_by_cert(ReqHeader, ProcessingFlow[1].Destination.Enabled)"
+                                }
+                            ]
+                        },
+                        "GetRspBody": {
+                            "Input": "${Statements/GetNewSessionByCert()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "login/get_mutual.lua"
+                                }
+                            ]
+                        },
+                        "IsValidSerial": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "login/is_valid_serial.lua"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/CertificateAuthentication",
+                            "Interface": "bmc.kepler.AccountService.CertificateAuthentication",
+                            "Destination": {
+                                "Enabled": "Enabled"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

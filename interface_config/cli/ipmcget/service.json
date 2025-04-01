@@ -1,0 +1,90 @@
+{
+    "Resources": [
+        {
+            "Uri": "/cli/v1/service",
+            "Interfaces": [
+                {
+                    "Type": "Get",
+                    "Description": "Get service information"
+                }
+            ]
+        },
+        {
+            "Uri": "/cli/v1/service/list",
+            "Interfaces": [
+                {
+                    "Type": "Get",
+                    "Description": "List all service information",
+                    "Usage": "ipmcget -t service -d list",
+                    "RspBody": {
+                        "service_table": "${Statements/service_table()}",
+                        "IsMultihost": "${ProcessingFlow[2]/Destination/HostType}"
+                    },
+                    "Statements": {
+                        "service_table": {
+                            "Input": "${ProcessingFlow[1]/Destination/service_table}",
+                            "Steps": [
+                                {
+                                    "Type": "Expand"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Managers/1/NetworkProtocol",
+                            "Destination": {
+                                "Members": "service_table"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/Multihost",
+                            "Interface": "bmc.kepler.Managers.Multihost",
+                            "Destination": {
+                                "HostType": "HostType"
+                            }
+                        }
+                    ],
+                    "Echoes": [
+                        "ipmcget/service_list",
+                        ""
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/bmc/kepler/Managers/1/NetworkProtocol/:id",
+            "Interfaces": [
+                {
+                    "Type": "Get",
+                    "RspBody": {
+                        "Name": "${Uri/id}",
+                        "Enabled": "${ProcessingFlow[1]/Destination/Enabled}",
+                        "PortCount": "${ProcessingFlow[1]/Destination/PortCount}",
+                        "DefaultPort": "${ProcessingFlow[1]/Destination/DefaultPort}",
+                        "Port": "${ProcessingFlow[1]/Destination/Port}",
+                        "DefaultSparePort": "${ProcessingFlow[1]/Destination/DefaultSparePort}",
+                        "SparePort": "${ProcessingFlow[1]/Destination/SparePort}"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/NetworkProtocol/${Uri/id}",
+                            "Interface": "bmc.kepler.Managers.NetworkProtocol.PortConfig",
+                            "Destination": {
+                                "Enabled": "Enabled",
+                                "PortCount": "PortCount",
+                                "DefaultPort": "DefaultPort",
+                                "Port": "Port",
+                                "DefaultSparePort": "DefaultSparePort",
+                                "SparePort": "SparePort"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

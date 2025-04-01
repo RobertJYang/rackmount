@@ -1,0 +1,795 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/SPService",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true,
+                        "${ProcessingFlow[2]/Destination/BiosSupport}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#HwSPService.HwSPService",
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/SPService",
+                        "@odata.type": "#HwSPService.v1_0_0.HwSPService",
+                        "Id": "SPService",
+                        "Name": "SPService",
+                        "SPStartEnabled": "${ProcessingFlow[3]/Destination/ConfigFileReady}",
+                        "SPAutoUpgradeSupported": true,
+                        "SysRestartDelaySeconds": "${ProcessingFlow[3]/Destination/SysRestartDelaySeconds}",
+                        "SPTimeout": "${ProcessingFlow[3]/Destination/SPTimeout}",
+                        "SPFinished": "${ProcessingFlow[3]/Destination/SPFinished}",
+                        "SPDeviceInfoCollectEnabled": "${ProcessingFlow[3]/Destination/SPDeviceInfoCollectEnabled}",
+                        "Version": "${Statements/GetVersion()}",
+                        "Signature": "${Statements/GetSignature()}",
+                        "SPRAID": {
+                            "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/SPService/SPRAID"
+                        },
+                        "SPRAIDCurrentConfigurations": {
+                            "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/SPService/SPRAIDCurrentConfigurations"
+                        },
+                        "SPOSInstallPara": {
+                            "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/SPService/SPOSInstallPara"
+                        },
+                        "SPFWUpdate": {
+                            "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/SPService/SPFWUpdate"
+                        },
+                        "SPResult": {
+                            "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/SPService/SPResult"
+                        },
+                        "SPCfg": {
+                            "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/SPService/SPCfg"
+                        },
+                        "DeviceInfo": {
+                            "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/SPService/DeviceInfo"
+                        },
+                        "SPDiagnose": {
+                            "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/SPService/SPDiagnose"
+                        },
+                        "SPDriveErase": {
+                            "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/SPService/SPDriveErase"
+                        },
+                        "SystemErase": {
+                            "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/SPService/SystemErase"
+                        },
+                        "Plugins": {
+                            "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/SPService/Plugins"
+                        },
+                        "Actions": {
+                            "#SPService.DeleteFile": {
+                                "target": "/redfish/v1/Managers/${Uri/managerid}/SPService/Actions/SPService.DeleteFile",
+                                "@Redfish.ActionInfo": "/redfish/v1/Managers/${Uri/managerid}/SPService/DeleteFileActionInfo"
+                            },
+                            "#SPService.ExportSPRAIDConfigurations": {
+                                "target": "/redfish/v1/Managers/${Uri/managerid}/SPService/Actions/SPService.ExportSPRAIDConfigurations",
+                                "@Redfish.ActionInfo": "/redfish/v1/Managers/${Uri/managerid}/SPService/ExportSPRAIDConfigurationsActionInfo"
+                            },
+                            "#SPService.UpdateSchemaFiles": {
+                                "target": "/redfish/v1/Managers/${Uri/managerid}/SPService/Actions/SPService.UpdateSchemaFiles",
+                                "@Redfish.ActionInfo": "/redfish/v1/Managers/${Uri/managerid}/SPService/UpdateSchemaFilesActionInfo"
+                            },
+                            "#SPService.Dump": {
+                                "target": "/redfish/v1/Managers/${Uri/managerid}/SPService/Actions/SPService.Dump",
+                                "@Redfish.ActionInfo": "/redfish/v1/Managers/${Uri/managerid}/SPService/DumpActionInfo"
+                            }
+                        },
+                        "FileList": "${Statements/GetFileList()}"
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        },
+                        "GetVersion": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Managers/SPService/get_version.lua"
+                                }
+                            ]
+                        },
+                        "GetSignature": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local sign = ProcessingFlow[5].Destination.Signature return cjson.json_object_ordered_decode(sign)"
+                                }
+                            ]
+                        },
+                        "GetFileList": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.sp.get_spservice_filelist()"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Managers.Ums",
+                                {
+                                    "Name": "USB Mass Storage for SP"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Managers.Ums",
+                            "Destination": {
+                                "BiosSupport": "BiosSupport"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}/SP",
+                            "Interface": "bmc.kepler.Managers.Ums.SP",
+                            "Destination": {
+                                "ConfigFileReady": "ConfigFileReady",
+                                "SysRestartDelaySeconds": "SysRestartDelaySeconds",
+                                "SPTimeout": "SPTimeout",
+                                "SPFinished": "SPFinished",
+                                "SPDeviceInfoCollectEnabled": "SPDeviceInfoCollectEnabled"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}/SP",
+                            "Interface": "bmc.kepler.Managers.Ums.SP.Version",
+                            "Destination": {
+                                "APPVersion": "APPVersion",
+                                "OSRevision": "OSRevision",
+                                "DataVersion": "DataVersion",
+                                "OSVersion": "OSVersion",
+                                "MajorVersion": "MajorVersion",
+                                "ComponentsMessages": "ComponentsMessages"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}/SP",
+                            "Interface": "bmc.kepler.Managers.Ums.SP",
+                            "Name": "GetSPServiceSignature",
+                            "Params": [],
+                            "Destination": {
+                                "Signature": "Signature"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "SPStartEnabled": {
+                                "Type": "boolean"
+                            },
+                            "SysRestartDelaySeconds": {
+                                "Type": "integer",
+                                "Validator": [
+                                    {
+                                        "Type": "Range",
+                                        "Formula": [
+                                            0,
+                                            null
+                                        ]
+                                    }
+                                ]
+                            },
+                            "SPTimeout": {
+                                "Type": "integer",
+                                "Validator": [
+                                    {
+                                        "Type": "Range",
+                                        "Formula": [
+                                            300,
+                                            86400
+                                        ]
+                                    }
+                                ]
+                            },
+                            "SPFinished": {
+                                "Type": "boolean"
+                            },
+                            "SPDeviceInfoCollectEnabled": {
+                                "Type": "boolean"
+                            }
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Managers.Ums",
+                                {
+                                    "Name": "USB Mass Storage for SP"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}/SP",
+                            "Interface": "bmc.kepler.Managers.Ums.SP",
+                            "Source": {
+                                "ConfigFileReady": "${ReqBody/SPStartEnabled}"
+                            },
+                            "CallIf": {
+                                "${ReqBody/SPStartEnabled}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}/SP",
+                            "Interface": "bmc.kepler.Managers.Ums.SP",
+                            "Source": {
+                                "StartMode": 1
+                            },
+                            "CallIf": {
+                                "${ReqBody/SPStartEnabled}": true
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}/SP",
+                            "Interface": "bmc.kepler.Managers.Ums.SP",
+                            "Source": {
+                                "SysRestartDelaySeconds": "${ReqBody/SysRestartDelaySeconds}"
+                            },
+                            "CallIf": {
+                                "${ReqBody/SysRestartDelaySeconds}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}/SP",
+                            "Interface": "bmc.kepler.Managers.Ums.SP",
+                            "Source": {
+                                "SPTimeout": "${ReqBody/SPTimeout}"
+                            },
+                            "CallIf": {
+                                "${ReqBody/SPTimeout}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}/SP",
+                            "Interface": "bmc.kepler.Managers.Ums.SP",
+                            "Source": {
+                                "SPFinished": "${ReqBody/SPFinished}"
+                            },
+                            "CallIf": {
+                                "${ReqBody/SPFinished}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}/SP",
+                            "Interface": "bmc.kepler.Managers.Ums.SP",
+                            "Source": {
+                                "SPDeviceInfoCollectEnabled": "${ReqBody/SPDeviceInfoCollectEnabled}"
+                            },
+                            "CallIf": {
+                                "${ReqBody/SPDeviceInfoCollectEnabled}": "#WITH"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/SPService/Actions/SPService.DeleteFile",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true,
+                        "${ProcessingFlow[2]/Destination/BiosSupport}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "Type": {
+                                "Type": "string"
+                            }
+                        }
+                    },
+                    "RspBody": {},
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        },
+                        "GetPathId": {
+                            "Input": "${ReqBody/Type}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "OSInstallParaCfg",
+                                            "To": 3
+                                        },
+                                        {
+                                            "Case": "FWUpdateCfg",
+                                            "To": 4
+                                        },
+                                        {
+                                            "Case": "RAIDCfg",
+                                            "To": 6
+                                        },
+                                        {
+                                            "Case": "DiagnoseCfg",
+                                            "To": 11
+                                        },
+                                        {
+                                            "Case": "DriveEraseCfg",
+                                            "To": 12
+                                        },
+                                        {
+                                            "Case": "SystemEraseCfg",
+                                            "To": 13
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Managers.Ums",
+                                {
+                                    "Name": "USB Mass Storage for SP"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Managers.Ums",
+                            "Destination": {
+                                "BiosSupport": "BiosSupport"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Managers.Ums",
+                            "Name": "ClearDirectory",
+                            "Params": [
+                                "${Statements/GetPathId()}"
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/SPService/DeleteFileActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/SPService/DeleteFileActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "DeleteFileActionInfo",
+                        "Name": "Delete File Action Info",
+                        "Parameters": [
+                            {
+                                "Name": "Type",
+                                "Required": true,
+                                "DataType": "String",
+                                "AllowableValues": [
+                                    "RAIDCfg",
+                                    "FWUpdateCfg",
+                                    "DriveEraseCfg",
+                                    "SystemEraseCfg"
+                                ]
+                            }
+                        ],
+                        "Oem": {}
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/SPService/Actions/SPService.ExportSPRAIDConfigurations",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true,
+                        "${ProcessingFlow[2]/Destination/BiosSupport}": true
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Managers.Ums",
+                                {
+                                    "Name": "USB Mass Storage for SP"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Managers.Ums",
+                            "Destination": {
+                                "BiosSupport": "BiosSupport"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Managers.Ums",
+                            "Name": "WriteFile",
+                            "Params": [
+                                10,
+                                "export_cfg.json",
+                                "export_cfg"
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/SPService/ExportSPRAIDConfigurationsActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/SPService/ExportSPRAIDConfigurationsActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "ExportSPRAIDConfigurationsActionInfo",
+                        "Name": "Export Configuration Action Info",
+                        "Parameters": []
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/SPService/Actions/SPService.UpdateSchemaFiles",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true,
+                        "${ProcessingFlow[2]/Destination/BiosSupport}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "ChecksumValue": {
+                                "Type": "string"
+                            },
+                            "FileName": {
+                                "Type": "string"
+                            }
+                        }
+                    },
+                    "RspBody": {},
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Managers.Ums",
+                                {
+                                    "Name": "USB Mass Storage for SP"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Managers.Ums",
+                            "Destination": {
+                                "BiosSupport": "BiosSupport"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Task",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}/SP",
+                            "Interface": "bmc.kepler.Managers.Ums.SP.Schema",
+                            "Name": "Update",
+                            "Params": [
+                                "${ReqBody/ChecksumValue}",
+                                "${ReqBody/FileName}"
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/SPService/UpdateSchemaFilesActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/SPService/UpdateSchemaFilesActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "UpdateSchemaFilesActionInfo",
+                        "Name": "Update Schema Files Action Info",
+                        "Parameters": [
+                            {
+                                "Name": "ChecksumValue",
+                                "Required": true,
+                                "DataType": "String",
+                                "pattern": "^[0-9a-fA-F]{64}$"
+                            },
+                            {
+                                "Name": "FileName",
+                                "Required": true,
+                                "DataType": "String",
+                                "pattern": "^(.){5,255}$"
+                            }
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/SPService/DumpActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/SPService/DumpActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "DumpActionInfo",
+                        "Name": "Dump Action Info",
+                        "Parameters": [
+                            {
+                                "Name": "Type",
+                                "Required": true,
+                                "DataType": "String",
+                                "AllowableValues": [
+                                    "URI"
+                                ]
+                            },
+                            {
+                                "Name": "Content",
+                                "Required": true,
+                                "DataType": "String"
+                            }
+                        ],
+                        "Oem": {}
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/SPService/Actions/SPService.Dump",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "LockdownAllow": true,
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true,
+                        "${ProcessingFlow[2]/Destination/BiosSupport}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "Type": {
+                                "Type": "string",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": ["URI"]
+                                    }
+                                ]
+                            },
+                            "Content": {
+                                "Type": "string",
+                                "Required": true,
+                                "Sensitive": true
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Managers.Ums",
+                                {
+                                    "Name": "USB Mass Storage for SP"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Managers.Ums",
+                            "Destination": {
+                                "BiosSupport": "BiosSupport"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Task",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}/SP",
+                            "Interface": "bmc.kepler.Managers.Ums.SP",
+                            "Name": "DumpSpinfo",
+                            "Params": [
+                                "${ReqBody/Content}"
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            },
+                            "PostTaskProcess": [
+                                {
+                                    "Type": "ChangeOwner",
+                                    "Params": [
+                                        "${ReqBody/Content}"
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

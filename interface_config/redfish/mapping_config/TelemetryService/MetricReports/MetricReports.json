@@ -1,0 +1,225 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/TelemetryService/MetricReports",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#MetricReportCollection.MetricReportCollection",
+                        "@odata.id": "/redfish/v1/TelemetryService/MetricReports",
+                        "@odata.type": "#MetricReportCollection.MetricReportCollection",
+                        "Members": "${Statements/MetricReportsInfo()}",
+                        "Members@odata.count": "${Statements/MetricReportsCount()}",
+                        "Name": "MetricReports"
+                    },
+                    "Statements": {
+                        "MetricReportsInfo": {
+                            "Input": "${ProcessingFlow[1]/Destination/MetricReports}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/redfish/v1/TelemetryService/MetricReports/"
+                                },
+                                {
+                                    "Type": "L-Pair",
+                                    "Formula": "@odata.id"
+                                },
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": null,
+                                            "To": []
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "MetricReportsCount": {
+                            "Input": "${Statements/MetricReportsInfo()}",
+                            "Steps": [
+                                {
+                                    "Type": "Count"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/TelemetryService/MetricReports",
+                            "Interface": "bmc.kepler.TelemetryService.MetricReports",
+                            "Name": "GetMetricReports",
+                            "Params": [
+                                0,
+                                0
+                            ],
+                            "Destination": {
+                                "MetricReports": "MetricReports"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/TelemetryService/MetricReports/:id",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidDestination()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#MetricReport.MetricReport",
+                        "@odata.id": "/redfish/v1/TelemetryService/MetricReport/${Statements/GetName()}",
+                        "@odata.type": "#MetricReport.v1_5_2.MetricReport",
+                        "Id": "${Statements/GetId()}",
+                        "Name": "${Statements/GetName()}",
+                        "Description": "${Statements/GetDescription()}",
+                        "MetricReportDefinition": "${Statements/GetMetricReportDefinition()}",
+                        "MetricValues": "${Statements/GetMetricValues()}"
+                    },
+                    "Statements": {
+                        "IsValidDestination": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_path('/bmc/kepler/TelemetryService/MetricReportDefinitions/' .. Uri.id, true)"
+                                }
+                            ]
+                        },
+                        "GetId": {
+                            "Input": [
+                                "${ProcessingFlow[3]/Destination/MetricReport}",
+                                "Id"
+                            ],
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "TelemetryService/get_prop_info_from_str.lua"
+                                }
+                            ]
+                        },
+                        "GetMetricReportDefinition": {
+                            "Input": "${Statements/GetId()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return {Input}"
+                                },
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/redfish/v1/TelemetryService/MetricReportDefinitions/"
+                                },
+                                {
+                                    "Type": "L-Pair",
+                                    "Formula": "@odata.id"
+                                }
+                            ]
+                        },
+                        "GetName": {
+                            "Input": [
+                                "${ProcessingFlow[3]/Destination/MetricReport}",
+                                "Name"
+                            ],
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "TelemetryService/get_prop_info_from_str.lua"
+                                }
+                            ]
+                        },
+                        "GetDescription": {
+                            "Input": [
+                                "${ProcessingFlow[3]/Destination/MetricReport}",
+                                "Description"
+                            ],
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "TelemetryService/get_prop_info_from_str.lua"
+                                }
+                            ]
+                        },
+                        "GetMetricValuesValue": {
+                            "Input": [
+                                "${ProcessingFlow[3]/Destination/MetricReport}",
+                                "MetricValues"
+                            ],
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "TelemetryService/get_prop_info_from_str.lua"
+                                }
+                            ]
+                        },
+                        "GetMetricValuesWithKey": {
+                            "Input": [
+                                "${Statements/GetMetricValuesValue()}",
+                                "MetricId",
+                                "MetricProperty",
+                                "MetricValue",
+                                "Timestamp"
+                            ],
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "TelemetryService/struct_key_add.lua"
+                                }
+                            ]
+                        },
+                        "GetMetricValues": {
+                            "Input": "${Statements/GetMetricValuesWithKey()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "TelemetryService/concat_metric_def_from_id.lua"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.TelemetryService.MetricReportDefinition",
+                                {
+                                    "Id": "${Uri/id}"
+                                },
+                                true
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.TelemetryService.MetricReportDefinition",
+                            "Destination": {
+                                "Id": "Id"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/TelemetryService/MetricReports",
+                            "Interface": "bmc.kepler.TelemetryService.MetricReports",
+                            "Name": "GetMetricReportById",
+                            "Params": [
+                                "${ProcessingFlow[2]/Destination/Id}"
+                            ],
+                            "Destination": {
+                                "MetricReport": "MetricReport"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

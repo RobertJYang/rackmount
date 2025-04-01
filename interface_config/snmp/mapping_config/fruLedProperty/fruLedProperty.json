@@ -1,0 +1,214 @@
+{
+    "Resources": [
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.9.50/fruLedProperty/Readonly",
+            "Sequence": [
+                {
+                    "Name": "fruID",
+                    "Type": "integer",
+                    "Access": "Readonly",
+                    "Primary": true
+                },
+                {
+                    "Name": "ledName",
+                    "Type": "string",
+                    "Access": "Readonly",
+                    "Primary": true
+                },
+                {
+                    "Name": "ledColorCapbilities",
+                    "Type": "string",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "ledColorInLocalControlState",
+                    "Type": "string",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "ledColorInOverrideState",
+                    "Type": "string",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "ledColor",
+                    "Type": "string",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "ledMode",
+                    "Type": "integer",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "ledStatus",
+                    "Type": "integer",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "ledLitOnLastTime",
+                    "Type": "integer",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "ledLitOffLastTime",
+                    "Type": "integer",
+                    "Access": "Readonly"
+                }
+            ],
+            "Interfaces": [
+                {
+                    "Type": "Get",
+                    "RspBody": {
+                        "Sequence": "${Statements/GetLedList()}"
+                    },
+                    "Statements": {
+                        "GetLedList": {
+                            "Input": "${ProcessingFlow[1]/Destination/LedList}",
+                            "Steps": [
+                                {
+                                    "Type": "Expand"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/Leds",
+                            "Destination": {
+                                "Members": "LedList"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/bmc/kepler/Systems/1/Leds/:id",
+            "Interfaces": [
+                {
+                    "Type": "Get",
+                    "RspBody": {
+                        "fruID": "${ProcessingFlow[1]/Destination/FruId}",
+                        "ledName": "${ProcessingFlow[1]/Destination/Name}",
+                        "ledColorCapbilities": "${Statements/GetLedColorCapabilities()}",
+                        "ledColorInLocalControlState": "${ProcessingFlow[1]/Destination/LocalControlStateColor}",
+                        "ledColorInOverrideState": "${ProcessingFlow[1]/Destination/OverrideStateColor}",
+                        "ledColor": "${Statements/GetLedColor()}",
+                        "ledMode": "${Statements/GetMode()}",
+                        "ledStatus": "${Statements/GetLedStatus()}",
+                        "ledLitOnLastTime": "${ProcessingFlow[1]/Destination/OnDuration}",
+                        "ledLitOffLastTime": "${ProcessingFlow[1]/Destination/OffDuration}"
+                    },
+                    "Statements": {
+                        "GetMode": {
+                            "Input": "${ProcessingFlow[1]/Destination/Mode}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": 1
+                                        },
+                                        {
+                                            "Case": 1,
+                                            "To": 2
+                                        },
+                                        {
+                                            "Case": 2,
+                                            "To": 3
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetLedStatus": {
+                            "Input": "${ProcessingFlow[1]/Destination/State}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": 1
+                                        },
+                                        {
+                                            "Case": 255,
+                                            "To": 2
+                                        },
+                                        {
+                                            "To": 3
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetLedColor": {
+                            "Input": "${ProcessingFlow[1]/Destination/Capability}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 1,
+                                            "To": "BLUE"
+                                        },
+                                        {
+                                            "Case": 2,
+                                            "To": "RED"
+                                        },
+                                        {
+                                            "Case": 3,
+                                            "To": "GREEN"
+                                        },
+                                        {
+                                            "Case": 4,
+                                            "To": "AMBER"
+                                        },
+                                        {
+                                            "Case": 5,
+                                            "To": "ORANGE"
+                                        },
+                                        {
+                                            "Case": 6,
+                                            "To": "WHITE"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetLedColorCapabilities": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "get_led_color_capabilities.lua"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/Leds/${Uri/id}",
+                            "Interface": "bmc.kepler.Systems.Led",
+                            "Destination": {
+                                "FruId": "FruId",
+                                "Name": "Name",
+                                "Capability": "Capability",
+                                "ColorCapabilities": "ColorCapabilities",
+                                "Mode": "Mode",
+                                "State": "State",
+                                "OnDuration": "OnDuration",
+                                "OffDuration": "OffDuration",
+                                "LocalControlStateColor": "LocalControlStateColor",
+                                "OverrideStateColor": "OverrideStateColor"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

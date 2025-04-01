@@ -1,0 +1,1348 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/Memory",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#MemoryCollection.MemoryCollection",
+                        "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/Memory",
+                        "@odata.type": "#MemoryCollection.MemoryCollection",
+                        "Name": "Memory Module Collection",
+                        "Members@odata.count": "${Statements/MemoryCount()}",
+                        "Members": "${Statements/Memorys()}",
+                        "Members@odata.nextLink": "${Statements/nextLink()}"
+                    },
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true,
+                        "${Statements/IsValidSkip()}": true
+                    },
+                    "Statements": {
+                        "CurrentMemory": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.systems.get_current_memory(ProcessingFlow[1].Destination.MemoryPaths)"
+                                }
+                            ]
+                        },
+                        "IsValidSkip": {
+                            "Input": "${Statements/CurrentMemory()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/Memory/validate_skip.lua"
+                                }
+                            ]
+                        },
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "Memorys": {
+                            "Input": "${Statements/CurrentMemory()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/LogServices/Entries/get_members.lua"
+                                },
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/redfish/v1/Systems/${Uri/systemid}/Memory/"
+                                },
+                                {
+                                    "Type": "L-Pair",
+                                    "Formula": "@odata.id"
+                                }
+                            ]
+                        },
+                        "MemoryCount": {
+                            "Input": "${Statements/CurrentMemory()}",
+                            "Steps": [
+                                {
+                                    "Type": "Count"
+                                }
+                            ]
+                        },
+                        "nextLink": {
+                            "Input": "${Statements/CurrentMemory()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/LogServices/Entries/get_next_link.lua"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/Memory",
+                            "Interface": "bmc.kepler.Systems.Memory",
+                            "Destination": {
+                                "Members": "MemoryPaths"
+                            },
+                            "CallIf": "CheckUri"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/Memory/:memoryid",
+            "IgnoreEtags": [
+                "Oem/{{OemIdentifier}}/MediumTemperatureCelsius",
+                "Oem/{{OemIdentifier}}/ControllerTemperatureCelsius",
+                "Oem/{{OemIdentifier}}/EccCount"
+            ],
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true,
+                        "${Statements/validId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#Memory.Memory",
+                        "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/Memory/${Statements/Id()}",
+                        "@odata.type": "#Memory.v1_1_0.Memory",
+                        "Name": "${Statements/Id()}",
+                        "Id": "${Statements/Id()}",
+                        "Manufacturer": "${Statements/Manufacturer()}",
+                        "CapacityMiB": "${ProcessingFlow[2]/Destination/CapacityMiB}",
+                        "SerialNumber": "${Statements/SerialNumber()}",
+                        "PartNumber": "${Statements/PartNumber()}",
+                        "MemoryDeviceType": "${Statements/MemoryDeviceType()}",
+                        "OperatingSpeedMhz": "${Statements/GetOperatingSpeed()}",
+                        "AllowedSpeedsMHz": "${Statements/AllowedSpeedsMHz()}",
+                        "RankCount": "${Statements/RankCount()}",
+                        "DeviceLocator": "${ProcessingFlow[2]/Destination/DimmName}",
+                        "BaseModuleType": "${Statements/BaseModuleType()}",
+                        "FirmwareRevision": "${Statements/FirmwareRevision()}",
+                        "VolatileRegionSizeLimitMiB": null,
+                        "PersistentRegionSizeLimitMiB": null,
+                        "MemoryLocation": {
+                            "Socket": "${ProcessingFlow[2]/Destination/CpuId}",
+                            "Controller": "${ProcessingFlow[2]/Destination/NodeId}",
+                            "Channel": "${ProcessingFlow[2]/Destination/ChannelId}",
+                            "Slot": "${ProcessingFlow[2]/Destination/DimmId}"
+                        },
+                        "Status": {
+                            "State": "Enabled",
+                            "Oem": {
+                                "{{OemIdentifier}}": {
+                                    "Severity": "${Statements/Severity()}"
+                                }
+                            },
+                            "Health": "${Statements/Health()}"
+                        },
+                        "DataWidthBits": "${ProcessingFlow[2]/Destination/DataWidthBits}",
+                        "Oem": {
+                            "{{OemIdentifier}}": "${Statements/getOemHuawei()}"
+                        },
+                        "ManufacturerID": "${ProcessingFlow[2]/Destination/ManufacturerID}",
+                        "ModuleManufacturerID": "${ProcessingFlow[2]/Destination/ManufacturerID}",
+                        "ManufacturingLocation": "${ProcessingFlow[2]/Destination/ManufacturingLocation}",
+                        "ManufacturingDate": "${ProcessingFlow[2]/Destination/ManufacturingDate}",
+                        "Metrics": {
+                            "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/Memory/${Uri/memoryid}/MemoryMetrics"
+                        },
+                        "ErrorCorrection": "${Statements/getErrorCorrection()}",
+                        "Links": {
+                            "Processors": [
+                                {
+                                    "@odata.id": "${Statements/getProcessor()}"
+                                }
+                            ]
+                        }
+                    },
+                    "Statements": {
+                        "getErrorCorrection": {
+                            "Input": "${ProcessingFlow[2]/Destination/ErrorCorrection}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "getProcessorNode": {
+                            "Input": ["${ProcessingFlow[2]/Destination/CpuId}", "${ProcessingFlow[2]/Destination/MemoryDeviceType}"],
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if not Input[1] then return nil elseif string.match(Input[2], 'HBM') then return Input[1] else return 1 + Input[1] end"
+                                }
+                            ]
+                        },
+                        "getProcessor": {
+                            "Input": "${Statements/getProcessorNode()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if not Input then return nil end return '/redfish/v1/Systems/' .. Uri.systemid .. '/Processors/' .. Input"
+                                }
+                            ]
+                        },
+                        "getOemHuawei": {
+                            "Input": "Expand/redfish/v1/Systems/${Uri/systemid}/Memory/${Uri/memoryid}/Oem/OemIdentifier",
+                            "Steps": [
+                                {
+                                    "Type": "Expand"
+                                }
+                            ]
+                        },
+                        "getDimmNameByMemoryid": {
+                            "Input": "${Uri/memoryid}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return string.match(string.lower(Input), 'dimm%d+.*') or string.match(string.upper(Input), 'CPU%d+HBM')"
+                                }
+                            ]
+                        },
+                        "getPositionByMemoryid": {
+                            "Input": "${Uri/memoryid}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return string.match(string.lower(Input), '(.*)dimm%d+.*') or string.match(string.upper(Input), '(.*)CPU%d+HBM')"
+                                }
+                            ]
+                        },
+                        "getSystemid": {
+                            "Input": "${Uri/systemid}",
+                            "Steps": [
+                                {
+                                    "Type": "Convert",
+                                    "Formula": "StringToNumber"
+                                }
+                            ]
+                        },
+                        "OriginalPartNumber": {
+                            "Input": "${ProcessingFlow[2]/Destination/OriginalPartNumber}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": null
+                                        },
+                                        {
+                                            "Case": "NO DIMM",
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "PartNumber": {
+                            "Input": "${ProcessingFlow[2]/Destination/PartNumber}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": null
+                                        },
+                                        {
+                                            "Case": "NO DIMM",
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "SerialNumber": {
+                            "Input": "${ProcessingFlow[2]/Destination/SerialNumber}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": null
+                                        },
+                                        {
+                                            "Case": "NO DIMM",
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "FirmwareRevision": {
+                            "Input": "${ProcessingFlow[2]/Destination/FirmwareRevision}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "BaseModuleType": {
+                            "Input": "${ProcessingFlow[2]/Destination/BaseModuleType}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "RankCount": {
+                            "Input": "${ProcessingFlow[2]/Destination/RankCount}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "MemoryDeviceType": {
+                            "Input": "${ProcessingFlow[2]/Destination/MemoryDeviceType}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": null
+                                        },
+                                        {
+                                            "Case": "Unknown",
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "AllowedSpeedsMHz": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local res = ProcessingFlow[2].Destination.AllowedSpeedsMHz if not res or res == 0 then return nil else return {res} end"
+                                }
+                            ]
+                        },
+                        "Manufacturer": {
+                            "Input": "${ProcessingFlow[2]/Destination/Manufacturer}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": null
+                                        },
+                                        {
+                                            "Case": "NO DIMM",
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "Id": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "get_memoryid.lua"
+                                }
+                            ]
+                        },
+                        "Health": {
+                            "Input": "${ProcessingFlow[2]/Destination/Health}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": "OK"
+                                        },
+                                        {
+                                            "Case": 1,
+                                            "To": "Warning"
+                                        },
+                                        {
+                                            "Case": 2,
+                                            "To": "Warning"
+                                        },
+                                        {
+                                            "Case": 3,
+                                            "To": "Critical"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "Severity": {
+                            "Input": "${ProcessingFlow[2]/Destination/Health}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": "Informational"
+                                        },
+                                        {
+                                            "Case": 1,
+                                            "To": "Minor"
+                                        },
+                                        {
+                                            "Case": 2,
+                                            "To": "Major"
+                                        },
+                                        {
+                                            "Case": 3,
+                                            "To": "Critical"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "validId": {
+                            "Input": "${ProcessingFlow[1]/Destination/Path}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": false
+                                        },
+                                        {
+                                            "To": true
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetOperatingSpeed": {
+                            "Input": "${ProcessingFlow[2]/Destination/OperatingSpeedMhz}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.Memory",
+                                {
+                                    "DimmName": "${Statements/getDimmNameByMemoryid()}",
+                                    "Position": "${Statements/getPositionByMemoryid()}",
+                                    "SystemId": "${Statements/getSystemid()}"
+                                },
+                                true
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.Memory",
+                            "Destination": {
+                                "ChipBitWidth": "ChipBitWidth",
+                                "Health": "Health",
+                                "Name": "Name",
+                                "DimmName": "DimmName",
+                                "PartNumber": "PartNumber",
+                                "BaseModuleType": "BaseModuleType",
+                                "FirmwareRevision": "FirmwareRevision",
+                                "MemoryType": "MemoryType",
+                                "OriginalPartNumber": "OriginalPartNumber",
+                                "Manufacturer": "Manufacturer",
+                                "CapacityMiB": "CapacityMiB",
+                                "SerialNumber": "SerialNumber",
+                                "MemoryDeviceType": "MemoryDeviceType",
+                                "OperatingSpeedMhz": "OperatingSpeedMhz",
+                                "AllowedSpeedsMHz": "AllowedSpeedsMHz",
+                                "RankCount": "RankCount",
+                                "DataWidthBits": "DataWidthBits",
+                                "Position": "Position",
+                                "MinVoltageMillivolt": "MinVoltageMillivolt",
+                                "CpuId": "CpuId",
+                                "NodeId": "NodeId",
+                                "ChannelId": "ChannelId",
+                                "DimmId": "DimmId",
+                                "ManufacturerID": "ManufacturerID",
+                                "ManufacturingLocation": "ManufacturingLocation",
+                                "ManufacturingDate": "ManufacturingDate",
+                                "ErrorCorrection": "ErrorCorrection"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.Baidu.Systems.Memory",
+                                {
+                                    "DimmName": "${ProcessingFlow[2]/Destination/DimmName}"
+                                },
+                                true
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[3]/Destination/Path}",
+                            "Interface": "bmc.Baidu.Systems.Memory",
+                            "Destination": {
+                                "NonVolatileSize": "NonVolatileSize"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/Memory/:memoryid/MemoryMetrics",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true,
+                        "${Statements/validId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#MemoryMetrics.MemoryMetrics",
+                        "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/Memory/${Uri/memoryid}/MemoryMetrics",
+                        "@odata.type": "#MemoryMetrics.v1_4_1.MemoryMetrics",
+                        "Id": "${Statements/Id()}",
+                        "Name": "Memory Metrics",
+                        "Oem": {
+                            "{{OemIdentifier}}": {
+                                "ErrorStormCount": "${ProcessingFlow[4]/Destination/ErrorStormCount}"
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "validId": {
+                            "Input": "${ProcessingFlow[3]/Destination/Path}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": false
+                                        },
+                                        {
+                                            "To": true
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "getDimmNameByMemoryid": {
+                            "Input": "${Uri/memoryid}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return string.match(string.upper(Input), 'DIMM%d+') or string.match(string.upper(Input), 'CPU%d+HBM')"
+                                }
+                            ]
+                        },
+                        "getPositionByMemoryid": {
+                            "Input": "${Uri/memoryid}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return string.match(string.upper(Input), '(.*)DIMM%d+') or string.match(string.upper(Input), '(.*)CPU%d+HBM')"
+                                }
+                            ]
+                        },
+                        "getSystemid": {
+                            "Input": "${Uri/systemid}",
+                            "Steps": [
+                                {
+                                    "Type": "Convert",
+                                    "Formula": "StringToNumber"
+                                }
+                            ]
+                        },
+                        "Id": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "get_memoryid.lua"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.Memory",
+                                {
+                                    "DimmName": "${Statements/getDimmNameByMemoryid()}",
+                                    "Position": "${Statements/getPositionByMemoryid()}",
+                                    "SystemId": "${Statements/getSystemid()}"
+                                },
+                                true
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.Memory",
+                            "Destination": {
+                                "DimmName": "DimmName",
+                                "Position": "Position"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.FDMDomain.MemoryRAS",
+                                {
+                                    "Name": "${Statements/getDimmNameByMemoryid()}",
+                                    "SystemId": "${Statements/getSystemid()}"
+                                },
+                                true
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[3]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.FDMDomain.MemoryRAS",
+                            "Destination": {
+                                "ErrorStormCount": "ErrorStormCount"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "Expand/redfish/v1/Systems/:systemid/Memory/:memoryid/Oem/OemIdentifier",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "MinVoltageMillivolt": "${ProcessingFlow[2]/Destination/MinVoltageMillivolt}",
+                        "Technology": "${Statements/MemoryDeviceType()}",
+                        "TypeDetail": "${ProcessingFlow[2]/Destination/MemoryType}",
+                        "Position": "${ProcessingFlow[2]/Destination/Position}",
+                        "ChipBitWidth": "${Statements/GetChipBitWidth()}",
+                        "Type": "${Statements/MemoryDeviceType()}",
+                        "OriginalPartNumber": "${Statements/OriginalPartNumber()}",
+                        "BomNumber": "${ProcessingFlow[2]/Destination/BOM}",
+                        "MediumTemperatureCelsius": 0,
+                        "ControllerTemperatureCelsius": 0,
+                        "RemainingServiceLifePercent": null,
+                        "EccCount": 0
+                    },
+                    "Statements": {
+                        "getDimmNameByMemoryid": {
+                            "Input": "${Uri/memoryid}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return string.match(string.lower(Input), 'dimm%d+.*')"
+                                }
+                            ]
+                        },
+                        "GetChipBitWidth": {
+                            "Input": "${ProcessingFlow[2]/Destination/ChipBitWidth}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "N/A",
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "MemoryDeviceType": {
+                            "Input": "${ProcessingFlow[2]/Destination/MemoryDeviceType}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": null
+                                        },
+                                        {
+                                            "Case": "Unknown",
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "OriginalPartNumber": {
+                            "Input": "${ProcessingFlow[2]/Destination/OriginalPartNumber}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": null
+                                        },
+                                        {
+                                            "Case": "NO DIMM",
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "getPositionByMemoryid": {
+                            "Input": "${Uri/memoryid}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return string.match(string.upper(Input), '(.*)DIMM%d+') or string.match(string.upper(Input), '(.*)CPU%d+HBM')"
+                                }
+                            ]
+                        },
+                        "getSystemid": {
+                            "Input": "${Uri/systemid}",
+                            "Steps": [
+                                {
+                                    "Type": "Convert",
+                                    "Formula": "StringToNumber"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.Memory",
+                                {
+                                    "DimmName": "${Statements/getDimmNameByMemoryid()}",
+                                    "Position": "${Statements/getPositionByMemoryid()}",
+                                    "SystemId": "${Statements/getSystemid()}"
+                                },
+                                true
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.Memory",
+                            "Destination": {
+                                "ChipBitWidth": "ChipBitWidth",
+                                "Health": "Health",
+                                "Name": "Name",
+                                "DimmName": "DimmName",
+                                "PartNumber": "PartNumber",
+                                "BaseModuleType": "BaseModuleType",
+                                "FirmwareRevision": "FirmwareRevision",
+                                "MemoryType": "MemoryType",
+                                "OriginalPartNumber": "OriginalPartNumber",
+                                "Manufacturer": "Manufacturer",
+                                "CapacityMiB": "CapacityMiB",
+                                "SerialNumber": "SerialNumber",
+                                "MemoryDeviceType": "MemoryDeviceType",
+                                "OperatingSpeedMhz": "OperatingSpeedMhz",
+                                "AllowedSpeedsMHz": "AllowedSpeedsMHz",
+                                "RankCount": "RankCount",
+                                "DataWidthBits": "DataWidthBits",
+                                "Position": "Position",
+                                "MinVoltageMillivolt": "MinVoltageMillivolt",
+                                "CpuId": "CpuId",
+                                "NodeId": "NodeId",
+                                "ChannelId": "ChannelId",
+                                "DimmId": "DimmId",
+                                "ManufacturerID": "ManufacturerID",
+                                "ManufacturingLocation": "ManufacturingLocation",
+                                "ManufacturingDate": "ManufacturingDate",
+                                "BOM": "BOM"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "Expand/Baidu/redfish/v1/Systems/:systemid/Memory/:memoryid/Oem/OemIdentifier",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "MinVoltageMillivolt": "${ProcessingFlow[2]/Destination/MinVoltageMillivolt}",
+                        "Technology": "${Statements/MemoryDeviceType()}",
+                        "TypeDetail": "${ProcessingFlow[2]/Destination/MemoryType}",
+                        "Position": "${ProcessingFlow[2]/Destination/Position}",
+                        "ChipBitWidth": "${ProcessingFlow[2]/Destination/ChipBitWidth}",
+                        "Type": "${Statements/MemoryDeviceType()}",
+                        "OriginalPartNumber": "${Statements/OriginalPartNumber()}",
+                        "BomNumber": "${ProcessingFlow[2]/Destination/BOM}",
+                        "MediumTemperatureCelsius": 0,
+                        "ControllerTemperatureCelsius": 0,
+                        "RemainingServiceLifePercent": null
+                    },
+                    "Statements": {
+                        "getDimmNameByMemoryid": {
+                            "Input": "${Uri/memoryid}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return string.match(string.lower(Input), 'dimm%d+.*')"
+                                }
+                            ]
+                        },
+                        "MemoryDeviceType": {
+                            "Input": "${ProcessingFlow[2]/Destination/MemoryDeviceType}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": null
+                                        },
+                                        {
+                                            "Case": "Unknown",
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "OriginalPartNumber": {
+                            "Input": "${ProcessingFlow[2]/Destination/OriginalPartNumber}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": null
+                                        },
+                                        {
+                                            "Case": "NO DIMM",
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "getPositionByMemoryid": {
+                            "Input": "${Uri/memoryid}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return string.match(string.upper(Input), '(.*)DIMM%d+') or string.match(string.upper(Input), '(.*)CPU%d+HBM')"
+                                }
+                            ]
+                        },
+                        "getSystemid": {
+                            "Input": "${Uri/systemid}",
+                            "Steps": [
+                                {
+                                    "Type": "Convert",
+                                    "Formula": "StringToNumber"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.Memory",
+                                {
+                                    "DimmName": "${Statements/getDimmNameByMemoryid()}",
+                                    "Position": "${Statements/getPositionByMemoryid()}",
+                                    "SystemId": "${Statements/getSystemid()}"
+                                },
+                                true
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.Memory",
+                            "Destination": {
+                                "ChipBitWidth": "ChipBitWidth",
+                                "Health": "Health",
+                                "Name": "Name",
+                                "DimmName": "DimmName",
+                                "PartNumber": "PartNumber",
+                                "BaseModuleType": "BaseModuleType",
+                                "FirmwareRevision": "FirmwareRevision",
+                                "MemoryType": "MemoryType",
+                                "OriginalPartNumber": "OriginalPartNumber",
+                                "Manufacturer": "Manufacturer",
+                                "CapacityMiB": "CapacityMiB",
+                                "SerialNumber": "SerialNumber",
+                                "MemoryDeviceType": "MemoryDeviceType",
+                                "OperatingSpeedMhz": "OperatingSpeedMhz",
+                                "AllowedSpeedsMHz": "AllowedSpeedsMHz",
+                                "RankCount": "RankCount",
+                                "DataWidthBits": "DataWidthBits",
+                                "Position": "Position",
+                                "MinVoltageMillivolt": "MinVoltageMillivolt",
+                                "CpuId": "CpuId",
+                                "NodeId": "NodeId",
+                                "ChannelId": "ChannelId",
+                                "DimmId": "DimmId",
+                                "ManufacturerID": "ManufacturerID",
+                                "ManufacturingLocation": "ManufacturingLocation",
+                                "ManufacturingDate": "ManufacturingDate",
+                                "BOM": "BOM"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/MemoryView",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#HwMemoryView.HwMemoryView",
+                        "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/MemoryView",
+                        "@odata.type": "#HwMemoryView.v1_0_0.HwMemoryView",
+                        "Name": "Memory View",
+                        "Id": "MemoryView",
+                        "Information": "${Statements/InformationList()}"
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "InformationList": {
+                            "Input": "${ProcessingFlow[1]/Destination/MemoryList}",
+                            "Steps": [
+                                {
+                                    "Type": "Expand"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/Memory",
+                            "Interface": "bmc.kepler.Systems.Memory",
+                            "Destination": {
+                                "Members": "MemoryList"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/bmc/kepler/Systems/:systemid/Memory/:memoryid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true
+                    },
+                    "RspBody": {
+                        "Id": "${Statements/Id()}",
+                        "CapacityMiB": "${ProcessingFlow[1]/Destination/CapacityMiB}",
+                        "Manufacturer": "${Statements/Manufacturer()}",
+                        "AllowedSpeedsMHz": "${Statements/AllowedSpeedsMHz()}",
+                        "OperatingSpeedMhz": "${Statements/GetOperatingSpeed()}",
+                        "SerialNumber": "${Statements/SerialNumber()}",
+                        "PartNumber": "${Statements/PartNumber()}",
+                        "MemoryDeviceType": "${Statements/MemoryDeviceType()}",
+                        "DataWidthBits": "${ProcessingFlow[1]/Destination/DataWidthBits}",
+                        "RankCount": "${Statements/RankCount()}",
+                        "DeviceLocator": "${ProcessingFlow[1]/Destination/DimmName}",
+                        "BaseModuleType": "${Statements/BaseModuleType()}",
+                        "FirmwareRevision": "${Statements/FirmwareRevision()}",
+                        "Socket": "${ProcessingFlow[1]/Destination/CpuId}",
+                        "Controller": "${ProcessingFlow[1]/Destination/NodeId}",
+                        "Channel": "${ProcessingFlow[1]/Destination/ChannelId}",
+                        "Slot": "${ProcessingFlow[1]/Destination/DimmId}",
+                        "MinVoltageMillivolt": "${ProcessingFlow[1]/Destination/MinVoltageMillivolt}",
+                        "Technology": "${Statements/MemoryDeviceType()}",
+                        "TypeDetail": "${ProcessingFlow[1]/Destination/MemoryType}",
+                        "Position": "${ProcessingFlow[1]/Destination/Position}",
+                        "Type": "${Statements/MemoryDeviceType()}",
+                        "Status": {
+                            "State": "Enabled",
+                            "Oem": {
+                                "{{OemIdentifier}}": {
+                                    "Severity": "${Statements/Severity()}"
+                                }
+                            },
+                            "Health": "${Statements/Health()}"
+                        },
+                        "OriginalPartNumber": "${Statements/OriginalPartNumber()}",
+                        "VolatileRegionSizeLimitMiB": null,
+                        "PersistentRegionSizeLimitMiB": null,
+                        "RemainingServiceLifePercent": null,
+                        "MediumTemperatureCelsius": 0,
+                        "ControllerTemperatureCelsius": 0,
+                        "BomNumber": "${ProcessingFlow[1]/Destination/BOM}"
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "AllowedSpeedsMHz": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local res = ProcessingFlow[1].Destination.AllowedSpeedsMHz if not res or res == 0 then return nil else return {res} end"
+                                }
+                            ]
+                        },
+                        "Id": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return (ProcessingFlow[1].Destination.Position or 'mainboard') .. ProcessingFlow[1].Destination.DimmName "
+                                }
+                            ]
+                        },
+                        "OriginalPartNumber": {
+                            "Input": "${ProcessingFlow[1]/Destination/OriginalPartNumber}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": null
+                                        },
+                                        {
+                                            "Case": "NO DIMM",
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "SerialNumber": {
+                            "Input": "${ProcessingFlow[1]/Destination/SerialNumber}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": null
+                                        },
+                                        {
+                                            "Case": "NO DIMM",
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "PartNumber": {
+                            "Input": "${ProcessingFlow[1]/Destination/PartNumber}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": null
+                                        },
+                                        {
+                                            "Case": "NO DIMM",
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "Manufacturer": {
+                            "Input": "${ProcessingFlow[1]/Destination/Manufacturer}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": null
+                                        },
+                                        {
+                                            "Case": "NO DIMM",
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "MemoryDeviceType": {
+                            "Input": "${ProcessingFlow[1]/Destination/MemoryDeviceType}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": null
+                                        },
+                                        {
+                                            "Case": "Unknown",
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "BaseModuleType": {
+                            "Input": "${ProcessingFlow[1]/Destination/BaseModuleType}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "FirmwareRevision": {
+                            "Input": "${ProcessingFlow[1]/Destination/FirmwareRevision}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "Health": {
+                            "Input": "${ProcessingFlow[1]/Destination/Health}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": "OK"
+                                        },
+                                        {
+                                            "Case": 1,
+                                            "To": "Warning"
+                                        },
+                                        {
+                                            "Case": 2,
+                                            "To": "Warning"
+                                        },
+                                        {
+                                            "Case": 3,
+                                            "To": "Critical"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "Severity": {
+                            "Input": "${ProcessingFlow[1]/Destination/Health}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": "Informational"
+                                        },
+                                        {
+                                            "Case": 1,
+                                            "To": "Minor"
+                                        },
+                                        {
+                                            "Case": 2,
+                                            "To": "Major"
+                                        },
+                                        {
+                                            "Case": 3,
+                                            "To": "Critical"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "RankCount": {
+                            "Input": "${ProcessingFlow[1]/Destination/RankCount}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetOperatingSpeed": {
+                            "Input": "${ProcessingFlow[1]/Destination/OperatingSpeedMhz}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/Memory/${Uri/memoryid}",
+                            "Interface": "bmc.kepler.Systems.Memory",
+                            "Destination": {
+                                "Health": "Health",
+                                "Name": "Name",
+                                "DimmName": "DimmName",
+                                "PartNumber": "PartNumber",
+                                "BaseModuleType": "BaseModuleType",
+                                "FirmwareRevision": "FirmwareRevision",
+                                "MemoryType": "MemoryType",
+                                "OriginalPartNumber": "OriginalPartNumber",
+                                "Manufacturer": "Manufacturer",
+                                "CapacityMiB": "CapacityMiB",
+                                "SerialNumber": "SerialNumber",
+                                "MemoryDeviceType": "MemoryDeviceType",
+                                "OperatingSpeedMhz": "OperatingSpeedMhz",
+                                "AllowedSpeedsMHz": "AllowedSpeedsMHz",
+                                "RankCount": "RankCount",
+                                "DataWidthBits": "DataWidthBits",
+                                "Position": "Position",
+                                "MinVoltageMillivolt": "MinVoltageMillivolt",
+                                "CpuId": "CpuId",
+                                "NodeId": "NodeId",
+                                "ChannelId": "ChannelId",
+                                "DimmId": "DimmId",
+                                "BOM": "BOM"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

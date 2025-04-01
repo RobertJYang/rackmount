@@ -1,0 +1,500 @@
+{
+    "Resources": [
+        {
+            "Uri": "/UI/Rest/Login",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "Authentication": {
+                        "Condition": false
+                    },
+                    "RspBody": {
+                        "FQDN": "${Statements/FQDN()}",
+                        "Copyright": "${ProcessingFlow[2]/Destination/Copyright}",
+                        "LDAPDomain": "${Statements/LDAPDomain()}",
+                        "QRCodeState": "${Statements/QRCodeState()}",
+                        "ProductName": "${Statements/ProductName()}",
+                        "LanguageSet": "${Statements/LanguageSet()}",
+                        "SecurityBanner": "${ProcessingFlow[7]/Destination/Content}",
+                        "AccountLockoutDuration": "${ProcessingFlow[8]/Destination/AccountLockoutDuration}",
+                        "SoftwareName": "${ProcessingFlow[9]/Destination/SoftwareName}",
+                        "SmsName": "{{SmsName}}"
+                    },
+                    "Statements": {
+                        "FQDN": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.login.get_fqdn(ProcessingFlow[1].Destination.HostName, ProcessingFlow[1].Destination.DomainName)"
+                                }
+                            ]
+                        },
+                        "LDAPDomain": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.login.get_ldap_domain(ProcessingFlow[3].Destination.LdapEnabled, ProcessingFlow[4].Destination.LDAPControllerPaths)"
+                                }
+                            ]
+                        },
+                        "QRCodeState": {
+                            "Input": "${ProcessingFlow[2]/Destination/QRCodeSupported}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": true,
+                                            "To": "Show"
+                                        },
+                                        {
+                                            "Case": false,
+                                            "To": "Hide"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "ProductName": {
+                            "Input": "${ProcessingFlow[5]/Destination/ProductName}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "LanguageSet": {
+                            "Input": "${ProcessingFlow[5]/Destination/LanguageSet}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.utils.unique_array(Input, {'en', 'zh', 'fr', 'ru', 'ja'})"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/Assembly",
+                            "Interface": "bmc.kepler.Assembly",
+                            "Destination": {
+                                "HostName": "HostName",
+                                "DomainName": "DomainName"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/Contact",
+                            "Interface": "bmc.kepler.Systems.Contact",
+                            "Destination": {
+                                "Copyright": "Copyright",
+                                "QRCodeSupported": "QRCodeSupported"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/LDAP",
+                            "Interface": "bmc.kepler.AccountService.LDAP",
+                            "Destination": {
+                                "Enabled": "LdapEnabled"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/AccountService/LDAP/LDAPController",
+                            "Interface": "bmc.kepler.AccountService.LDAP.LDAPController",
+                            "Destination": {
+                                "Members": "LDAPControllerPaths"
+                            },
+                            "CallIf": {
+                                "${ProcessingFlow[3]/Destination/LdapEnabled}": true
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/Product",
+                            "Interface": "bmc.kepler.Systems.Product",
+                            "Destination": {
+                                "ProductName": "ProductName",
+                                "LanguageSet": "LanguageSet"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/Security/Banner",
+                            "Interface": "bmc.kepler.Managers.Security.Banner",
+                            "Destination": {
+                                "Enabled": "Enabled"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/Security/Banner",
+                            "Interface": "bmc.kepler.Managers.Security.Banner",
+                            "Destination": {
+                                "Content": "Content"
+                            },
+                            "CallIf": {
+                                "${ProcessingFlow[6]/Destination/Enabled}": true
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/Authentication",
+                            "Interface": "bmc.kepler.AccountService.Authentication",
+                            "Destination": {
+                                "AccountLockoutDuration": "AccountLockoutDuration"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/BMC",
+                            "Interface": "bmc.kepler.Managers.BMC",
+                            "Destination": {
+                                "SoftwareName": "SoftwareName"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.FruData.Overview",
+                                {
+                                    "FruId": 0
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[10]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.FruData.System",
+                            "Destination": {
+                                "SystemProductName": "ProductName"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "POST",
+                    "LockdownAllow": true,
+                    "Authentication": {
+                        "Condition": false
+                    },
+                    "RspHeader": {
+                        "Token": "${ProcessingFlow[1]/Destination/CsrfToken}",
+                        "Set-Cookie": "SessionId=${ProcessingFlow[1]/Destination/Token}; Path=/; Secure; Httponly; SameSite=Strict"
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "UserName": {
+                                "Type": "string",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Length",
+                                        "Formula": [
+                                            1,
+                                            48
+                                        ]
+                                    },
+                                    {
+                                        "Type": "Script",
+                                        "Formula": "SessionService/Sessions/check_user_name.lua"
+                                    }
+                                ]
+                            },
+                            "Password": {
+                                "Type": "string",
+                                "Required": true,
+                                "Sensitive": true
+                            },
+                            "Type": {
+                                "Type": "string",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "Local",
+                                            "Ldap",
+                                            "Kerberos",
+                                            "Auto",
+                                            "KerberosSSO"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "Domain": {
+                                "Type": "string",
+                                "Required": true
+                            }
+                        }
+                    },
+                    "RspBody": "${Statements/GetRsp()}",
+                    "Statements": {
+                        "GetPwdResetInfo": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "login/get_pwd_reset_info.lua"
+                                }
+                            ]
+                        },
+                        "GetRspType": {
+                            "Input": ["${Statements/GetPwdResetInfo()/InitState}", "${Statements/GetPwdResetInfo()/ForceReset}", "${Statements/GetPwdResetInfo()/PwdExpiration}"],
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if Input[1] == true and Input[2] == true then return 'PasswordNeedReset' end if Input[1] == true and Input[3] == 0 then return 'UserPasswordExpired' end"
+                                }
+                            ]
+                        },
+                        "GetRsp": {
+                            "Input": "${Statements/GetRspType()}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "PasswordNeedReset",
+                                            "To": {
+                                                "XCSRFToken": "${ProcessingFlow[1]/Destination/CsrfToken}",
+                                                "Session": {
+                                                    "SessionID": "${ProcessingFlow[1]/Destination/Token}",
+                                                    "UserID": "${ProcessingFlow[2]/Destination/AccountId}"
+                                                },
+                                                "error": {
+                                                    "code": "PasswordNeedReset",
+                                                    "message": "This password is an initial password or has been changed by another administrator. Please reset the password for security purposes."
+                                                }
+
+                                            }
+                                        },
+                                        {
+                                            "Case": "UserPasswordExpired",
+                                            "To": {
+                                                "XCSRFToken": "${ProcessingFlow[1]/Destination/CsrfToken}",
+                                                "Session": {
+                                                    "SessionID": "${ProcessingFlow[1]/Destination/Token}",
+                                                    "UserID": "${ProcessingFlow[2]/Destination/AccountId}"
+                                                },
+                                                "error": {
+                                                    "code": "UserPasswordExpired",
+                                                    "message": "This password has expired. Please reset the password for security purposes."
+                                                }
+
+                                            }
+                                        },
+                                        {
+                                            "To": {
+                                                "Session": {
+                                                    "SessionID": "${ProcessingFlow[2]/Destination/SessionId}",
+                                                    "UserID": "${ProcessingFlow[2]/Destination/AccountId}",
+                                                    "LoginTime": "${ProcessingFlow[2]/Destination/CreatedTime}",
+                                                    "UserName": "${ProcessingFlow[2]/Destination/UserName}",
+                                                    "IP": "${ProcessingFlow[2]/Destination/ClientOriginIPAddress}",
+                                                    "Role": "${ProcessingFlow[2]/Destination/Role}"
+                                                },
+                                                "DaysBeforeExpiration": "${Statements/GetPwdResetInfo()/PwdExpiration}",
+                                                "InsecurePromptEnabled": "${Statements/GetPwdResetInfo()/IsecurePromptEnabled}",
+                                                "LastLoginTime": "${ProcessingFlow[2]/Destination/LastLoginTime}",
+                                                "LastLoginIP": "${ProcessingFlow[2]/Destination/LastLoginIp}",
+                                                "XCSRFToken": "${ProcessingFlow[1]/Destination/CsrfToken}"
+                                            }
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetDomain": {
+                            "Input": "${ReqBody/Domain}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": null,
+                                            "To": "AutomaticMatching"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetXRealIp": {
+                            "Input": "${ReqHeader/x-real-ip}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": null,
+                                            "To": "127.0.0.1"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetSessionPath": {
+                            "Input": "${ProcessingFlow[1]/Destination/SessionId}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if Input then return '/bmc/kepler/SessionService/Sessions/' .. Input else return '' end"
+                                }
+                            ]
+                        },
+                        "IsLocalUser": {
+                            "Input": "${ProcessingFlow[2]/Destination/AccountId}",
+                            "Steps": [
+                                {
+                                    "Type": "Convert",
+                                    "Formula": "StringToNumber"
+                                },
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return Input < 1000"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/SessionService/Sessions",
+                            "Interface": "bmc.kepler.SessionService.Sessions",
+                            "Name": "NewSession",
+                            "Params": [
+                                "${ReqBody/UserName}",
+                                "${ReqBody/Password}",
+                                0,
+                                "${Statements/GetDomain()}",
+                                "${Statements/GetXRealIp()}",
+                                {"BrowserType": "0"}
+                            ],
+                            "ContextParams": {
+                                "UserName": "${ReqBody/UserName}"
+                            },
+                            "Destination": {
+                                "Token": "Token",
+                                "SessionId": "SessionId",
+                                "CsrfToken": "CsrfToken"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${Statements/GetSessionPath()}",
+                            "Interface": "bmc.kepler.SessionService.Session",
+                            "Destination": {
+                                "SessionId": "SessionId",
+                                "AccountId": "AccountId",
+                                "CreatedTime": "CreatedTime",
+                                "UserName": "UserName",
+                                "ClientOriginIPAddress": "ClientOriginIPAddress",
+                                "Role": "Role",
+                                "LastLoginTime": "LastLoginTime",
+                                "LastLoginIp": "LastLoginIp"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/Accounts/${ProcessingFlow[2]/Destination/AccountId}",
+                            "Interface": "bmc.kepler.AccountService.ManagerAccount",
+                            "Destination": {
+                                "PasswordChangeRequired": "PasswordChangeRequired",
+                                "FirstLoginPolicy": "FirstLoginPolicy",
+                                "PasswordExpiration": "PasswordExpiration"
+                            },
+                            "CallIf": {
+                                "${Statements/IsLocalUser()}": true
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService",
+                            "Interface": "bmc.kepler.AccountService",
+                            "Destination": {
+                                "InitialPasswordPromptEnable": "InitialPasswordPromptEnable",
+                                "InitialPasswordNeedModify": "InitialPasswordNeedModify"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/KeepAlive",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "Mode": {
+                                "Type": "string",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "Activate",
+                                            "Deactivate"
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "RspBody": {},
+                    "Statements": {
+                        "GetMode": {
+                            "Input": "${ReqBody/Mode}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "Activate",
+                                            "To": 0
+                                        },
+                                        {
+                                            "Case": "Deactivate",
+                                            "To": 10
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/SessionService/Sessions",
+                            "Interface": "bmc.kepler.SessionService.Sessions",
+                            "Name": "SessionHeartBeat",
+                            "Params": [
+                                "${Context/SessionId}",
+                                "${Statements/GetMode()}"
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

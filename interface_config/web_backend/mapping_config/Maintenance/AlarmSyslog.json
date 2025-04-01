@@ -1,0 +1,283 @@
+{
+    "Resources": [
+        {
+            "Uri": "/UI/Rest/Maintenance/Alarm",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "TotalCount": "${Statements/GetAlarmList()/TotalCount}",
+                        "List": "${Statements/GetAlarmList()/List}"
+                    },
+                    "Statements": {
+                        "GetAlarmList": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.alarm_syslog.alarm_list(ProcessingFlow[2].Destination.EventList)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/1/Events",
+                            "Interface": "bmc.kepler.Systems.Events",
+                            "Name": "GetAlarmList",
+                            "Params": [
+                                1,
+                                0,
+                                {}
+                            ],
+                            "Destination": {
+                                "Total": "Total"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/1/Events",
+                            "Interface": "bmc.kepler.Systems.Events",
+                            "Name": "GetAlarmList",
+                            "Params": [
+                                1,
+                                "${ProcessingFlow[1]/Destination/Total}",
+                                {}
+                            ],
+                            "Destination": {
+                                "Total": "Total",
+                                "EventList": "EventList"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/Maintenance/EventObjectType",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "TotalCount": "${Statements/Results()/TotalCount}",
+                        "List": "${Statements/Results()/List}"
+                    },
+                    "Statements": {
+                        "IsValidPath": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.utils.is_valid_path('/bmc/kepler/Systems/1/Components')"
+                                }
+                            ]
+                        },
+                        "CompTypes": {
+                            "Input": "${Statements/IsValidPath()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if Input then return ProcessingFlow[1].Destination.ComponentTypes end"
+                                }
+                            ]
+                        },
+                        "Results": {
+                            "Input": "${Statements/CompTypes()}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.alarm_syslog.event_subject_types(Input)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/1/Components",
+                            "Interface": "bmc.kepler.Systems.Components",
+                            "Name": "GetComponentTypes",
+                            "Destination": {
+                                "ComponentTypes": "ComponentTypes"
+                            },
+                            "CallIf": {
+                                "${Statements/IsValidPath()}": true
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/Maintenance/QueryEvent",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "LockdownAllow": true,
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "Skip": {
+                                "Required": true,
+                                "Type": "number"
+                            },
+                            "Top": {
+                                "Required": true,
+                                "Type": "number",
+                                "Validator": [
+                                    {
+                                        "Type": "Range",
+                                        "Formula": [
+                                            0,
+                                            1000
+                                        ]
+                                    }
+                                ]
+                            },
+                            "Level": {
+                                "Type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            null,
+                                            "Informational",
+                                            "Minor",
+                                            "Major",
+                                            "Critical"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "Subject": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Length",
+                                        "Formula": [
+                                            1,
+                                            128
+                                        ]
+                                    }
+                                ]
+                            },
+                            "BeginTime": {
+                                "Type": "string"
+                            },
+                            "EndTime": {
+                                "Type": "string"
+                            },
+                            "SearchString": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Length",
+                                        "Formula": [
+                                            1,
+                                            20
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "RspBody": {
+                        "TotalCount": "${Statements/GetResults()/TotalCount}",
+                        "List": "${Statements/GetResults()/List}"
+                    },
+                    "Statements": {
+                        "GetParams": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.alarm_syslog.get_selected_param(ReqBody)"
+                                }
+                            ]
+                        },
+                        "ReversedIndexCount": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.alarm_syslog.get_reversed_index_count(ProcessingFlow[1].Destination.Total, ReqBody.Skip, ReqBody.Top)"
+                                }
+                            ]
+                        },
+                        "GetResults": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.alarm_syslog.get_result(ProcessingFlow[2].Destination.Total, ProcessingFlow[2].Destination.EventList)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/1/Events",
+                            "Interface": "bmc.kepler.Systems.Events",
+                            "Name": "GetEventList",
+                            "Params": [
+                                1,
+                                0,
+                                "${Statements/GetParams()}"
+                            ],
+                            "Destination": {
+                                "Total": "Total"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/1/Events",
+                            "Interface": "bmc.kepler.Systems.Events",
+                            "Name": "GetEventList",
+                            "Params": [
+                                "${Statements/ReversedIndexCount()/Index}",
+                                "${Statements/ReversedIndexCount()/Count}",
+                                "${Statements/GetParams()}"
+                            ],
+                            "Destination": {
+                                "Total": "Total",
+                                "EventList": "EventList"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/Maintenance/DownloadEvent",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "LockdownAllow": true,
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/Systems/1/Events",
+                            "Interface": "bmc.kepler.Systems.Events",
+                            "Name": "ExportEvent",
+                            "Params": [
+                                "/tmp/sel.tar"
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            },
+                            "PostTaskProcess": [
+                                {
+                                    "Type": "ChangeOwner",
+                                    "Params": [
+                                        "/tmp/sel.tar"
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

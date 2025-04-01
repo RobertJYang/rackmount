@@ -1,0 +1,1051 @@
+{
+    "Resources": [
+        {
+            "Uri": "/UI/Rest/AccessMgnt/CertMgnt/CertsInformation/:certtype",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidCertType()}": true
+                    },
+                    "RspBody": "${Statements/GetCertInfo()}",
+                    "Statements": {
+                        "IsValidCertType":{
+                            "Input": "${Statements/GetCertType()}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": true
+                                        },
+                                        {
+                                            "Case": 1,
+                                            "To": true
+                                        },
+                                        {
+                                            "To": false
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetCertType": {
+                            "Input": "${Uri/certtype}",
+                            "Steps": [
+                                {
+                                    "Type": "Convert",
+                                    "Formula": "StringToNumber"
+                                }
+                            ]
+                        },
+                        "GetCACertInfoMembers": {
+                            "Input": "${ProcessingFlow[1]/Destination/CertificatesList}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/Expand/CertsInformation"
+                                },
+                                {
+                                    "Type": "Expand",
+                                    "Formula": 1
+                                }
+                            ]
+                        },
+                        "GetCACertInfoCount": {
+                            "Input": "${Statements/GetCACertInfoMembers()}",
+                            "Steps": [
+                                {
+                                    "Type": "Count"
+                                }
+                            ]
+                        },
+                        "GetSSLCertInfo": {
+                            "Input": "${ProcessingFlow[2]/Destination/CertInfo}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.certificates.get_cert_chain_info(Input, ProcessingFlow[3].Destination)"
+                                }
+                            ]
+                        },
+                        "GetCertInfo": {
+                            "Input": "${Statements/GetCertType()}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": {
+                                                "Members": "${Statements/GetCACertInfoMembers()}",
+                                                "Count": "${Statements/GetCACertInfoCount()}"
+                                            }
+                                        },
+                                        {
+                                            "Case": 1,
+                                            "To": "${Statements/GetSSLCertInfo()}"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Managers/1/Certificates",
+                            "Interface": "bmc.kepler.CertificateService.Certificate",
+                            "Destination": {
+                                "Members": "CertificatesList"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/CertificateService",
+                            "Interface": "bmc.kepler.CertificateService",
+                            "Name": "GetCertChainInfo",
+                            "Params": [
+                                1,
+                                1
+                            ],
+                            "Destination": {
+                                "CertInfo": "CertInfo"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/NetworkProtocol/HTTPS/Certificates/1/Subject",
+                            "Interface": "bmc.kepler.CertificateService.Certificate.Entity",
+                            "Destination": {
+                                "AlternativeNames": "AlternativeNames"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/Expand/CertsInformation/bmc/kepler/Managers/1/Certificates/:certid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "ID": "${Uri/certid}",
+                        "CertificateType": "${ProcessingFlow[1]/Destination/CertificateType}",
+                        "CertificateUsageType": "${ProcessingFlow[1]/Destination/CertificateUsageType}",
+                        "Fingerprint": "${ProcessingFlow[1]/Destination/Fingerprint}",
+                        "FingerprintHashAlgorithm": "${ProcessingFlow[1]/Destination/FingerprintHashAlgorithm}",
+                        "Issuer": "${ProcessingFlow[1]/Destination/Issuer}",
+                        "SerialNumber": "${ProcessingFlow[1]/Destination/SerialNumber}",
+                        "SignatureAlgorithm": "${ProcessingFlow[1]/Destination/SignatureAlgorithm}",
+                        "Subject": "${ProcessingFlow[1]/Destination/Subject}",
+                        "ValidNotAfter": "${ProcessingFlow[1]/Destination/ValidNotAfter}",
+                        "ValidNotBefore": "${ProcessingFlow[1]/Destination/ValidNotBefore}",
+                        "CRLStartTime": "${Statements/GetCRLStartTime()}",
+                        "CRLExpireTime": "${Statements/GetCRLExpireTime()}"
+                    },
+                    "Statements": {
+                        "GetCRLStartTime": {
+                            "Input": "${ProcessingFlow[1]/Destination/CRLExpireTime}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return (Input ~= '') and ProcessingFlow[1].Destination.CRLStartTime or lua_nil"
+                                }
+                            ]
+                        },
+                        "GetCRLExpireTime": {
+                            "Input": "${ProcessingFlow[1]/Destination/CRLExpireTime}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return (Input ~= '') and Input or lua_nil"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/Certificates/${Uri/certid}",
+                            "Interface": "bmc.kepler.CertificateService.Certificate",
+                            "Destination": {
+                                "CertificateType": "CertificateType",
+                                "CertificateUsageType": "CertificateUsageType",
+                                "Fingerprint": "Fingerprint",
+                                "FingerprintHashAlgorithm": "FingerprintHashAlgorithm",
+                                "Issuer": "Issuer",
+                                "SerialNumber": "SerialNumber",
+                                "SignatureAlgorithm": "SignatureAlgorithm",
+                                "Subject": "Subject",
+                                "ValidNotAfter": "ValidNotAfter",
+                                "ValidNotBefore": "ValidNotBefore",
+                                "CRLStartTime": "CRLStartTime",
+                                "CRLExpireTime": "CRLExpireTime"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/AccessMgnt/CertMgnt/ImportCert",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "CertificateType": {
+                                "Type": "string",
+                                "Required": true
+                            },
+                            "Content": {
+                                "Type": "string",
+                                "Required": true
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsImportActionPermitted": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.utils.is_import_permitted('URI', ReqBody.Content, 'cert', 'Content', ProcessingFlow[1].Destination.Result)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/1/Security/File",
+                            "Interface": "bmc.kepler.Managers.Security.File",
+                            "Name": "IsPermitted",
+                            "Params": [
+                                "${ReqBody/Content}",
+                                "rw"
+                            ],
+                            "Destination": {
+                                "Result": "Result"
+                            }
+                        },
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/CertificateService",
+                            "Interface": "bmc.kepler.CertificateService",
+                            "Name": "ImportCert",
+                            "Params": [
+                                "${ReqBody/CertificateType}",
+                                "URI",
+                                "${ReqBody/Content}",
+                                0
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            },
+                            "CallIf": {
+                                "${Statements/IsImportActionPermitted()}": true
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/AccessMgnt/CertMgnt/DeleteCert",
+            "Interfaces": [
+                {
+                    "Type": "Delete",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "CertificateType": {
+                                "Type": "integer",
+                                "Required": true
+                            },
+                            "ID": {
+                                "Type": "integer",
+                                "Required": true
+                            }
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/CertificateService",
+                            "Interface": "bmc.kepler.CertificateService",
+                            "Name": "DeleteCert",
+                            "Params": [
+                                "${ReqBody/CertificateType}",
+                                "${ReqBody/ID}"
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/AccessMgnt/CertMgnt/ImportCertCrl",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "CertificateType": {
+                                "Required": true
+                            },
+                            "Content": {
+                                "Type": "string",
+                                "Required": true
+                            },
+                            "ID": {
+                                "Required": true
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "ID": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return tonumber(ReqBody.ID)"
+                                }
+                            ]
+                        },
+                        "IsImportActionPermitted": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.utils.is_import_permitted('URI', ReqBody.Content, 'crl', 'Content', ProcessingFlow[1].Destination.Result)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/1/Security/File",
+                            "Interface": "bmc.kepler.Managers.Security.File",
+                            "Name": "IsPermitted",
+                            "Params": [
+                                "${ReqBody/Content}",
+                                "rw"
+                            ],
+                            "Destination": {
+                                "Result": "Result"
+                            }
+                        },
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/CertificateService",
+                            "Interface": "bmc.kepler.CertificateService",
+                            "Name": "ImportCRL",
+                            "Params": [
+                                "URI",
+                                "${ReqBody/Content}",
+                                "${Statements/ID()}"
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            },
+                            "CallIf": {
+                                "${Statements/IsImportActionPermitted()}": true
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/AccessMgnt/CertUpdateService",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "CMPConfig": {
+                            "CAServerCMPPath": "${ProcessingFlow[1]/Destination/CMPPath}",
+                            "TLSAuthType": "${Statements/GetTLSAuthTypeStr()}",
+                            "SubjectInfo": {
+                                "Location": "${ProcessingFlow[2]/Destination/Location}",
+                                "OrgUnit": "${ProcessingFlow[2]/Destination/OrgUnit}",
+                                "State": "${ProcessingFlow[2]/Destination/State}",
+                                "InternalName": "${ProcessingFlow[2]/Destination/InternalName}",
+                                "Email": "${ProcessingFlow[2]/Destination/Email}",
+                                "CommonName": "${ProcessingFlow[2]/Destination/CommonName}",
+                                "OrgName": "${ProcessingFlow[2]/Destination/OrgName}",
+                                "Country": "${ProcessingFlow[2]/Destination/Country}",
+                                "AlternativeNames": "${ProcessingFlow[2]/Destination/AlternativeNames}"
+                            },
+                            "CAServerAddr": "${ProcessingFlow[1]/Destination/Address}",
+                            "AutoUpdateEnabled": "${ProcessingFlow[1]/Destination/Enabled}",
+                            "CAServerPort": "${ProcessingFlow[1]/Destination/Port}"
+                        },
+                        "ClientCertChainInfo": "${Statements/GetSSLCertInfo()}"
+                    },
+                    "Statements": {
+                        "GetTLSAuthTypeStr": {
+                            "Input": "${ProcessingFlow[1]/Destination/AuthType}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 1,
+                                            "To": "one-way"
+                                        },
+                                        {
+                                            "Case": 2,
+                                            "To": "two-way"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetSSLCertInfo": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.certificates.get_ssl_cert_info(ProcessingFlow[3].Destination, ProcessingFlow[4].Destination)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/NetworkProtocol/HTTPS/Certificates",
+                            "Interface": "bmc.kepler.CertificateService.Renew",
+                            "Destination": {
+                                "Enabled": "Enabled",
+                                "AuthType": "AuthType",
+                                "Address": "Address",
+                                "Port": "Port",
+                                "CMPPath": "CMPPath"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/NetworkProtocol/HTTPS/Certificates",
+                            "Interface": "bmc.kepler.CertificateService.Renew.Subject",
+                            "Destination": {
+                                "Country": "Country",
+                                "State": "State",
+                                "Location": "Location",
+                                "OrgName": "OrgName",
+                                "OrgUnit": "OrgUnit",
+                                "CommonName": "CommonName",
+                                "InternalName": "InternalName",
+                                "Email": "Email",
+                                "AlternativeNames": "AlternativeNames"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/NetworkProtocol/HTTPS/Certificates/1",
+                            "Interface": "bmc.kepler.CertificateService.Certificate",
+                            "Destination": {
+                                "Issuer": "IssueBy",
+                                "Subject": "IssueTo",
+                                "SerialNumber": "SerialNumber",
+                                "ValidNotBefore": "ValidFrom",
+                                "ValidNotAfter": "ValidTo"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/NetworkProtocol/HTTPS/Certificates/1/Subject",
+                            "Interface": "bmc.kepler.CertificateService.Certificate.Entity",
+                            "Destination": {
+                                "AlternativeNames": "AlternativeNames"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "CMPConfig": {
+                                "Type": "object",
+                                "Properties": {
+                                    "CAServerCMPPath": {
+                                        "Type": "string",
+                                        "Validator": [
+                                            {
+                                                "Type": "Length",
+                                                "Formula": [
+                                                    1,
+                                                    128
+                                                ]
+                                            }
+                                        ]
+                                    },
+                                    "TLSAuthType": {
+                                        "Type": "string",
+                                        "Validator": [
+                                            {
+                                                "Type": "Enum",
+                                                "Formula": [
+                                                    "one-way",
+                                                    "two-way"
+                                                ]
+                                            }
+                                        ]
+                                    },
+                                    "CAServerAddr": {
+                                        "Type": "string"
+                                    },
+                                    "AutoUpdateEnabled": {
+                                        "Type": "boolean"
+                                    },
+                                    "CAServerPort": {
+                                        "Type": "number",
+                                        "Validator": [
+                                            {
+                                                "Type": "Range",
+                                                "Formula": [
+                                                    1,
+                                                    65535
+                                                ]
+                                            }
+                                        ]
+                                    },
+                                    "SubjectInfo": {
+                                        "Type": "object",
+                                        "Properties": {
+                                            "Country": {
+                                                "Type": "string"
+                                            },
+                                            "State": {
+                                                "Type": "string"
+                                            },
+                                            "Location": {
+                                                "Type": "string"
+                                            },
+                                            "OrgName": {
+                                                "Type": "string"
+                                            },
+                                            "OrgUnit": {
+                                                "Type": "string"
+                                            },
+                                            "CommonName": {
+                                                "Type": "string"
+                                            },
+                                            "InternalName": {
+                                                "Type": "string"
+                                            },
+                                            "Email": {
+                                                "Type": "string"
+                                            },
+                                            "AlternativeNames": {
+                                                "Type": "array",
+                                                "Items":{
+                                                    "Type":[
+                                                        "string"
+                                                    ],
+                                                    "Validator": [
+                                                        {
+                                                            "Type": "Length",
+                                                            "Formula": [
+                                                                0,
+                                                                255
+                                                            ]
+                                                        }
+                                                    ]
+                                                },
+                                                "maxItems": 50
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "GetTLSAuthTypeId": {
+                            "Input": "${ReqBody/CMPConfig/TLSAuthType}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "one-way",
+                                            "To": 1
+                                        },
+                                        {
+                                            "Case": "two-way",
+                                            "To": 2
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/NetworkProtocol/HTTPS/Certificates",
+                            "Interface": "bmc.kepler.CertificateService.Renew",
+                            "Source": {
+                                "Address": "${ReqBody/CMPConfig/CAServerAddr}",
+                                "AuthType": "${Statements/GetTLSAuthTypeId()}",
+                                "CMPPath": "${ReqBody/CMPConfig/CAServerCMPPath}",
+                                "Enabled": "${ReqBody/CMPConfig/AutoUpdateEnabled}",
+                                "Port": "${ReqBody/CMPConfig/CAServerPort}"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/NetworkProtocol/HTTPS/Certificates",
+                            "Interface": "bmc.kepler.CertificateService.Renew.Subject",
+                            "Source": {
+                                "Country": "${ReqBody/CMPConfig/SubjectInfo/Country}",
+                                "State": "${ReqBody/CMPConfig/SubjectInfo/State}",
+                                "Location": "${ReqBody/CMPConfig/SubjectInfo/Location}",
+                                "OrgName": "${ReqBody/CMPConfig/SubjectInfo/OrgName}",
+                                "OrgUnit": "${ReqBody/CMPConfig/SubjectInfo/OrgUnit}",
+                                "CommonName": "${ReqBody/CMPConfig/SubjectInfo/CommonName}",
+                                "InternalName": "${ReqBody/CMPConfig/SubjectInfo/InternalName}",
+                                "Email": "${ReqBody/CMPConfig/SubjectInfo/Email}",
+                                "AlternativeNames": "${ReqBody/CMPConfig/SubjectInfo/AlternativeNames}"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/AccessMgnt/CertUpdateService/UpdateCertFromCA",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {}
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/1/NetworkProtocol/HTTPS/Certificates",
+                            "Interface": "bmc.kepler.CertificateService.Renew",
+                            "Name": "Renew",
+                            "Params": []
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/Services/WEBService/ExportCSR",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "Country": {
+                                "Type": "string",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Regex",
+                                        "Formula": "^[A-Za-z]{2}$"
+                                    }
+                                ]
+                            },
+                            "State": {
+                                "Type": "string",
+                                "Required": false,
+                                "Validator": [
+                                    {
+                                        "Type": "Regex",
+                                        "Formula": "^[0-9a-zA-Z_ \\-.]{0,128}$"
+                                    }
+                                ]
+                            },
+                            "City": {
+                                "Type": "string",
+                                "Required": false,
+                                "Validator": [
+                                    {
+                                        "Type": "Regex",
+                                        "Formula": "^[0-9a-zA-Z_ \\-.]{0,128}$"
+                                    }
+                                ]
+                            },
+                            "OrgName": {
+                                "Type": "string",
+                                "Required": false,
+                                "Validator": [
+                                    {
+                                        "Type": "Regex",
+                                        "Formula": "^[0-9a-zA-Z_ \\-.]{0,64}$"
+                                    }
+                                ]
+                            },
+                            "OrgUnit": {
+                                "Type": "string",
+                                "Required": false,
+                                "Validator": [
+                                    {
+                                        "Type": "Regex",
+                                        "Formula": "^[0-9a-zA-Z_ \\-.]{0,64}$"
+                                    }
+                                ]
+                            },
+                            "CommonName": {
+                                "Type": "string",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Regex",
+                                        "Formula": "[0-9a-zA-Z_ \\-.]{1,64}$"
+                                    }
+                                ]
+                            },
+                            "AlternativeNames": {
+                                "Type": "array",
+                                "Required": false,
+                                "Items": {
+                                    "Type": [
+                                        "string"
+                                    ],
+                                    "Validator": [
+                                        {
+                                            "Type": "Length",
+                                            "Formula": [
+                                                0,
+                                                255
+                                            ]
+                                        }
+                                    ]
+                                },
+                                "maxItems": 50                           
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "State": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if type(ReqBody.State) == 'string' and string.len(ReqBody.State) > 0 then return ReqBody.State end return '' "
+                                }
+                            ]
+                        },
+                        "City": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if type(ReqBody.City) == 'string' and string.len(ReqBody.City) > 0 then return ReqBody.City end return '' "
+                                }
+                            ]
+                        },
+                        "OrgName": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if type(ReqBody.OrgName) == 'string' and string.len(ReqBody.OrgName) > 0 then return ReqBody.OrgName end return '' "
+                                }
+                            ]
+                        },
+                        "OrgUnit": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if type(ReqBody.OrgUnit) == 'string' and string.len(ReqBody.OrgUnit) > 0 then return ReqBody.OrgUnit end return '' "
+                                }
+                            ]
+                        },
+                        "AlternativeNames": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if ReqBody.AlternativeNames == nil then return {} end return ReqBody.AlternativeNames"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/CertificateService",
+                            "Interface": "bmc.kepler.CertificateService",
+                            "Name": "StartGenerateCSR",
+                            "Params": [
+                                "${ReqBody/Country}",
+                                "${Statements/State()}",
+                                "${Statements/City()}",
+                                "${Statements/OrgName()}",
+                                "${Statements/OrgUnit()}",
+                                "${ReqBody/CommonName}",
+                                "${Statements/AlternativeNames()}"
+                            ],
+                            "Destination": {
+                                "FilePath": "FilePath",
+                                "TaskId": "TaskId"
+                            },
+                            "PostTaskProcess": [
+                                {
+                                    "Type": "ChangeOwner",
+                                    "Params": [
+                                        "/tmp/server.csr"
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/Services/WEBService/ImportCertificate",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "CertificateType": {
+                                "Type": "string",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "Server",
+                                            "Custom"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "Content": {
+                                "Type": "string",
+                                "Required": true
+                            },
+                            "Password": {
+                                "Type": "string",
+                                "Required": false,
+                                "Sensitive": true
+                            }
+                        }
+                    },
+                    "RspBody": {},
+                    "Statements": {
+                        "IsImportActionPermitted": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.utils.is_import_permitted('URI', ReqBody.Content, 'cert', 'Content', ProcessingFlow[1].Destination.Result)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/1/Security/File",
+                            "Interface": "bmc.kepler.Managers.Security.File",
+                            "Name": "IsPermitted",
+                            "Params": [
+                                "${ReqBody/Content}",
+                                "rw"
+                            ],
+                            "Destination": {
+                                "Result": "Result"
+                            }
+                        },
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/CertificateService",
+                            "Interface": "bmc.kepler.CertificateService",
+                            "Name": "ImportCert",
+                            "Params": [
+                                1,
+                                "URI",
+                                "${ReqBody/Content}",
+                                0
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            },
+                            "CallIf": {
+                                "${ReqBody/CertificateType}": "Server",
+                                "${Statements/IsImportActionPermitted()}": true
+                            }
+                        },
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/CertificateService",
+                            "Interface": "bmc.kepler.CertificateService",
+                            "Name": "ImportCertWithKey",
+                            "Params": [
+                                1,
+                                "URI",
+                                "${ReqBody/Content}",
+                                "${ReqBody/Password}"
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            },
+                            "CallIf": {
+                                "${ReqBody/CertificateType}": "Custom",
+                                "${ReqBody/Password}": "#WITH",
+                                "${Statements/IsImportActionPermitted()}": true
+                            }
+                        },
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/CertificateService",
+                            "Interface": "bmc.kepler.CertificateService",
+                            "Name": "ImportCertWithKey",
+                            "Params": [
+                                1,
+                                "URI",
+                                "${ReqBody/Content}",
+                                ""
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            },
+                            "CallIf": {
+                                "${ReqBody/CertificateType}": "Custom",
+                                "${ReqBody/Password}": "#WITHOUT",
+                                "${Statements/IsImportActionPermitted()}": true
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/AccessMgnt/CertUpdateService/ImportClientCert",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "Content": {
+                                "Type": "string",
+                                "Required": true
+                            },
+                            "Password": {
+                                "Type": "string",
+                                "Required": false,
+                                "Sensitive": true
+                            }
+                        }
+                    },
+                    "RspBody": {},
+                    "Statements": {
+                        "IsImportActionPermitted": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.utils.is_import_permitted('URI', ReqBody.Content, 'cert', 'Content', ProcessingFlow[1].Destination.Result)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/1/Security/File",
+                            "Interface": "bmc.kepler.Managers.Security.File",
+                            "Name": "IsPermitted",
+                            "Params": [
+                                "${ReqBody/Content}",
+                                "rw"
+                            ],
+                            "Destination": {
+                                "Result": "Result"
+                            }
+                        },
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/CertificateService",
+                            "Interface": "bmc.kepler.CertificateService",
+                            "Name": "ImportCertWithKey",
+                            "Params": [
+                                1,
+                                "URI",
+                                "${ReqBody/Content}",
+                                "${ReqBody/Password}"
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            },
+                            "CallIf": {
+                                "${ReqBody/Password}": "#WITH",
+                                "${Statements/IsImportActionPermitted()}": true
+                            }
+                        },
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/CertificateService",
+                            "Interface": "bmc.kepler.CertificateService",
+                            "Name": "ImportCertWithKey",
+                            "Params": [
+                                1,
+                                "URI",
+                                "${ReqBody/Content}",
+                                ""
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            },
+                            "CallIf": {
+                                "${ReqBody/Password}": "#WITHOUT",
+                                "${Statements/IsImportActionPermitted()}": true
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/AccessMgnt/CertMgnt/:id/DeleteCrlCertificate",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "Privilege": "SecurityMgmt",
+                    "ResourceExist": {
+                        "${Statements/IsValidCert()}": true
+                    },
+                    "Statements": {
+                        "IsValidCert": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.certificates.is_valid_cert(Uri.id)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/1/Certificates/${Uri/id}",
+                            "Interface": "bmc.kepler.CertificateService.Certificate.CA",
+                            "Name": "DeleteCRL"
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

@@ -1,0 +1,404 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/KvmService",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#HwKvmService.HwKvmService",
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/KvmService",
+                        "@odata.type": "#HwKvmService.v1_0_0.HwKvmService",
+                        "Id": "KvmService",
+                        "Name": "Kvm Service",
+                        "MaximumNumberOfSessions": "${ProcessingFlow[1]/Destination/SessionMaxCount}",
+                        "NumberOfActivatedSessions": "${Statements/ActivatedSessionsNum()}",
+                        "ActivatedSessionsType": "${Statements/ActivatedSessionsType()}",
+                        "EncryptionConfigurable": false,
+                        "EncryptionEnabled": true,
+                        "PersistentUSBConnectionEnabled": "${ProcessingFlow[4]/Destination/PersistentUSBConnectionEnabled}",
+                        "SessionTimeoutMinutes": "${Statements/SessionTimeoutMinutes()}",
+                        "AutoOSLockEnabled": "${ProcessingFlow[4]/Destination/AutoOSLockEnabled}",
+                        "AutoOSLockType": "${ProcessingFlow[4]/Destination/AutoOSLockType}",
+                        "AutoOSLockKey": "${ProcessingFlow[4]/Destination/AutoOSLockKey}",
+                        "VisibleJavaKvm": false,
+                        "Actions": {
+                            "#KvmService.SetKvmKey": {
+                                "target": "/redfish/v1/Managers/${Uri/managerid}/KvmService/Actions/KvmService.SetKvmKey",
+                                "@Redfish.ActionInfo": "/redfish/v1/Managers/${Uri/managerid}/KvmService/SetKvmKeyActionInfo"
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "GetSessionMembers": {
+                            "Input": "${ProcessingFlow[2]/Destination/Members}",
+                            "Steps": [
+                                {
+                                    "Type": "Expand",
+                                    "Formula": "1"
+                                }
+                            ]
+                        },
+                        "ActivatedSessionsNum": {
+                            "Input": "${Statements/GetSessionMembers()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Managers/KvmService/get_kvm_activated_sessions.lua"
+                                }
+                            ]
+                        },
+                        "ActivatedSessionsType": {
+                            "Input": "${Statements/GetSessionMembers()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Managers/KvmService/get_kvm_session_mode.lua"
+                                }
+                            ]
+                        },
+                        "SessionTimeoutMinutes": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return ProcessingFlow[5].Destination.SessionTimeout // 60"
+                                }
+                            ]
+                        },
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/SessionService/KVM",
+                            "Interface": "bmc.kepler.SessionService",
+                            "Destination": {
+                                "SessionMaxCount": "SessionMaxCount"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/SessionService/Sessions",
+                            "Interface": "bmc.kepler.SessionService.Session",
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/SessionService/KVM",
+                            "Interface": "bmc.kepler.SessionService",
+                            "Destination": {
+                                "SessionMode": "SessionMode"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/GraphicalConsole",
+                            "Interface": "bmc.kepler.Managers.GraphicalConsole",
+                            "Destination": {
+                                "PersistentUSBConnectionEnabled": "PersistentUSBConnectionEnabled",
+                                "AutoOSLockEnabled": "AutoOSLockEnabled",
+                                "AutoOSLockType": "AutoOSLockType",
+                                "AutoOSLockKey": "AutoOSLockKey"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/SessionService/KVM",
+                            "Interface": "bmc.kepler.SessionService",
+                            "Destination": {
+                                "SessionTimeout": "SessionTimeout"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "PersistentUSBConnectionEnabled": {
+                                "Type": "boolean"
+                            },
+                            "SessionTimeoutMinutes": {
+                                "Type": "integer",
+                                "Validator": [
+                                    {
+                                        "Type": "Range",
+                                        "Formula": [
+                                            0,
+                                            480
+                                        ]
+                                    }
+                                ]
+                            },
+                            "AutoOSLockEnabled": {
+                                "Type": "boolean"
+                            },
+                            "AutoOSLockType": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "Custom",
+                                            "Windows"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "AutoOSLockKey": {
+                                "Type": "array",
+                                "Items": {
+                                    "Type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "SessionTimeout": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return ReqBody.SessionTimeoutMinutes and ReqBody.SessionTimeoutMinutes * 60 or nil"
+                                }
+                            ]
+                        },
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/GraphicalConsole",
+                            "Interface": "bmc.kepler.Managers.GraphicalConsole",
+                            "Name": "SetPersisUSBConnEnabled",
+                            "Params": [
+                                "${ReqBody/PersistentUSBConnectionEnabled}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/PersistentUSBConnectionEnabled}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/SessionService/KVM",
+                            "Interface": "bmc.kepler.SessionService",
+                            "Source": {
+                                "SessionTimeout": "${Statements/SessionTimeout()}"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/GraphicalConsole",
+                            "Interface": "bmc.kepler.Managers.GraphicalConsole",
+                            "Source": {
+                                "AutoOSLockEnabled": "${ReqBody/AutoOSLockEnabled}",
+                                "AutoOSLockType": "${ReqBody/AutoOSLockType}",
+                                "AutoOSLockKey": "${ReqBody/AutoOSLockKey}"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/bmc/kepler/SessionService/Sessions/:sessionid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "SessionType": "${ProcessingFlow[1]/Destination/SessionType}",
+                        "SessionId": "${ProcessingFlow[1]/Destination/SessionId}"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/SessionService/Sessions/${Uri/sessionid}",
+                            "Interface": "bmc.kepler.SessionService.Session",
+                            "Destination": {
+                                "SessionType": "SessionType",
+                                "SessionId": "SessionId"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/KvmService/Actions/KvmService.SetKvmKey",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "Id": {
+                                "Type": "integer"
+                            },
+                            "IdExt": {
+                                "Type": "string"
+                            },
+                            "SecretKey": {
+                                "Sensitive": true,
+                                "Type": "string",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Length",
+                                        "Formula": [
+                                            64,
+                                            64
+                                        ]
+                                    }
+                                ]
+                            },
+                            "Mode": {
+                                "Type": "string",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "Shared",
+                                            "Private"
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "RspBody": {
+                        "@odata.type": "#Message.v1_0_0.Message",
+                        "MessageId": "Base.1.0.Success",
+                        "RelatedProperties": [],
+                        "Message": "Successfully Completed Request",
+                        "MessageArgs": [],
+                        "Severity": "OK",
+                        "Resolution": "None"
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        },
+                        "State": {
+                            "Input": "${ReqBody/Mode}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "Shared",
+                                            "To": 0
+                                        },
+                                        {
+                                            "Case": "Private",
+                                            "To": 1
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/SessionService/Sessions",
+                            "Interface": "bmc.kepler.SessionService.Sessions",
+                            "Name": "SetKvmKey",
+                            "Params": [
+                                "${ReqBody/SecretKey}",
+                                "${Statements/State()}"
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/KvmService/SetKvmKeyActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "Get",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/KvmService/SetKvmKeyActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "SetKvmKeyActionInfo",
+                        "Name": "Set Kvm Key Action Info",
+                        "Parameters": [
+                            {
+                                "Name": "Id",
+                                "Required": true,
+                                "DataType": "Number"
+                            },
+                            {
+                                "Name": "IdExt",
+                                "Required": true,
+                                "DataType": "String"
+                            },
+                            {
+                                "Name": "SecretKey",
+                                "Required": true,
+                                "DataType": "String"
+                            },
+                            {
+                                "Name": "Mode",
+                                "Required": true,
+                                "DataType": "String",
+                                "AllowableValues": [
+                                    "Shared",
+                                    "Private"
+                                ]
+                            }
+                        ],
+                        "Oem": {}
+                    }
+                }
+            ]
+        }
+    ]
+}

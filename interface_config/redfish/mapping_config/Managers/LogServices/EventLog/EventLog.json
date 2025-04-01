@@ -1,0 +1,517 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/LogServices/EventLog",
+            "IgnoreEtags": [
+                "DateTime"
+            ],
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#LogService.LogService",
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/LogServices/EventLog",
+                        "@odata.type": "#LogService.v1_0_3.LogService",
+                        "Id": "EventLog",
+                        "Name": "Event Log",
+                        "MaxNumberOfRecords": "${ProcessingFlow[1]/Destination/MaxEventCount}",
+                        "OverWritePolicy": "${Statements/GetEventMode()}",
+                        "DateTime": "${ProcessingFlow[3]/Destination/DateTime}",
+                        "DateTimeLocalOffset": "${ProcessingFlow[3]/Destination/DateTimeLocalOffset}",
+                        "ServiceEnabled": "true",
+                        "Entries": {
+                            "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/LogServices/EventLog/Entries"
+                        },
+                        "Actions": {
+                            "#LogService.ClearLog": {
+                                "target": "/redfish/v1/Managers/${Uri/managerid}/LogServices/EventLog/Actions/LogService.ClearLog",
+                                "@Redfish.ActionInfo": "/redfish/v1/Managers/${Uri/managerid}/LogServices/EventLog/ClearLogActionInfo"
+                            }
+                        },
+                        "Oem": {
+                            "{{OemIdentifier}}": {
+                                "HealthEvent": "${Statements/HealthEvent()}",
+                                "ObjectTypeList": "${Statements/ObjectTypeList()}"
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "HealthEvent": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.event.get_HealthEvent(ProcessingFlow[4].Destination, ProcessingFlow[5].Destination)"
+                                }
+                            ]
+                        },
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        },
+                        "ObjectTypeList": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.event.get_object_type_list(ProcessingFlow[6].Destination.ComponentTypes)"
+                                }
+                            ]
+                        },
+                        "GetEventMode": {
+                            "Input": "${ProcessingFlow[1]/Destination/EventMode}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": "WrapsWhenFull"
+                                        },
+                                        {
+                                            "Case": 1,
+                                            "To": "NeverOverWrites"
+                                        },
+                                        {
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/Events",
+                            "Interface": "bmc.kepler.Systems.Events",
+                            "Destination": {
+                                "MaxEventCount": "MaxEventCount",
+                                "EventMode": "EventMode"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Managers",
+                            "Interface": "bmc.kepler.Managers.Time",
+                            "Destination": {
+                                "Members": "TimeIntfs"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[2]/Destination/TimeIntfs[1]}",
+                            "Interface": "bmc.kepler.Managers.Time",
+                            "Destination": {
+                                "DateTime": "DateTime",
+                                "TimeZoneName": "DateTimeLocalOffset"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/1/Events",
+                            "Interface": "bmc.kepler.Systems.Events",
+                            "Name": "GetAlarmList",
+                            "Params": [
+                                0,
+                                10000,
+                                {}
+                            ],
+                            "Destination": {
+                                "EventList": "EventList"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/Events",
+                            "Interface": "bmc.kepler.Systems.Events",
+                            "Destination": {
+                                "MajorVersion": "MajorVersion",
+                                "MinorVersion": "MinorVersion"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/1/Components",
+                            "Interface": "bmc.kepler.Systems.Components",
+                            "Name": "GetComponentTypes",
+                            "Destination": {
+                                "ComponentTypes": "ComponentTypes"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "OverWritePolicy": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "WrapsWhenFull",
+                                            "NeverOverWrites"
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        },
+                        "SetEventMode": {
+                            "Input": "${ReqBody/OverWritePolicy}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "WrapsWhenFull",
+                                            "To": 0
+                                        },
+                                        {
+                                            "Case": "NeverOverWrites",
+                                            "To": 1
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/Events",
+                            "Interface": "bmc.kepler.Systems.Events",
+                            "Source": {
+                                "EventMode": "${Statements/SetEventMode()}"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/LogServices/EventLog/Entries",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true,
+                        "${Statements/IsValidSkip()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#LogEntryCollection.LogEntryCollection",
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/LogServices/EventLog/Entries",
+                        "@odata.type": "#LogEntryCollection.LogEntryCollection",
+                        "Name": "Log Service Collection",
+                        "Description": "Collection of Logs for this Manager",
+                        "Members@odata.count": "${ProcessingFlow[1]/Destination/CurEventCount}",
+                        "Members": "${Statements/Members()}",
+                        "Members@odata.nextLink": "${Statements/NextLink()}"
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        },
+                        "IsValidSkip": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/LogServices/Entries/check_is_valid_skip.lua"
+                                }
+                            ]
+                        },
+                        "Members": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.entries.get_members(ProcessingFlow[1].Destination.CurEventCount, Query.Skip, Query.Top, 'Managers')"
+                                },
+                                {
+                                    "Type": "L-Pair",
+                                    "Formula": "@odata.id"
+                                }
+                            ]
+                        },
+                        "NextLink": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "get_entries_nextLink.lua"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/Events",
+                            "Interface": "bmc.kepler.Systems.Events",
+                            "Destination": {
+                                "CurEventCount": "CurEventCount"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },    
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/LogServices/EventLog/ClearLogActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/LogServices/EventLog/ClearLogActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "ClearLogActionInfo",
+                        "Name": "Clear Log Action Info",
+                        "Parameters": [],
+                        "Oem": {}
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/LogServices/EventLog/Actions/LogService.ClearLog",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {}
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Chassis/1/Sensors",
+                            "Interface": "bmc.kepler.Chassis.Sensors",
+                            "Name": "ClearSel",
+                            "Params": []
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/LogServices/EventLog/Entries/:entriesid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true,
+                        "${Statements/IsEntriesIdNumber()}": true,
+                        "${Statements/IsEntriesIdValid()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#LogEntry.LogEntry",
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/LogServices/EventLog/Entries/${Uri/entriesid}",
+                        "@odata.type": "#LogEntry.v1_8_0.LogEntry",
+                        "Id": "${Statements/RecordId()}",
+                        "Name": "Log Entry ${Statements/RecordId()}",
+                        "Description": "System Event Log",
+                        "Severity": "${Statements/SeverityStatus()}",
+                        "Created": "${Statements/TimestampRes()}",
+                        "EventTimestamp": "${Statements/TimestampRes()}",
+                        "Resolved": "${Statements/Resolved()}",
+                        "EntryType": "Event",
+                        "EventId": "${Statements/EventCode()}",
+                        "EventType": "Alert",
+                        "Message": "${Statements/Description()}",
+                        "MessageId": "${Statements/MessageId()}",
+                        "MessageArgs": "${Statements/MessageArgs()}"
+                    },
+                    "Statements": {
+                        "IsEntriesIdNumber": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if string.sub(Uri.entriesid, 1, 1) == '0' then return false end local id = tonumber(Uri.entriesid) return id ~= nil and id <= 65535 and id > 0"
+                                }
+                            ]
+                        },
+                        "IsEntriesIdValid": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.entries.is_valid_entries_id(ProcessingFlow[1].Destination.EventList)"
+                                }
+                            ]
+                        },
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        },
+                        "Timestamp": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.entries.get_timestamp(ProcessingFlow[1].Destination.EventList)"
+                                }
+                            ]
+                        },
+                        "TimestampRes": {
+                            "Input": "${Statements/Timestamp()}",
+                            "Steps": [
+                                {
+                                    "Type": "DateFormat",
+                                    "Formula": [
+                                        "%Y-%m-%dT%H:%M:%S",
+                                        true
+                                    ]
+                                }
+                            ]
+                        },
+                        "RecordId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.entries.get_record(ProcessingFlow[1].Destination.EventList)"
+                                }
+                            ]
+                        },
+                        "EventCode": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.entries.get_code(ProcessingFlow[1].Destination.EventList)"
+                                }
+                            ]
+                        },
+                        "Description": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.entries.get_desc(ProcessingFlow[1].Destination.EventList)"
+                                }
+                            ]
+                        },
+                        "MessageId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.entries.get_message_id(ProcessingFlow[1].Destination.EventList, ProcessingFlow[2].Destination.MajorVersion, ProcessingFlow[2].Destination.MinorVersion)"
+                                }
+                            ]
+                        },
+                        "MessageArgs": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.entries.get_message_args(ProcessingFlow[1].Destination.EventList)"
+                                }
+                            ]
+                        },
+                        "SeverityStatus": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.entries.get_severity_status(ProcessingFlow[1].Destination.EventList)"
+                                }
+                            ]
+                        },
+                        "Entriesid": {
+                            "Input": "${Uri/entriesid}",
+                            "Steps": [
+                                {
+                                    "Type": "Convert",
+                                    "Formula": "StringToNumber"
+                                }
+                            ]
+                        },
+                        "Resolved": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.entries.get_resolved(ProcessingFlow[1].Destination.EventList)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/1/Events",
+                            "Interface": "bmc.kepler.Systems.Events",
+                            "Name": "GetEventList",
+                            "Params": [
+                                "${Statements/Entriesid()}",
+                                1,
+                                {}
+                            ],
+                            "Destination": {
+                                "EventList": "EventList"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/Events",
+                            "Interface": "bmc.kepler.Systems.Events",
+                            "Destination": {
+                                "MajorVersion": "MajorVersion",
+                                "MinorVersion": "MinorVersion"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

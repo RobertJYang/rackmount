@@ -1,0 +1,394 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/VncService",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#HwVncService.HwVncService",
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/VncService",
+                        "@odata.type": "#HwVncService.v1_0_0.HwVncService",
+                        "Id": "VncService",
+                        "Name": "Vnc Service",
+                        "SSLEncryptionEnabled": "${ProcessingFlow[1]/Destination/SSLEncryptionEnabled}",
+                        "Password": null,
+                        "PasswordValidityDays": "${Statements/PasswordValidityDays()}",
+                        "KeyboardLayout": "${ProcessingFlow[1]/Destination/KeyboardLayout}",
+                        "MaximumNumberOfSessions": "${ProcessingFlow[2]/Destination/SessionMaxCount}",
+                        "NumberOfActivatedSessions": "${Statements/ActivatedSessionsNum()}",
+                        "SessionTimeoutMinutes": "${Statements/SessionTimeoutMinutes()}",
+                        "SessionMode": "${Statements/ActivatedSessionsMode()}",
+                        "LoginRule": "${Statements/LoginRule()}",
+                        "PasswordRulePolicy": "${Statements/GetPasswordRulePolicy()}",
+                        "PasswordPattern": "${ProcessingFlow[5]/Destination/Pattern}",  
+                        "Links": {
+                            "Sessions": "${Statements/GetSessionsLink()}"
+                        }
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        },
+                        "SessionTimeoutMinutes": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return ProcessingFlow[2].Destination.SessionTimeout // 60"
+                                }
+                            ]
+                        },
+                        "GetSessionMembers": {
+                            "Input": "${ProcessingFlow[3]/Destination/Members}",
+                            "Steps": [
+                                {
+                                    "Type": "Expand",
+                                    "Formula": "1"
+                                }
+                            ]
+                        },
+                        "ActivatedSessionsNum": {
+                            "Input": "${Statements/GetSessionMembers()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Managers/VncService/get_vnc_activated_sessions.lua"
+                                }
+                            ]
+                        },
+                        "ActivatedSessionsMode": {
+                            "Input": "${Statements/GetSessionMembers()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Managers/VncService/get_vnc_session_mode.lua"
+                                }
+                            ]
+                        },
+                        "LoginRule": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.account.get_login_rule(1, ProcessingFlow[4].Destination.LoginRuleIds)"
+                                }
+                            ]
+                        },
+                        "GetSessionsLink": {
+                            "Input": "${Statements/GetSessionMembers()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Managers/VncService/get_vnc_sessions_id.lua"
+                                },
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/redfish/v1/SessionService/Sessions/"
+                                },
+                                {
+                                    "Type": "L-Pair",
+                                    "Formula": "@odata.id"
+                                }
+                            ]
+                        },
+                        "PasswordValidityDays": {
+                            "Input": "${ProcessingFlow[4]/Destination/PasswordExpiration}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 4294967295,
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetPasswordRulePolicy": {
+                            "Input": "${ProcessingFlow[5]/Destination/Policy}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 1,
+                                            "To": "Default"
+                                        },
+                                        {
+                                            "Case": 2,
+                                            "To": "Customized"
+                                        },
+                                        {
+                                            "Case": 3,
+                                            "To": "Hybrid"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/VncService",
+                            "Interface": "bmc.kepler.Managers.VncService",
+                            "Destination": {
+                                "SSLEncryptionEnabled": "SSLEncryptionEnabled",
+                                "KeyboardLayout": "KeyboardLayout"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/SessionService/VNC",
+                            "Interface": "bmc.kepler.SessionService",
+                            "Destination": {
+                                "SessionTimeout": "SessionTimeout",
+                                "SessionMaxCount": "SessionMaxCount",
+                                "SessionMode": "SessionMode"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/SessionService/Sessions",
+                            "Interface": "bmc.kepler.SessionService.Session",
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/Accounts/18",
+                            "Interface": "bmc.kepler.AccountService.ManagerAccount",
+                            "Destination": {
+                                "PasswordExpiration": "PasswordExpiration",
+                                "LoginRuleIds": "LoginRuleIds"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/PasswordPolicys/VNC",
+                            "Interface": "bmc.kepler.AccountService.PasswordPolicy",
+                            "Destination": {
+                                "Policy": "Policy",
+                                "Pattern": "Pattern"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "SSLEncryptionEnabled": {
+                                "Type": "boolean"
+                            },
+                            "KeyboardLayout": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "en",
+                                            "jp",
+                                            "de"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "SessionTimeoutMinutes": {
+                                "Type": "integer",
+                                "Validator": [
+                                    {
+                                        "Type": "Range",
+                                        "Formula": [
+                                            0,
+                                            480
+                                        ]
+                                    }
+                                ]
+                            },
+                            "Password": {
+                                "Type": "string",
+                                "Sensitive": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Length",
+                                        "Formula": [
+                                            1,
+                                            8
+                                        ]
+                                    }
+                                ]
+                            },
+                            "LoginRule": {
+                                "Type": "array",
+                                "Items": {
+                                    "Type": "string",
+                                    "Validator": [
+                                        {
+                                            "Type": "Enum",
+                                            "Formula": [
+                                                "Rule1",
+                                                "Rule2",
+                                                "Rule3"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            },
+                            "PasswordRulePolicy": {
+                                "LockdownAllow": false,
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "Default",
+                                            "Customized",
+                                            "Hybrid"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "PasswordPattern": {
+                                "LockdownAllow": false,
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Length",
+                                        "Formula": [
+                                            0,
+                                            255
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        },
+                        "SessionTimeout": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return ReqBody.SessionTimeoutMinutes and ReqBody.SessionTimeoutMinutes * 60 or nil"
+                                }
+                            ]
+                        },
+                        "ParsePasswordRulePolicy": {
+                            "Input": "${ReqBody/PasswordRulePolicy}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "Default",
+                                            "To": 1
+                                        },
+                                        {
+                                            "Case": "Customized",
+                                            "To": 2
+                                        },
+                                        {
+                                            "Case": "Hybrid",
+                                            "To": 3
+                                        },
+                                        {
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/VncService",
+                            "Interface": "bmc.kepler.Managers.VncService",
+                            "Name": "SetSSLEncryptionEnabled",
+                            "Params": [
+                                "${ReqBody/SSLEncryptionEnabled}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/SSLEncryptionEnabled}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/VncService",
+                            "Interface": "bmc.kepler.Managers.VncService",
+                            "Name": "SetKeyboardLayout",
+                            "Params": [
+                                "${ReqBody/KeyboardLayout}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/KeyboardLayout}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/SessionService/VNC",
+                            "Interface": "bmc.kepler.SessionService",
+                            "Source": {
+                                "SessionTimeout": "${Statements/SessionTimeout()}"
+                            },
+                            "CallIf": {
+                                "${ReqBody/SessionTimeoutMinutes}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/AccountService/Accounts/18",
+                            "Interface": "bmc.kepler.AccountService.ManagerAccount",
+                            "Name": "ChangePwd",
+                            "Params": [
+                                "${ReqBody/Password}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/Password}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/Accounts/18",
+                            "Interface": "bmc.kepler.AccountService.ManagerAccount",
+                            "Source": {
+                                "LoginRuleIds": "${ReqBody/LoginRule}"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/PasswordPolicys/VNC",
+                            "Interface": "bmc.kepler.AccountService.PasswordPolicy",
+                            "Source": {
+                                "Policy": "${Statements/ParsePasswordRulePolicy()}",
+                                "Pattern": "${ReqBody/PasswordPattern}"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

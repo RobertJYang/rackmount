@@ -1,0 +1,773 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/SmtpService",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#HwSmtpService.HwSmtpService",
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/SmtpService",
+                        "@odata.type": "#HwSmtpService.v1_0_0.HwSmtpService",
+                        "Id": "SmtpService",
+                        "Name": "Smtp",
+                        "ServiceEnabled": "${ProcessingFlow[1]/Destination/ServiceEnabled}",
+                        "CertVerificationEnabled": "${ProcessingFlow[1]/Destination/CertVerificationEnabled}",
+                        "AnonymousLoginEnabled": "${ProcessingFlow[2]/Destination/AnonymousLoginEnabled}",
+                        "ServerAddress": "${Statements/ServerAddress()}",
+                        "ServerPort": "${ProcessingFlow[1]/Destination/ServerPort}",
+                        "TLSEnabled": "${ProcessingFlow[1]/Destination/TLSEnabled}",
+                        "SenderUserName": "${Statements/SenderUserName()}",
+                        "SenderPassword": null,
+                        "SenderAddress": "${Statements/SenderAddress()}",
+                        "EmailSubject": "${Statements/EmailSubject()}",
+                        "EmailSubjectContains": "${ProcessingFlow[2]/Destination/EmailSubjectContains}",
+                        "AlarmSeverity": "${Statements/AlarmSeverity()}",
+                        "RootCertificate": "${Statements/RootCertificate()[1]}",
+                        "RecipientAddresses": "${Statements/RecipientAddresses()}",
+                        "ReportType": "${Statements/GetReportType()}",
+                        "Actions": {
+                            "#SmtpService.SubmitTestEvent": {
+                                "target": "/redfish/v1/Managers/${Uri/managerid}/SmtpService/Actions/SmtpService.SubmitTestEvent",
+                                "@Redfish.ActionInfo": "/redfish/v1/Managers/${Uri/managerid}/SmtpService/SubmitTestEventActionInfo"
+                            },
+                            "#SmtpService.ImportRootCertificate": {
+                                "target": "/redfish/v1/Managers/${Uri/managerid}/SmtpService/Actions/SmtpService.ImportRootCertificate",
+                                "@Redfish.ActionInfo": "/redfish/v1/Managers/${Uri/managerid}/SmtpService/ImportRootCertificateActionInfo"
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "ServerAddress": {
+                            "Input": "${ProcessingFlow[1]/Destination/ServerAddress}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "SenderUserName": {
+                            "Input": "${ProcessingFlow[3]/Destination/SenderUserName}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "SenderAddress": {
+                            "Input": "${ProcessingFlow[3]/Destination/SenderAddress}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "EmailSubject": {
+                            "Input": "${ProcessingFlow[2]/Destination/EmailSubject}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "AlarmSeverity": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.alarm.get_severity_name(ProcessingFlow[1].Destination.AlarmSeverity)"
+                                }
+                            ]
+                        },
+                        "RootCertificate": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.certificate.get_ca_cert_info(0, false, false, 0, ProcessingFlow[5].Destination.CertificatesList)"
+                                }
+                            ]
+                        },
+                        "RecipientAddresses": {
+                            "Input": "${ProcessingFlow[4]/Destination/RecipientAddresses}",
+                            "Steps": [
+                                {
+                                    "Type": "Expand",
+                                    "Formula": "1"
+                                }
+                            ]
+                        },
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        },
+                        "GetReportType": {
+                            "Input": "${ProcessingFlow[1]/Destination/ReportType}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "Event",
+                                            "To": "OemEvent"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/EventService/Subscriptions/Smtp",
+                            "Interface": "bmc.kepler.EventService.Subscriptions.Smtp",
+                            "Destination": {
+                                "Enabled": "ServiceEnabled",
+                                "Address": "ServerAddress",
+                                "Port": "ServerPort",
+                                "TLSEnabled": "TLSEnabled",
+                                "ServerAuthEnabled": "CertVerificationEnabled",
+                                "SeverityFilter": "AlarmSeverity",
+                                "EventType": "ReportType"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/EventService/Subscriptions/Smtp",
+                            "Interface": "bmc.kepler.EventService.Subscriptions.Smtp.Email",
+                            "Destination": {
+                                "AnonymousEnabled": "AnonymousLoginEnabled",
+                                "EmailSubject": "EmailSubject",
+                                "EmailSubjectContains": "EmailSubjectContains"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/EventService/Subscriptions/Smtp/Sender",
+                            "Interface": "bmc.kepler.EventService.Subscriptions.Smtp.Sender",
+                            "Destination": {
+                                "Username": "SenderUserName",
+                                "FromAddress": "SenderAddress"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/EventService/Subscriptions/Smtp/Receivers",
+                            "Destination": {
+                                "Members": "RecipientAddresses"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/Certificates",
+                            "Interface": "bmc.kepler.CertificateService.Certificate",
+                            "Destination": {
+                                "Members": "CertificatesList"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "ServiceEnabled": {
+                                "Type": "boolean"
+                            },
+                            "CertVerificationEnabled": {
+                                "Type": "boolean"
+                            },
+                            "AnonymousLoginEnabled": {
+                                "Type": "boolean"
+                            },
+                            "ServerAddress": {
+                                "Type": "string"
+                            },
+                            "ServerPort": {
+                                "Type": "integer",
+                                "Validator": [
+                                    {
+                                        "Type": "Range",
+                                        "Formula": [
+                                            1,
+                                            65535
+                                        ]
+                                    }
+                                ]
+                            },
+                            "TLSEnabled": {
+                                "Type": "boolean"
+                            },
+                            "SenderUserName": {
+                                "Type": "string"
+                            },
+                            "SenderPassword": {
+                                "Type": "string",
+                                "Sensitive": true
+                            },
+                            "SenderAddress": {
+                                "Type": "string"
+                            },
+                            "EmailSubject": {
+                                "Type": "string"
+                            },
+                            "EmailSubjectContains": {
+                                "Type": "array",
+                                "uniqueItems": true,
+                                "Items": {
+                                    "Type": "string",
+                                    "Validator": [
+                                        {
+                                            "Type": "Enum",
+                                            "Formula": [
+                                                "HostName",
+                                                "BoardSN",
+                                                "ProductAssetTag"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            },
+                            "AlarmSeverity": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "null",
+                                            "Normal",
+                                            "Minor",
+                                            "Major",
+                                            "Critical"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "RecipientAddresses": {
+                                "Type": "array",
+                                "Items": {
+                                    "Type": "object",
+                                    "Properties": {
+                                        "Enabled": {
+                                            "Type": "boolean"
+                                        },
+                                        "EmailAddress": {
+                                            "Type": "string"
+                                        },
+                                        "Description": {
+                                            "Type": "string"
+                                        }
+                                    }
+                                }
+                            },
+                            "ReportType": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "OemEvent",
+                                            "SEL"
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "SeverityFilter": {
+                            "Input": "${ReqBody/AlarmSeverity}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.alarm.get_severity_mask(Input)"
+                                }
+                            ]
+                        },
+                        "PasswordChanged": {
+                            "Input": "${ReqBody/SenderPassword}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": null,
+                                            "To": false
+                                        },
+                                        {
+                                            "To": true
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetReportType": {
+                            "Input": "${ReqBody/ReportType}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "OemEvent",
+                                            "To": "Event"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/EventService/Subscriptions/Smtp",
+                            "Interface": "bmc.kepler.EventService.Subscriptions.Smtp",
+                            "Source": {
+                                "Enabled": "${ReqBody/ServiceEnabled}",
+                                "Port": "${ReqBody/ServerPort}",
+                                "TLSEnabled": "${ReqBody/TLSEnabled}",
+                                "ServerAuthEnabled": "${ReqBody/CertVerificationEnabled}",
+                                "SeverityFilter": "${Statements/SeverityFilter()}",
+                                "EventType": "${Statements/GetReportType()}"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/EventService/Subscriptions/Smtp",
+                            "Interface": "bmc.kepler.EventService.Subscriptions.Smtp.Email",
+                            "Source": {
+                                "AnonymousEnabled": "${ReqBody/AnonymousLoginEnabled}",
+                                "EmailSubject": "${ReqBody/EmailSubject}",
+                                "EmailSubjectContains": "${ReqBody/EmailSubjectContains}"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/EventService/Subscriptions/Smtp/Sender",
+                            "Interface": "bmc.kepler.EventService.Subscriptions.Smtp.Sender",
+                            "Source": {
+                                "FromAddress": "${ReqBody/SenderAddress}"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/EventService/Subscriptions/Smtp/Sender",
+                            "Interface": "bmc.kepler.EventService.Subscriptions.Smtp.Sender",
+                            "Name": "SetPassword",
+                            "Params": [
+                                "${ReqBody/SenderPassword}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/SenderPassword}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/EventService/Subscriptions/Smtp/Receivers/${#INDEX}",
+                            "Interface": "bmc.kepler.EventService.Subscriptions.Smtp.Receiver",
+                            "Source": {
+                                "Enabled": "${ReqBody/RecipientAddresses[#INDEX]/Enabled}",
+                                "ToAddress": "${ReqBody/RecipientAddresses[#INDEX]/EmailAddress}",
+                                "Description": "${ReqBody/RecipientAddresses[#INDEX]/Description}"
+                            },
+                            "Foreach": "${ReqBody/RecipientAddresses}"
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/EventService/Subscriptions/Smtp",
+                            "Interface": "bmc.kepler.EventService.Subscriptions.Smtp",
+                            "Name": "SetAddress",
+                            "Params": [
+                                "${ReqBody/ServerAddress}",
+                                "${Statements/PasswordChanged()}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/ServerAddress}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/EventService/Subscriptions/Smtp/Sender",
+                            "Interface": "bmc.kepler.EventService.Subscriptions.Smtp.Sender",
+                            "Name": "SetUsername",
+                            "Params": [
+                                "${ReqBody/SenderUserName}",
+                                "${Statements/PasswordChanged()}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/SenderUserName}": "#WITH"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/SmtpService/SubmitTestEventActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/SmtpService/SubmitTestEventActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "SubmitTestEventActionInfo",
+                        "Name": "Submit Test Event Action Info",
+                        "Parameters": [
+                            {
+                                "Name": "MemberId",
+                                "Required": true,
+                                "DataType": "String"
+                            }
+                        ],
+                        "Oem": {}
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/SmtpService/Actions/SmtpService.SubmitTestEvent",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "LockdownAllow": true,
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "MemberId": {
+                                "Type": "string",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Regex",
+                                        "Formula": "^[0-3]{1}$"
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "MemberId": {
+                            "Input": "${ReqBody/MemberId}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "0",
+                                            "To": "1"
+                                        },
+                                        {
+                                            "Case": "1",
+                                            "To": "2"
+                                        },
+                                        {
+                                            "Case": "2",
+                                            "To": "3"
+                                        },
+                                        {
+                                            "Case": "3",
+                                            "To": "4"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/bmc/kepler/EventService/Subscriptions/Smtp/Receivers/"
+                                }
+                            ]
+                        },
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "${Statements/MemberId()}",
+                            "Interface": "bmc.kepler.EventService.Subscriptions.Smtp.Receiver",
+                            "Name": "SubmitTestEvent"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/SmtpService/ImportRootCertificateActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/SmtpService/ImportRootCertificateActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "ImportRootCertificateActionInfo",
+                        "Name": "Import Root Certificate Action Info",
+                        "Parameters": [
+                            {
+                                "Name": "Type",
+                                "Required": true,
+                                "DataType": "String",
+                                "AllowableValues": [
+                                    "text",
+                                    "URI"
+                                ]
+                            },
+                            {
+                                "Name": "Content",
+                                "Required": true,
+                                "DataType": "String"
+                            }
+                        ],
+                        "Oem": {}
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/SmtpService/Actions/SmtpService.ImportRootCertificate",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "Type": {
+                                "Type": "string",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Regex",
+                                        "Formula": "^(text|URI)$"
+                                    }
+                                ]
+                            },
+                            "Content": {
+                                "Type": "string",
+                                "Required": true
+                            }
+                        }
+                    },
+                    "RspBody": {
+                        "MessageId": "${Statements/GetMessageId()}",
+                        "Message": "The certificate has been imported successfully."
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        },
+                        "IsImportActionPermitted": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.certificate.is_import_permitted(ReqBody.Type, ReqBody.Content, 'cert', 'Content', ProcessingFlow[1].Destination.Result)"
+                                }
+                            ]
+                        },
+                        "GetMessageId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.get_registry_prefix()"
+                                },
+                                {
+                                    "Type": "Suffix-Add",
+                                    "Formula": ".1.0.CertImportOKNone"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/1/Security/File",
+                            "Interface": "bmc.kepler.Managers.Security.File",
+                            "Name": "IsPermitted",
+                            "Params": [
+                                "${ReqBody/Content}",
+                                "rw"
+                            ],
+                            "Destination": {
+                                "Result": "Result"
+                            }
+                        },
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/CertificateService",
+                            "Interface": "bmc.kepler.CertificateService",
+                            "Name": "ImportCert",
+                            "Params": [
+                                0,
+                                "${ReqBody/Type}",
+                                "${ReqBody/Content}",
+                                0
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            },
+                            "CallIf": {
+                                "${Statements/IsImportActionPermitted()}": true
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/bmc/kepler/EventService/Subscriptions/Smtp/Receivers/:id",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "MemberId": "${Statements/MemberId()}",
+                        "Enabled": "${ProcessingFlow[1]/Destination/Enabled}",
+                        "EmailAddress": "${Statements/EmailAddress()}",
+                        "Description": "${Statements/Description()}"
+                    },
+                    "Statements": {
+                        "MemberId": {
+                            "Input": "${Uri/id}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "1",
+                                            "To": "0"
+                                        },
+                                        {
+                                            "Case": "2",
+                                            "To": "1"
+                                        },
+                                        {
+                                            "Case": "3",
+                                            "To": "2"
+                                        },
+                                        {
+                                            "Case": "4",
+                                            "To": "3"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "EmailAddress": {
+                            "Input": "${ProcessingFlow[1]/Destination/EmailAddress}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "Description": {
+                            "Input": "${ProcessingFlow[1]/Destination/Description}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/EventService/Subscriptions/Smtp/Receivers/${Uri/id}",
+                            "Interface": "bmc.kepler.EventService.Subscriptions.Smtp.Receiver",
+                            "Destination": {
+                                "Enabled": "Enabled",
+                                "ToAddress": "EmailAddress",
+                                "Description": "Description"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

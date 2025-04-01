@@ -1,0 +1,127 @@
+{
+    "Resources": [
+        {
+            "Uri": "/UI/Rest/Maintenance/VideoPlayLogin",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "LockdownAllow": true,
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "VideoType": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "LocalVideo",
+                                            "OsresetVideo",
+                                            "CaterrorVideo",
+                                            "PoweroffVideo"
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "RspBody": {
+                        "Token": "${ProcessingFlow[1]/Destination/VideoPlayToken}",
+                        "Type": "${ProcessingFlow[1]/Destination/VideoType}",
+                        "Title": "${Statements/GetTitle()}",
+                        "VideoPort": "${ProcessingFlow[2]/Destination/Port}",
+                        "VideoIP": "${Statements/GetServerName()}"
+                    },
+                    "Statements": {
+                        "GetServerName": {
+                            "Input": "${ReqHeader/host}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local server_name, _ = Input:match('^(.*):([0-9]+)$') return (server_name or Input)"
+                                }
+                            ]
+                        },
+                        "GetTitle": {
+                            "Input": [
+                                "${Statements/GetServerName()}",
+                                "${ProcessingFlow[4]/Destination/SystemSerialNumber}"
+                            ],
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local sn = Input[2] or '' return 'Video Player,IP :' .. Input[1] .. ',SN :' .. sn"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/1/GraphicalConsole",
+                            "Interface": "bmc.kepler.Managers.GraphicalConsole",
+                            "Name": "CreateVideoPlayToken",
+                            "Params": [
+                                "${Context/Token}",
+                                "${ReqBody/VideoType}"
+                            ],
+                            "Destination": {
+                                "VideoPlayToken": "VideoPlayToken",
+                                "VideoType": "VideoType"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/NetworkProtocol/Video",
+                            "Interface": "bmc.kepler.Managers.NetworkProtocol.PortConfig",
+                            "Destination": {
+                                "Port": "Port"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.FruData.Overview",
+                                {
+                                    "FruId": 0
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "MainBoardPath"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[3]/Destination/MainBoardPath}",
+                            "Interface": "bmc.kepler.Systems.FruData.System",
+                            "Destination": {
+                                "SystemSerialNumber": "SystemSerialNumber"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/Maintenance/VideoPlayLogout",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/1/GraphicalConsole",
+                            "Interface": "bmc.kepler.Managers.GraphicalConsole",
+                            "Name": "ExitVideoPlay"
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

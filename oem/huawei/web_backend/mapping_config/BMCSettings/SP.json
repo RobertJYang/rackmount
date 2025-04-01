@@ -1,0 +1,300 @@
+{
+    "Resources": [
+        {
+            "Uri": "/UI/Rest/BMCSettings/SP",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "SPDeviceInfoCollectEnabled": "${ProcessingFlow[2]/Destination/SPDeviceInfoCollectEnabled}",
+                        "SPStartEnabled": "${ProcessingFlow[2]/Destination/ConfigFileReady}",
+                        "APPVersion": "${ProcessingFlow[3]/Destination/APPVersion}",
+                        "OSVersion": "${ProcessingFlow[3]/Destination/OSVersion}",
+                        "DataVersion": "${ProcessingFlow[3]/Destination/DataVersion}",
+                        "SPStatus": "${ProcessingFlow[4]/Destination/SPStatus}",
+                        "SPTemplateSupported": "${Statements/GetTempEnabled()}"
+                    },
+                    "Statements": {
+                        "GetTempEnabled": {
+                            "Input": "/UI/Rest/BMCSettings/SPService/TaskTemplates",
+                            "Steps": [
+                                {
+                                    "Type": "Expand"
+                                },
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.sp.get_template_enabled(Input)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Managers.Ums.SP",
+                                {},
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Managers.Ums.SP",
+                            "Destination": {
+                                "SPDeviceInfoCollectEnabled": "SPDeviceInfoCollectEnabled",
+                                "ConfigFileReady": "ConfigFileReady"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Managers.Ums.SP.Version",
+                            "Destination": {
+                                "APPVersion": "APPVersion",
+                                "OSVersion": "OSVersion",
+                                "DataVersion": "DataVersion"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Managers.Ums.SP",
+                            "Name": "GetSPStatus",
+                            "Destination": {
+                                "SPStatus": "SPStatus"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "SPDeviceInfoCollectEnabled": {
+                                "Type": "boolean"
+                            },
+                            "SPStartEnabled": {
+                                "Type": "boolean"
+                            }
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Managers.Ums.SP",
+                                {},
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Managers.Ums.SP",
+                            "Source": {
+                                "SPDeviceInfoCollectEnabled": "${ReqBody/SPDeviceInfoCollectEnabled}",
+                                "ConfigFileReady": "${ReqBody/SPStartEnabled}"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/BMCSettings/SPService/SystemErase",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "Privilege": "BasicSetting",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "ReauthKey": {
+                                "Type": "string",
+                                "Sensitive": true
+                            },
+                            "Components": {
+                                "Type": "array",
+                                "Items": {
+                                    "Type": "object",
+                                    "Properties": {
+                                        "Name": {
+                                            "Type": "string",
+                                            "Validator": [
+                                                {
+                                                    "Type": "Enum",
+                                                    "Formula": [
+                                                        "Disks",
+                                                        "SP",
+                                                        "BIOS",
+                                                        "iBMC"
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "Reauth": "${ReqBody/ReauthKey}",
+                    "Statements": {
+                        "Components": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local req = cjson.json_object_new_object() req['Components'] = ReqBody.Components return cjson.json_object_ordered_encode(req)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Managers.Ums",
+                                {
+                                    "Name": "USB Mass Storage for SP"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Managers.Ums",
+                            "Name": "WriteFile",
+                            "Params": [
+                                13,
+                                "systemerase.json",
+                                "${Statements/Components()}"
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "Type": "DELETE",
+                    "Privilege": "BasicSetting",
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Managers.Ums",
+                                {
+                                    "Name": "USB Mass Storage for SP"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Managers.Ums",
+                            "Name": "ClearDirectory",
+                            "Params": [
+                                13
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/BMCSettings/SPService/Result",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "Status": "${Statements/Results()/Status}",
+                        "SystemErase": {
+                            "SystemEraseFinished": "${Statements/Results()/SystemErase/SystemEraseFinished}",
+                            "Operate": "${Statements/Results()/SystemErase/Operate}",
+                            "Detail": "${Statements/Results()/SystemErase/Detail}",
+                            "ErrorMsg": "${Statements/Results()/SystemErase/ErrorMsg}",
+                            "ConfigFileExist": "${ProcessingFlow[2]/Destination/Result}"
+                        }
+                    },
+                    "Statements": {
+                        "Results": {
+                            "Input": "${ProcessingFlow[3]/Destination/Content}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "bmc_setting/get_results.lua"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Managers.Ums",
+                                {
+                                    "Name": "USB Mass Storage for SP"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Managers.Ums",
+                            "Name": "CheckFileExist",
+                            "Params": [
+                                13,
+                                "systemerase.json"
+                            ],
+                            "Destination": {
+                                "Result": "Result"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}/SP",
+                            "Interface": "bmc.kepler.Managers.Ums.SP",
+                            "Name": "GetSPResult",
+                            "Destination": {
+                                "Content": "Content"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

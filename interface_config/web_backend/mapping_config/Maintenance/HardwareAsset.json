@@ -1,0 +1,130 @@
+{
+    "Resources": [
+        {
+            "Uri": "/UI/Rest/Maintenance/HardwareAsset/Inventory",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "LockdownAllow": true,
+                    "RspBody": {
+                        "TotalCount": "${Statements/GetTotalCount()}",
+                        "List": "${Statements/GetList()}"
+                    },
+                    "Statements": {
+                        "GetList": {
+                            "Input": "${ProcessingFlow[1]/Destination/List}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if not Input or string.len(Input) == 0 then return cjson.json_object_new_object() else return cjson.json_object_ordered_decode(Input) end "
+                                }
+                            ]
+                        },
+                        "GetTotalCount": {
+                            "Input": "${Statements/GetList()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return #Input"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/AssetService/AssetList",
+                            "Interface": "bmc.kepler.AssetService.AssetList",
+                            "Name": "GetAssetList",
+                            "Destination": {
+                                "List": "List"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/Maintenance/HardwareAsset/Change",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "LockdownAllow": true,
+                    "RspBody": {
+                        "TotalCount": "${Statements/GetTotalCount()}",
+                        "List": "${Statements/GetList()}"
+                    },
+                    "Statements": {
+                        "GetList": {
+                            "Input": "${ProcessingFlow[1]/Destination/List}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if not Input or string.len(Input) == 0 then return cjson.json_object_new_object() else return cjson.json_object_ordered_decode(Input) end"
+                                }
+                            ]
+                        },
+                        "GetTotalCount": {
+                            "Input": "${Statements/GetList()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return #Input"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/AssetService/AssetChange",
+                            "Interface": "bmc.kepler.AssetService.AssetChange",
+                            "Name": "GetTrustRecord",
+                            "Destination": {
+                                "List": "List"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/Maintenance/HardwareAsset/Change/UpdateTrustStatus",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "LockdownAllow": false,
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "ReauthKey": {
+                                "Type": "string",
+                                "Sensitive": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Length",
+                                        "Formula": [
+                                            1,
+                                            128
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "Reauth": "${ReqBody/ReauthKey}",
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/AssetService/AssetChange",
+                            "Interface": "bmc.kepler.AssetService.AssetChange",
+                            "Name": "UpdateTrustStatus",
+                            "Params": []
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

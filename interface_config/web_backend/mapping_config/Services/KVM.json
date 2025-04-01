@@ -1,0 +1,308 @@
+{
+    "Resources": [
+        {
+            "Uri": "/UI/Rest/Services/KVM",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "ActivatedSessionsType": "${Statements/GetActivatedSessionsType()}",
+                        "MaximumNumberOfSessions": "${ProcessingFlow[2]/Destination/SessionMaxCount}",
+                        "AutoOSLockKey": "${ProcessingFlow[1]/Destination/AutoOSLockKey}",
+                        "AutoOSLockType": "${ProcessingFlow[1]/Destination/AutoOSLockType}",
+                        "AutoOSLockEnabled": "${ProcessingFlow[1]/Destination/AutoOSLockEnabled}",
+                        "LocalKvmEnabled": "${ProcessingFlow[1]/Destination/LocalKvmEnabled}",
+                        "AutoCloseLocalDisplay": "${ProcessingFlow[1]/Destination/LocalKvmAutoDisable}",
+                        "Port": "${ProcessingFlow[3]/Destination/Port}",
+                        "SessionTimeoutMinutes": "${Statements/GetSessionTimeoutMinutes()}",
+                        "EncryptionConfigurable": false,
+                        "VisibleJavaKvm": "${Statements/GetVisibleJavaKvm()}",
+                        "EncryptionEnabled": true,
+                        "Enabled": "${ProcessingFlow[3]/Destination/Enabled}",
+                        "PersistentUSBConnectionEnabled": "${ProcessingFlow[1]/Destination/PersistentUSBConnectionEnabled}",
+                        "NumberOfActiveSessions": "${Statements/GetKVMSessionCount()}"
+                    },
+                    "Statements": {
+                        "GetKVMSessionCount": {
+                            "Input": "${ProcessingFlow[4]/Destination/SessionPaths}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/Expand/KVM"
+                                },
+                                {
+                                    "Type": "Expand"
+                                },
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local ret = 0 for _, v in pairs(Input) do ret = ret + v end return ret"
+                                }
+                            ]
+                        },
+                        "GetOccupationMode": {
+                            "Input": "${ProcessingFlow[2]/Destination/SessionMode}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": "Shared"
+                                        },
+                                        {
+                                            "Case": 1,
+                                            "To": "Private"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetActivatedSessionsType": {
+                            "Input": "${Statements/GetKVMSessionCount()}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": null
+                                        },
+                                        {
+                                            "To": "${Statements/GetOccupationMode()}"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetSessionTimeoutMinutes": {
+                            "Input": "${ProcessingFlow[2]/Destination/SessionTimeout}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return Input // 60"
+                                }
+                            ]
+                        },
+                        "GetVisibleJavaKvm": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.kvm.check_jar_file_exist()"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/GraphicalConsole",
+                            "Interface": "bmc.kepler.Managers.GraphicalConsole",
+                            "Destination": {
+                                "LocalKvmEnabled": "LocalKvmEnabled",
+                                "LocalKvmAutoDisable": "LocalKvmAutoDisable",
+                                "AutoOSLockEnabled": "AutoOSLockEnabled",
+                                "AutoOSLockType": "AutoOSLockType",
+                                "AutoOSLockKey": "AutoOSLockKey",
+                                "PersistentUSBConnectionEnabled": "PersistentUSBConnectionEnabled"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/SessionService/KVM",
+                            "Interface": "bmc.kepler.SessionService",
+                            "Destination": {
+                                "SessionMode": "SessionMode",
+                                "SessionMaxCount": "SessionMaxCount",
+                                "SessionTimeout": "SessionTimeout"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/NetworkProtocol/KVMIP",
+                            "Interface": "bmc.kepler.Managers.NetworkProtocol.PortConfig",
+                            "Destination": {
+                                "Port": "Port",
+                                "Enabled": "Enabled"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/SessionService/Sessions",
+                            "Interface": "bmc.kepler.SessionService.Session",
+                            "Destination": {
+                                "Members": "SessionPaths"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "LockdownAllow": false,
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "Enabled": {
+                                "Type": "boolean"
+                            },
+                            "Port": {
+                                "Type": "integer",
+                                "Validator": [
+                                    {
+                                        "Type": "Range",
+                                        "Formula": [
+                                            1,
+                                            65535
+                                        ]
+                                    }
+                                ]
+                            },
+                            "SessionTimeoutMinutes": {
+                                "Type": "integer",
+                                "Validator": [
+                                    {
+                                        "Type": "Range",
+                                        "Formula": [
+                                            0,
+                                            480
+                                        ]
+                                    }
+                                ]
+                            },
+                            "EncryptionConfigurable": {
+                                "Type": "boolean"
+                            },
+                            "LocalKvmEnabled": {
+                                "Type": "boolean"
+                            },
+                            "AutoCloseLocalDisplay": {
+                                "Type": "boolean"
+                            },
+                            "PersistentUSBConnectionEnabled": {
+                                "Type": "boolean"
+                            },
+                            "AutoOSLockEnabled": {
+                                "Type": "boolean"
+                            },
+                            "AutoOSLockType": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "Custom",
+                                            "Windows"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "AutoOSLockKey": {
+                                "Type": "array",
+                                "Items": {
+                                    "Type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "GetSessionTimeout": {
+                            "Input": "${ReqBody/SessionTimeoutMinutes}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return Input * 60"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/SessionService/KVM",
+                            "Interface": "bmc.kepler.SessionService",
+                            "Source": {
+                                "SessionTimeout": "${Statements/GetSessionTimeout()}"
+                            },
+                            "CallIf": {
+                                "${ReqBody/SessionTimeoutMinutes}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/NetworkProtocol/KVMIP",
+                            "Interface": "bmc.kepler.Managers.NetworkProtocol.PortConfig",
+                            "Source": {
+                                "Port": "${ReqBody/Port}",
+                                "Enabled": "${ReqBody/Enabled}"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/1/GraphicalConsole",
+                            "Interface": "bmc.kepler.Managers.GraphicalConsole",
+                            "Name": "SetPersisUSBConnEnabled",
+                            "Params": [
+                                "${ReqBody/PersistentUSBConnectionEnabled}"
+                            ]
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/GraphicalConsole",
+                            "Interface": "bmc.kepler.Managers.GraphicalConsole",
+                            "Source": {
+                                "LocalKvmEnabled": "${ReqBody/LocalKvmEnabled}",
+                                "LocalKvmAutoDisable": "${ReqBody/AutoCloseLocalDisplay}",
+                                "AutoOSLockEnabled": "${ReqBody/AutoOSLockEnabled}",
+                                "AutoOSLockType": "${ReqBody/AutoOSLockType}",
+                                "AutoOSLockKey": "${ReqBody/AutoOSLockKey}"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/Expand/KVM/bmc/kepler/SessionService/Sessions/:id",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": "${Statements/GetKVMSessionCount()}",
+                    "Statements": {
+                        "GetKVMSessionCount": {
+                            "Input": "${ProcessingFlow[1]/Destination/SessionType}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return string.sub(Input, 1, 3) == 'KVM'"
+                                },
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": true,
+                                            "To": 1
+                                        },
+                                        {
+                                            "Case": false,
+                                            "To": 0
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/SessionService/Sessions/${Uri/id}",
+                            "Interface": "bmc.kepler.SessionService.Session",
+                            "Destination": {
+                                "SessionType": "SessionType"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

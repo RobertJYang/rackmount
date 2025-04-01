@@ -1,0 +1,110 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/JobService",
+            "IgnoreEtags": [
+                "Oem/{{OemIdentifier}}/JobTypes"
+            ],
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#JobService.JobService",
+                        "@odata.id": "/redfish/v1/JobService",
+                        "@odata.type": "#JobService.v1_0_6.JobService",
+                        "DateTime": "${ProcessingFlow[1]/Destination/DateTime}",
+                        "Description": "Represent a job service for a Redfish",
+                        "Id": "JobService",
+                        "Name": "Job Service",
+                        "Jobs": {
+                            "@odata.id": "/redfish/v1/JobService/Jobs"
+                        },
+                        "Log": {
+                            "@odata.id": "/redfish/v1/Managers/1/LogServices/RunLog"
+                        },
+                        "ServiceCapabilities": {
+                            "Scheduling": "${ProcessingFlow[1]/Destination/Scheduling}",
+                            "MaxJobs": "${ProcessingFlow[1]/Destination/MaxJobs}"
+                        },
+                        "ServiceEnabled": "${ProcessingFlow[1]/Destination/ServiceEnabled}",
+                        "Status": {
+                            "State": "Enabled",
+                            "Health": "OK",
+                            "HealthRollup": "${Statements/GetHealthRollup()}"
+                        },
+                        "Oem": {
+                            "{{OemIdentifier}}": {
+                                "DeleteOnCompletionTimeoutMinutes": "${ProcessingFlow[1]/Destination/DeleteOnCompletionTimeoutMinutes}",
+                                "JobTypes": "${Statements/GetJobTypes()}"
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "GetJobTypes": {
+                            "Input": "${ProcessingFlow[2]/Destination/Data}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "JobService/get_job_types.lua"
+                                }
+                            ]
+                        },
+                        "GetHealthRollup": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.job_service.get_health_rollup()"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/JobService",
+                            "Interface": "bmc.kepler.JobService",
+                            "Destination": {
+                                "DateTime": "DateTime",
+                                "MaxJobs": "MaxJobs",
+                                "Scheduling": "Scheduling",
+                                "DeleteOnCompletionTimeoutMinutes": "DeleteOnCompletionTimeoutMinutes",
+                                "ServiceEnabled": "ServiceEnabled"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/JobService",
+                            "Interface": "bmc.kepler.JobService",
+                            "Name": "GetJobTypes",
+                            "Destination": {
+                                "Data": "Data"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "ServiceEnabled": {
+                                "Type": "boolean"
+                            }
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/JobService",
+                            "Interface": "bmc.kepler.JobService",
+                            "Source": {
+                                "ServiceEnabled": "${ReqBody/ServiceEnabled}"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

@@ -1,0 +1,223 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Chassis/:chassisid/ThermalSubsystem/Fans/:fanid",
+            "IgnoreEtags": [
+                "SecondarySpeedPercent",
+                "SpeedPercent"
+            ],
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true,
+                        "${Statements/IsValidFanId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#Fan.Fan",
+                        "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/ThermalSubsystem/Fans/${Uri/fanid}",
+                        "@odata.type": "#Fan.v1_5_2.Fan",
+                        "Id": "${Uri/fanid}",
+                        "Name": "Fan${Uri/fanid}",
+                        "FanDiameterMm": "${Statements/GetFanDiameterMm()}",
+                        "Model": "${ProcessingFlow[2]/Destination/Model}",
+                        "SecondarySpeedPercent": "${Statements/GetSecondarySpeedPercent()}",
+                        "SpeedPercent": {
+                            "SpeedRPM": "${ProcessingFlow[2]/Destination/RearSpeed}"
+                        },
+                        "Status": {
+                            "State": "${Statements/GetStatus()[1]}",
+                            "Health": "${Statements/GetStatus()[2]}",
+                            "Oem": {
+                                "{{OemIdentifier}}": {
+                                    "Severity": "${Statements/GetStatus()[3]}"
+                                }
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.chassisid)"
+                                }
+                            ]
+                        },
+                        "IsValidFanId": {
+                            "Input": [
+                                "${ProcessingFlow[1]/Destination/Path}",
+                                "${Uri/fanid}"
+                            ],
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.fan.is_valid_fan_id(Input)"
+                                }
+                            ]
+                        },
+                        "FanIdNum": {
+                            "Input": "${Uri/fanid}",
+                            "Steps": [
+                                {
+                                    "Type": "Convert",
+                                    "Formula": "StringToNumber"
+                                }
+                            ]
+                        },
+                        "GetSecondarySpeedPercent": {
+                            "Input": "${ProcessingFlow[2]/Destination/FrontSpeed}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if ProcessingFlow[2].Destination.IsTwins then local obj = cjson.json_object_new_object() obj['SpeedRPM'] = Input return obj end return lua_nil"
+                                }
+                            ]
+                        },
+                        "ExpandComponent": {
+                            "Input": "${ProcessingFlow[3]/Destination/ComponentList}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/Expand/Fan"
+                                },
+                                {
+                                    "Type": "Expand"
+                                }
+                            ]
+                        },
+                        "GetStatus": {
+                            "Input": "${Statements/ExpandComponent()}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.fan.get_fan_status(Input, ProcessingFlow[2].Destination, Uri.fanid)"
+                                }
+                            ]
+                        },
+                        "ExpandFanType": {
+                            "Input": "${ProcessingFlow[4]/Destination/FanTypeList}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/Expand"
+                                },
+                                {
+                                    "Type": "Expand"
+                                }
+                            ]
+                        },
+                        "GetFanDiameterMm": {
+                            "Input": "${Statements/ExpandFanType()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "for i in pairs(Input) do if Input[i].Name == ProcessingFlow[2].Destination.Model and Input[i].FanDiameterMm ~= 0 then return Input[i].FanDiameterMm end end return cjson.null"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.Fan",
+                                {
+                                    "FanId": "${Statements/FanIdNum()}"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.Fan",
+                            "Destination": {
+                                "FrontSpeed": "FrontSpeed",
+                                "RearSpeed": "RearSpeed",
+                                "IsTwins": "IsTwins",
+                                "Model": "Model",
+                                "PartNumber": "PartNumber",
+                                "RearPresence": "RearPresence",
+                                "FrontPresence": "FrontPresence"
+                            }
+                        },
+                        {   
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/Components",
+                            "Interface": "bmc.kepler.Systems.Component",
+                            "Destination": {
+                                "Members": "ComponentList"
+                            }
+                        },
+                        {   
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/Thermal/FanTypes",
+                            "Interface": "bmc.kepler.Systems.FanType",
+                            "Destination": {
+                                "Members": "FanTypeList"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/Expand/Fan/bmc/kepler/Systems/:systemid/Components/:id",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "Presence": "${ProcessingFlow[1]/Destination/Presence}",
+                        "Health": "${ProcessingFlow[1]/Destination/Health}",
+                        "Type": "${ProcessingFlow[1]/Destination/Type}",
+                        "Name": "${ProcessingFlow[1]/Destination/Name}"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/Components/${Uri/id}",
+                            "Interface": "bmc.kepler.Systems.Component",
+                            "Destination": {
+                                "Presence": "Presence",
+                                "Health": "Health",
+                                "Type":"Type",
+                                "Name": "Name"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/Expand/bmc/kepler/Systems/:systemid/Thermal/FanTypes/:id",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "Name": "${ProcessingFlow[1]/Destination/Name}",
+                        "FanDiameterMm": "${ProcessingFlow[1]/Destination/FanDiameterMm}"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/Thermal/FanTypes/${Uri/id}",
+                            "Interface": "bmc.kepler.Systems.FanType",
+                            "Destination": {
+                                "Name": "Name",
+                                "FanDiameterMm": "FanDiameterMm"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

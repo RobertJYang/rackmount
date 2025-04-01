@@ -1,0 +1,576 @@
+{
+    "Resources": [
+        {
+            "Uri": "/UI/Rest/Maintenance/SystemDiagnostic",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidPrivilege()}": true
+                    },
+                    "RspBody": {
+                        "PCIeInterfaceEnabled": "${ProcessingFlow[2]/Destination/PCIeInterfaceEnabled}",
+                        "BlackBoxEnabled": "${Statements/BlackBoxEnabled()}",
+                        "BlackBoxSize": 4194304,
+                        "SerialPortDataSize": "${ProcessingFlow[4]/Destination/SystemLogSize}",
+                        "SerialPortDataEnabled": "${ProcessingFlow[4]/Destination/UartDataEnabled}",
+                        "VideoRecordingEnabled": "${ProcessingFlow[1]/Destination/VideoRecordingEnabled}",
+                        "VideoPlaybackConnNum": "${Statements/GetVideoPlaybackConnNum()}",
+                        "VideoRecordInfo": "${Statements/GetVideoAttributes()}",
+                        "ScreenshotEnabled": "${ProcessingFlow[1]/Destination/ScreenshotEnabled}",
+                        "ScreenshotCreateTime": "${Statements/GetScreenshotCreateTime()}",
+                        "IsSupportBlackBoxOfSdi": "${Statements/SDIBlackBoxEnabled()}"
+                    },
+                    "Statements": {
+                        "BlackBoxEnabled": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return ProcessingFlow[2].Destination.BlackBoxDumpEnabled and ProcessingFlow[2].Destination.PCIeInterfaceEnabled"
+                                }
+                            ]
+                        },
+                        "GetVideoPlaybackConnNum": {
+                            "Input": "${ProcessingFlow[3]/Destination/Members}",
+                            "Steps": [
+                                {
+                                    "Type": "Expand",
+                                    "Formula": "1"
+                                },
+                                {
+                                    "Type": "Script",
+                                    "Formula": "maintenance/get_video_activated_sessions.lua"
+                                }
+                            ]
+                        },
+                        "GetVideoAttributes": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.systemdiagnostic.get_video_attributes()"
+                                }
+                            ]
+                        },
+                        "GetScreenshotCreateTime": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.systemdiagnostic.get_screenshot_createtime()"
+                                }
+                            ]
+                        },
+                        "IsValidPrivilege": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "for _, v in pairs(Context.Privilege) do if v == 'DiagnoseMgmt' then return true end end error(base_messages.InsufficientPrivilege())"
+                                }
+                            ]
+                        },
+                        "SDIBlackBoxEnabled": {
+                            "Input": "${ProcessingFlow[5]/Destination/Path}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": false
+                                        },
+                                        {
+                                            "To": true
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/GraphicalConsole",
+                            "Interface": "bmc.kepler.Managers.GraphicalConsole",
+                            "Destination": {
+                                "VideoEnabled": "VideoRecordingEnabled",
+                                "ScreenshotEnabled": "ScreenshotEnabled",
+                                "VideoAttributes": "VideoAttributes",
+                                "ScreenshotAttributes": "ScreenshotAttributes"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/SOC",
+                            "Interface": "bmc.kepler.Managers.SOC",
+                            "Destination": {
+                                "BlackBoxEnabled": "BlackBoxDumpEnabled",
+                                "PCIeControllerEnabled": "PCIeInterfaceEnabled"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/SessionService/Sessions",
+                            "Interface": "bmc.kepler.SessionService.Session",
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/UartData",
+                            "Interface": "bmc.kepler.Managers.UartData",
+                            "Destination": {
+                                "Enabled": "UartDataEnabled",
+                                "SystemLogSize": "SystemLogSize"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.DPUCard",
+                                {
+                                    "OSSupported": true
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "VideoRecordingEnabled": {
+                                "Type": "boolean"
+                            },
+                            "ScreenshotEnabled": {
+                                "Type": "boolean"
+                            },
+                            "PCIeInterfaceEnabled": {
+                                "Type": "boolean"
+                            },
+                            "BlackBoxEnabled": {
+                                "Type": "boolean"
+                            },
+                            "SerialPortDataEnabled": {
+                                "Type": "boolean"
+                            }
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/1/GraphicalConsole",
+                            "Interface": "bmc.kepler.Managers.GraphicalConsole",
+                            "Name": "SetVideoEnabled",
+                            "Params": [
+                                "${ReqBody/VideoRecordingEnabled}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/VideoRecordingEnabled}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/1/GraphicalConsole",
+                            "Interface": "bmc.kepler.Managers.GraphicalConsole",
+                            "Name": "SetScreenshotEnabled",
+                            "Params": [
+                                "${ReqBody/ScreenshotEnabled}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/ScreenshotEnabled}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/SOC",
+                            "Interface": "bmc.kepler.Managers.SOC",
+                            "Source": {
+                                "PCIeControllerEnabled": "${ReqBody/PCIeInterfaceEnabled}"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/SOC",
+                            "Interface": "bmc.kepler.Managers.SOC",
+                            "Source": {
+                                "BlackBoxEnabled": "${ReqBody/BlackBoxEnabled}"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/SOC",
+                            "Interface": "bmc.kepler.Managers.SOC",
+                            "Source": {
+                                "BlackBoxEnabled": "${ReqBody/PCIeInterfaceEnabled}",
+                                "PCIeControllerEnabled": "${ReqBody/PCIeInterfaceEnabled}"
+                            },
+                            "CallIf": {
+                                "${ReqBody/PCIeInterfaceEnabled}": false
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/UartData",
+                            "Interface": "bmc.kepler.Managers.UartData",
+                            "Source": {
+                                "Enabled": "${ReqBody/SerialPortDataEnabled}"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/Maintenance/SystemDiagnostic/StopVideo",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/1/GraphicalConsole",
+                            "Interface": "bmc.kepler.Managers.GraphicalConsole",
+                            "Name": "ExitVideoPlay"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/Maintenance/SystemDiagnostic/DownloadVideo",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "LockdownAllow": true,
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "VideoType": {
+                                "Required": true,
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "CaterrorVideo",
+                                            "PoweroffVideo",
+                                            "OsresetVideo"
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "DstPath": {
+                            "Input": "${ReqBody/VideoType}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "CaterrorVideo",
+                                            "To": "/tmp/web/video_caterror.rep"
+                                        },
+                                        {
+                                            "Case": "PoweroffVideo",
+                                            "To": "/tmp/web/video_poweroff.rep"
+                                        },
+                                        {
+                                            "Case": "OsresetVideo",
+                                            "To": "/tmp/web/video_osreset.rep"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/Managers/1/GraphicalConsole",
+                            "Interface": "bmc.kepler.Managers.GraphicalConsole",
+                            "Name": "ExportVideo",
+                            "Params": [
+                                "${ReqBody/VideoType}",
+                                "${Statements/DstPath()}"
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            },
+                            "PostTaskProcess": [
+                                {
+                                    "Type": "ChangeOwner",
+                                    "Params": [
+                                        "${Statements/DstPath()}"
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/Maintenance/SystemDiagnostic/DownloadBlackBox",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "LockdownAllow": true,
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/Managers/1/BlackBox",
+                            "Interface": "bmc.kepler.Managers.BlackBox",
+                            "Name": "DumpData",
+                            "Params": [
+                                "/tmp/blackbox.tar"
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            },
+                            "PostTaskProcess": [
+                                {
+                                    "Type": "ChangeOwner",
+                                    "Params": [
+                                        "/tmp/blackbox.tar"
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/Maintenance/SystemDiagnostic/DownloadBlackBoxOfSdi",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "Statements": {
+                        "GetSmartNICPath": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.systems.get_smartNIC(ProcessingFlow[1].Destination.PCIeCards)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/PCIeDevices/PCIeCards",
+                            "Params": [2],
+                            "Destination": {
+                                "Members": "PCIeCards"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${Statements/GetSmartNICPath()}",
+                            "Interface": "bmc.kepler.Systems.PCIeDevices.PCIeCard",
+                            "Destination": {
+                                "SlotID": "SlotID"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.NetworkAdapter",
+                                {
+                                    "SlotNumber": "${ProcessingFlow[2]/Destination/SlotID}"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Task",
+                            "Path": "${ProcessingFlow[3]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.NetworkAdapter",
+                            "Name": "DumpBlackBox",
+                            "Params": [
+                                "/tmp/SmartNIC_blackbox.tar"
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/bmc/kepler/SessionService/Sessions/:sessionid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "SessionType": "${ProcessingFlow[1]/Destination/SessionType}"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/SessionService/Sessions/${Uri/sessionid}",
+                            "Interface": "bmc.kepler.SessionService.Session",
+                            "Destination": {
+                                "SessionType": "SessionType"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/Maintenance/SystemDiagnostic/DownloadSerialPortData",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "LockdownAllow": true,
+                    "ReqBody": {
+                        "Type": "object",
+                        "Properties": {
+                            "SystemId":{
+                                "Type": "string"
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "GetFilePath": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return string.format('/tmp/system%scom.tar', ReqBody.SystemId and ReqBody.SystemId or '')"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/Managers/1/UartData",
+                            "Interface": "bmc.kepler.Managers.UartData",
+                            "Name": "Export",
+                            "Params": [
+                                "SYS COM",
+                                "${Statements/GetFilePath()}"
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            },
+                            "PostTaskProcess": [
+                                {
+                                    "Type": "ChangeOwner",
+                                    "Params": [
+                                        "${Statements/GetFilePath()}"
+                                    ]
+                                }
+                            ],
+                            "ContextParams": {
+                                "SystemId": "${ReqBody/SystemId}"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/Maintenance/SystemDiagnostic/CaptureScreenshot",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "LockdownAllow": true,
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/Managers/1/GraphicalConsole",
+                            "Interface": "bmc.kepler.Managers.GraphicalConsole",
+                            "Name": "CaptureScreenshot",
+                            "Params": [
+                                0,
+                                "/tmp/web"
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/Maintenance/SystemDiagnostic/DeleteScreenshot",
+            "Interfaces": [
+                {
+                    "Type": "DELETE",
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/1/GraphicalConsole",
+                            "Interface": "bmc.kepler.Managers.GraphicalConsole",
+                            "Name": "RemoveScreenshot"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/Maintenance/SystemDiagnostic/DownloadNpuLog",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "LockdownAllow": true,
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "NpuId": {
+                                "Required": true,
+                                "Type": "integer"
+                            }
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/Systems/1/Processors/NPU",
+                            "Interface": "bmc.kepler.Systems.Processor.NPUs",
+                            "Name": "DumpNpuLog",
+                            "Params": [
+                                "${ReqBody/NpuId}",
+                                "/tmp/npu.tar.gz"
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            },
+                            "PostTaskProcess": [
+                                {
+                                    "Type": "ChangeOwner",
+                                    "Params": [
+                                        "/tmp/npu.tar.gz"
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

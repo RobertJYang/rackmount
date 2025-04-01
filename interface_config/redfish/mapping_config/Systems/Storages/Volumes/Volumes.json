@@ -1,0 +1,2450 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/Storages/:storageid/Volumes",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true,
+                        "${Statements/IsValidStorageId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#VolumeCollection.VolumeCollection",
+                        "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/Storages/${Statements/FormattedControllerId()}/Volumes",
+                        "@odata.type": "#VolumeCollection.VolumeCollection",
+                        "Name": "Volume Collection",
+                        "Members@odata.count": "${Statements/GetMemberCount()}",
+                        "Members": "${Statements/GetMembers()}"
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "IsValidStorageId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.storages.is_valid_storage_id(Uri.storageid)"
+                                }
+                            ]
+                        },
+                        "GetControllerId": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local id = string.match(string.lower(Uri.storageid), '^raidstorage(%d+)$') return tonumber(id)"
+                                }
+                            ]
+                        },
+                        "FormattedControllerId": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local id = string.match(string.lower(Uri.storageid), '^raidstorage(%d+)$') return 'RAIDStorage' .. id"
+                                }
+                            ]
+                        },
+                        "GetMemberCount": {
+                            "Input": "${ProcessingFlow[2]/Destination/Members}",
+                            "Steps": [
+                                {
+                                    "Type": "Count"
+                                }
+                            ]
+                        },
+                        "GetMembers": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.storages.get_volume_ids(ProcessingFlow[2].Destination.Members)"
+                                },
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/redfish/v1/Systems/${Uri/systemid}/Storages/${Statements/FormattedControllerId()}/Volumes/"
+                                },
+                                {
+                                    "Type": "L-Pair",
+                                    "Formula": "@odata.id"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.Storage.Controller",
+                                {
+                                    "Id": "${Statements/GetControllerId()}"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}/Volumes",
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "POST",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true,
+                        "${Statements/IsValidStorageId()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "CapacityBytes": {
+                                "Type": "number"
+                            },
+                            "Name": {
+                                "Type": "string"
+                            },
+                            "ReadCachePolicy": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "Off",
+                                            "ReadAhead"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "OptimumIOSizeBytes": {
+                                "Type": "number",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            16384,
+                                            32768,
+                                            65536,
+                                            131072,
+                                            262144,
+                                            524288,
+                                            1048576
+                                        ]
+                                    }
+                                ]
+                            },
+                            "StripSizeBytes": {
+                                "Type": "number",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            16384,
+                                            32768,
+                                            65536,
+                                            131072,
+                                            262144,
+                                            524288,
+                                            1048576
+                                        ]
+                                    }
+                                ]
+                            },
+                            "Oem": {
+                                "Type": "object",
+                                "Properties": {
+                                    "{{OemIdentifier}}": {
+                                        "Type": "object",
+                                        "Properties": {
+                                            "CreateCacheCadeFlag": {
+                                                "Type": "boolean"
+                                            },
+                                            "Drives": {
+                                                "Type": "array",
+                                                "Items": {
+                                                    "Type": [
+                                                        "string",
+                                                        "number"
+                                                    ]
+                                                },
+                                                "Required": true
+                                            },
+                                            "VolumeRaidLevel": {
+                                                "Type": "string",
+                                                "Validator": [
+                                                    {
+                                                        "Type": "Enum",
+                                                        "Formula": [
+                                                            "RAID0",
+                                                            "RAID1",
+                                                            "RAID5",
+                                                            "RAID6",
+                                                            "RAID10",
+                                                            "RAID50",
+                                                            "RAID60",
+                                                            "RAID1(ADM)",
+                                                            "RAID10(ADM)",
+                                                            "RAID1Triple",
+                                                            "RAID10Triple"
+                                                        ]
+                                                    }
+                                                ]
+                                            },
+                                            "VolumeName": {
+                                                "Type": "string"
+                                            },
+                                            "DefaultReadPolicy": {
+                                                "Type": "string",
+                                                "Validator": [
+                                                    {
+                                                        "Type": "Enum",
+                                                        "Formula": [
+                                                            "NoReadAhead",
+                                                            "ReadAhead"
+                                                        ]
+                                                    }
+                                                ]
+                                            },
+                                            "DefaultWritePolicy": {
+                                                "Type": "string",
+                                                "Validator": [
+                                                    {
+                                                        "Type": "Enum",
+                                                        "Formula": [
+                                                            "WriteThrough",
+                                                            "WriteBackWithBBU",
+                                                            "WriteBack"
+                                                        ]
+                                                    }
+                                                ]
+                                            },
+                                            "DefaultCachePolicy": {
+                                                "Type": "string",
+                                                "Validator": [
+                                                    {
+                                                        "Type": "Enum",
+                                                        "Formula": [
+                                                            "CachedIO",
+                                                            "DirectIO"
+                                                        ]
+                                                    }
+                                                ]
+                                            },
+                                            "SpanNumber": {
+                                                "Type": "number"
+                                            },
+                                            "AccessPolicy": {
+                                                "Type": "string",
+                                                "Validator": [
+                                                    {
+                                                        "Type": "Enum",
+                                                        "Formula": [
+                                                            "ReadWrite",
+                                                            "ReadOnly",
+                                                            "Blocked"
+                                                        ]
+                                                    }
+                                                ]
+                                            },
+                                            "DriveCachePolicy": {
+                                                "Type": "string",
+                                                "Validator": [
+                                                    {
+                                                        "Type": "Enum",
+                                                        "Formula": [
+                                                            "Unchanged",
+                                                            "Enabled",
+                                                            "Disabled"
+                                                        ]
+                                                    }
+                                                ]
+                                            },
+                                            "InitializationMode": {
+                                                "Type": "string",
+                                                "Validator": [
+                                                    {
+                                                        "Type": "Enum",
+                                                        "Formula": [
+                                                            "UnInit",
+                                                            "QuickInit",
+                                                            "FullInit",
+                                                            "RPI",
+                                                            "OPO",
+                                                            "Front",
+                                                            "Background"
+                                                        ]
+                                                    }
+                                                ]
+                                            },
+                                            "BlockIndex": {
+                                                "Type": "number"
+                                            },
+                                            "AssociatedVolumes": {
+                                                "Type": "array",
+                                                "Items": {
+                                                    "Type": "object",
+                                                    "Properties": {
+                                                        "@odata.id": {
+                                                            "Type": "string"
+                                                        }
+                                                    }
+                                                }
+                                            },
+                                            "AccelerationMethod": {
+                                                "Type": "string",
+                                                "Validator": [
+                                                    {
+                                                        "Type": "Enum",
+                                                        "Formula": [
+                                                            "ControllerCache",
+                                                            "IOBypass",
+                                                            "None"
+                                                        ]
+                                                    }
+                                                ]
+                                            },
+                                            "CacheLineSizeKB": {
+                                                "Type": "number",
+                                                "Validator": [
+                                                    {
+                                                        "Type": "Enum",
+                                                        "Formula": [
+                                                            64,
+                                                            256
+                                                        ]
+                                                    }
+                                                ]
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "IsValidStorageId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.storages.is_valid_storage_id(Uri.storageid)"
+                                }
+                            ]
+                        },
+                        "GetControllerId": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local id = string.match(string.lower(Uri.storageid), '^raidstorage(%d+)$') return tonumber(id)"
+                                }
+                            ]
+                        },
+                        "VolumeName": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if ReqBody.Oem.{{OemIdentifier}}.VolumeName == nil then return ReqBody.Name else return ReqBody.Oem.{{OemIdentifier}}.VolumeName end"
+                                },
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if Input ~= nil then return Input else return '' end"
+                                }
+                            ]
+                        },
+                        "DefaultReadPolicy": {
+                            "Input": "${ReqBody/Oem/{{OemIdentifier}}/DefaultReadPolicy}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": null,
+                                            "To": "${ReqBody/ReadCachePolicy}"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "NoReadAhead",
+                                            "To": 0
+                                        },
+                                        {
+                                            "Case": "Off",
+                                            "To": 0
+                                        },
+                                        {
+                                            "Case": "ReadAhead",
+                                            "To": 1
+                                        },
+                                        {
+                                            "To": 255
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "DefaultWritePolicy": {
+                            "Input": "${ReqBody/Oem/{{OemIdentifier}}/DefaultWritePolicy}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "WriteThrough",
+                                            "To": 0
+                                        },
+                                        {
+                                            "Case": "WriteBackWithBBU",
+                                            "To": 1
+                                        },
+                                        {
+                                            "Case": "WriteBack",
+                                            "To": 2
+                                        },
+                                        {
+                                            "To": 255
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "DefaultCachePolicy": {
+                            "Input": "${ReqBody/Oem/{{OemIdentifier}}/DefaultCachePolicy}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "CachedIO",
+                                            "To": 0
+                                        },
+                                        {
+                                            "Case": "DirectIO",
+                                            "To": 1
+                                        },
+                                        {
+                                            "To": 255
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "AccessPolicy": {
+                            "Input": "${ReqBody/Oem/{{OemIdentifier}}/AccessPolicy}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "ReadWrite",
+                                            "To": 0
+                                        },
+                                        {
+                                            "Case": "ReadOnly",
+                                            "To": 1
+                                        },
+                                        {
+                                            "Case": "Blocked",
+                                            "To": 2
+                                        },
+                                        {
+                                            "Case": "Hidden",
+                                            "To": 3
+                                        },
+                                        {
+                                            "To": 255
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "SpanNumber": {
+                            "Input": "${ReqBody/Oem/{{OemIdentifier}}/SpanNumber}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": null,
+                                            "To": 255
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "DriveCachePolicy": {
+                            "Input": "${ReqBody/Oem/{{OemIdentifier}}/DriveCachePolicy}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "Unchanged",
+                                            "To": 0
+                                        },
+                                        {
+                                            "Case": "Enabled",
+                                            "To": 1
+                                        },
+                                        {
+                                            "Case": "Disabled",
+                                            "To": 2
+                                        },
+                                        {
+                                            "To": 255
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "BlockIndex": {
+                            "Input": "${ReqBody/Oem/{{OemIdentifier}}/BlockIndex}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": null,
+                                            "To": 255
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "AccelerationMethod": {
+                            "Input": "${ReqBody/Oem/{{OemIdentifier}}/AccelerationMethod}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "None",
+                                            "To": 0
+                                        },
+                                        {
+                                            "Case": "ControllerCache",
+                                            "To": 1
+                                        },
+                                        {
+                                            "Case": "IOBypass",
+                                            "To": 2
+                                        },
+                                        {
+                                            "To": 255
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetVolumeRaidType": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.storages.get_volumes_raid_type(ReqBody.Oem.{{OemIdentifier}}.VolumeRaidLevel)"
+                                }
+                            ]
+                        },
+                        "InitializationMode": {
+                            "Input": "${ReqBody/Oem/{{OemIdentifier}}/InitializationMode}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "UnInit",
+                                            "To": 0
+                                        },
+                                        {
+                                            "Case": "QuickInit",
+                                            "To": 1
+                                        },
+                                        {
+                                            "Case": "FullInit",
+                                            "To": 2
+                                        },
+                                        {
+                                            "Case": "RPI",
+                                            "To": 3
+                                        },
+                                        {
+                                            "Case": "OPO",
+                                            "To": 4
+                                        },
+                                        {
+                                            "Case": "Front",
+                                            "To": 5
+                                        },
+                                        {
+                                            "Case": "Background",
+                                            "To": 6
+                                        },
+                                        {
+                                            "To": 255
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "CapacityBytes": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if ReqBody.CapacityBytes then return (ReqBody.CapacityBytes / (1024 * 1024)) else return 0xffffffff end"
+                                }
+                            ]
+                        },
+                        "OptimumIOSizeBytes": {
+                            "Input": "${ReqBody/OptimumIOSizeBytes}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": null,
+                                            "To": "${ReqBody/StripSizeBytes}"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 512,
+                                            "To": 0
+                                        },
+                                        {
+                                            "Case": 1024,
+                                            "To": 1
+                                        },
+                                        {
+                                            "Case": 2048,
+                                            "To": 2
+                                        },
+                                        {
+                                            "Case": 4096,
+                                            "To": 3
+                                        },
+                                        {
+                                            "Case": 8192,
+                                            "To": 4
+                                        },
+                                        {
+                                            "Case": 16384,
+                                            "To": 5
+                                        },
+                                        {
+                                            "Case": 32768,
+                                            "To": 6
+                                        },
+                                        {
+                                            "Case": 65536,
+                                            "To": 7
+                                        },
+                                        {
+                                            "Case": 131072,
+                                            "To": 8
+                                        },
+                                        {
+                                            "Case": 262144,
+                                            "To": 9
+                                        },
+                                        {
+                                            "Case": 524288,
+                                            "To": 10
+                                        },
+                                        {
+                                            "Case": 1048576,
+                                            "To": 11
+                                        },
+                                        {
+                                            "To": 255
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "CreateCacheCadeFlag": {
+                            "Input": "${ReqBody/Oem/{{OemIdentifier}}/CreateCacheCadeFlag}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": null,
+                                            "To": false
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "DriveNumEqualToOne": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return (#ReqBody.Oem.{{OemIdentifier}}.Drives == 1)"
+                                }
+                            ]
+                        },
+                        "DriveNumGreatThanOne": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return (#ReqBody.Oem.{{OemIdentifier}}.Drives > 1)"
+                                }
+                            ]
+                        },
+                        "DrivesConvert": {
+                            "Input": "${ReqBody/Oem/{{OemIdentifier}}/Drives}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Trim",
+                                    "Formula": "HDDPlaneDisk"
+                                }
+                            ]
+                        },
+                        "ChooseDrives": {
+                            "Input": "${Statements/DrivesConvert()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return ReqBody.Oem.{{OemIdentifier}}.Drives"
+                                }
+                            ]
+                        },
+                        "IsValidRefDiskArrayId": {
+                            "Input": "${Statements/ChooseDrives()}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.storages.is_valid_refdisk_array_id(Input[1])"
+                                }
+                            ]
+                        },
+                        "RefDiskArrayId": {
+                            "Input": "${Statements/ChooseDrives()}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.storages.get_refdisk_array_id(Input[1])"
+                                }
+                            ]
+                        },
+                        "AssociateLd": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.storages.get_associate_ld(ReqBody.Oem.{{OemIdentifier}}.AssociatedVolumes)"
+                                }
+                            ]
+                        },
+                        "CapacityUnitMB": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return 0"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.Storage.Controller",
+                                {
+                                    "Id": "${Statements/GetControllerId()}"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Task",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.Storage.Controller.VolumeManage",
+                            "Name": "CreateVolumeInNewArray",
+                            "Params": [
+                                "${Statements/ChooseDrives()}",
+                                "${Statements/GetVolumeRaidType()}",
+                                "${Statements/SpanNumber()}",
+                                "${Statements/VolumeName()}",
+                                "${Statements/CapacityBytes()}",
+                                "${Statements/CapacityUnitMB()}",
+                                "${Statements/OptimumIOSizeBytes()}",
+                                "${Statements/DefaultReadPolicy()}",
+                                "${Statements/DefaultWritePolicy()}",
+                                "${Statements/DefaultCachePolicy()}",
+                                "${Statements/AccessPolicy()}",
+                                "${Statements/DriveCachePolicy()}",
+                                "${Statements/InitializationMode()}",
+                                "${Statements/AccelerationMethod()}"
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            },
+                            "CallIf": {
+                                "${Statements/IsValidRefDiskArrayId()}": false,
+                                "${Statements/CreateCacheCadeFlag()}": false
+                            }
+                        },
+                        {
+                            "Type": "Task",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.Storage.Controller.VolumeManage",
+                            "Name": "CreateCachecadeVolume",
+                            "Params": [
+                                "${Statements/ChooseDrives()}",
+                                "${Statements/GetVolumeRaidType()}",
+                                "${Statements/VolumeName()}",
+                                "${Statements/DefaultWritePolicy()}",
+                                65535,
+                                "${Statements/CapacityBytes()}",
+                                "${Statements/CapacityUnitMB()}",
+                                "${Statements/AssociateLd()}",
+                                "${Statements/OptimumIOSizeBytes()}"
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            },
+                            "CallIf": {
+                                "${Statements/DriveNumEqualToOne()}": true,
+                                "${Statements/IsValidRefDiskArrayId()}": false,
+                                "${ReqBody/Oem/{{OemIdentifier}}/CreateCacheCadeFlag}": true
+                            }
+                        },
+                        {
+                            "Type": "Task",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.Storage.Controller.VolumeManage",
+                            "Name": "CreateVolumeInExisingtArray",
+                            "Params": [
+                                "${Statements/RefDiskArrayId()}",
+                                "${Statements/BlockIndex()}",
+                                "${Statements/GetVolumeRaidType()}",
+                                "${Statements/SpanNumber()}",
+                                "${Statements/VolumeName()}",
+                                "${Statements/CapacityBytes()}",
+                                "${Statements/CapacityUnitMB()}",
+                                "${Statements/OptimumIOSizeBytes()}",
+                                "${Statements/DefaultReadPolicy()}",
+                                "${Statements/DefaultWritePolicy()}",
+                                "${Statements/DefaultCachePolicy()}",
+                                "${Statements/AccessPolicy()}",
+                                "${Statements/DriveCachePolicy()}",
+                                "${Statements/InitializationMode()}",
+                                "${Statements/AccelerationMethod()}"
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            },
+                            "CallIf": {
+                                "${Statements/IsValidRefDiskArrayId()}": true
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/Storages/:storageid/Volumes/:volumeid",
+            "IgnoreEtags": [
+                "Operations"
+            ],
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true,
+                        "${Statements/IsValidStorageId()}": true,
+                        "${Statements/IsValidVolumeId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#Volume.Volume",
+                        "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/Storages/${Statements/FormattedControllerId()}/Volumes/${Statements/FormattedVolumeId()}",
+                        "@odata.type": "#Volume.v1_0_1.Volume",
+                        "Id": "${Statements/GetVolumeIdFromBackend()}",
+                        "Name": "${ProcessingFlow[2]/Destination/VolumeName}",
+                        "CapacityBytes": "${ProcessingFlow[2]/Destination/CapacityBytes}",
+                        "VolumeType": "${Statements/VolumeType()}",
+                        "OptimumIOSizeBytes": "${ProcessingFlow[2]/Destination/OptimumIOSizeBytes}",
+                        "StripSizeBytes": "${ProcessingFlow[2]/Destination/OptimumIOSizeBytes}",
+                        "ReadCachePolicy": "${ProcessingFlow[2]/Destination/CurrentReadPolicy}",
+                        "Status": {
+                            "State": "${Statements/State()}",
+                            "Oem": {
+                                "{{OemIdentifier}}": {
+                                    "Severity": "${Statements/Severity()}"
+                                }
+                            },
+                            "Health": "${Statements/Health()}"
+                        },
+                        "Operations": "${Statements/Operations()}",
+                        "Oem": {
+                            "{{OemIdentifier}}": {
+                                "State": "${Statements/VolumeState()}",
+                                "VolumeName": "${ProcessingFlow[2]/Destination/VolumeName}",
+                                "RaidControllerID": "${ProcessingFlow[2]/Destination/RefControllerId}",
+                                "VolumeRaidLevel": "${Statements/VolumeRaidLevel()}",
+                                "DefaultReadPolicy": "${Statements/GetDefaultReadPolicy()}",
+                                "DefaultWritePolicy": "${Statements/GetDefaultWritePolicy()}",
+                                "DefaultCachePolicy": "${Statements/GetDefaultCachePolicy()}",
+                                "ConsistencyCheck": "${Statements/ConsistencyCheck()}",
+                                "SpanNumber": "${Statements/SpanNumber()}",
+                                "NumDrivePerSpan": "${Statements/NumDrivePerSpan()}",
+                                "Spans": "${Statements/Spans()}",
+                                "CurrentReadPolicy": "${Statements/GetCurrentReadPolicy()}",
+                                "CurrentWritePolicy": "${Statements/GetCurrentWritePolicy()}",
+                                "CurrentCachePolicy": "${Statements/GetCurrentCachePolicy()}",
+                                "AccessPolicy": "${Statements/GetAccessPolicy()}",
+                                "BootPriority": "${Statements/BootPriority()}",
+                                "BootEnable": "${Statements/BootEnable()}",
+                                "BGIEnable": "${Statements/BGIEnable()}",
+                                "SSDCachecadeVolume": "${Statements/SSDCachecadeVolume()}",
+                                "SSDCachingEnable": "${Statements/SSDCachingEnable()}",
+                                "AssociatedCacheCadeVolume": "${ProcessingFlow[2]/Destination/AssociatedCacheCadeVolume}",
+                                "DriveCachePolicy": "${Statements/DriveCachePolicy()}",
+                                "OSDriveName": "${Statements/GetOSDriveName()}",
+                                "InitializationMode": "${Statements/InitializationMode()}",
+                                "AccelerationMethod": "${Statements/GetAccelerationMethod()}",
+                                "CacheLineSizeKB": "${Statements/GetCacheLineSizeKiB()}",
+                                "RebuildState": "${Statements/RebuildState()}",
+                                "RebuildProgress": "${Statements/RebuildProgress()}"
+                            }
+                        },
+                        "Links": {
+                            "Drives@odata.count": "${Statements/DrivesCount()}",
+                            "Drives": "${Statements/Drives()}"
+                        },
+                        "Actions": {
+                            "#Volume.Initialize": {
+                                "target": "/redfish/v1/Systems/${Uri/systemid}/Storages/${Statements/FormattedControllerId()}/Volumes/${Statements/FormattedVolumeId()}/Actions/Volume.Initialize",
+                                "@Redfish.ActionInfo": "/redfish/v1/Systems/${Uri/systemid}/Storages/${Statements/FormattedControllerId()}/Volumes/${Statements/FormattedVolumeId()}/InitializeActionInfo"
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "GetCacheLineSizeKiB": {
+                            "Input": "${ProcessingFlow[2]/Destination/CacheLineSizeKiB}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return Input == 255 and null or Input * 64"
+                                }
+                            ]
+                        },
+                        "GetAccelerationMethod": {
+                            "Input": "${ProcessingFlow[2]/Destination/AccelerationMethod}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": null
+                                        },
+                                        {
+                                            "Case": "Unknown",
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetOSDriveName": {
+                            "Input": "${ProcessingFlow[2]/Destination/OSDriveName}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetAccessPolicy": {
+                            "Input": "${ProcessingFlow[2]/Destination/AccessPolicy}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetDefaultReadPolicy": {
+                            "Input": "${ProcessingFlow[2]/Destination/DefaultReadPolicy}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetDefaultWritePolicy": {
+                            "Input": "${ProcessingFlow[2]/Destination/DefaultWritePolicy}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetDefaultCachePolicy": {
+                            "Input": "${ProcessingFlow[2]/Destination/DefaultCachePolicy}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetCurrentReadPolicy": {
+                            "Input": "${ProcessingFlow[2]/Destination/CurrentReadPolicy}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetCurrentWritePolicy": {
+                            "Input": "${ProcessingFlow[2]/Destination/CurrentWritePolicy}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetCurrentCachePolicy": {
+                            "Input": "${ProcessingFlow[2]/Destination/CurrentCachePolicy}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "IsValidStorageId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.storages.is_valid_storage_id(Uri.storageid)"
+                                }
+                            ]
+                        },
+                        "IsValidVolumeId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.storages.is_valid_volume_id(Uri.volumeid)"
+                                }
+                            ]
+                        },
+                        "GetControllerId": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local id = string.match(string.lower(Uri.storageid), '^raidstorage(%d+)$') return tonumber(id)"
+                                }
+                            ]
+                        },
+                        "FormattedControllerId": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local id = string.match(string.lower(Uri.storageid), '^raidstorage(%d+)$') return 'RAIDStorage' .. id"
+                                }
+                            ]
+                        },
+                        "GetVolumeIdFromBackend": {
+                            "Input": "${ProcessingFlow[2]/Destination/Id}",
+                            "Steps": [
+                                {
+                                    "Type": "Convert",
+                                    "Formula": "NumberToString"
+                                },
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "LogicalDrive"
+                                }
+                            ]
+                        },
+                        "GetVolumeIdFromUri": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local id = string.match(string.lower(Uri.volumeid), '^logicaldrive(%d+)$') return tonumber(id)"
+                                }
+                            ]
+                        },
+                        "FormattedVolumeId": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local id = string.match(string.lower(Uri.volumeid), '^logicaldrive(%d+)$') return 'LogicalDrive' .. id"
+                                }
+                            ]
+                        },
+                        "State": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.storages.get_status_state(ProcessingFlow[2].Destination.State)"
+                                }
+                            ]
+                        },
+                        "Severity": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.storages.get_status_severity(ProcessingFlow[2].Destination.State)"
+                                }
+                            ]
+                        },
+                        "Health": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.storages.get_status_health(ProcessingFlow[2].Destination.State)"
+                                }
+                            ]
+                        },
+                        "VolumeType": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.storages.get_volume_type(ProcessingFlow[2].Destination.RAIDType)"
+                                }
+                            ]
+                        },
+                        "VolumeState": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/Storages/get_volume_state.lua"
+                                }
+                            ]
+                        },
+                        "BGIEnable": {
+                            "Input": "${ProcessingFlow[2]/Destination/BGIEnable}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": false
+                                        },
+                                        {
+                                            "Case": 1,
+                                            "To": true
+                                        },
+                                        {
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "SSDCachingEnable": {
+                            "Input": "${ProcessingFlow[2]/Destination/SSDCachingEnable}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": false
+                                        },
+                                        {
+                                            "Case": 1,
+                                            "To": true
+                                        },
+                                        {
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "ConsistencyCheck": {
+                            "Input": "${ProcessingFlow[2]/Destination/ConsistencyCheck}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": false
+                                        },
+                                        {
+                                            "Case": 1,
+                                            "To": true
+                                        },
+                                        {
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "BootEnable": {
+                            "Input": "${ProcessingFlow[2]/Destination/BootEnable}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": false
+                                        },
+                                        {
+                                            "Case": 1,
+                                            "To": true
+                                        },
+                                        {
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "SSDCachecadeVolume": {
+                            "Input": "${ProcessingFlow[2]/Destination/SSDCachecadeVolume}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": false
+                                        },
+                                        {
+                                            "Case": 1,
+                                            "To": true
+                                        },
+                                        {
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "InitializationMode": {
+                            "Input": "${ProcessingFlow[2]/Destination/InitializationMode}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": "UnInit"
+                                        },
+                                        {
+                                            "Case": 1,
+                                            "To": "QuickInit"
+                                        },
+                                        {
+                                            "Case": 2,
+                                            "To": "FullInit"
+                                        },
+                                        {
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "RebuildState": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local state = ProcessingFlow[2].Destination.RebuildState return (state == 0) and 'DoneOrNotRebuilt' or (state == 1) and 'Rebuilding' or cjson.null"
+                                }
+                            ]
+                        },
+                        "RebuildProgress": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/Storages/get_rebuild_progress.lua"
+                                }
+                            ]
+                        },
+                        "BootPriority": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local pri = ProcessingFlow[2].Destination.BootPriority return (pri == 0) and 'None' or (pri == 1) and 'Primary' or (pri == 2) and 'Secondary' or (pri == 3) and 'All' or cjson.null"
+                                }
+                            ]
+                        },
+                        "DriveCachePolicy": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local policy = ProcessingFlow[2].Destination.DriveCachePolicy return (policy == 0) and 'Unchanged' or (policy == 1) and 'Enabled' or (policy == 2) and 'Disabled' or cjson.null"
+                                }
+                            ]
+                        },
+                        "VolumeRaidLevel": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.storages.get_volumes_raid_level(ProcessingFlow[2].Destination.RAIDType)"
+                                }
+                            ]
+                        },
+                        "SpanNumber": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.storages.get_span_number(ProcessingFlow[2].Destination.RefDiskArrayList)"
+                                }
+                            ]
+                        },
+                        "NumDrivePerSpan": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.storages.get_num_drive_per_span(ProcessingFlow[2].Destination.RefDiskArrayList, ProcessingFlow[2].Destination.RefDriveList)"
+                                }
+                            ]
+                        },
+                        "Spans": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.storages.get_spans(ProcessingFlow[2].Destination.RAIDType, ProcessingFlow[2].Destination.RefDiskArrayList, ProcessingFlow[2].Destination.RefControllerId)"
+                                }
+                            ]
+                        },
+                        "DrivesCount": {
+                            "Input": "${ProcessingFlow[2]/Destination/RefDriveList}",
+                            "Steps": [
+                                {
+                                    "Type": "Count"
+                                }
+                            ]
+                        },
+                        "Drives": {
+                            "Input": "${ProcessingFlow[2]/Destination/RefDriveList}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/redfish/v1/Chassis/1/Drives/HDDPlane"
+                                },
+                                {
+                                    "Type": "L-Pair",
+                                    "Formula": "@odata.id"
+                                }
+                            ]
+                        },
+                        "Operations": {
+                            "Input": "${ProcessingFlow[2]/Destination/CurrentForegroundInitState}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": "no operation"
+                                        },
+                                        {
+                                            "To": "${ProcessingFlow[4]/Destination/RedfishTaskId}"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "no operation",
+                                            "To": []
+                                        },
+                                        {
+                                            "Case": 0,
+                                            "To": [
+                                                {
+                                                    "OperationName": "Foreground Init",
+                                                    "PercentageComplete": "${ProcessingFlow[2]/Destination/ForegroundInitProgress}"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "Case": null,
+                                            "To": [
+                                                {
+                                                    "OperationName": "Foreground Init",
+                                                    "PercentageComplete": "${ProcessingFlow[2]/Destination/ForegroundInitProgress}"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "To": [
+                                                {
+                                                    "OperationName": "Foreground Init",
+                                                    "PercentageComplete": "${ProcessingFlow[2]/Destination/ForegroundInitProgress}",
+                                                    "AssociatedTask": {
+                                                        "@data.id": "${Statements/GetAssociatedTaskUri()}"
+                                                    }
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetAssociatedTaskUri": {
+                            "Input": "${ProcessingFlow[4]/Destination/RedfishTaskId}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/redfish/v1/TaskService/Tasks/"
+                                }
+                            ]     
+                        },
+                        "GetAssociatedResourceTask": {
+                            "Input": "${ProcessingFlow[3]/Destination/TasksLists}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.storages.get_associated_resource_task(Input)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.Storage.Volume",
+                                {
+                                    "RefControllerId": "${Statements/GetControllerId()}",
+                                    "Id": "${Statements/GetVolumeIdFromUri()}"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.Storage.Volume",
+                            "Destination": {
+                                "AccelerationMethod": "AccelerationMethod",
+                                "AccessPolicy": "AccessPolicy",
+                                "AssociatedCacheCadeVolume": "AssociatedCacheCadeVolume",
+                                "AssociatedVolumes": "AssociatedVolumes",
+                                "BGIEnable": "BGIEnable",
+                                "BootEnable": "BootEnable",
+                                "BootPriority": "BootPriority",
+                                "CacheLineSizeKiB": "CacheLineSizeKiB",
+                                "CapacityBytes": "CapacityBytes",
+                                "ConsistencyCheck": "ConsistencyCheck",
+                                "CurrentCachePolicy": "CurrentCachePolicy",
+                                "CurrentForegroundInitState": "CurrentForegroundInitState",
+                                "CurrentReadPolicy": "CurrentReadPolicy",
+                                "CurrentWritePolicy": "CurrentWritePolicy",
+                                "DefaultCachePolicy": "DefaultCachePolicy",
+                                "DefaultReadPolicy": "DefaultReadPolicy",
+                                "DefaultWritePolicy": "DefaultWritePolicy",
+                                "DriveCachePolicy": "DriveCachePolicy",
+                                "ForegroundInitProgress": "ForegroundInitProgress",
+                                "Id": "Id",
+                                "InitializationMode": "InitializationMode",
+                                "OSDriveName": "OSDriveName",
+                                "OptimumIOSizeBytes": "OptimumIOSizeBytes",
+                                "RAIDType": "RAIDType",
+                                "RebuildProgress": "RebuildProgress",
+                                "RebuildState": "RebuildState",
+                                "RefControllerId": "RefControllerId",
+                                "RefDiskArrayList": "RefDiskArrayList",
+                                "RefDriveList": "RefDriveList",
+                                "SSDCachecadeVolume": "SSDCachecadeVolume",
+                                "SSDCachingEnable": "SSDCachingEnable",
+                                "State": "State",
+                                "VolumeName": "VolumeName"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}/TaskService/Tasks",
+                            "Destination": {
+                                "Members": "TasksLists"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Redfish/Task",
+                            "Interface": "bmc.kepler.Redfish.Task",
+                            "Name": "GetTaskId",
+                            "Params": [
+                                "${Statements/GetAssociatedResourceTask()}"
+                            ],
+                            "Destination": {
+                                "RedfishTaskId": "RedfishTaskId"
+                            },
+                            "CallIf": {
+                                "${Statements/GetAssociatedResourceTask()}": "#WITH"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true,
+                        "${Statements/IsValidStorageId()}": true,
+                        "${Statements/IsValidVolumeId()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "CapacityBytes": {
+                                "Type": "number"
+                            },
+                            "OptimumIOSizeBytes": {
+                                "Type": "number",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            16384,
+                                            32768,
+                                            65536,
+                                            131072,
+                                            262144,
+                                            524288,
+                                            1048576
+                                        ]
+                                    }
+                                ]
+                            },
+                            "Oem": {
+                                "Type": "object",
+                                "Properties": {
+                                    "{{OemIdentifier}}": {
+                                        "Type": "object",
+                                        "Properties": {
+                                            "VolumeName": {
+                                                "Type": "string"
+                                            },
+                                            "DefaultReadPolicy": {
+                                                "Type": "string",
+                                                "Validator": [
+                                                    {
+                                                        "Type": "Enum",
+                                                        "Formula": [
+                                                            "NoReadAhead",
+                                                            "ReadAhead"
+                                                        ]
+                                                    }
+                                                ]
+                                            },
+                                            "DefaultWritePolicy": {
+                                                "Type": "string",
+                                                "Validator": [
+                                                    {
+                                                        "Type": "Enum",
+                                                        "Formula": [
+                                                            "WriteThrough",
+                                                            "WriteBackWithBBU",
+                                                            "WriteBack"
+                                                        ]
+                                                    }
+                                                ]
+                                            },
+                                            "DefaultCachePolicy": {
+                                                "Type": "string",
+                                                "Validator": [
+                                                    {
+                                                        "Type": "Enum",
+                                                        "Formula": [
+                                                            "CachedIO",
+                                                            "DirectIO"
+                                                        ]
+                                                    }
+                                                ]
+                                            },
+                                            "BootPriority": {
+                                                "Type": "string",
+                                                "Validator": [
+                                                    {
+                                                        "Type": "Enum",
+                                                        "Formula": [
+                                                            "Primary",
+                                                            "Secondary",
+                                                            "All",
+                                                            "None"
+                                                        ]
+                                                    }
+                                                ]
+                                            },
+                                            "BootEnable": {
+                                                "Type": "boolean"
+                                            },
+                                            "BGIEnable": {
+                                                "Type": "boolean"
+                                            },
+                                            "AccessPolicy": {
+                                                "Type": "string",
+                                                "Validator": [
+                                                    {
+                                                        "Type": "Enum",
+                                                        "Formula": [
+                                                            "ReadWrite",
+                                                            "ReadOnly",
+                                                            "Blocked"
+                                                        ]
+                                                    }
+                                                ]
+                                            },
+                                            "SSDCachingEnable": {
+                                                "Type": "boolean"
+                                            },
+                                            "DriveCachePolicy": {
+                                                "Type": "string",
+                                                "Validator": [
+                                                    {
+                                                        "Type": "Enum",
+                                                        "Formula": [
+                                                            "Unchanged",
+                                                            "Enabled",
+                                                            "Disabled"
+                                                        ]
+                                                    }
+                                                ]
+                                            },
+                                            "AccelerationMethod": {
+                                                "Type": "string",
+                                                "Validator": [
+                                                    {
+                                                        "Type": "Enum",
+                                                        "Formula": [
+                                                            "ControllerCache",
+                                                            "IOBypass",
+                                                            "None"
+                                                        ]
+                                                    }
+                                                ]
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "IsValidStorageId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.storages.is_valid_storage_id(Uri.storageid)"
+                                }
+                            ]
+                        },
+                        "IsValidVolumeId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.storages.is_valid_volume_id(Uri.volumeid)"
+                                }
+                            ]
+                        },
+                        "GetControllerId": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local id = string.match(string.lower(Uri.storageid), '^raidstorage(%d+)$') return tonumber(id)"
+                                }
+                            ]
+                        },
+                        "GetVolumeId": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local id = string.match(string.lower(Uri.volumeid), '^logicaldrive(%d+)$') return tonumber(id)"
+                                }
+                            ]
+                        },
+                        "BootEnable": {
+                            "Input": "${ReqBody/Oem/{{OemIdentifier}}/BootEnable}",
+                            "Steps": [
+                                {
+                                    "Type": "Convert",
+                                    "Formula": "BoolToNumber"
+                                }
+                            ]
+                        },
+                        "BootPriority": {
+                            "Input": "${ReqBody/Oem/{{OemIdentifier}}/BootPriority}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "None",
+                                            "To": 0
+                                        },
+                                        {
+                                            "Case": "Primary",
+                                            "To": 1
+                                        },
+                                        {
+                                            "Case": "Secondary",
+                                            "To": 2
+                                        },
+                                        {
+                                            "Case": "All",
+                                            "To": 3
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "DefaultReadPolicy": {
+                            "Input": "${ReqBody/Oem/{{OemIdentifier}}/DefaultReadPolicy}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "NoReadAhead",
+                                            "To": 0
+                                        },
+                                        {
+                                            "Case": "ReadAhead",
+                                            "To": 1
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "DefaultWritePolicy": {
+                            "Input": "${ReqBody/Oem/{{OemIdentifier}}/DefaultWritePolicy}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "WriteThrough",
+                                            "To": 0
+                                        },
+                                        {
+                                            "Case": "WriteBackWithBBU",
+                                            "To": 1
+                                        },
+                                        {
+                                            "Case": "WriteBack",
+                                            "To": 2
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "DefaultCachePolicy": {
+                            "Input": "${ReqBody/Oem/{{OemIdentifier}}/DefaultCachePolicy}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "CachedIO",
+                                            "To": 0
+                                        },
+                                        {
+                                            "Case": "DirectIO",
+                                            "To": 1
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "AccessPolicy": {
+                            "Input": "${ReqBody/Oem/{{OemIdentifier}}/AccessPolicy}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "ReadWrite",
+                                            "To": 0
+                                        },
+                                        {
+                                            "Case": "ReadOnly",
+                                            "To": 1
+                                        },
+                                        {
+                                            "Case": "Blocked",
+                                            "To": 2
+                                        },
+                                        {
+                                            "Case": "Hidden",
+                                            "To": 3
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "DriveCachePolicy": {
+                            "Input": "${ReqBody/Oem/{{OemIdentifier}}/DriveCachePolicy}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "Unchanged",
+                                            "To": 0
+                                        },
+                                        {
+                                            "Case": "Enabled",
+                                            "To": 1
+                                        },
+                                        {
+                                            "Case": "Disabled",
+                                            "To": 2
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "BGIEnable": {
+                            "Input": "${ReqBody/Oem/{{OemIdentifier}}/BGIEnable}",
+                            "Steps": [
+                                {
+                                    "Type": "Convert",
+                                    "Formula": "BoolToNumber"
+                                }
+                            ]
+                        },
+                        "AccelerationMethod": {
+                            "Input": "${ReqBody/Oem/{{OemIdentifier}}/AccelerationMethod}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "None",
+                                            "To": 1
+                                        },
+                                        {
+                                            "Case": "ControllerCache",
+                                            "To": 2
+                                        },
+                                        {
+                                            "Case": "IOBypass",
+                                            "To": 3
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "SSDCachingEnable": {
+                            "Input": "${ReqBody/Oem/{{OemIdentifier}}/SSDCachingEnable}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": true,
+                                            "To": 1
+                                        },
+                                        {
+                                            "Case": false,
+                                            "To": 0
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "CapacityBytes": {
+                            "Input": "${ReqBody/CapacityBytes}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local capacity_mb = Input // (1024 * 1024) return (Input % (1024 * 1024) == 0) and capacity_mb or capacity_mb + 1"
+                                }
+                            ]
+                        },
+                        "OptimumIOSizeBytes": {
+                            "Input": "${ReqBody/OptimumIOSizeBytes}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/Storages/get_strip_size.lua"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.Storage.Volume",
+                                {
+                                    "RefControllerId": "${Statements/GetControllerId()}",
+                                    "Id": "${Statements/GetVolumeId()}"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.Storage.Volume",
+                            "Name": "SetName",
+                            "Params": [
+                                "${ReqBody/Oem/{{OemIdentifier}}/VolumeName}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/Oem/{{OemIdentifier}}/VolumeName}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.Storage.Volume",
+                            "Name": "SetReadPolicy",
+                            "Params": [
+                                "${Statements/DefaultReadPolicy()}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/Oem/{{OemIdentifier}}/DefaultReadPolicy}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.Storage.Volume",
+                            "Name": "SetWritePolicy",
+                            "Params": [
+                                "${Statements/DefaultWritePolicy()}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/Oem/{{OemIdentifier}}/DefaultWritePolicy}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.Storage.Volume",
+                            "Name": "SetAccessPolicy",
+                            "Params": [
+                                "${Statements/AccessPolicy()}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/Oem/{{OemIdentifier}}/AccessPolicy}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.Storage.Volume",
+                            "Name": "SetDiskCachePolicy",
+                            "Params": [
+                                "${Statements/DriveCachePolicy()}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/Oem/{{OemIdentifier}}/DriveCachePolicy}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.Storage.Volume",
+                            "Name": "SetIOPolicy",
+                            "Params": [
+                                "${Statements/DefaultCachePolicy()}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/Oem/{{OemIdentifier}}/DefaultCachePolicy}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.Storage.Volume",
+                            "Name": "SetBootable",
+                            "Params": [
+                                "${Statements/BootEnable()}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/Oem/{{OemIdentifier}}/BootEnable}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.Storage.Volume",
+                            "Name": "SetBootable",
+                            "Params": [
+                                "${Statements/BootPriority()}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/Oem/{{OemIdentifier}}/BootPriority}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.Storage.Volume",
+                            "Name": "SetBGIEnable",
+                            "Params": [
+                                "${Statements/BGIEnable()}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/Oem/{{OemIdentifier}}/BGIEnable}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.Storage.Volume",
+                            "Name": "SetAccelerator",
+                            "Params": [
+                                "${Statements/AccelerationMethod()}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/Oem/{{OemIdentifier}}/AccelerationMethod}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.Storage.Volume",
+                            "Name": "SetCachecadeEnable",
+                            "Params": [
+                                "${Statements/SSDCachingEnable()}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/Oem/{{OemIdentifier}}/SSDCachingEnable}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.Storage.Volume",
+                            "Name": "SetCapacitySize",
+                            "Params": [
+                                "${Statements/CapacityBytes()}",
+                                0
+                            ],
+                            "CallIf": {
+                                "${ReqBody/CapacityBytes}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.Storage.Volume",
+                            "Name": "SetStripSize",
+                            "Params": [
+                                "${Statements/OptimumIOSizeBytes()}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/OptimumIOSizeBytes}": "#WITH"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "DELETE",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true,
+                        "${Statements/IsValidStorageId()}": true,
+                        "${Statements/IsValidVolumeId()}": true
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "IsValidStorageId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.storages.is_valid_storage_id(Uri.storageid)"
+                                }
+                            ]
+                        },
+                        "IsValidVolumeId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.storages.is_valid_volume_id(Uri.volumeid)"
+                                }
+                            ]
+                        },
+                        "GetControllerId": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local id = string.match(string.lower(Uri.storageid), '^raidstorage(%d+)$') return tonumber(id)"
+                                }
+                            ]
+                        },
+                        "GetVolumeId": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local id = string.match(string.lower(Uri.volumeid), '^logicaldrive(%d+)$') return tonumber(id)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.Storage.Controller",
+                                {
+                                    "Id": "${Statements/GetControllerId()}"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Task",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.Storage.Controller.VolumeManage",
+                            "Name": "DeleteVolume",
+                            "Params": [
+                                "${Statements/GetVolumeId()}"
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/Storages/:storageid/Volumes/:volumeid/Actions/Volume.Initialize",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true,
+                        "${Statements/IsValidStorageId()}": true,
+                        "${Statements/IsValidVolumeId()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "Type": {
+                                "Required": true,
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "QuickInit",
+                                            "FullInit",
+                                            "CancelInit"
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "IsValidStorageId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.storages.is_valid_storage_id(Uri.storageid)"
+                                }
+                            ]
+                        },
+                        "IsValidVolumeId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.storages.is_valid_volume_id(Uri.volumeid)"
+                                }
+                            ]
+                        },
+                        "GetControllerId": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local id = string.match(string.lower(Uri.storageid), '^raidstorage(%d+)$') return tonumber(id)"
+                                }
+                            ]
+                        },
+                        "GetVolumeId": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local id = string.match(string.lower(Uri.volumeid), '^logicaldrive(%d+)$') return tonumber(id)"
+                                }
+                            ]
+                        },
+                        "InitType": {
+                            "Input": "${ReqBody/Type}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "QuickInit",
+                                            "To": 1
+                                        },
+                                        {
+                                            "Case": "FullInit",
+                                            "To": 2
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.Storage.Volume",
+                                {
+                                    "RefControllerId": "${Statements/GetControllerId()}",
+                                    "Id": "${Statements/GetVolumeId()}"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.Storage.Volume",
+                            "Name": "StartForegroundInit",
+                            "Params": [
+                                "${Statements/InitType()}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/Type}": "QuickInit"
+                            }
+                        },
+                        {
+                            "Type": "Task",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.Storage.Volume",
+                            "Name": "StartForegroundInit",
+                            "Params": [
+                                "${Statements/InitType()}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/Type}": "FullInit"
+                            },
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.Storage.Volume",
+                            "Name": "CancelForegroundInit",
+                            "CallIf": {
+                                "${ReqBody/Type}": "CancelInit"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/Storages/:storageid/Volumes/:volumeid/InitializeActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true,
+                        "${Statements/IsValidStorageId()}": true,
+                        "${Statements/IsValidVolumeId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/Storages/${Statements/FormattedControllerId()}/Volumes/${Statements/FormattedVolumeId()}/InitializeActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "InitializeActionInfo",
+                        "Name": "Initialize Action Info",
+                        "Parameters": [
+                            {
+                                "Name": "Type",
+                                "Required": true,
+                                "DataType": "String",
+                                "AllowableValues": [
+                                    "QuickInit",
+                                    "FullInit",
+                                    "CancelInit"
+                                ]
+                            }
+                        ],
+                        "Oem": {}
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "IsValidStorageId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.storages.is_valid_storage_id(Uri.storageid)"
+                                }
+                            ]
+                        },
+                        "FormattedControllerId": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local id = string.match(string.lower(Uri.storageid), '^raidstorage(%d+)$') return 'RAIDStorage' .. id"
+                                }
+                            ]
+                        },
+                        "IsValidVolumeId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.storages.is_valid_volume_id(Uri.volumeid)"
+                                }
+                            ]
+                        },
+                        "FormattedVolumeId": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local id = string.match(string.lower(Uri.volumeid), '^logicaldrive(%d+)$') return 'LogicalDrive' .. id"
+                                }
+                            ]
+                        }
+                    }
+                }
+            ]
+        }
+    ]
+}

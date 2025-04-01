@@ -1,0 +1,313 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/AccountService/KerberosService/KerberosControllers",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#HwKerberosControllerCollection.HwKerberosControllerCollection",
+                        "@odata.id": "/redfish/v1/AccountService/KerberosService/KerberosControllers",
+                        "@odata.type": "#HwKerberosControllerCollection.HwKerberosControllerCollection",
+                        "Name": "Kerberos Controller Collection",
+                        "Members@odata.count": 1,
+                        "Members": [
+                            {
+                                "@odata.id": "/redfish/v1/AccountService/KerberosService/KerberosControllers/1"
+                            }
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/AccountService/KerberosService/KerberosControllers/:controllerid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#HwKerberosController.HwKerberosController",
+                        "@odata.id": "/redfish/v1/AccountService/KerberosService/KerberosControllers/${Uri/controllerid}",
+                        "@odata.type": "#HwKerberosController.v1_0_0.HwKerberosController",
+                        "Id": "${Uri/controllerid}",
+                        "Name": "Kerberos Controller",
+                        "KerberosServerAddress": "${Statements/GetKerberosServerAddress()}",
+                        "KerberosPort": "${ProcessingFlow[1]/Destination/KerberosPort}",
+                        "Realm": "${Statements/GetRealm()}",
+                        "KerberosGroups": "${Statements/GetKerberosGroups()}"
+                    },
+                    "ResourceExist": {
+                        "${Uri/controllerid}": "1"
+                    },
+                    "Statements": {
+                        "GetKerberosServerAddress": {
+                            "Input": "${ProcessingFlow[1]/Destination/KerberosServerAddress}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetRealm": {
+                            "Input": "${ProcessingFlow[1]/Destination/Realm}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetKerberosGroups": {
+                            "Input": "${ProcessingFlow[2]/Destination/Members}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/Expand/Kerberos"
+                                },
+                                {
+                                    "Type": "Expand",
+                                    "Formula": "1"
+                                },
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local groups = cjson.json_object_new_array() for i in pairs(Input) do if Input[i].GroupType == 1 then Input[i].GroupType = nil groups[#groups + 1] = Input[i] end end return groups"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/Kerberos",
+                            "Interface": "bmc.kepler.AccountService.Kerberos",
+                            "Destination": {
+                                "Port": "KerberosPort",
+                                "Address": "KerberosServerAddress",
+                                "Realm": "Realm"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/AccountService/RemoteGroups",
+                            "Interface": "bmc.kepler.AccountService.RemoteGroup",
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "KerberosServerAddress": {
+                                "Type": "string"
+                            },
+                            "KerberosPort": {
+                                "Type": "number",
+                                "Validator": [
+                                    {
+                                        "Type": "Range",
+                                        "Formula": [
+                                            1,
+                                            65535
+                                        ]
+                                    }
+                                ]
+                            },
+                            "Realm": {
+                                "Type": "string"
+                            },
+                            "KerberosGroups": {
+                                "Type": "array",
+                                "Items": {
+                                    "Type": "object",
+                                    "Properties": {
+                                        "GroupName": {
+                                            "Type": "string"
+                                        },
+                                        "GroupDomain": {
+                                            "Type": "string"
+                                        },
+                                        "GroupSID": {
+                                            "Type": "string"
+                                        },
+                                        "GroupRole": {
+                                            "Type": "string"
+                                        },
+                                        "GroupLoginRule": {
+                                            "Type": "array",
+                                            "Items": {
+                                                "Type": "string"
+                                            }
+                                        },
+                                        "GroupLoginInterface": {
+                                            "Type": "array",
+                                            "Items": {
+                                                "Type": "string"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "ResourceExist": {
+                        "${Uri/controllerid}": "1"
+                    },
+                    "Statements": {
+                        "GetUserRoleId": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "AccountService/Kerberos/get_user_role_id.lua"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/Kerberos",
+                            "Interface": "bmc.kepler.AccountService.Kerberos",
+                            "Source": {
+                                "Address": "${ReqBody/KerberosServerAddress}",
+                                "Port": "${ReqBody/KerberosPort}",
+                                "Realm": "${ReqBody/Realm}"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/RemoteGroups/KERBEROS1_${#INDEX}",
+                            "Interface": "bmc.kepler.AccountService.RemoteGroup",
+                            "Source": {
+                                "Name": "${ReqBody/KerberosGroups[#INDEX]/GroupName}",
+                                "Folder": "${ReqBody/KerberosGroups[#INDEX]/GroupDomain}",
+                                "SID": "${ReqBody/KerberosGroups[#INDEX]/GroupSID}",
+                                "UserRoleId": "${Statements/GetUserRoleId()[#INDEX]}",
+                                "PermitRuleIds": "${ReqBody/KerberosGroups[#INDEX]/GroupLoginRule}",
+                                "LoginInterface": "${ReqBody/KerberosGroups[#INDEX]/GroupLoginInterface}"
+                            },
+                            "Foreach": "${ReqBody/KerberosGroups}"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/Expand/Kerberos/bmc/kepler/AccountService/RemoteGroups/:groupid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "GroupType": "${ProcessingFlow[1]/Destination/GroupType}",
+                        "MemberId": "${Statements/GetMemberId()}",
+                        "GroupName": "${ProcessingFlow[1]/Destination/GroupName}",
+                        "GroupDomain": "${ProcessingFlow[1]/Destination/GroupDomain}",
+                        "GroupSID": "${ProcessingFlow[1]/Destination/GroupSID}",
+                        "GroupRole": "${Statements/GetGroupRole()}",
+                        "GroupLoginRule": "${Statements/GetGroupLoginRule()}",
+                        "GroupLoginInterface": "${ProcessingFlow[1]/Destination/GroupLoginInterface}"
+                    },
+                    "Statements": {
+                        "GetMemberId": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local p1, p2 = string.find(Uri.groupid, '_', 1, true) return tonumber(string.sub(Uri.groupid, p2 + 1)) - 1"
+                                }
+                            ]
+                        },
+                        "GetGroupRole": {
+                            "Input": "${ProcessingFlow[1]/Destination/UserRoleId}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 2,
+                                            "To": "Common User"
+                                        },
+                                        {
+                                            "Case": 3,
+                                            "To": "Operator"
+                                        },
+                                        {
+                                            "Case": 4,
+                                            "To": "Administrator"
+                                        },
+                                        {
+                                            "Case": 5,
+                                            "To": "Custom Role 1"
+                                        },
+                                        {
+                                            "Case": 6,
+                                            "To": "Custom Role 2"
+                                        },
+                                        {
+                                            "Case": 7,
+                                            "To": "Custom Role 3"
+                                        },
+                                        {
+                                            "Case": 8,
+                                            "To": "Custom Role 4"
+                                        },
+                                        {
+                                            "To": "No Access"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetGroupLoginRule": {
+                            "Input": "${ProcessingFlow[1]/Destination/PermitRuleIds}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Trim",
+                                    "Formula": "Rule"
+                                },
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/redfish/v1/Managers/1#/Oem/{{OemIdentifier}}/LoginRule/"
+                                },
+                                {
+                                    "Type": "L-Pair",
+                                    "Formula": "@odata.id"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/RemoteGroups/${Uri/groupid}",
+                            "Interface": "bmc.kepler.AccountService.RemoteGroup",
+                            "Destination": {
+                                "GroupType": "GroupType",
+                                "Name": "GroupName",
+                                "Folder": "GroupDomain",
+                                "SID": "GroupSID",
+                                "UserRoleId": "UserRoleId",
+                                "PermitRuleIds": "PermitRuleIds",
+                                "LoginInterface": "GroupLoginInterface"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

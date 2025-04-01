@@ -1,0 +1,678 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/PerformanceCollection",
+            "IgnoreEtags": [
+                "PowerControl/PowerConsumedWatts",
+                "PowerControl/HeatKcal",
+                "PowerControl/PowerMetrics",
+                "PowerSupplies/PowerOutputWatts",
+                "PowerHistoryData",
+                "Fans/Reading",
+                "InletTemperatureCelsius",
+                "PartitionLists/UsagePercent",
+                "PartitionLists/UsedCapacityGB",
+                "PartitionLists/TotalCapacityGB",
+                "Processors/Temperature",
+                "OpticalModule/ReadingCelsius",
+                "OpticalModule/ReadingVolts",
+                "OpticalModule/RXPower",
+                "OpticalModule/TXPower",
+                "OpticalModule/TXBiasCurrent"
+            ],
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#HwPerformanceCollection.HwPerformanceCollection",
+                        "@odata.type": "#HwPerformanceCollection.v1_0_0.HwPerformanceCollection",
+                        "@odata.id": "/redfish/v1/PerformanceCollection",
+                        "Id": "PerformanceCollection",
+                        "Name": "Performance Collection",
+                        "PowerControl": "${Statements/GetPowerControl()}",
+                        "PowerSupplies": "${Statements/GetPowerSupplies()}",
+                        "PowerHistoryData": "${Statements/GetPowerHistoryData()}",
+                        "Fans": "${Statements/GetFans()}",
+                        "InletTemperatureCelsius": "${Statements/GetInletTemperatureCelsius()}",
+                        "PartitionLists": "${Statements/GetPartitions()}",
+                        "Processors": "${Statements/GetProcessors()}",
+                        "OpticalModule": "${Statements/GetOpticalModule()}"
+                    },
+                    "Statements": {
+                        "GetPowerControl": {
+                            "Input": ["/bmc/kepler/Systems/1"],
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/PerformanceCollection/Power"
+                                },
+                                {
+                                    "Type": "Expand"
+                                }
+                            ]
+                        },
+                        "GetPowerSupplies": {
+                            "Input": "${ProcessingFlow[2]/Destination/RecipientAddresses}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/PerformanceCollection/PowerSupplies"
+                                },
+                                {
+                                    "Type": "Expand"
+                                }
+                            ]
+                        },
+                        "GetPowerHistoryData": {
+                            "Input": "${ProcessingFlow[4]/Destination/Data}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local last = Input[#Input]; local res = cjson.json_object_new_object(); res.PowerPeakWatts = last.PowerPeakWatts; res.PowerAverageWatts = last.PowerAverageWatts; res.Time = last.Time; return res"
+                                }
+                            ]
+                        },
+                        "GetSensorsData": {
+                            "Input": "${ProcessingFlow[3]/Destination/Members}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/PerformanceCollection/Expand/Thermal/OnlyType"
+                                },
+                                {
+                                    "Type": "Expand"
+                                }
+                            ]
+                        },
+                        "GetSensorsPaths": {
+                            "Input": "${Statements/GetSensorsData()}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.thermal.get_sensors_paths(Input)"
+                                }
+                            ]
+                        },
+                        "GetFans": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.performance_collection.get_fans_info(ProcessingFlow[9].Destination.ThermalFansList)"
+                                }
+                            ]
+                        },
+                        "GetInletTemperatureCelsius": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return math.floor(ProcessingFlow[6].Destination.ReadingDisplay * 100) / 100"
+                                }
+                            ]
+                        },
+                        "GetPartitions": {
+                            "Input": "${ProcessingFlow[7]/Destination/Members}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/PerformanceCollection/Expand/DiskUsage/OnlyType"
+                                },
+                                {
+                                    "Type": "Expand"
+                                }
+                            ]
+                        },
+                        "GetProcessors": {
+                            "Input": "${ProcessingFlow[8]/Destination/Devices}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.flatten_2d_table(Input)"
+                                },
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/PerformanceCollection"
+                                },
+                                {
+                                    "Type": "Expand"
+                                }
+                            ]
+                        },
+                        "GetOpticalModule": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.networkadapter.get_optical_modules(1)"
+                                },
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/PerformanceCollection"
+                                },
+                                {
+                                    "Type": "Expand"
+                                }
+                            ]
+                        },
+                        "GetAllSystemId": {
+                            "Input": "${ProcessingFlow[1]/Destination/RecipientAddresses}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Trim",
+                                    "Formula": "/bmc/kepler/Systems/"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems",
+                            "Destination": {
+                                "Members": "RecipientAddresses"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/PowerMgmt",
+                            "Destination": {
+                                "Members": "RecipientAddresses"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/ThresholdSensors",
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/1/EnergyMetric",
+                            "Interface": "bmc.kepler.Systems.EnergyMetric",
+                            "Name": "GetPowerHistoryData",
+                            "Params": [
+                                "System",
+                                1
+                            ],
+                            "Destination": {
+                                "PowerHistoryData": "Data"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.ThresholdSensor",
+                                {
+                                    "SensorType": 1,
+                                    "EntityId": 55
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[5]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.ThresholdSensorDisplay",
+                            "Destination": {
+                                "ReadingDisplay": "ReadingDisplay"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/Storage/DiskPartitions",
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetSubPathsPaging",
+                            "Params": [
+                                "/bmc/kepler/Systems/${Statements/GetAllSystemId()[#INDEX]}/Processors",
+                                2,
+                                [
+                                    "bmc.kepler.Systems.Processor"
+                                ],
+                                0,
+                                -1
+                            ],
+                            "Foreach": "${Statements/GetAllSystemId()}",
+                            "Destination": {
+                                "Members": "Devices[#INDEX]"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/Thermal/Fans",
+                            "Destination": {
+                                "Members": "ThermalFansList"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/PerformanceCollection/Power/bmc/kepler/Systems/:systemid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "@odata.id": "${Statements/GetOdataid()}",
+                        "PowerConsumedWatts": "${ProcessingFlow[1]/Destination/PowerConsumedWatts}",
+                        "HeatKcal": "${ProcessingFlow[1]/Destination/HeatKcal}",
+                        "PowerMetrics": {
+                            "MaxConsumedWatts": "${ProcessingFlow[1]/Destination/MaxConsumedWatts}",
+                            "AverageConsumedWatts": "${ProcessingFlow[1]/Destination/AverageConsumedWatts}",
+                            "TotalConsumedPowerkWh": "${ProcessingFlow[1]/Destination/TotalConsumedPowerkWh}",
+                            "CurrentCPUPowerWatts": "${ProcessingFlow[2]/Destination/CurrentCPUPowerWatts}",
+                            "StatisticsCollected": "${Statements/GetStatisticsCollected()}"
+                        }
+                    },
+                    "Statements": {
+                        "GetOdataid": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return '/redfish/v1/Chassis/1/Power#/PowerControl/' .. (tonumber(Uri.systemid) - 1)"
+                                }
+                            ]
+                        },
+                        "GetStatisticsCollected": {
+                            "Input": "${ProcessingFlow[1]/Destination/StatisticsCollectedTime}",
+                            "Steps": [
+                                {
+                                    "Type": "DateFormat",
+                                    "Formula": [
+                                        "%Y-%m-%dT%H:%M:%S",
+                                        true
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/EnergyMetric",
+                            "Interface": "bmc.kepler.Systems.EnergyMetric",
+                            "Destination": {
+                                "SystemPower": "PowerConsumedWatts",
+                                "MinConsumedWatts": "MinConsumedWatts",
+                                "MaxConsumedWatts": "MaxConsumedWatts",
+                                "AverageConsumedWatts": "AverageConsumedWatts",
+                                "StatisticsCollectedTime": "StatisticsCollectedTime",
+                                "MaxConsumedOccurredTime": "MaxConsumedOccurredTime",
+                                "PowerConsumption": "TotalConsumedPowerkWh",
+                                "HeatKcal": "HeatKcal",
+                                "HighPowerThresholdWatts": "HighPowerThresholdWatts"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/Processors/CPU",
+                            "Interface": "bmc.kepler.Systems.Processor.ProcessorMetrics",
+                            "Destination": {
+                                "ConsumedPowerWatt": "CurrentCPUPowerWatts"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/PerformanceCollection/PowerSupplies/bmc/kepler/Systems/:systemid/PowerMgmt/:id",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "@odata.id": "${Statements/GetOdataid()}",
+                        "PowerOutputWatts": "${ProcessingFlow[2]/Destination/PowerOutputWatts}"
+                    },
+                    "Statements": {
+                        "GetOdataid": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return '/redfish/v1/Chassis/1/Power#/PowerSupplies/' .. (tonumber(ProcessingFlow[1].Destination.SlotNumber) - 1)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/PowerMgmt/${Uri/id}",
+                            "Interface": "bmc.kepler.Systems.PowerMgmt.OnePower",
+                            "Destination": {
+                                "SlotNumber": "SlotNumber"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/PowerMgmt/${Uri/id}",
+                            "Interface": "bmc.kepler.Systems.PowerMgmt.OnePower.Metrics",
+                            "Destination": {
+                                "OutputPowerWatts": "PowerOutputWatts"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/PerformanceCollection/Expand/Thermal/OnlyType/bmc/kepler/Systems/:systemid/ThresholdSensors/:sensorid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "Path": "/bmc/kepler/Systems/${Uri/systemid}/ThresholdSensors/${Uri/sensorid}",
+                        "SensorType": "${ProcessingFlow[1]/Destination/SensorType}"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/ThresholdSensors/${Uri/sensorid}",
+                            "Interface": "bmc.kepler.Systems.ThresholdSensor",
+                            "Destination": {
+                                "SensorType": "SensorType"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/PerformanceCollection/Expand/DiskUsage/OnlyType/bmc/kepler/Systems/:systemid/Storage/DiskPartitions/:id",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "PartitionName": "${ProcessingFlow[1]/Destination/PartitionName}",
+                        "UsagePercent": "${ProcessingFlow[1]/Destination/UsagePercent}",
+                        "UsedCapacityGB": "${ProcessingFlow[1]/Destination/UsedCapacityGB}",
+                        "TotalCapacityGB": "${ProcessingFlow[1]/Destination/TotalCapacityGB}",
+                        "SystemId": "${Uri/systemid}"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/Storage/DiskPartitions/${Uri/id}",
+                            "Interface": "bmc.kepler.Systems.Storage.DiskPartition",
+                            "Destination": {
+                                "Name": "PartitionName",
+                                "TotalCapacityGiB": "TotalCapacityGB",
+                                "UsedCapacityGiB": "UsedCapacityGB",
+                                "Usage": "UsagePercent"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/PerformanceCollection/bmc/kepler/Systems/:systemid/Processors/CPU/:processorid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "@odata.id": "${Statements/GetOdataId()}",
+                        "ProcessorType": "CPU",
+                        "Temperature": "${Statements/GetTemperature()}"
+                    },
+                    "Statements": {
+                        "GetOdataId": {
+                            "Input": "/bmc/kepler/Systems/${Uri/systemid}/Processors/CPU/${Uri/processorid}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.processors.get_single_device_physical_id(Input)"
+                                },
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/redfish/v1/Systems/${Uri/systemid}/Processors/"
+                                }
+                            ]
+                        },
+                        "GetTemperature": {
+                            "Input": "${ProcessingFlow[1]/Destination/Temperature}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 16384,
+                                            "To": null
+                                        },
+                                        {
+                                            "Case": 32768,
+                                            "To": null
+                                        },
+                                        {
+                                            "To": "${ProcessingFlow[1]/Destination/Temperature}"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/Processors/CPU/${Uri/processorid}",
+                            "Interface": "bmc.kepler.Systems.Processor.CPU",
+                            "Destination": {
+                                "TemperatureCelsius": "Temperature"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/PerformanceCollection/bmc/kepler/Systems/:systemid/Processors/NPU/:processorid",
+            "IgnoreEtags": [
+                "AiCoreTempCelsius",
+                "AiCoreUsagePercent",
+                "AiCPUUsagePercent",
+                "MemoryUsagePercent",
+                "MemoryBandwidthUsagePercent"
+            ],
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "@odata.id": "${Statements/GetOdataId()}",
+                        "ProcessorType": "NPU",
+                        "AiCoreTempCelsius": "${ProcessingFlow[1]/Destination/AiCoreTemp}",
+                        "AiCoreUsagePercent": "${ProcessingFlow[1]/Destination/AiCoreUsagePercent}",
+                        "AiCPUUsagePercent": "${ProcessingFlow[1]/Destination/AiCPUUsagePercent}",
+                        "MemoryUsagePercent": "${ProcessingFlow[1]/Destination/MemUsagePercent}",
+                        "MemoryBandwidthUsagePercent": "${ProcessingFlow[1]/Destination/MemBWUsagePercent}"
+                    },
+                    "Statements": {
+                        "GetOdataId": {
+                            "Input": "/bmc/kepler/Systems/${Uri/systemid}/Processors/NPU/${Uri/processorid}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.processors.get_single_device_physical_id(Input)"
+                                },
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/redfish/v1/Systems/${Uri/systemid}/Processors/"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/Processors/NPU/${Uri/processorid}",
+                            "Interface": "bmc.kepler.Systems.Processor.NPU",
+                            "Destination": {
+                                "AiCoreTemp": "AiCoreTemp",
+                                "AiCoreUsagePercent": "AiCoreUsagePercent",
+                                "MemUsagePercent": "MemUsagePercent",
+                                "MemBWUsagePercent": "MemBWUsagePercent",
+                                "AiCPUUsagePercent": "AiCPUUsagePercent"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/PerformanceCollection/bmc/kepler/Systems/:systemid/Processors/GPU/:processorid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "@odata.id": "${Statements/GetOdataId()}",
+                        "ProcessorType": "GPU",
+                        "GPUUsagePercent": "${ProcessingFlow[1]/Destination/GPUUtilization}",
+                        "MemoryUsagePercent": "${ProcessingFlow[1]/Destination/MemoryUtilization}"
+                    },
+                    "Statements": {
+                        "GetOdataId": {
+                            "Input": "/bmc/kepler/Systems/${Uri/systemid}/Processors/GPU/${Uri/processorid}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.processors.get_single_device_physical_id(Input)"
+                                },
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/redfish/v1/Systems/${Uri/systemid}/Processors/"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/Processors/GPU/${Uri/processorid}",
+                            "Interface": "bmc.kepler.Systems.Processor.GPU",
+                            "Destination": {
+                                "GPUUtilization": "GPUUtilization",
+                                "MemoryUtilization": "MemoryUtilization"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/PerformanceCollection/bmc/kepler/Systems/:systemid/NetworkAdapters/:networkadapterid/Ports/:portid/OpticalModule",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "@odata.id": "/redfish/v1/Chassis/1/NetworkAdapters/${ProcessingFlow[1]/Destination/ID}/NetworkPorts/${Statements/GetPortId()}/OpticalModule",
+                        "ReadingCelsius": "${ProcessingFlow[3]/Destination/ReadingCelsius}",
+                        "ReadingVolts": "${ProcessingFlow[4]/Destination/SupplyVoltage}",
+                        "RXPower": "${Statements/GetRXPower()}",
+                        "TXPower": "${Statements/GetTXPower()}",
+                        "TXBiasCurrent": "${Statements/GetTXBiasCurrent()}"
+                    },
+                    "Statements": {
+                        "GetPortId": {
+                            "Input": "${ProcessingFlow[2]/Destination/PortID}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return Input + 1"
+                                }
+                            ]
+                        },
+                        "GetRXPower": {
+                            "Input": "${ProcessingFlow[5]/Destination/RXInputPowerMilliWatts}",
+                            "Steps": [
+                                {
+                                    "Type": "L-Pair",
+                                    "Formula": "ReadingMilliWatts"
+                                }
+                            ]
+                        },
+                        "GetTXPower": {
+                            "Input": "${ProcessingFlow[5]/Destination/TXOutputPowerMilliWatts}",
+                            "Steps": [
+                                {
+                                    "Type": "L-Pair",
+                                    "Formula": "ReadingMilliWatts"
+                                }
+                            ]
+                        },
+                        "GetTXBiasCurrent": {
+                            "Input": "${ProcessingFlow[6]/Destination/TXBiasCurrentMilliAmps}",
+                            "Steps": [
+                                {
+                                    "Type": "L-Pair",
+                                    "Formula": "ReadingMilliAmperes"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/NetworkAdapters/${Uri/networkadapterid}",
+                            "Interface": "bmc.kepler.Systems.NetworkAdapter",
+                            "Destination": {
+                                "ID": "ID"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/NetworkAdapters/${Uri/networkadapterid}/Ports/${Uri/portid}",
+                            "Interface": "bmc.kepler.Systems.NetworkPort",
+                            "Destination": {
+                                "PortID": "PortID"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/NetworkAdapters/${Uri/networkadapterid}/Ports/${Uri/portid}/OpticalModule",
+                            "Interface": "bmc.kepler.Systems.OpticalModule.Temperature",
+                            "Destination": {
+                                "ReadingCelsius": "ReadingCelsius"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/NetworkAdapters/${Uri/networkadapterid}/Ports/${Uri/portid}/OpticalModule",
+                            "Interface": "bmc.kepler.Systems.OpticalModule.Voltage",
+                            "Destination": {
+                                "SupplyVoltage": "SupplyVoltage"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/NetworkAdapters/${Uri/networkadapterid}/Ports/${Uri/portid}/OpticalModule",
+                            "Interface": "bmc.kepler.Systems.OpticalModule.Power",
+                            "Destination": {
+                                "RXInputPowerMilliWatts": "RXInputPowerMilliWatts",
+                                "TXOutputPowerMilliWatts": "TXOutputPowerMilliWatts"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/NetworkAdapters/${Uri/networkadapterid}/Ports/${Uri/portid}/OpticalModule",
+                            "Interface": "bmc.kepler.Systems.OpticalModule.BiasCurrent",
+                            "Destination": {
+                                "TXBiasCurrentMilliAmps": "TXBiasCurrentMilliAmps"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

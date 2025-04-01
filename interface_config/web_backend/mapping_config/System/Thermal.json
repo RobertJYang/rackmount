@@ -1,0 +1,940 @@
+{
+    "Resources": [
+        {
+            "Uri": "/bmc/kepler/Systems/1/Thermal/Fans/:fanid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": "${Statements/GetFanInfo()}",
+                    "Statements": {
+                        "GetFrontSpeed": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return ProcessingFlow[1].Destination.FrontSpeed * ProcessingFlow[1].Destination.Coefficient"
+                                }
+                            ]
+                        },
+                        "GetRearSpeed": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return ProcessingFlow[1].Destination.RearSpeed * ProcessingFlow[1].Destination.Coefficient"
+                                }
+                            ]
+                        },
+                        "GetSpeed": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.thermal.get_speed(ProcessingFlow[1].Destination.FrontSpeed, ProcessingFlow[1].Destination.RearSpeed, ProcessingFlow[1].Destination.Coefficient)"
+                                }
+                            ]
+                        },
+                        "GetFrontSpeedRatio": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.thermal.get_single_speed_ratio(ProcessingFlow[1].Destination.FrontSpeed, ProcessingFlow[1].Destination.FrontMaxSpeed, ProcessingFlow[1].Destination.Coefficient)"
+                                }
+                            ]
+                        },
+                        "GetRearSpeedRatio": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.thermal.get_single_speed_ratio(ProcessingFlow[1].Destination.RearSpeed, ProcessingFlow[1].Destination.RearMaxSpeed, ProcessingFlow[1].Destination.Coefficient)"
+                                }
+                            ]
+                        },
+                        "GetSpeedRatio": {
+                            "Input": "${ProcessingFlow[1]/Destination}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.thermal.get_speed_ratio(Input)"
+                                }
+                            ]
+                        },
+                        "GetExpectedSpeedRatio": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.thermal.get_single_expected_speed_ratio(ProcessingFlow[1].Destination.ExpectedPWM, ProcessingFlow[1].Destination.MaxSupportedPWM, ProcessingFlow[1].Destination.Coefficient)"
+                                }
+                            ]
+                        },
+                        "GetFanInfo": {
+                            "Input": "${ProcessingFlow[1]/Destination/IsTwins}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": true,
+                                            "To": [
+                                                {
+                                                    "Name": "Fan${ProcessingFlow[1]/Destination/FanId} Front",
+                                                    "Model": "${ProcessingFlow[1]/Destination/Model}",
+                                                    "Speed": "${Statements/GetFrontSpeed()}",
+                                                    "SpeedRatio": "${Statements/GetFrontSpeedRatio()}",
+                                                    "PartNumber": "${ProcessingFlow[1]/Destination/PartNumber}",
+                                                    "Presence": "${ProcessingFlow[1]/Destination/FrontPresence}",
+                                                    "FanId": "${ProcessingFlow[1]/Destination/FanId}",
+                                                    "ExpectedSpeedRatio": "${Statements/GetExpectedSpeedRatio()}"
+                                                },
+                                                {
+                                                    "Name": "Fan${ProcessingFlow[1]/Destination/FanId} Rear",
+                                                    "Model": "${ProcessingFlow[1]/Destination/Model}",
+                                                    "Speed": "${Statements/GetRearSpeed()}",
+                                                    "SpeedRatio": "${Statements/GetRearSpeedRatio()}",
+                                                    "PartNumber": "${ProcessingFlow[1]/Destination/PartNumber}",
+                                                    "Presence": "${ProcessingFlow[1]/Destination/RearPresence}",
+                                                    "FanId": "${ProcessingFlow[1]/Destination/FanId}",
+                                                    "ExpectedSpeedRatio": "${Statements/GetExpectedSpeedRatio()}"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "Case": false,
+                                            "To": [
+                                                {
+                                                    "Name": "Fan${ProcessingFlow[1]/Destination/FanId}",
+                                                    "Model": "${ProcessingFlow[1]/Destination/Model}",
+                                                    "Speed": "${Statements/GetSpeed()}",
+                                                    "SpeedRatio": "${Statements/GetSpeedRatio()}",
+                                                    "PartNumber": "${ProcessingFlow[1]/Destination/PartNumber}",
+                                                    "Presence": "${ProcessingFlow[1]/Destination/RearPresence}",
+                                                    "FanId": "${ProcessingFlow[1]/Destination/FanId}",
+                                                    "ExpectedSpeedRatio": "${Statements/GetExpectedSpeedRatio()}"
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/Thermal/Fans/${Uri/fanid}",
+                            "Interface": "bmc.kepler.Systems.Fan",
+                            "Destination": {
+                                "FanId": "FanId",
+                                "Model": "Model",
+                                "FrontSpeed": "FrontSpeed",
+                                "Coefficient": "Coefficient",
+                                "FrontMaxSpeed": "FrontMaxSpeed",
+                                "PartNumber": "PartNumber",
+                                "RearSpeed": "RearSpeed",
+                                "RearMaxSpeed": "RearMaxSpeed",
+                                "IsTwins": "IsTwins",
+                                "FrontPresence": "FrontPresence",
+                                "RearPresence": "RearPresence",
+                                "ExpectedPWM": "ExpectedPWM",
+                                "MaxSupportedPWM": "MaxSupportedPWM"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/bmc/kepler/Systems/1/Thermal/Pumps/:pumpid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "Name": "${Statements/GetName()}",
+                        "PartNumber": "${ProcessingFlow[1]/Destination/PartNumber}",
+                        "SpeedRPM": "${ProcessingFlow[1]/Destination/SpeedRPM}",
+                        "SpeedPercent": "${Statements/GetSpeedPercent()}",
+                        "Presence": "${ProcessingFlow[1]/Destination/Presence}"
+                    },
+                    "Statements": {
+                        "GetName": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return 'Pump' .. ProcessingFlow[1].Destination.Id"
+                                }
+                            ]
+                        },
+                        "GetSpeedPercent": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local max_speed = ProcessingFlow[1].Destination.MaxSpeedRPM if not max_speed then return end return ProcessingFlow[1].Destination.SpeedRPM * 100 // max_speed"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/Thermal/Pumps/${Uri/pumpid}",
+                            "Interface": "bmc.kepler.Systems.Pump",
+                            "Destination": {
+                                "Id": "Id",
+                                "PartNumber": "PartNumber",
+                                "SpeedRPM": "SpeedRPM",
+                                "MaxSpeedRPM": "MaxSpeedRPM",
+                                "Presence": "Presence"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/System/Thermal",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "Inlet": {
+                            "CurrentValue": "${Statements/GetInletTemp()}",
+                            "History": "${ProcessingFlow[5]/Destination/Data}"
+                        },
+                        "ModelPredictiveControlEnabled": "${ProcessingFlow[7]/Destination/MPCEnabledStatus}",
+                        "SmartCooling": {
+                            "Mode": "${ProcessingFlow[1]/Destination/Mode}",
+                            "CoolingMedium": "${Statements/GetCoolingMedium()}",
+                            "CustomConfig": {
+                                "MaxFanSpeedPercents": "${Statements/GetTemperature()/MaxFanSpeedPercents}",
+                                "MinFanSpeedPercents": "${Statements/GetTemperature()/MinFanSpeedPercents}",
+                                "FanSpeedPercents": "${Statements/GetTemperature()/FanSpeedPercents}",
+                                "TemperatureRangeCelsius": "${Statements/GetTemperature()/TemperatureRangeCelsius}",
+                                "CPUTargetTemperatureCelsius": "${Statements/GetTarget()[1]/CustomTargetTemperatureCelsius}",
+                                "MaxCPUTargetTemperatureCelsius": "${Statements/GetTarget()[1]/MaxTargetTemperatureCelsius}",
+                                "MinCPUTargetTemperatureCelsius": "${Statements/GetTarget()[1]/MinTargetTemperatureCelsius}",
+                                "OutletTargetTemperatureCelsius": "${Statements/GetTarget()[2]/CustomTargetTemperatureCelsius}",
+                                "MaxOutletTargetTemperatureCelsius": "${Statements/GetTarget()[2]/MaxTargetTemperatureCelsius}",
+                                "MinOutletTargetTemperatureCelsius": "${Statements/GetTarget()[2]/MinTargetTemperatureCelsius}",
+                                "MemoryTargetTemperatureCelsius": "${Statements/GetTarget()[4]/CustomTargetTemperatureCelsius}",
+                                "MaxMemoryTargetTemperatureCelsius": "${Statements/GetTarget()[4]/MaxTargetTemperatureCelsius}",
+                                "MinMemoryTargetTemperatureCelsius": "${Statements/GetTarget()[4]/MinTargetTemperatureCelsius}",
+                                "NPUHbmTargetTemperatureCelsius": "${Statements/GetTarget()[8]/CustomTargetTemperatureCelsius}",
+                                "NPUHbmMaxTargetTemperatureCelsius": "${Statements/GetTarget()[8]/MaxTargetTemperatureCelsius}",
+                                "NPUHbmMinTargetTemperatureCelsius": "${Statements/GetTarget()[8]/MinTargetTemperatureCelsius}",
+                                "NPUAiCoreTargetTemperatureCelsius": "${Statements/GetTarget()[9]/CustomTargetTemperatureCelsius}",
+                                "NPUAiCoreMaxTargetTemperatureCelsius": "${Statements/GetTarget()[9]/MaxTargetTemperatureCelsius}",
+                                "NPUAiCoreMinTargetTemperatureCelsius": "${Statements/GetTarget()[9]/MinTargetTemperatureCelsius}",
+                                "NPUBoardTargetTemperatureCelsius": "${Statements/GetTarget()[10]/CustomTargetTemperatureCelsius}",
+                                "NPUBoardMaxTargetTemperatureCelsius": "${Statements/GetTarget()[10]/MaxTargetTemperatureCelsius}",
+                                "NPUBoardMinTargetTemperatureCelsius": "${Statements/GetTarget()[10]/MinTargetTemperatureCelsius}"
+                            }
+                        },
+                        "TemperaturesInfo": {
+                            "Temperatures": "${Statements/GetTemperaturesInfo()}",
+                            "XScope": 16,
+                            "YScope": 27
+                        },
+                        "Fans": "${Statements/GetFans()}",
+                        "Pumps": "${Statements/GetPumps()}",
+                        "FanCtrlMode": "${ProcessingFlow[1]/Destination/FanCtrlMode}",
+                        "ManualLevel": "${ProcessingFlow[1]/Destination/ManualLevel}",
+                        "LevelPercentRange": "${ProcessingFlow[14]/Destination/LevelPercentRange}"
+                    },
+                    "Statements": {
+                        "GetTemperature": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.thermal.get_temperature(ProcessingFlow[6].Destination)"
+                                }
+                            ]
+                        },
+                        "GetTarget": {
+                            "Input": "${ProcessingFlow[2]/Destination/CustomTargetTemperatures}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.thermal.get_target(Input)"
+                                }
+                            ]
+                        },
+                        "GetCoolingMedium": {
+                            "Input": "${ProcessingFlow[1]/Destination/Medium}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "Air",
+                                            "To": "AirCooled"
+                                        },
+                                        {
+                                            "Case": "Liquid",
+                                            "To": "LiquidCooled"
+                                        },
+                                        {
+                                            "Case": null,
+                                            "To": "LiquidCooled"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetTemperaturesInfo": {
+                            "Input": "${ProcessingFlow[8]/Destination/Data}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.thermal.get_temperatures_info(Input)"
+                                }
+                            ]
+                        },
+                        "GetInletTemp": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if ProcessingFlow[9].Destination.Path ~= '' then if ProcessingFlow[11].Destination.ReadingStatus == 0 then return ProcessingFlow[10].Destination.InletTemperature end end return null"
+                                }
+                            ]
+                        },
+                        "GetFans": {
+                            "Input": "${ProcessingFlow[12]/Destination/Members}",
+                            "Steps": [
+                                {
+                                    "Type": "Expand",
+                                    "Formula": 1
+                                },
+                                {
+                                    "Type": "Script",
+                                    "Formula": "table.sort(Input, function(a, b) return a[1].FanId < b[1].FanId end) return Input"
+                                }
+                            ]
+                        },
+                        "GetPumps": {
+                            "Input": "${ProcessingFlow[13]/Destination/Members}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "table.sort(Input, function(a, b) return a < b end) return Input"
+                                },
+                                {
+                                    "Type": "Expand",
+                                    "Formula": 1
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/CoolingConfig",
+                            "Interface": "bmc.kepler.Systems.CoolingConfig",
+                            "Destination": {
+                                "Medium": "Medium",
+                                "SmartCoolingMode": "Mode",
+                                "CtrlMode": "FanCtrlMode",
+                                "ManualLevel": "ManualLevel"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/1/CoolingConfig",
+                            "Interface": "bmc.kepler.Systems.CoolingConfig",
+                            "Name": "GetCustomTargetTemperatures",
+                            "Destination": {
+                                "CustomTargetTemperatures": "CustomTargetTemperatures"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.CoolingPolicy",
+                                {
+                                    "PolicyType": 1
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "CustomInletPath"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.HistoryTemperature",
+                                {
+                                    "TemperatureType": 11
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "InletTemperaturePath"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[4]/Destination/InletTemperaturePath}",
+                            "Interface": "bmc.kepler.Systems.HistoryTemperature",
+                            "Name": "GetData",
+                            "Params": [],
+                            "Destination": {
+                                "RetData": "Data"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[3]/Destination/CustomInletPath}",
+                            "Interface": "bmc.kepler.Systems.CoolingPolicy",
+                            "Destination": {
+                                "TemperatureRangeLow": "TemperatureRangeLow",
+                                "FanSpeedRangePercents": "FanSpeedRangePercents",
+                                "SpeedRangeLow": "SpeedRangeLow"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/MPCConfig",
+                            "Interface": "bmc.kepler.Systems.MPCConfig",
+                            "Destination": {
+                                "Enabled": "MPCEnabledStatus"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/1/Temperatures",
+                            "Interface": "bmc.kepler.Systems.TemperatureManagement",
+                            "Name": "GetTemperaturesInfo",
+                            "Destination": {
+                                "TemperaturesInfo": "Data"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.ThresholdSensor",
+                                {
+                                    "SensorIdentifier": "Inlet Temp"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[9]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.ThresholdSensorDisplay",
+                            "Destination": {
+                                "ReadingDisplay": "InletTemperature"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[9]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.ThresholdSensor",
+                            "Destination": {
+                                "ReadingStatus": "ReadingStatus"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/Thermal/Fans",
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/Thermal/Pumps",
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/CoolingConfig",
+                            "Interface": "bmc.kepler.Systems.CoolingConfig",
+                            "Destination": {
+                                "CtrlMode": "CtrlMode",
+                                "LevelPercentRange": "LevelPercentRange",
+                                "TimeOut": "TimeOut"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "SmartCooling": {
+                                "Type": "object",
+                                "Properties": {
+                                    "CustomConfig": {
+                                        "Type": "object",
+                                        "Properties": {
+                                            "CPUTargetTemperatureCelsius": {
+                                                "Type": "number",
+                                                "Validator": [
+                                                    {
+                                                        "Type": "Range",
+                                                        "Formula": [
+                                                            0,
+                                                            255
+                                                        ]
+                                                    }
+                                                ]
+                                            },
+                                            "OutletTargetTemperatureCelsius": {
+                                                "Type": "number",
+                                                "Validator": [
+                                                    {
+                                                        "Type": "Range",
+                                                        "Formula": [
+                                                            0,
+                                                            255
+                                                        ]
+                                                    }
+                                                ]
+                                            },
+                                            "NPUHbmTargetTemperatureCelsius": {
+                                                "Type": "number",
+                                                "Validator": [
+                                                    {
+                                                        "Type": "Range",
+                                                        "Formula": [
+                                                            0,
+                                                            255
+                                                        ]
+                                                    }
+                                                ]
+                                            },
+                                            "NPUAiCoreTargetTemperatureCelsius": {
+                                                "Type": "number",
+                                                "Validator": [
+                                                    {
+                                                        "Type": "Range",
+                                                        "Formula": [
+                                                            0,
+                                                            255
+                                                        ]
+                                                    }
+                                                ]
+                                            },
+                                            "NPUBoardTargetTemperatureCelsius": {
+                                                "Type": "number",
+                                                "Validator": [
+                                                    {
+                                                        "Type": "Range",
+                                                        "Formula": [
+                                                            1,
+                                                            65535
+                                                        ]
+                                                    }
+                                                ]
+                                            },
+                                            "FanSpeedPercents": {
+                                                "Type": "array",
+                                                "Items": {
+                                                    "Type": "number"
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "Mode": {
+                                        "Type": "string",
+                                        "Validator": [
+                                            {
+                                                "Type": "Enum",
+                                                "Formula": [
+                                                    "EnergySaving",
+                                                    "LowNoise",
+                                                    "HighPerformance",
+                                                    "Custom",
+                                                    "LiquidCooling"
+                                                ]
+                                            }
+                                        ]
+                                    }
+                                }
+                            },
+                            "ModelPredictiveControlEnabled": {
+                                "Type": "boolean"
+                            },
+                            "FanCtrlMode": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "Auto",
+                                            "Manual"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "ManualLevel": {
+                                "Type": "number",
+                                "Validator": [
+                                    {
+                                        "Type": "Range",
+                                        "Formula": [
+                                            10,
+                                            100
+                                        ]
+                                    }
+                                ]
+                            },
+                            "FanId": {
+                                "Type": "integer",
+                                "Required": false
+                            },
+                            "ExpectedSpeedRatio": {
+                                "Type": "integer",
+                                "Required": false
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "GetEnvTemperature": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.thermal.delete_first_member(ProcessingFlow[7].Destination.TemperatureRangeLow)"
+                                }
+                            ]
+                        },
+                        "MPCIsSupported": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.thermal.mpc_is_supported()"
+                                }
+                            ]
+                        },
+                        "GetCoolingFanList": {
+                            "Input": "${ProcessingFlow[19]/Destination/CoolingFanList}",
+                            "Steps": [
+                                {
+                                    "Type": "Expand"
+                                }
+                            ]
+                        },
+                        "GetFanlevelParams": {
+                            "Input": "${Statements/GetCoolingFanList()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/get_fanid_level_param.lua"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.CoolingPolicy",
+                                {
+                                    "PolicyType": 1
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.CoolingRequirement",
+                                {
+                                    "TemperatureType": 1
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.CoolingRequirement",
+                                {
+                                    "TemperatureType": 2
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.CoolingRequirement",
+                                {
+                                    "TemperatureType": 8
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.CoolingRequirement",
+                                {
+                                    "TemperatureType": 9
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.CoolingRequirement",
+                                {
+                                    "TemperatureType": 10
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.CoolingPolicy",
+                            "Destination": {
+                                "TemperatureRangeLow": "TemperatureRangeLow"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/1/CoolingConfig",
+                            "Interface": "bmc.kepler.Systems.CoolingConfig",
+                            "Name": "SetSmartCoolingMode",
+                            "Params": [
+                                "${ReqBody/SmartCooling/Mode}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/SmartCooling/Mode}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.CoolingPolicy",
+                            "Name": "SetCustomCoolingPolicy",
+                            "Params": [
+                                "${Statements/GetEnvTemperature()}",
+                                "${ReqBody/SmartCooling/CustomConfig/FanSpeedPercents}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/SmartCooling/CustomConfig/FanSpeedPercents}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[2]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.CoolingRequirement",
+                            "Name": "SetTargetTemperature",
+                            "Params": [
+                                "${ReqBody/SmartCooling/CustomConfig/CPUTargetTemperatureCelsius}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/SmartCooling/CustomConfig/CPUTargetTemperatureCelsius}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[3]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.CoolingRequirement",
+                            "Name": "SetTargetTemperature",
+                            "Params": [
+                                "${ReqBody/SmartCooling/CustomConfig/OutletTargetTemperatureCelsius}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/SmartCooling/CustomConfig/OutletTargetTemperatureCelsius}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[4]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.CoolingRequirement",
+                            "Name": "SetTargetTemperature",
+                            "Params": [
+                                "${ReqBody/SmartCooling/CustomConfig/NPUHbmTargetTemperatureCelsius}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/SmartCooling/CustomConfig/NPUHbmTargetTemperatureCelsius}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[5]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.CoolingRequirement",
+                            "Name": "SetTargetTemperature",
+                            "Params": [
+                                "${ReqBody/SmartCooling/CustomConfig/NPUAiCoreTargetTemperatureCelsius}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/SmartCooling/CustomConfig/NPUAiCoreTargetTemperatureCelsius}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[6]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.CoolingRequirement",
+                            "Name": "SetTargetTemperature",
+                            "Params": [
+                                "${ReqBody/SmartCooling/CustomConfig/NPUBoardTargetTemperatureCelsius}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/SmartCooling/CustomConfig/NPUBoardTargetTemperatureCelsius}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/MPCConfig",
+                            "Interface": "bmc.kepler.Systems.MPCConfig",
+                            "Source": {
+                                "Enabled": "${ReqBody/ModelPredictiveControlEnabled}"
+                            },
+                            "CallIf": {
+                                "${ReqBody/ModelPredictiveControlEnabled}": "#WITH",
+                                "${Statements/MPCIsSupported()}": true
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/1/CoolingConfig",
+                            "Interface": "bmc.kepler.Systems.CoolingConfig",
+                            "Name": "SetCtrlMode",
+                            "Params": [
+                                "${ReqBody/FanCtrlMode}",
+                                0
+                            ],
+                            "CallIf": {
+                                "${ReqBody/FanCtrlMode}": "Manual"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/1/CoolingConfig",
+                            "Interface": "bmc.kepler.Systems.CoolingConfig",
+                            "Name": "SetCtrlMode",
+                            "Params": [
+                                "${ReqBody/FanCtrlMode}",
+                                30
+                            ],
+                            "CallIf": {
+                                "${ReqBody/FanCtrlMode}": "Auto"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/1/CoolingConfig",
+                            "Interface": "bmc.kepler.Systems.CoolingConfig",
+                            "Name": "SetManualLevel",
+                            "Params": [
+                                255,
+                                "${ReqBody/ManualLevel}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/ManualLevel}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/CoolingFan",
+                            "Destination": {
+                                "Members": "CoolingFanList"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/1/CoolingConfig",
+                            "Interface": "bmc.kepler.Systems.CoolingConfig",
+                            "Name": "SetManualLevel",
+                            "Params": [
+                                "${Statements/GetFanlevelParams()[2]}",
+                                "${Statements/GetFanlevelParams()[3]}"
+                            ],
+                            "CallIf": {
+                                "${Statements/GetFanlevelParams()[1]}": true
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/System/Thermal/ClearInletHistory",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.HistoryTemperature",
+                                {
+                                    "TemperatureType": 11
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "InletTemperaturePath"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/InletTemperaturePath}",
+                            "Interface": "bmc.kepler.Systems.HistoryTemperature",
+                            "Name": "ClearData",
+                            "Params": []
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

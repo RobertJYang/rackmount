@@ -1,0 +1,1186 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Chassis/:chassisid/Drives",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#DriveCollection.DriveCollection",
+                        "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/Drives",
+                        "@odata.type": "#DriveCollection.DriveCollection",
+                        "Name": "Drive Collection",
+                        "Members@odata.count": "${Statements/GetDrivesCount()}",
+                        "Members": "${Statements/GetDrives()}"
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.chassisid)"
+                                }
+                            ]
+                        },
+                        "GetDrives": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.drives.get_members(Uri.chassisid, ProcessingFlow[1].Destination.Members)"
+                                }
+                            ]
+                        },
+                        "GetDrivesCount": {
+                            "Input": "${Statements/GetDrives()}",
+                            "Steps": [
+                                {
+                                    "Type": "Count"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/${Uri/chassisid}/Storage/Drives",
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Chassis/:chassisid/Drives/:driveid",
+            "IgnoreEtags": [
+                "Oem/{{OemIdentifier}}/TemperatureCelsius",
+                "Oem/{{OemIdentifier}}/SASSmartInformation",
+                "Oem/{{OemIdentifier}}/HoursOfPoweredUp"
+            ],
+            "Interfaces": [
+                {
+                    "Type": "PATCH",
+                    "ResourceExist": {
+                        "${Statements/IsValidDriveId()}": true,
+                        "${Statements/IsValidSystemId()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "IndicatorLED": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "Off",
+                                            "Blinking"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "HotspareType": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "None",
+                                            "Global",
+                                            "Dedicated",
+                                            "Auto Replace"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "Oem": {
+                                "Type": "object",
+                                "Properties": {
+                                    "{{OemIdentifier}}": {
+                                        "Type": "object",
+                                        "Properties": {
+                                            "SpareforLogicalDrives": {
+                                                "Type": "array",
+                                                "Items": {
+                                                    "Type": "object",
+                                                    "Properties": {
+                                                        "@odata.id": {
+                                                            "Type": "string",
+                                                            "Validator": [
+                                                                {
+                                                                    "Type": "Regex",
+                                                                    "Formula": "/LogicalDrive[0-9]{1,5}$"
+                                                                }
+                                                            ]
+                                                        }
+                                                    }
+                                                }
+                                            },
+                                            "PatrolState": {
+                                                "Type": "string",
+                                                "Validator": [
+                                                    {
+                                                        "Type": "Enum",
+                                                        "Formula": [
+                                                            "Patrolling",
+                                                            "DoneOrNotPatrolled"
+                                                        ]
+                                                    }
+                                                ]
+                                            },
+                                            "FirmwareStatus": {
+                                                "Type": "string",
+                                                "Validator": [
+                                                    {
+                                                        "Type": "Enum",
+                                                        "Formula": [
+                                                            "UnconfiguredGood",
+                                                            "UnconfiguredBad",
+                                                            "HotSpareDrive",
+                                                            "Offline",
+                                                            "Failed",
+                                                            "Rebuilding",
+                                                            "Online",
+                                                            "GettingCopied",
+                                                            "JBOD",
+                                                            "UnconfiguredShielded",
+                                                            "HotSpareShielded",
+                                                            "ConfiguredShielded",
+                                                            "Foreign",
+                                                            "Active",
+                                                            "Standby",
+                                                            "Sleep",
+                                                            "DSTInProgress",
+                                                            "SMARTOfflineDataCollection",
+                                                            "SCTCommand",
+                                                            "Online",
+                                                            "Raw",
+                                                            "Ready",
+                                                            "NotSupported",
+                                                            "PredictiveFailure",
+                                                            "Diagnosing",
+                                                            "Incompatible",
+                                                            "EraseInProgress"
+                                                        ]
+                                                    }
+                                                ]
+                                            },
+                                            "BootEnable": {
+                                                "Type": "boolean"
+                                            },
+                                            "BootPriority": {
+                                                "Type": "string",
+                                                "Validator": [
+                                                    {
+                                                        "Type": "Enum",
+                                                        "Formula": [
+                                                            "None",
+                                                            "Primary",
+                                                            "Secondary",
+                                                            "All"
+                                                        ]
+                                                    }
+                                                ]
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsValidDriveId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_path_exist('bmc.kepler.Systems.Storage.Drive', {NodeId = Uri.driveid})"
+                                }
+                            ]
+                        },
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.chassisid)"
+                                }
+                            ]
+                        },
+                        "IndicatorLED": {
+                            "Input": "${ReqBody/IndicatorLED}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "Off",
+                                            "To": 0
+                                        },
+                                        {
+                                            "Case": "Blinking",
+                                            "To": 1
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "HotspareType": {
+                            "Input": "${ReqBody/HotspareType}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "None",
+                                            "To": 0
+                                        },
+                                        {
+                                            "Case": "Global",
+                                            "To": 1
+                                        },
+                                        {
+                                            "Case": "Dedicated",
+                                            "To": 2
+                                        },
+                                        {
+                                            "Case": "Auto Replace",
+                                            "To": 3
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "VolumeId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.drives.get_volume_id(ReqBody.Oem.{{OemIdentifier}}.SpareforLogicalDrives[1]['@odata.id'])"
+                                }
+                            ]
+                        },
+                        "PatrolState": {
+                            "Input": "${ReqBody/Oem/{{OemIdentifier}}/PatrolState}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "Patrolling",
+                                            "To": 1
+                                        },
+                                        {
+                                            "Case": "DoneOrNotPatrolled",
+                                            "To": 0
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "FirmwareStatus": {
+                            "Input": "${ReqBody/Oem/{{OemIdentifier}}/FirmwareStatus}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Chassis/Drives/get_firmware_status_code.lua"
+                                }
+                            ]
+                        },
+                        "BootPriority": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Chassis/Drives/get_boot_priority.lua"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.Storage.Drive",
+                                {
+                                    "NodeId": "${Uri/driveid}"
+                                },
+                                true
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.Storage.Drive",
+                            "Name": "SetLocationIndicatorState",
+                            "Params": [
+                                "${Statements/IndicatorLED()}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/IndicatorLED}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.Storage.Drive",
+                            "Name": "SetHotspareType",
+                            "Params": [
+                                "${Statements/HotspareType()}",
+                                "${Statements/VolumeId()}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/HotspareType}": "Dedicated",
+                                "${ReqBody/Oem/{{OemIdentifier}}/SpareforLogicalDrives}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.Storage.Drive",
+                            "Name": "SetHotspareType",
+                            "Params": [
+                                "${Statements/HotspareType()}",
+                                "0"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/HotspareType}": "#WITH",
+                                "${ReqBody/Oem/{{OemIdentifier}}/SpareforLogicalDrives}": "#WITHOUT"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.Storage.Drive",
+                            "Name": "SetPatrolState",
+                            "Params": [
+                                "${Statements/PatrolState()}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/Oem/{{OemIdentifier}}/PatrolState}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.Storage.Drive",
+                            "Name": "SetFirmwareStatus",
+                            "Params": [
+                                "${Statements/FirmwareStatus()}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/Oem/{{OemIdentifier}}/FirmwareStatus}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.Storage.Drive",
+                            "Name": "SetBootPriority",
+                            "Params": [
+                                "${Statements/BootPriority()}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/Oem/{{OemIdentifier}}/BootPriority}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.Storage.Drive",
+                            "Name": "SetHotspareType",
+                            "Params": [
+                                "${Statements/HotspareType()}",
+                                "${Statements/VolumeId()}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/HotspareType}": "Auto Replace",
+                                "${ReqBody/Oem/{{OemIdentifier}}/SpareforLogicalDrives}": "#WITH"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidDriveId()}": true,
+                        "${Statements/IsValidSystemId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#Drive.Drive",
+                        "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/Drives/${ProcessingFlow[2]/Destination/NodeId}",
+                        "@odata.type": "#Drive.v1_1_0.Drive",
+                        "Id": "${ProcessingFlow[2]/Destination/NodeId}",
+                        "Name": "${ProcessingFlow[2]/Destination/Name}",
+                        "Model": "${Statements/GetModel()}",
+                        "Revision": "${Statements/GetRevision()}",
+                        "Status": "${Statements/GetStatus()}",
+                        "CapacityBytes": "${Statements/GetCapacityBytes()}",
+                        "BlockSizeBytes": "${Statements/GetBlockSizeBytes()}",
+                        "FailurePredicted": "${Statements/FailurePredicted()}",
+                        "Protocol": "${Statements/GetProtocol()}",
+                        "MediaType": "${Statements/GetMediaType()}",
+                        "Manufacturer": "${Statements/GetManufacturer()}",
+                        "SerialNumber": "${Statements/GetSerialNumber()}",
+                        "CapableSpeedGbs": "${Statements/GetCapableSpeedGbs()}",
+                        "NegotiatedSpeedGbs": "${Statements/GetNegotiatedSpeedGbs()}",
+                        "PredictedMediaLifeLeftPercent": "${Statements/GetLifeLeftPercent()}",
+                        "IndicatorLED": "${Statements/GetIndicatorLED()}",
+                        "HotspareType": "${Statements/GetHotspareType()}",
+                        "StatusIndicator": "${Statements/StatusIndicator()}",
+                        "Location": [
+                            {
+                                "Info": "${ProcessingFlow[2]/Destination/Name}",
+                                "InfoFormat": "DeviceName"
+                            }
+                        ],
+                        "RotationSpeedRPM": "${Statements/GetRotationSpeedRPM()}",
+                        "Oem": {
+                            "{{OemIdentifier}}": "${Statements/GetOemDriveInfo()}"
+                        },
+                        "Links": {
+                            "Volumes": "${Statements/GetVolumesLink()}"
+                        },
+                        "Actions": {
+                            "Oem": {
+                                "{{OemIdentifier}}": {
+                                    "#Drive.CryptoErase": {
+                                        "target": "/redfish/v1/Chassis/1/Drives/HDDPlane${ProcessingFlow[2]/Destination/Name}/Actions/Oem/{{OemIdentifier}}/Drive.CryptoErase"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.chassisid)"
+                                }
+                            ]
+                        },
+                        "IsValidDriveId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_path_exist('bmc.kepler.Systems.Storage.Drive', {NodeId = Uri.driveid})"
+                                }
+                            ]
+                        },
+                        "GetModel": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.trim(ProcessingFlow[2].Destination.Model)"
+                                },
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.get_valid_string_property(Input)"
+                                }
+                            ]
+                        },
+                        "GetType": {
+                            "Input": "${ProcessingFlow[2]/Destination/Protocol}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 2,
+                                            "To": "Disk"
+                                        },
+                                        {
+                                            "Case": 3,
+                                            "To": "Disk"
+                                        },
+                                        {
+                                            "Case": 6,
+                                            "To": "PCIe SSD Card"
+                                        },
+                                        {
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetRevision": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.trim(ProcessingFlow[2].Destination.Revision)"
+                                },
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.get_valid_string_property(Input)"
+                                }
+                            ]
+                        },
+                        "GetCapacityBytes": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return (ProcessingFlow[2].Destination.CapacityMiB == 4294967295) and cjson.null or ProcessingFlow[2].Destination.CapacityMiB * 1024 * 1024"
+                                }
+                            ]
+                        },
+                        "GetBlockSizeBytes": {
+                            "Input": "${ProcessingFlow[2]/Destination/BlockSizeBytes}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 65535,
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetRotationSpeedRPM": {
+                            "Input": "${ProcessingFlow[2]/Destination/RotationSpeedRPM}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 65535,
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetManufacturer": {
+                            "Input": "${ProcessingFlow[2]/Destination/Manufacturer}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "N/A",
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetSerialNumber": {
+                            "Input": "${ProcessingFlow[2]/Destination/SerialNumber}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "N/A",
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetSASAddress": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return {ProcessingFlow[2].Destination.SASAddress1, ProcessingFlow[2].Destination.SASAddress2}"
+                                }
+                            ]
+                        },
+                        "GetIndicatorLED": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return (ProcessingFlow[2].Destination.LocateLed == 0) and 'Off' or ((ProcessingFlow[2].Destination.FaultLed == 1) and 'Off' or 'Blinking')"
+                                }
+                            ]
+                        },
+                        "GetHoursOfPoweredUp": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local hours = ProcessingFlow[2].Destination.PowerOnHours return hours >= 65535 and cjson.null or string.format('%.2f', hours)"
+                                },
+                                {
+                                    "Type": "Convert",
+                                    "Formula": "StringToNumber"
+                                }
+                            ]
+                        },
+                        "GetBootPriority": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Chassis/Drives/get_boot_priority_num.lua"
+                                }
+                            ]
+                        },
+                        "GetBootEnable": {
+                            "Input": "${ProcessingFlow[2]/Destination/BootPriority}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 1,
+                                            "To": true
+                                        },
+                                        {
+                                            "To": false
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetFirmwareStatus": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Chassis/Drives/get_firmware_status.lua"
+                                }
+                            ]
+                        },
+                        "IsEpd": {
+                            "Input": "${ProcessingFlow[2]/Destination/FirmwareStatus}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 19,
+                                            "To": true
+                                        },
+                                        {
+                                            "To": false
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetMediaType": {
+                            "Input": "${ProcessingFlow[2]/Destination/MediaType}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": "HDD"
+                                        },
+                                        {
+                                            "Case": 1,
+                                            "To": "SSD"
+                                        },
+                                        {
+                                            "Case": 2,
+                                            "To": "SSM"
+                                        },
+                                        {
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetProtocol": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Chassis/Drives/get_drives_protocol.lua"
+                                }
+                            ]
+                        },
+                        "GetCapableSpeedGbs": {
+                            "Input": "${ProcessingFlow[2]/Destination/CapableSpeedGbs}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Chassis/Drives/get_convert_speed.lua"
+                                }
+                            ]
+                        },
+                        "GetNegotiatedSpeedGbs": {
+                            "Input": "${ProcessingFlow[2]/Destination/NegotiatedSpeedGbs}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Chassis/Drives/get_convert_speed.lua"
+                                }
+                            ]
+                        },
+                        "GetLifeLeftPercent": {
+                            "Input": "${ProcessingFlow[2]/Destination/PredictedMediaLifeLeftPercent}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 255,
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetHotspareType": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Chassis/Drives/get_host_sparetype.lua"
+                                }
+                            ]
+                        },
+                        "GetRebuildState": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local state = ProcessingFlow[2].Destination.RebuildState return (state == 0 or state == 1) and 'DoneOrNotRebuilt' or (state == 2) and 'Rebuilding' or cjson.null"
+                                }
+                            ]
+                        },
+                        "GetAssociatedResource": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.get_associated_resource(ProcessingFlow[2].Destination.Protocol, ProcessingFlow[2].Destination.ResourceId)"
+                                }
+                            ]
+                        },
+                        "GetRebuildProgress": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Chassis/Drives/get_rebuild_progress.lua"
+                                }
+                            ]
+                        },
+                        "GetPatrolState": {
+                            "Input": "${ProcessingFlow[2]/Destination/PatrolState}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": "DoneOrNotPatrolled"
+                                        },
+                                        {
+                                            "Case": 1,
+                                            "To": "Patrolling"
+                                        },
+                                        {
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetPowerState": {
+                            "Input": "${ProcessingFlow[2]/Destination/PowerState}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": "Spun Up"
+                                        },
+                                        {
+                                            "Case": 1,
+                                            "To": "Spun Down"
+                                        },
+                                        {
+                                            "Case": 2,
+                                            "To": "Transition"
+                                        },
+                                        {
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetVolumeRaidLevel": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Chassis/Drives/get_volume_raid_level.lua"
+                                }
+                            ]
+                        },
+                        "GetState": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Chassis/Drives/get_drives_state.lua"
+                                }
+                            ]
+                        },
+                        "GetStatus": {
+                            "Input": "${Statements/GetState()}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.get_status(ProcessingFlow[3].Destination.Health, Input, true)"
+                                }
+                            ]
+                        },
+                        "LocationIndicatorState": {
+                            "Input": "${ProcessingFlow[2]/Destination/LocationIndicatorState}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": "OK"
+                                        },
+                                        {
+                                            "Case": 1,
+                                            "To": "Warning"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetVolumesLink": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.drives.get_volumes_link(ProcessingFlow[2].Destination.RefVolumeList, ProcessingFlow[2].Destination.RefControllerId)"
+                                }
+                            ]
+                        },
+                        "FailurePredicted": {
+                            "Input": "${ProcessingFlow[3]/Destination/PredictiveFailure}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": false
+                                        },
+                                        {
+                                            "Case": 1,
+                                            "To": true
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "StatusIndicator": {
+                            "Input": "${ProcessingFlow[2]/Destination/LocationIndicatorState}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.storages.get_location_indicator_state(ProcessingFlow[2].Destination.FirmwareStatus, ProcessingFlow[2].Destination.PredictiveFailure, ProcessingFlow[2].Destination.InAFailedArray)"
+                                }
+                            ]
+                        },
+                        "SpareforLogicalDrives": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Chassis/Drives/get_spare_for_logicalDrives.lua"
+                                }
+                            ]
+                        },
+                        "GetOemDriveInfo": {
+                            "Input": "${Statements/GetVolume()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Chassis/Drives/get_oem_drive_info.lua"
+                                }
+                            ]
+                        },
+                        "GetVolume": {
+                            "Input": "${ProcessingFlow[10]/Destination/VolumesList}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/Expand/GetVolume"
+                                },
+                                {
+                                    "Type": "Expand"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.Storage.Drive",
+                                {
+                                    "NodeId": "${Uri/driveid}"
+                                },
+                                true
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.Storage.Drive",
+                            "Destination": {
+                                "NodeId": "NodeId",
+                                "Id": "Id",
+                                "Name": "Name",
+                                "Model": "Model",
+                                "Revision": "Revision",
+                                "CapacityMiB": "CapacityMiB",
+                                "BlockSizeBytes": "BlockSizeBytes",
+                                "Protocol": "Protocol",
+                                "MediaType": "MediaType",
+                                "Manufacturer": "Manufacturer",
+                                "SerialNumber": "SerialNumber",
+                                "CapableSpeedGbs": "CapableSpeedGbs",
+                                "NegotiatedSpeedGbs": "NegotiatedSpeedGbs",
+                                "PredictedMediaLifeLeftPercent": "PredictedMediaLifeLeftPercent",
+                                "HotspareType": "HotspareType",
+                                "RotationSpeedRPM": "RotationSpeedRPM",
+                                "RebuildState": "RebuildState",
+                                "RebuildProgress": "RebuildProgress",
+                                "PatrolState": "PatrolState",
+                                "TemperatureCelsius": "TemperatureCelsius",
+                                "FirmwareStatus": "FirmwareStatus",
+                                "SASAddress1": "SASAddress1",
+                                "SASAddress2": "SASAddress2",
+                                "PowerState": "PowerState",
+                                "MediaErrorCount": "MediaErrorCount",
+                                "OtherErrorCount": "OtherErrorCount",
+                                "SlotNumber": "SlotNumber",
+                                "EnclosureId": "EnclosureId",
+                                "LocateLed": "LocateLed",
+                                "FaultLed": "FaultLed",
+                                "PowerOnHours": "PowerOnHours",
+                                "BootPriority": "BootPriority",
+                                "LocationIndicatorState": "LocationIndicatorState",
+                                "PredictedFailCount": "PredictedFailCount",
+                                "RefControllerId": "RefControllerId",
+                                "ResourceId": "ResourceId",
+                                "RefDiskArrayId": "RefDiskArrayId",
+                                "RefVolumeList": "RefVolumeList",
+                                "InAFailedArray": "InAFailedArray",
+                                "PredictiveFailure": "PredictiveFailure"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.Storage.Drive.DriveStatus",
+                            "Destination": {
+                                "Health": "Health",
+                                "PredictiveFailure": "PredictiveFailure"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.Storage.Controller",
+                                {
+                                    "Id": "${ProcessingFlow[2]/Destination/RefControllerId}"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[4]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.Storage.Controller",
+                            "Destination": {
+                                "CryptoEraseSupported": "CryptoEraseSupported",
+                                "TypeId": "TypeId"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.Storage.DiskArray",
+                                {
+                                    "Id": "${ProcessingFlow[2]/Destination/RefDiskArrayId}"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[6]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.Storage.DiskArray",
+                            "Destination": {
+                                "RefDrives": "RefDrives",
+                                "AverageDriveFreeSpaceMiB": "AverageDriveFreeSpaceMiB",
+                                "DriveNumPerSpan": "DriveNumPerSpan",
+                                "TotalFreeSpaceMiB": "TotalFreeSpaceMiB",
+                                "FreeBlocksSpaceMiB": "FreeBlocksSpaceMiB",
+                                "RAIDType": "RAIDType"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.Storage.Drive.SAS.SMART",
+                            "Destination": {
+                                "StripTemperatureCelsius": "StripTemperatureCelsius",
+                                "ElementsInGrownDefectList": "ElementsInGrownDefectList",
+                                "ElementsInPrimaryDefectList": "ElementsInPrimaryDefectList",
+                                "ManufacturedInWeekOfYear": "ManufacturedInWeekOfYear",
+                                "BlocksSentToInitiator": "BlocksSentToInitiator",
+                                "BlocksReceivedFromInitiator": "BlocksReceivedFromInitiator",
+                                "UntilNextInterSMARTTestMinutes": "UntilNextInterSMARTTestMinutes",
+                                "LastPrefailEventSeqNum": "LastPrefailEventSeqNum"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.Storage.Drive.DriveSubHealth",
+                            "Destination": {
+                                "EstimatedRemainingLifespan": "EstimatedRemainingLifespan"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "${ProcessingFlow[4]/Destination/Path}/Volumes",
+                            "Destination": {
+                                "Members": "VolumesList"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.PCIeDevices.PCIeDevice",
+                                {
+                                    "DeviceName": "${ProcessingFlow[2]/Destination/Name}"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[11]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.PCIeDevices.PCIeDevice",
+                            "Destination": {
+                                "DevBus": "DevBus",
+                                "DevDevice": "DevDevice",
+                                "DevFunction": "DevFunction",
+                                "Segment": "Segment"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/Expand/GetVolume/bmc/kepler/Systems/1/Storage/Controllers/:controllerid/Volumes/:volumesid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "Drives": "${ProcessingFlow[1]/Destination/RefDriveList}",
+                        "SpanCount": "${ProcessingFlow[1]/Destination/SpanCount}"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/Storage/Controllers/${Uri/controllerid}/Volumes/${Uri/volumesid}",
+                            "Interface": "bmc.kepler.Systems.Storage.Volume",
+                            "Destination": {
+                                "SpanCount": "SpanCount",
+                                "RefDriveList": "RefDriveList"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Chassis/:chassisid/Drives/:driveid/Actions/Oem/{{OemIdentifier}}/Drive.CryptoErase",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ResourceExist": {
+                        "${Statements/IsValidDriveId()}": true,
+                        "${Statements/IsValidSystemId()}": true
+                    },
+                    "Statements": {
+                        "IsValidDriveId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_path_exist('bmc.kepler.Systems.Storage.Drive', {NodeId = Uri.driveid})"
+                                }
+                            ]
+                        },
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.chassisid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.Storage.Drive",
+                                {
+                                    "NodeId": "${Uri/driveid}"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.Storage.Drive",
+                            "Name": "CryptoErase"
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

@@ -1,0 +1,400 @@
+{
+    "Resources": [
+        {
+            "Uri": "/snmp/1.3.6.1.4.1.{{SnmpOemIdentifier}}.12.50/networkDescriptionTable/Readwrite",
+            "Sequence": [
+                {
+                    "Name": "ethNum",
+                    "Type": "integer",
+                    "Access": "Readonly",
+                    "Primary": true
+                },
+                {
+                    "Name": "ethIPAddress",
+                    "Type": "IpAddress",
+                    "Access": "Readwrite"
+                },
+                {
+                    "Name": "ethNetmask",
+                    "Type": "IpAddress",
+                    "Access": "Readwrite"
+                },
+                {
+                    "Name": "ethDefaultGateway",
+                    "Type": "IpAddress",
+                    "Access": "Readwrite"
+                },
+                {
+                    "Name": "ethIPSource",
+                    "Type": "integer",
+                    "Access": "Readwrite"
+                },
+                {
+                    "Name": "ethMACAddress",
+                    "Type": "string",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "ethType",
+                    "Type": "integer",
+                    "Access": "Readonly"
+                },
+                {
+                    "Name": "ethHostPort",
+                    "Type": "integer",
+                    "Access": "Readwrite"
+                },
+                {
+                    "Name": "ethEnable",
+                    "Type": "integer",
+                    "Access": "Readwrite"
+                },
+                {
+                    "Name": "ethMode",
+                    "Type": "integer",
+                    "Access": "Readwrite"
+                },
+                {
+                    "Name": "vlanID",
+                    "Type": "string",
+                    "Access": "Readwrite"
+                },
+                {
+                    "Name": "ethInfo",
+                    "Type": "string",
+                    "Access": "Readwrite"
+                },
+                {
+                    "Name": "ethIPv4Enable",
+                    "Type": "integer",
+                    "Access": "Readwrite"
+                }
+            ],
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "Sequence": "${Statements/GetNetworkProperty()}"
+                    },
+                    "Statements": {
+                        "GetNetworkProperty": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.bmc_network.get_network_rsp()"
+                                }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "Type": "PATCH",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "ethNum": {
+                                "Type": "integer"
+                            },
+                            "ethIPAddress": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Regex",
+                                        "Formula": "^(?:[0-9]{1,3}\\.){3}[0-9]{1,3}$"
+                                    }
+                                ]
+                            },
+                            "ethNetmask": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Regex",
+                                        "Formula": "^(?:[0-9]{1,3}\\.){3}[0-9]{1,3}$"
+                                    }
+                                ]
+                            },
+                            "ethDefaultGateway": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Regex",
+                                        "Formula": "^(?:[0-9]{1,3}\\.){3}[0-9]{1,3}$"
+                                    }
+                                ]
+                            },
+                            "ethIPSource": {
+                                "Type": "integer",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            1,
+                                            2
+                                        ]
+                                    }
+                                ]
+                            },
+                            "ethMACAddress": {
+                                "Type": "string"
+                            },
+                            "ethType": {
+                                "Type": "integer"
+                            },
+                            "ethHostPort": {
+                                "Type": "integer"
+                            },
+                            "ethEnable": {
+                                "Type": "integer"
+                            },
+                            "ethMode": {
+                                "Type": "integer",
+                                "Validator": [
+                                    {
+                                        "Type": "Range",
+                                        "Formula": [
+                                            1,
+                                            8
+                                        ]
+                                    }
+                                ]
+                            },
+                            "vlanID": {
+                                "Type": "string"
+                            },
+                            "ethInfo": {
+                                "Type": "string"
+                            },
+                            "ethIPv4Enable": {
+                                "Type": "integer",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            1,
+                                            2
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "GetIpSource": {
+                            "Input": "${ReqBody/ethIPSource}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 1,
+                                            "To": "Static"
+                                        },
+                                        {
+                                            "Case": 2,
+                                            "To": "DHCP"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetNetMode": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.bmc_network.get_net_mode(ReqBody.ethMode)"
+                                }
+                            ]
+                        },
+                        "GetVLANEnable": {
+                            "Input": "${ReqBody/vlanID}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "off",
+                                            "To": false
+                                        },
+                                        {
+                                            "To": true
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetVLANId": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if ReqBody.vlanID == 'off' then return 0 end return tonumber(ReqBody.vlanID)"
+                                }
+                            ]
+                        },
+                        "GetIPv4Info": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.bmc_network.get_ipv4_info(ReqBody.ethInfo)"
+                                }
+                            ]
+                        },
+                        "GetIpVersion": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.bmc_network.get_ip_version(ReqBody.ethIPv4Enable)"
+                                }
+                            ]
+                        },
+                        "GetPortIdByHostPort": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.bmc_network.get_port_id_by_host_port(ReqBody.ethHostPort)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/EthernetInterfaces",
+                            "Interface": "bmc.kepler.Managers.EthernetInterfaces",
+                            "Destination": {
+                                "NetMode": "NetMode",
+                                "PortId": "PortId",
+                                "VLANEnable": "VLANEnable",
+                                "VLANId": "VLANId"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/1/EthernetInterfaces/Ipv4",
+                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.Ipv4",
+                            "Name": "SetIpMaskGateway",
+                            "Params": [
+                                "${ReqBody/ethIPAddress}",
+                                "null",
+                                "null"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/ethIPAddress}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/1/EthernetInterfaces/Ipv4",
+                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.Ipv4",
+                            "Name": "SetIpMaskGateway",
+                            "Params": [
+                                "null",
+                                "${ReqBody/ethNetmask}",
+                                "null"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/ethNetmask}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/1/EthernetInterfaces/Ipv4",
+                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.Ipv4",
+                            "Name": "SetIpMaskGateway",
+                            "Params": [
+                                "null",
+                                "null",
+                                "${ReqBody/ethDefaultGateway}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/ethDefaultGateway}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/EthernetInterfaces/Ipv4",
+                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.Ipv4",
+                            "Source": {
+                                "IpMode": "${Statements/GetIpSource()}"
+                            },
+                            "CallIf": {
+                                "${ReqBody/ethIPSource}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/1/EthernetInterfaces",
+                            "Interface": "bmc.kepler.Managers.EthernetInterfaces",
+                            "Name": "SetNetworkConfig",
+                            "Params": [
+                                "${Statements/GetNetMode()/NetMode}",
+                                "${Statements/GetNetMode()/PortId}",
+                                "${Statements/GetNetMode()/VLANEnable}",
+                                "${Statements/GetNetMode()/VLANId}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/ethMode}": "#WITH",
+                                "${Statements/GetNetMode()/SetFlag}": true
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/1/EthernetInterfaces",
+                            "Interface": "bmc.kepler.Managers.EthernetInterfaces",
+                            "Name": "SetNetworkConfig",
+                            "Params": [
+                                "${ProcessingFlow[1]/Destination/NetMode}",
+                                "${ProcessingFlow[1]/Destination/PortId}",
+                                "${Statements/GetVLANEnable()}",
+                                "${Statements/GetVLANId()}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/vlanID}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/1/EthernetInterfaces/Ipv4",
+                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.Ipv4",
+                            "Name": "SetIpMaskGateway",
+                            "Params": [
+                                "${Statements/GetIPv4Info()/IpAddr}",
+                                "${Statements/GetIPv4Info()/SubnetMask}",
+                                "${Statements/GetIPv4Info()/DefaultGateway}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/ethInfo}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/EthernetInterfaces",
+                            "Interface": "bmc.kepler.Managers.EthernetInterfaces",
+                            "Source": {
+                                "IpVersion": "${Statements/GetIpVersion()}"
+                            },
+                            "CallIf": {
+                                "${ReqBody/ethIPv4Enable}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/1/EthernetInterfaces",
+                            "Interface": "bmc.kepler.Managers.EthernetInterfaces",
+                            "Name": "SetNetworkConfig",
+                            "Params": [
+                                "${ProcessingFlow[1]/Destination/NetMode}",
+                                "${Statements/GetPortIdByHostPort()}",
+                                "${ProcessingFlow[1]/Destination/VLANEnable}",
+                                "${ProcessingFlow[1]/Destination/VLANId}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/ethHostPort}": "#WITH"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

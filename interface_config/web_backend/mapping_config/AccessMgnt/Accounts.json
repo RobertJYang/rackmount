@@ -1,0 +1,912 @@
+{
+    "Resources": [
+        {
+            "Uri": "/UI/Rest/AccessMgnt/Accounts",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "Members": "${Statements/GetRspMembers()}",
+                        "Count": "${Statements/GetRspCount()}"
+                    },
+                    "Statements": {
+                        "GetRspMembers": {
+                            "Input": "${ProcessingFlow[1]/Destination/AccountPaths}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.account.get_paths(Input, Context)"
+                                },
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/Expand/Accounts"
+                                },
+                                {
+                                    "Type": "Expand",
+                                    "Formula": 1
+                                }
+                            ]
+                        },
+                        "GetRspCount": {
+                            "Input": "${Statements/GetRspMembers()}",
+                            "Steps": [
+                                {
+                                    "Type": "Count"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/AccountService/Accounts",
+                            "Interface": "bmc.kepler.AccountService.ManagerAccount",
+                            "Destination": {
+                                "Members": "AccountPaths"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "POST",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "ID": {
+                                "Type": "integer",
+                                "Validator": [
+                                    {
+                                        "Type": "Range",
+                                        "Formula": [
+                                            2,
+                                            17
+                                        ]
+                                    }
+                                ]
+                            },
+                            "UserName": {
+                                "Required": true,
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Length",
+                                        "Formula": [
+                                            1,
+                                            16
+                                        ]
+                                    }
+                                ]
+                            },
+                            "RoleID": {
+                                "Required": true,
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "NoAccess",
+                                            "CommonUser",
+                                            "Operator",
+                                            "Administrator",
+                                            "CustomRole1",
+                                            "CustomRole2",
+                                            "CustomRole3",
+                                            "CustomRole4"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "Password": {
+                                "Required": true,
+                                "Sensitive": true,
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Length",
+                                        "Formula": [
+                                            1,
+                                            20
+                                        ]
+                                    }
+                                ]
+                            },
+                            "LoginInterface": {
+                                "Type": "array",
+                                "Items": {
+                                    "Type": "string",
+                                    "Validator": [
+                                        {
+                                            "Type": "Enum",
+                                            "Formula": [
+                                                "Web",
+                                                "SNMP",
+                                                "IPMI",
+                                                "SSH",
+                                                "SFTP",
+                                                "Local",
+                                                "Redfish"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            },
+                            "LoginRule": {
+                                "Type": "array",
+                                "Items": {
+                                    "Type": "string",
+                                    "Validator": [
+                                        {
+                                            "Type": "Enum",
+                                            "Formula": [
+                                                "Rule1",
+                                                "Rule2",
+                                                "Rule3"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            },
+                            "ReauthKey": {
+                                "Sensitive": true,
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Length",
+                                        "Formula": [
+                                            1,
+                                            128
+                                        ]
+                                    }
+                                ]
+                            },
+                            "FirstLoginPolicy": {
+                                "Required": true,
+                                "Type": "number",
+                                "Validator": [
+                                    {
+                                        "Type": "Range",
+                                        "Formula": [
+                                            1,
+                                            2
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "Reauth": "${ReqBody/ReauthKey}",
+                    "RspBody": {
+                        "Members": "${Statements/GetRspMembers()}",
+                        "Count": "${Statements/GetRspCount()}"
+                    },
+                    "Statements": {
+                        "GetAccountId": {
+                            "Input": "${ReqBody/ID}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": null,
+                                            "To": 0
+                                        },
+                                        {
+                                            "To": "${ReqBody/ID}"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetRoleId": {
+                            "Input": "${ReqBody/RoleID}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.account.get_role_id(Input)"
+                                }
+                            ]
+                        },
+                        "GetInterface": {
+                            "Input": "${ReqBody/LoginInterface}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.account.get_interface_number(Input)"
+                                }
+                            ]
+                        },
+                        "IsSetLoginRuleFailed": {
+                            "Input": "${ProcessingFlow[2]/Errors}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return #Input > 0"
+                                }
+                            ]
+                        },
+                        "GetRspMembers": {
+                            "Input": "${ProcessingFlow[4]/Destination/AccountPaths}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.account.get_paths(Input, Context)"
+                                },
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/Expand/Accounts"
+                                },
+                                {
+                                    "Type": "Expand",
+                                    "Formula": 1
+                                }
+                            ]
+                        },
+                        "GetRspCount": {
+                            "Input": "${Statements/GetRspMembers()}",
+                            "Steps": [
+                                {
+                                    "Type": "Count"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/AccountService/Accounts",
+                            "Interface": "bmc.kepler.AccountService.ManagerAccounts",
+                            "Name": "New",
+                            "Params": [
+                                "${Statements/GetAccountId()}",
+                                "${ReqBody/UserName}",
+                                "${ReqBody/Password}",
+                                "${Statements/GetRoleId()}",
+                                "${Statements/GetInterface()}",
+                                "${ReqBody/FirstLoginPolicy}"
+                            ],
+                            "Destination": {
+                                "AccountId": "AccountId"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/Accounts/${ProcessingFlow[1]/Destination/AccountId}",
+                            "Interface": "bmc.kepler.AccountService.ManagerAccount",
+                            "Source": {
+                                "LoginRuleIds": "${ReqBody/LoginRule}"
+                            },
+                            "CallIf": {
+                                "${ReqBody/LoginRule}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/AccountService/Accounts/${ProcessingFlow[1]/Destination/AccountId}",
+                            "Interface": "bmc.kepler.AccountService.ManagerAccount",
+                            "Name": "Delete",
+                            "CallIf": {
+                                "${Statements/IsSetLoginRuleFailed()}": true
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/AccountService/Accounts",
+                            "Interface": "bmc.kepler.AccountService.ManagerAccount",
+                            "Destination": {
+                                "Members": "AccountPaths"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/Expand/Accounts/bmc/kepler/AccountService/Accounts/:accountid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "ID": "${ProcessingFlow[1]/Destination/Id}",
+                        "UserName": "${Statements/GetUserName()}",
+                        "MutualAuthClientCert": null,
+                        "LoginInterface": "${ProcessingFlow[1]/Destination/LoginInterface}",
+                        "LoginRule": "${Statements/GetLoginRule()}",
+                        "DelDisableReason": "${Statements/GetDelDisableReason()}",
+                        "Deleteable": "${ProcessingFlow[1]/Destination/Deletable}",
+                        "Enabled": "${ProcessingFlow[1]/Destination/Enabled}",
+                        "FirstLoginPolicy": "${ProcessingFlow[1]/Destination/FirstLoginPolicy}",
+                        "InsecurePromptEnabled": "${ProcessingFlow[1]/Destination/PasswordChangeRequired}",
+                        "SNMPEncryptPwdInit": "${ProcessingFlow[2]/Destination/SnmpEncryptionPasswordInitialStatus}",
+                        "RoleID": "${Statements/GetRoleId()}",
+                        "SSHPublicKeyHash": "${ProcessingFlow[1]/Destination/SshPublicKeyHash}",
+                        "SnmpV3AuthProtocol": "${Statements/GetSnmpV3AuthProtocol()}",
+                        "SnmpV3PrivProtocol": "${Statements/GetSnmpV3PrivProtocol()}",
+                        "PasswordValidityDays": "${ProcessingFlow[1]/Destination/PasswordExpiration}"
+                    },
+                    "Statements": {
+                        "GetUserName": {
+                            "Input": "${ProcessingFlow[1]/Destination/UserName}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return (Input:match('^<(.*)>$') or Input)"
+                                }
+                            ]
+                        },
+                        "GetLoginRule": {
+                            "Input": "${ProcessingFlow[1]/Destination/LoginRuleIds}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.account.get_login_rule(Input)"
+                                }
+                            ]
+                        },
+                        "GetDelDisableReason": {
+                            "Input": "${ProcessingFlow[1]/Destination/Id}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.account.get_del_disable_reason(ProcessingFlow[3].Destination, Input)"
+                                }
+                            ]
+                        },
+                        "GetRoleId": {
+                            "Input": "${ProcessingFlow[1]/Destination/RoleId}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.account.get_role_name(Input)"
+                                }
+                            ]
+                        },
+                        "GetSnmpV3AuthProtocol": {
+                            "Input": "${ProcessingFlow[2]/Destination/AuthenticationProtocol}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.account.get_snmp_protocol(Input, 1)"
+                                }
+                            ]
+                        },
+                        "GetSnmpV3PrivProtocol": {
+                            "Input": "${ProcessingFlow[2]/Destination/EncryptionProtocol}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.account.get_snmp_protocol(Input, 0)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/Accounts/${Uri/accountid}",
+                            "Interface": "bmc.kepler.AccountService.ManagerAccount",
+                            "Destination": {
+                                "Id": "Id",
+                                "UserName": "UserName",
+                                "AccountType": "AccountType",
+                                "LoginInterface": "LoginInterface",
+                                "LoginRuleIds": "LoginRuleIds",
+                                "Deletable": "Deletable",
+                                "Enabled": "Enabled",
+                                "FirstLoginPolicy": "FirstLoginPolicy",
+                                "PasswordChangeRequired": "PasswordChangeRequired",
+                                "RoleId": "RoleId",
+                                "SshPublicKeyHash": "SshPublicKeyHash",
+                                "PasswordExpiration": "PasswordExpiration"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/Accounts/${Uri/accountid}",
+                            "Interface": "bmc.kepler.AccountService.ManagerAccount.SnmpUser",
+                            "Destination": {
+                                "AuthenticationProtocol": "AuthenticationProtocol",
+                                "EncryptionProtocol": "EncryptionProtocol",
+                                "SnmpEncryptionPasswordInitialStatus": "SnmpEncryptionPasswordInitialStatus"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService",
+                            "Interface": "bmc.kepler.AccountService",
+                            "Destination": {
+                                "EmergencyLoginAccountId": "EmergencyLoginAccountId",
+                                "SNMPv3TrapAccountLimitPolicy": "SNMPv3TrapAccountLimitPolicy",
+                                "SNMPv3TrapAccountId": "SNMPv3TrapAccountId"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/AccessMgnt/Accounts/:accountid",
+            "Interfaces": [
+                {
+                    "Type": "DELETE",
+                    "ResourceExist": {
+                        "${Statements/IsValidAccountId()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "ReauthKey": {
+                                "Sensitive": true,
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Length",
+                                        "Formula": [
+                                            1,
+                                            128
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "Reauth": "${ReqBody/ReauthKey}",
+                    "Statements": {
+                        "IsValidAccountId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.account.is_valid_account_id(Uri.accountid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/AccountService/Accounts/${Uri/accountid}",
+                            "Interface": "bmc.kepler.AccountService.ManagerAccount",
+                            "Name": "Delete",
+                            "Params": []
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ResourceExist": {
+                        "${Statements/IsValidAccountId()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "Enabled": {
+                                "Type": "boolean"
+                            },
+                            "UserName": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Length",
+                                        "Formula": [
+                                            1,
+                                            16
+                                        ]
+                                    }
+                                ]
+                            },
+                            "Password": {
+                                "Type": "string",
+                                "Sensitive": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Length",
+                                        "Formula": [
+                                            1,
+                                            20
+                                        ]
+                                    }
+                                ]
+                            },
+                            "ReauthKey": {
+                                "Sensitive": true,
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Length",
+                                        "Formula": [
+                                            1,
+                                            128
+                                        ]
+                                    }
+                                ]
+                            },
+                            "RoleID": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "NoAccess",
+                                            "CommonUser",
+                                            "Operator",
+                                            "Administrator",
+                                            "CustomRole1",
+                                            "CustomRole2",
+                                            "CustomRole3",
+                                            "CustomRole4"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "InsecurePromptEnabled": {
+                                "Type": "boolean"
+                            },
+                            "LoginInterface": {
+                                "Type": "array",
+                                "Items": {
+                                    "Type": "string",
+                                    "Validator": [
+                                        {
+                                            "Type": "Enum",
+                                            "Formula": [
+                                                "Invalid",
+                                                "Web",
+                                                "SNMP",
+                                                "IPMI",
+                                                "SSH",
+                                                "SFTP",
+                                                "Local",
+                                                "Redfish"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            },
+                            "LoginRule": {
+                                "Type": "array",
+                                "Items": {
+                                    "Type": "string",
+                                    "Validator": [
+                                        {
+                                            "Type": "Enum",
+                                            "Formula": [
+                                                "Rule1",
+                                                "Rule2",
+                                                "Rule3"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            },
+                            "SNMPV3PrivPasswd": {
+                                "Type": "string",
+                                "Sensitive": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Length",
+                                        "Formula": [
+                                            1,
+                                            20
+                                        ]
+                                    }
+                                ]
+                            },
+                            "SnmpV3AuthProtocol": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "MD5",
+                                            "SHA",
+                                            "SHA1",
+                                            "SHA256",
+                                            "SHA384",
+                                            "SHA512"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "SnmpV3PrivProtocol": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "DES",
+                                            "AES",
+                                            "AES256"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "FirstLoginPolicy": {
+                                "Type": "integer",
+                                "Validator": [
+                                    {
+                                        "Type": "Range",
+                                        "Formula": [
+                                            1,
+                                            2
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "Reauth": "${ReqBody/ReauthKey}",
+                    "Statements": {
+                        "IsValidAccountId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.account.is_valid_account_id(Uri.accountid)"
+                                }
+                            ]
+                        },
+                        "RoleId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.account.get_role_id(ReqBody.RoleID)"
+                                }
+                            ]
+                        },
+                        "SnmpV3AuthProtocol": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.account.get_snmp_protocol_id(ReqBody.SnmpV3AuthProtocol, 1)"
+                                }
+                            ]
+                        },
+                        "SnmpV3PrivProtocol": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.account.get_snmp_protocol_id(ReqBody.SnmpV3PrivProtocol, 0)"
+                                }
+                            ]
+                        },
+                        "CheckSetSnmpV3AuthProtocolParameter": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.account.check_set_snmp_auth_protocol_parameter(ReqBody.Password, ReqBody.SNMPV3PrivPasswd)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/Accounts/${Uri/accountid}",
+                            "Interface": "bmc.kepler.AccountService.ManagerAccount",
+                            "Source": {
+                                "RoleId": "${Statements/RoleId()}",
+                                "Enabled": "${ReqBody/Enabled}",
+                                "FirstLoginPolicy": "${ReqBody/FirstLoginPolicy}",
+                                "LoginInterface": "${ReqBody/LoginInterface}",
+                                "PasswordChangeRequired": "${ReqBody/InsecurePromptEnabled}",
+                                "LoginRuleIds": "${ReqBody/LoginRule}"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/AccountService/Accounts/${Uri/accountid}",
+                            "Interface": "bmc.kepler.AccountService.ManagerAccount",
+                            "Name": "ChangePwd",
+                            "Params": [
+                                "${ReqBody/Password}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/Password}": "#WITH",
+                                "${ReqBody/SnmpV3AuthProtocol}": "#WITHOUT"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/AccountService/Accounts/${Uri/accountid}",
+                            "Interface": "bmc.kepler.AccountService.ManagerAccount",
+                            "Name": "ChangeSnmpPwd",
+                            "Params": [
+                                "${ReqBody/SNMPV3PrivPasswd}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/SNMPV3PrivPasswd}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/AccountService/Accounts/${Uri/accountid}",
+                            "Interface": "bmc.kepler.AccountService.ManagerAccount.SnmpUser",
+                            "Name": "SetAuthenticationProtocol",
+                            "Params": [
+                                "${Statements/SnmpV3AuthProtocol()}",
+                                "${ReqBody/Password}",
+                                "${ReqBody/SNMPV3PrivPasswd}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/SnmpV3AuthProtocol}": "#WITH",
+                                "${Statements/CheckSetSnmpV3AuthProtocolParameter()}": true
+                            },
+                            "RelatedProperties": [
+                                "SnmpV3AuthProtocol",
+                                "Password",
+                                "SNMPV3PrivPasswd"
+                            ]
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/AccountService/Accounts/${Uri/accountid}",
+                            "Interface": "bmc.kepler.AccountService.ManagerAccount.SnmpUser",
+                            "Name": "SetEncryptionProtocol",
+                            "Params": [
+                                "${Statements/SnmpV3PrivProtocol()}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/SnmpV3PrivProtocol}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService/Accounts/${Uri/accountid}",
+                            "Interface": "bmc.kepler.AccountService.ManagerAccount",
+                            "Source": {
+                                "UserName": "${ReqBody/UserName}"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/AccessMgnt/Accounts/:accountid/ImportSSHPublicKey",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ResourceExist": {
+                        "${Statements/IsValidAccountId()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "Type": {
+                                "Type": "string",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "Text",
+                                            "URI"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "Content": {
+                                "Type": "string",
+                                "Required": true
+                            },
+                            "ReauthKey": {
+                                "Type": "string",
+                                "Sensitive": true
+                            }
+                        }
+                    },
+                    "Reauth": "${ReqBody/ReauthKey}",
+                    "Statements": {
+                        "OperateUserName": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return Context.UserName"
+                                }
+                            ]
+                        },
+                        "IsValidAccountId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.account.is_valid_account_id(Uri.accountid)"
+                                }
+                            ]
+                        },
+                        "IsImportActionPermitted": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.utils.is_import_permitted(ReqBody.Type, ReqBody.Content, 'pub', 'Content', ProcessingFlow[1].Destination.Result)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/1/Security/File",
+                            "Interface": "bmc.kepler.Managers.Security.File",
+                            "Name": "IsPermitted",
+                            "Params": [
+                                "${ReqBody/Content}",
+                                "rw"
+                            ],
+                            "Destination": {
+                                "Result": "Result"
+                            },
+                            "CallIf": {
+                                "${ReqBody/Type}": "URI"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/AccountService/Accounts/${Uri/accountid}",
+                            "Interface": "bmc.kepler.AccountService.ManagerAccount",
+                            "Name": "ImportSSHPublicKey",
+                            "Params": [
+                                "${ReqBody/Type}",
+                                "${ReqBody/Content}"
+                            ],
+                            "CallIf": {
+                                "${Statements/IsImportActionPermitted()}": true
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/AccessMgnt/Accounts/:accountid/DeleteSSHPublicKey",
+            "Interfaces": [
+                {
+                    "Type": "DELETE",
+                    "ResourceExist": {
+                        "${Statements/IsValidAccountId()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "ReauthKey": {
+                                "Type": "string",
+                                "Sensitive": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Length",
+                                        "Formula": [
+                                            1,
+                                            128
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "Reauth": "${ReqBody/ReauthKey}",
+                    "Statements": {
+                        "IsValidAccountId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.account.is_valid_account_id(Uri.accountid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/AccountService/Accounts/${Uri/accountid}",
+                            "Interface": "bmc.kepler.AccountService.ManagerAccount",
+                            "Name": "DeleteSSHPublicKey",
+                            "Params": []
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

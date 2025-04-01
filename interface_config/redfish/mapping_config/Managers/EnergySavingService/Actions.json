@@ -1,0 +1,75 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/EnergySavingService/Actions/EnergySavingService.SetScene",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "Scene": {
+                                "DataType": "String",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "HPC",
+                                            "LightWork",
+                                            "Default"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "ExpectedActivePSUs": {
+                                "Type": "array",
+                                "Required": false,
+                                "Items": {
+                                    "Type": "integer"
+                                }
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        },
+                        "SetEnergySavingScene": {
+                            "Input": "${ReqBody/Scene}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.power.set_energy_saving_mode(Input, ReqBody.ExpectedActivePSUs)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Chassis/1/EnergySavingScene",
+                            "Interface": "bmc.kepler.Chassis.EnergySavingScene",
+                            "Source": {
+                                "CurrentScene": "${ReqBody/Scene}"
+                            },
+                            "CallIf": {
+                                "${Statements/SetEnergySavingScene()}": true
+                            }
+                        }
+                        
+                    ]
+                }
+            ]
+        }
+    ]
+}

@@ -1,0 +1,103 @@
+{
+    "Resources": [
+        {
+            "Uri": "/cli/v1/vmm",
+            "Interfaces": [
+                {
+                    "Type": "Patch",
+                    "Description": "Operate virtual media"
+                }
+            ]
+        },
+        {
+            "Uri": "/cli/v1/vmm/connect",
+            "Interfaces": [
+                {
+                    "Type": "Patch",
+                    "Description": "connect virtual media",
+                    "Usage": "ipmcset -t vmm -d connect -v <URL>",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "URL": {
+                                "Sensitive": true,
+                                "Required": true,
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Regex",
+                                        "Formula": "^(https|nfs|cifs).*"
+                                    }
+                                ],
+                                "Description": "      e.g.: protocol://[username:password@]IP[:port]/directory/filename\n    The parameters in the URL are described as follows:\n        The protocol must be nfs, cifs, or https.\n        The URL can contain only letters, digits, and special characters. The directory or file name cannot contain @. The password cannot contain commas (,).\n        Use double quotation marks (\") to enclose the URL that contains a space or double quotation marks (\"). Escape the double quotation marks (\") and back slash (\\) contained in the URL.\n        For example, if you want to enter:\n        a b\\cd\"\n        Enter:\n        \"a b\\\\cd\\\"\""
+                            }
+                        }
+                    },
+                    "RspBody": {
+                        "TaskId": "${ProcessingFlow[1]/Destination/TaskId}"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/Managers/1/VirtualMedia/CD",
+                            "Interface": "bmc.kepler.Managers.VirtualMedia.CD",
+                            "Name": "InsertMedia",
+                            "Params": [
+                                "${ReqBody/URL}"
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            }
+                        }
+                    ],
+                    "Echoes": [
+                        "ipmcset/vmm_connect",
+                        ""
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/cli/v1/vmm/disconnect",
+            "Interfaces": [
+                {
+                    "Type": "Patch",
+                    "Description": "disconnect virtual media",
+                    "Usage": "ipmcset -t vmm -d disconnect",
+                    "RspBody": {
+                        "ConnectState": "${Statements/CheckVmmConnect()}"
+                    },
+                    "Statements": {
+                        "CheckVmmConnect": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.vmm.check_vmm_connect()"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/Managers/1/VirtualMedia/CD",
+                            "Interface": "bmc.kepler.Managers.VirtualMedia.CD",
+                            "Name": "EjectMedia",
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            },
+                            "CallIf": {
+                                "${Statements/CheckVmmConnect()}": true
+                            }
+                        }
+                    ],
+                    "Echoes": [
+                        "ipmcset/vmm_disconnect",
+                        ""
+                    ]
+                }
+            ]
+        }
+    ]
+}

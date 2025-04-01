@@ -1,0 +1,675 @@
+{
+    "Resources": [
+        {
+            "Uri": "/UI/Rest/BMCSettings/iBMA",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "AvailiableInstallationPackages": "${Statements/GetiBMAPacketInformation()}",
+                        "iBMAPacketStatus": "${Statements/GetiBMAPacketStatus()}",
+                        "Inserted": "${Statements/GetInserted()}",
+                        "InstalledPackage": {
+                            "Version": "${ProcessingFlow[3]/Destination/Version}",
+                            "DriverVersion": "${ProcessingFlow[3]/Destination/DriverVersion}",
+                            "RunningStatus": "${ProcessingFlow[4]/Destination/RunningStatus}"
+                        }
+                    },
+                    "Statements": {
+                        "GetiBMAPacketInformation": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local packages = ProcessingFlow[2].Destination.Packages local result = {} for k, v in pairs(packages) do local tmp = {} tmp.OSType = k tmp.Version = v table.insert(result, tmp) end return result"
+                                }
+                            ]
+                        },
+                        "GetiBMAPacketStatus": {
+                            "Input": "${ProcessingFlow[2]/Destination/State}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": "iBMAPacketIsAvailable"
+                                        },
+                                        {
+                                            "Case": 1,
+                                            "To": "iBMAPartitionTableNotExist"
+                                        },
+                                        {
+                                            "Case": 2,
+                                            "To": "iBMAPacketNotExist"
+                                        },
+                                        {
+                                            "To": ""
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetInserted": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if ProcessingFlow[2].Destination.State ~= 0 then return null end return ProcessingFlow[6].Destination.OsAccessMode ~= 'NoAccess'"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Managers.Ums.BMA",
+                                {},
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Managers.Ums.BMA",
+                            "Destination": {
+                                "Packages": "Packages",
+                                "State": "State"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/Sms",
+                            "Interface": "bmc.kepler.Systems.Sms",
+                            "Destination": {
+                                "Version": "Version",
+                                "DriverVersion": "DriverVersion"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/Sms",
+                            "Interface": "bmc.kepler.Systems.Sms.SmsStatus",
+                            "Destination": {
+                                "RunningState": "RunningStatus"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Managers.Ums",
+                                {
+                                    "Name": "USB Mass Storage for BMA"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[5]/Destination/Path}",
+                            "Interface": "bmc.kepler.Managers.Ums",
+                            "Destination": {
+                                "OsAccessMode": "OsAccessMode"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/BMCSettings/iBMA/USBStickControl",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "Type": {
+                                "Type": "string",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "Connect",
+                                            "Disconnect"
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Managers.Ums",
+                                {
+                                    "Name": "USB Mass Storage for BMA"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Task",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Managers.Ums",
+                            "Name": "CreateUms",
+                            "Params": [
+                                0,
+                                0
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            },
+                            "CallIf": {
+                                "${ReqBody/Type}": "Connect"
+                            }
+                        },
+                        {
+                            "Type": "Task",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Managers.Ums",
+                            "Name": "CloseUms",
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            },
+                            "CallIf": {
+                                "${ReqBody/Type}": "Disconnect"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/BMCSettings/iBMA/Base",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspHeader": {
+                        "ETag": "${Statements/GetIBMARspETag()}"
+                    },
+                    "ResourceExist": {
+                        "${ProcessingFlow[2]/Destination/Registered}": true
+                    },
+                    "RspBody": {
+                        "Id": "${Statements/DealIBMARspData()/Id}",
+                        "Name": "${Statements/DealIBMARspData()/Name}",
+                        "Description": "${Statements/DealIBMARspData()/Description}",
+                        "Attributes": "${Statements/DealIBMARspData()/Attributes}"
+                    },
+                    "Statements": {
+                        "GetIBMAReq": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return cjson.encode({RequestMethod = 'GET', RequestUri = '/redfish/v1/Sms/1/Managers/iBMA/Base'})"
+                                }
+                            ]
+                        },
+                        "GetIBMARsp": {
+                            "Input": "${ProcessingFlow[1]/Destination/Response}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return cjson.decode(Input)"
+                                }
+                            ]
+                        },
+                        "DealIBMARspData": {
+                            "Input": "${Statements/GetIBMARsp()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local rsp_body = cjson.decode(Input.ResponseBody) if Input.ResponseStatusCode ~= 200 then error(base_messages.InternalError()) else return rsp_body end"
+                                }
+                            ]
+                        },
+                        "GetIBMARspETag": {
+                            "Input": "${Statements/GetIBMARsp()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return Input.ResponseHeaders.ETag"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/1/Sms",
+                            "Interface": "bmc.kepler.Systems.Sms",
+                            "Name": "ForwardRequest",
+                            "Params": [
+                                "${Statements/GetIBMAReq()}",
+                                1
+                            ],
+                            "Destination": {
+                                "Response": "Response"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/Sms",
+                            "Interface": "bmc.kepler.Systems.Sms",
+                            "Destination": {
+                                "Registered": "Registered"
+                            },
+                            "CallIf": "CheckUri"
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "Privilege": "BasicSetting",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "Attributes": {
+                                "Type": "object",
+                                "Properties": {
+                                    "HttpServerIp": {
+                                        "Type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "HttpServerPort": {
+                                        "Type": "number"
+                                    },
+                                    "SocketPort": {
+                                        "Type": "number"
+                                    },
+                                    "Netmask": {
+                                        "Type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "NetworkType": {
+                                        "Type": "string"
+                                    },
+                                    "HttpsSupported": {
+                                        "Type": "boolean"
+                                    },
+                                    "FirewallRulesConfigurable": {
+                                        "Type": "boolean"
+                                    },
+                                    "KboxEnabled": {
+                                        "Type": "boolean"
+                                    },
+                                    "SyslogEnabled": {
+                                        "Type": "boolean"
+                                    },
+                                    "ActualMemoryUsageEnabled": {
+                                        "Type": "boolean"
+                                    },
+                                    "CPUQuota": {
+                                        "Type": "number"
+                                    },
+                                    "BMCRelevantAttributes": {
+                                        "Type": "object",
+                                        "Properties": {
+                                            "BMCVethIp": {
+                                                "Type": [
+                                                    "string",
+                                                    "null"
+                                                ]
+                                            },
+                                            "BMCNetmask": {
+                                                "Type": [
+                                                    "string",
+                                                    "null"
+                                                ]
+                                            },
+                                            "BMCEventSubscription": {
+                                                "Type": "boolean"
+                                            }
+                                        }
+                                    },
+                                    "MultiCommandNumber": {
+                                        "Type": "number"
+                                    },
+                                    "User": {
+                                        "Type": "string"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "RspBody": "${Statements/SetBaseConfig()}",
+                    "Statements": {
+                        "GetIBMAReq": {
+                            "Input": "${ReqHeader/if-match}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return cjson.encode({RequestMethod = 'PATCH', RequestUri = '/redfish/v1/Sms/1/Managers/iBMA/Base', RequestBody = cjson.json_object_ordered_encode(ReqBody), ['If-Match'] = Input})"
+                                }
+                            ]
+                        },
+                        "SetBaseConfig": {
+                            "Input": "${Statements/GetIBMAReq()}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.ibma.set_base_config(Input)"
+                                }
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/BMCSettings/iBMA/Logs",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspHeader": {
+                        "ETag": "${Statements/GetIBMARspETag()}"
+                    },
+                    "ResourceExist": {
+                        "${ProcessingFlow[2]/Destination/Registered}": true
+                    },
+                    "RspBody": {
+                        "Id": "${Statements/DealIBMARspData()/Id}",
+                        "Name": "${Statements/DealIBMARspData()/Name}",
+                        "Description": "${Statements/DealIBMARspData()/Description}",
+                        "LogLevel": "${Statements/DealIBMARspData()/LogLevel}"
+                    },
+                    "Statements": {
+                        "GetIBMAReq": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return cjson.encode({RequestMethod = 'GET', RequestUri = '/redfish/v1/Sms/1/Managers/iBMA/Logs'})"
+                                }
+                            ]
+                        },
+                        "GetIBMARsp": {
+                            "Input": "${ProcessingFlow[1]/Destination/Response}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return cjson.decode(Input)"
+                                }
+                            ]
+                        },
+                        "DealIBMARspData": {
+                            "Input": "${Statements/GetIBMARsp()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local rsp_body = cjson.decode(Input.ResponseBody) if Input.ResponseStatusCode ~= 200 then error(base_messages.InternalError()) else return rsp_body end"
+                                }
+                            ]
+                        },
+                        "GetIBMARspETag": {
+                            "Input": "${Statements/GetIBMARsp()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return Input.ResponseHeaders.ETag"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/1/Sms",
+                            "Interface": "bmc.kepler.Systems.Sms",
+                            "Name": "ForwardRequest",
+                            "Params": [
+                                "${Statements/GetIBMAReq()}",
+                                1
+                            ],
+                            "Destination": {
+                                "Response": "Response"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/Sms",
+                            "Interface": "bmc.kepler.Systems.Sms",
+                            "Destination": {
+                                "Registered": "Registered"
+                            },
+                            "CallIf": "CheckUri"
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "Privilege": "BasicSetting",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "LogLevel": {
+                                "Type": "object",
+                                "Properties": {
+                                    "Service": {
+                                        "Type": "string"
+                                    },
+                                    "Bob": {
+                                        "Type": "string"
+                                    },
+                                    "Common": {
+                                        "Type": "string"
+                                    },
+                                    "Http": {
+                                        "Type": "string"
+                                    },
+                                    "NicError": {
+                                        "Type": "string"
+                                    },
+                                    "Alert": {
+                                        "Type": "string"
+                                    },
+                                    "AlertSys": {
+                                        "Type": "string"
+                                    },
+                                    "Kmsg": {
+                                        "Type": "string"
+                                    }
+                                }
+                            },
+                            "PermanentEnable": {
+                                "Type": "boolean",
+                                "required": true
+                            },
+                            "ActiveTimeInMins": {
+                                "Type": "number"
+                            }
+                        }
+                    },
+                    "RspBody": "${Statements/SetLogsConfig()}",
+                    "Statements": {
+                        "GetIBMAReq": {
+                            "Input": "${ReqHeader/if-match}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return cjson.encode({RequestMethod = 'PATCH', RequestUri = '/redfish/v1/Sms/1/Managers/iBMA/Logs', RequestBody = cjson.json_object_ordered_encode(ReqBody), ['If-Match'] = Input})"
+                                }
+                            ]
+                        },
+                        "SetLogsConfig": {
+                            "Input": "${Statements/GetIBMAReq()}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.ibma.set_logs_config(Input)"
+                                }
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/BMCSettings/iBMA/Monitor",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspHeader": {
+                        "ETag": "${Statements/GetIBMARspETag()}"
+                    },
+                    "ResourceExist": {
+                        "${ProcessingFlow[2]/Destination/Registered}": true
+                    },
+                    "RspBody": "${Statements/GetIBMARspData()}",
+                    "Statements": {
+                        "GetIBMAReq": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return cjson.encode({RequestMethod = 'GET', RequestUri = '/redfish/v1/Sms/1/Managers/iBMA/Monitors/Overview'})"
+                                }
+                            ]
+                        },
+                        "GetIBMARsp": {
+                            "Input": "${ProcessingFlow[1]/Destination/Response}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return cjson.decode(Input)"
+                                }
+                            ]
+                        },
+                        "DealIBMARspData": {
+                            "Input": "${Statements/GetIBMARsp()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local rsp_body = cjson.decode(Input.ResponseBody) if Input.ResponseStatusCode ~= 200 then error(base_messages.InternalError()) else return rsp_body end"
+                                }
+                            ]
+                        },
+                        "GetIBMARspData": {
+                            "Input": "${Statements/DealIBMARspData()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "bmc_setting/get_ibma_monitors.lua"
+                                }
+                            ]
+                        },
+                        "GetIBMARspETag": {
+                            "Input": "${Statements/GetIBMARsp()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return Input.ResponseHeaders.ETag"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/1/Sms",
+                            "Interface": "bmc.kepler.Systems.Sms",
+                            "Name": "ForwardRequest",
+                            "Params": [
+                                "${Statements/GetIBMAReq()}",
+                                1
+                            ],
+                            "Destination": {
+                                "Response": "Response"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/Sms",
+                            "Interface": "bmc.kepler.Systems.Sms",
+                            "Destination": {
+                                "Registered": "Registered"
+                            },
+                            "CallIf": "CheckUri"
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "Privilege": "BasicSetting",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "Members": {
+                                "Type": "array",
+                                "required": true,
+                                "Items": {
+                                    "Type": "object",
+                                    "Properties": {
+                                        "Id": {
+                                            "Type": "string",
+                                            "required": true
+                                        },
+                                        "Enabled": {
+                                            "Type": "boolean"
+                                        },
+                                        "IntervalInSeconds": {
+                                            "Type": "number"
+                                        },
+                                        "RunTimes": {
+                                            "Type": "number"
+                                        },
+                                        "TimerActionStatus": {
+                                            "Type": "object"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "RspBody": "${Statements/SetMonitorConfig()}",
+                    "Statements": {
+                        "GetIBMAReq": {
+                            "Input": "${ReqHeader/if-match}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "bmc_setting/get_ibma_monitor_req.lua"
+                                }
+                            ]
+                        },
+                        "SetMonitorConfig": {
+                            "Input": "${Statements/GetIBMAReq()}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.ibma.set_monitor_config(Input)"
+                                }
+                            ]
+                        }
+                    }
+                }
+            ]
+        }
+    ]
+}

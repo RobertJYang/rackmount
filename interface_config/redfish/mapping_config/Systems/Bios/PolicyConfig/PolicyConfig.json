@@ -1,0 +1,160 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/Bios/PolicyConfig",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#PolicyConfig.PolicyConfig",
+                        "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/Bios/PolicyConfig",
+                        "@odata.type": "#PolicyConfig.v1_0_0.PolicyConfig",
+                        "Id": "PolicyConfig",
+                        "Name": "BIOS PolicyConfig Registery",
+                        "Attributes": "${Statements/GetPolicyRegistery()}",
+                        "@Redfish.Settings": {
+                            "@odata.type": "#Settings.v1_0_2.Settings",
+                            "ETag": "${Statements/GetETag()}",
+                            "SettingsObject": {
+                                "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/Bios/PolicyConfig/Settings"
+                            }
+                        },
+                        "Actions": {},
+                        "Oem": {}
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/Bios",
+                            "Interface": "bmc.kepler.Systems.Bios",
+                            "Name": "ExportBiosSetup",
+                            "Params": [
+                                "PolicyRegisteryJson"
+                            ],
+                            "Destination": {
+                                "Result": "PolicyRegistery"
+                            }
+                        }
+                    ],
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "GetETag": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.bios.get_etag(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "GetPolicyRegistery": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local res = ProcessingFlow[1].Destination.PolicyRegistery return res == '' and cjson.json_object_new_object() or cjson.json_object_ordered_decode(res)"
+                                }
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/Bios/PolicyConfig/Settings",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#PolicyConfig.PolicyConfig",
+                        "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/Bios/PolicyConfig/Settings",
+                        "@odata.type": "#PolicyConfig.v1_0_0.PolicyConfig",
+                        "Id": "Settings",
+                        "Name": "BIOS PolicyConfig Current Settings",
+                        "Attributes": "${Statements/GetPolicyConfig()}",
+                        "Actions": {},
+                        "Oem": {}
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "GetPolicyConfig": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local res = ProcessingFlow[1].Destination.PolicyConfig return res == '' and cjson.json_object_new_object() or cjson.json_object_ordered_decode(res)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/Bios",
+                            "Interface": "bmc.kepler.Systems.Bios",
+                            "Name": "ExportBiosSetup",
+                            "Params": [
+                                "PolicyConfigJson"
+                            ],
+                            "Destination": {
+                                "Result": "PolicyConfig"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "Attributes": {
+                                "Type": "object",
+                                "Required": true
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "Attributes": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.bios.encode_attributes(ReqBody.Attributes)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/Bios",
+                            "Interface": "bmc.kepler.Systems.Bios",
+                            "Name": "ImportBiosSetup",
+                            "Params": [
+                                "PolicyConfig",
+                                "${Statements/Attributes()}"
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

@@ -1,0 +1,219 @@
+{
+    "Resources": [
+        {
+            "Uri": "/UI/Rest/Services/WEBService",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "HTTP": {
+                            "Enabled": "${ProcessingFlow[1]/Destination/Enabled}",
+                            "Port": "${ProcessingFlow[1]/Destination/Port}"
+                        },
+                        "HTTPS": {
+                            "Enabled": "${ProcessingFlow[2]/Destination/Enabled}",
+                            "Port": "${ProcessingFlow[2]/Destination/Port}"
+                        },
+                        "WebSession": {
+                            "Mode": "${Statements/GetMode()}",
+                            "TimeoutMinutes": "${Statements/GetTimeoutMinutes()}"
+                        }
+                    },
+                    "Statements": {
+                        "GetMode": {
+                            "Input": "${ProcessingFlow[3]/Destination/SessionMode}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": "Shared"
+                                        },
+                                        {
+                                            "To": "Private"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetTimeoutMinutes": {
+                            "Input": "${ProcessingFlow[3]/Destination/SessionTimeout}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return Input // 60"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/NetworkProtocol/HTTP",
+                            "Interface": "bmc.kepler.Managers.NetworkProtocol.PortConfig",
+                            "Destination": {
+                                "Enabled": "Enabled",
+                                "Port": "Port"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/NetworkProtocol/HTTPS",
+                            "Interface": "bmc.kepler.Managers.NetworkProtocol.PortConfig",
+                            "Destination": {
+                                "Enabled": "Enabled",
+                                "Port": "Port"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/SessionService/GUI",
+                            "Interface": "bmc.kepler.SessionService",
+                            "Destination": {
+                                "SessionMode": "SessionMode",
+                                "SessionTimeout": "SessionTimeout"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "HTTP": {
+                                "Type": "object",
+                                "Properties": {
+                                    "Enabled": {
+                                        "Type": "boolean"
+                                    },
+                                    "Port": {
+                                        "Type": "integer",
+                                        "Validator": [
+                                            {
+                                                "Type": "Range",
+                                                "Formula": [
+                                                    1,
+                                                    65535
+                                                ]
+                                            }
+                                        ]
+                                    }
+                                }
+                            },
+                            "HTTPS": {
+                                "Type": "object",
+                                "Properties": {
+                                    "Enabled": {
+                                        "Type": "boolean"
+                                    },
+                                    "Port": {
+                                        "Type": "integer",
+                                        "Validator": [
+                                            {
+                                                "Type": "Range",
+                                                "Formula": [
+                                                    1,
+                                                    65535
+                                                ]
+                                            }
+                                        ]
+                                    }
+                                }
+                            },
+                            "WebSession": {
+                                "Type": "object",
+                                "Properties": {
+                                    "Mode": {
+                                        "Type": "string",
+                                        "Validator": [
+                                            {
+                                                "Type": "Enum",
+                                                "Formula": [
+                                                    "Shared",
+                                                    "Private"
+                                                ]
+                                            }
+                                        ]
+                                    },
+                                    "TimeoutMinutes": {
+                                        "Type": "integer",
+                                        "Validator": [
+                                            {
+                                                "Type": "Range",
+                                                "Formula": [
+                                                    5,
+                                                    480
+                                                ]
+                                            }
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "GetSessionMode": {
+                            "Input": "${ReqBody/WebSession/Mode}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "Shared",
+                                            "To": 0
+                                        },
+                                        {
+                                            "Case": "Private",
+                                            "To": 1
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetSessionTimeout": {
+                            "Input": "${ReqBody/WebSession/TimeoutMinutes}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return Input * 60"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/NetworkProtocol/HTTP",
+                            "Interface": "bmc.kepler.Managers.NetworkProtocol.PortConfig",
+                            "Source": {
+                                "Enabled": "${ReqBody/HTTP/Enabled}",
+                                "Port": "${ReqBody/HTTP/Port}"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/NetworkProtocol/HTTPS",
+                            "Interface": "bmc.kepler.Managers.NetworkProtocol.PortConfig",
+                            "Source": {
+                                "Enabled": "${ReqBody/HTTPS/Enabled}",
+                                "Port": "${ReqBody/HTTPS/Port}"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/SessionService/GUI",
+                            "Interface": "bmc.kepler.SessionService",
+                            "Source": {
+                                "SessionMode": "${Statements/GetSessionMode()}",
+                                "SessionTimeout": "${Statements/GetSessionTimeout()}"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

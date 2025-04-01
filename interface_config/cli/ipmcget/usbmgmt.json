@@ -1,0 +1,102 @@
+{
+    "Resources": [
+        {
+            "Uri": "/cli/v1/usbmgmt",
+            "Interfaces": [
+                {
+                    "Type": "Get",
+                    "ResourceExist": {
+                        "${ProcessingFlow[1]/Destination/Supported}": true,
+                        "${ProcessingFlow[1]/Destination/Presence}": true
+                    },
+                    "Description": "Get USB management service information",
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/LocalOMService",
+                            "Interface": "bmc.kepler.Managers.LocalOMService.USB",
+                            "Destination": {
+                                "Supported": "Supported",
+                                "Presence": "Presence"
+                            },
+                            "CallIf": "CheckUri"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/cli/v1/usbmgmt/info",
+            "Interfaces": [
+                {
+                    "Type": "Get",
+                    "ResourceExist": {
+                        "${ProcessingFlow[1]/Destination/Supported}": true,
+                        "${ProcessingFlow[1]/Destination/Presence}": true
+                    },
+                    "Description": "Get USB management service information",
+                    "Usage": "ipmcget -t usbmgmt -d info",
+                    "RspBody": {
+                        "ServiceEnabled": "${Statements/ServiceEnabled()}",
+                        "USBDevicePresence": "${Statements/USBDevicePresence()}"
+                    },
+                    "Statements": {
+                        "ServiceEnabled": {
+                            "Input": "${ProcessingFlow[1]/Destination/Enabled}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": true,
+                                            "To": "enabled"
+                                        },
+                                        {
+                                            "Case": false,
+                                            "To": "disabled"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "USBDevicePresence": {
+                            "Input": "${ProcessingFlow[1]/Destination/USBDevicePresence}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": true,
+                                            "To": "present"
+                                        },
+                                        {
+                                            "Case": false,
+                                            "To": "absent"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/LocalOMService",
+                            "Interface": "bmc.kepler.Managers.LocalOMService.USB",
+                            "Destination": {
+                                "Supported": "Supported",
+                                "Presence": "Presence",
+                                "Enabled": "Enabled",
+                                "USBDevicePresence": "USBDevicePresence"
+                            },
+                            "CallIf": "CheckUri"
+                        }
+                    ],
+                    "Echoes": [
+                        "ipmcget/usbmgmt_info"
+                    ]
+                }
+            ]
+        }
+    ]
+}
