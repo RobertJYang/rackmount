@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.7] 2025-04-13
+修复rackmount DT
+
 ## [1.80.6] 2025-04-12
 新增NPU与交换版期间链路异常告警的snmp接口
 
