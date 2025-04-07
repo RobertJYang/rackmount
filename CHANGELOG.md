@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.70.175] 2025-04-07
+redfish新增生效固件POST接口
+
 ## [1.70.174] 2025-03-31
 修复web与redfish开启用户IPMI登录接口时跳过重置密码问题
 
