@@ -1,5 +1,7 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.4] 2025-04-11
+新增CSR文件损坏后的恢复能力
 
 ## [1.80.3] 2025-04-10
 支持CLI导出CPU DFX日志

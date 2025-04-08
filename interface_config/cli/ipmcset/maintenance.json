@@ -692,6 +692,96 @@
                     ]
                 }
             ]
+        },
+        {
+            "Uri": "/cli/v1/maintenance/importcsr",
+            "Interfaces": [
+                {
+                    "Type": "Patch",
+                    "Description": "Import CSR",
+                    "Usage": "ipmcset -t maintenance -d importcsr -v <option> <filepath>",
+                    "Confirm": {
+                        "Condition": true,
+                        "Description": "WARNING: The operation will overwrite eeprom and reset bmc.\nContinue? [Y/N]:"
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "option": {
+                                "Required": true,
+                                "Type": "string"
+                            },
+                            "filepath": {
+                                "Required": true,
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Regex",
+                                        "Formula": "^/tmp/.{1,246}\\.hpm$"
+                                    }
+                                ],
+                                "Description": "      e.g.: /tmp/image.hpm"
+                            }
+                        }
+                    },
+                    "RspBody": {
+                        "GetRealUpgradePath": "${Statements/GetRealUpgradePath()}",
+                        "TaskId": "${ProcessingFlow[1]/Destination/TaskId}"
+                    },
+                    "Statements": {
+                        "GetRealUpgradePath": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.upgrade.get_update_filepath(ReqBody.filepath)"
+                                }
+                            ]
+                        },
+                        "IsFilePermitted": {
+                            "Input": "${Statements/GetRealUpgradePath()}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.account.is_permitted(Context, Input[2], 'rw')"
+                                }
+                            ]
+                        },
+                        "CheckFilePermitted": {
+                            "Input": "${Statements/IsFilePermitted()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return Input or error(custom_messages.NoPrivilegeToOperateSpecifiedFile())"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/UpdateService/Maintenance/Csr",
+                            "Interface": "bmc.kepler.UpdateService.Maintenance",
+                            "Name": "Import",
+                            "Params": [
+                                "${ReqBody/option}",
+                                "${Statements/GetRealUpgradePath()[2]}"
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            },
+                            "CallIf": {
+                                "${Statements/GetRealUpgradePath()[1]}": true,
+                                "${Statements/CheckFilePermitted()}": true
+                            }
+                        }
+                    ],
+                    "Echoes": [
+                        "ipmcset/maintenance_importcsr",
+                        ""
+                    ]
+                }
+            ]
         }
     ]
 }
