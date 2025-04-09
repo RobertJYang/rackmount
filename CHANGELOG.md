@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.9] 2025-04-14
+修复redfish中Port和NpuId映射不正确的问题
+
 ## [1.80.8] 2025-04-14
 完善OemIdentifier信息
 
