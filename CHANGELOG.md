@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.6] 2025-04-12
+新增NPU与交换版期间链路异常告警的snmp接口
+
 ## [1.80.5] 2025-04-11
 redfish支持查询设置版本吊销使能与吊销列表需求问题修复
 
