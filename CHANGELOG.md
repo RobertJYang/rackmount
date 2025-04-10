@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.1] 2025-04-07
+新增redfish接口设置redfish时间订阅的重试间隔和重试次数
+
 ## [1.70.175] 2025-04-07
 redfish新增生效固件POST接口
 
