@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.15] 2025-04-19
+补充LCNService相关schema文件
+
 ## [1.80.14] 2025-04-17
 修复NTPServers格式不正确的问题
 
