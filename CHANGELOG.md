@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.2] 2025-04-10
+web支持syslog配置和查询系统串口/BMC串口/故障诊断/板卡芯片日志
+
 ## [1.80.1] 2025-04-07
 新增redfish接口设置redfish时间订阅的重试间隔和重试次数
 
