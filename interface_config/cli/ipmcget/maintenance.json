@@ -245,6 +245,84 @@
                     ]
                 }
             ]
+        },
+        {
+            "Uri": "/cli/v1/maintenance/dumpdfxlog",
+            "Interfaces": [
+                {
+                    "Type": "Get",
+                    "Description": "Dump DFX log",
+                    "Usage": "ipmcget -t maintenance -d dumpdfxlog -v <option> [-s <systemid>]",
+                    "Example": [
+                        "ipmcget -t maintenance -d dumpdfxlog -v 0"
+                    ],
+                    "ReqHeader": {
+                        "SystemId": [1]
+                    },
+                    "Confirm": {
+                        "Condition": true,
+                        "Description": "WARNING: The operation may have many adverse effects.\nDo you want to continue?[Y/N]:"
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "option": {
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": ["0"]
+                                    }
+                                ],
+                                "Description": "\n    0    Dump CPU DFX log"
+                            }
+                        }
+                    },
+                    "RspBody": {
+                        "TaskId": "${ProcessingFlow[1]/Destination/TaskId}"
+                    },
+                    "Statements": {
+                        "CertificatePath": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.fault_diagnosis.check_fdmdomain_exist(ReqHeader.SystemId[1])"                                
+                                }
+                            ]
+                        },
+                        "GetFDMDomainPath": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.fault_diagnosis.get_system_fdmdomain(ReqHeader.SystemId[1], ReqBody.option)"                                
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Task",
+                            "Path": "${Statements/GetFDMDomainPath()}",
+                            "Interface": "bmc.kepler.Systems.ExceptionInfo",
+                            "Name": "DumpProcessorLog",
+                            "Params": [
+                                "DFX",
+                                ""
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            },
+                            "CallIf": {
+                                "${Statements/CertificatePath()}": true
+                            }
+                        }
+                    ],
+                    "Echoes": [
+                        "ipmcget/maintenance_dumpdfxlog"
+                    ]
+                }
+            ]
         }
     ]
 }
