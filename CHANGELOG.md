@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.5] 2025-04-11
+redfish支持查询设置版本吊销使能与吊销列表需求问题修复
+
 ## [1.80.4] 2025-04-11
 新增CSR文件损坏后的恢复能力
 
