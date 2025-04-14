@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.8] 2025-04-14
+完善OemIdentifier信息
+
 ## [1.80.7] 2025-04-13
 修复rackmount DT
 
