@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.11] 2025-04-15
+电源转换器redfish接口缺少额定功率，输入电压
+
 ## [1.80.10] 2025-04-15
 修复redfish中查询cpu内存hbm部分属性缺失
 
