@@ -230,8 +230,9 @@ function m.get_power_converter_list(Input, chassis_id)
 end
 
 function m.is_valid_power_converter_id(Input, powerconverter_id)
+    local id = tonumber(powerconverter_id)
     for _, psu in pairs(Input) do
-        if string.match(psu.DeviceLocator, "PowerConverter") and psu.SlotNumber - 1 == powerconverter_id then
+        if string.match(psu.DeviceLocator, "PowerConverter") and psu.SlotNumber - 1 == id then
             return true
         end
     end

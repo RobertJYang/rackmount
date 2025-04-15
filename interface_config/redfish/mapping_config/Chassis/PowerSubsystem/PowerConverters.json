@@ -124,7 +124,11 @@
                         "SlotNumber": "${ProcessingFlow[2]/Destination/SlotNumber}",
                         "ManufactureDate": "${ProcessingFlow[2]/Destination/ProductionDate}",
                         "Position": "${ProcessingFlow[2]/Destination/Position}",
-                        "PowerInputWatts": "${ProcessingFlow[3]/Destination/InputPowerWatts}"
+                        "PowerInputWatts": "${ProcessingFlow[3]/Destination/InputPowerWatts}",
+                        "PowerCapacityWatts": "${ProcessingFlow[3]/Destination/PowerCapacityWatts}",
+                        "LineInputVoltage": "${ProcessingFlow[3]/Destination/LineInputVoltage}",
+                        "PowerSupplyType": "${Statements/GetPowerSupplyType()}",
+                        "PartNumber": "${ProcessingFlow[2]/Destination/PartNumber}"
                     },
                     "Statements": {
                         "IsValidSystemId": {
@@ -227,6 +231,31 @@
                                     "Formula": "orchestrator.power.get_ps_component_health(ProcessingFlow[2].Destination.SlotNumber)"
                                 }
                             ]
+                        },
+                        "GetPowerSupplyType": {
+                            "Input": "${ProcessingFlow[2]/Destination/PowerSupplyType}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": "DC"
+                                        },
+                                        {
+                                            "Case": 1,
+                                            "To": "AC"
+                                        },
+                                        {
+                                            "Case": 2,
+                                            "To": "ACorDC"
+                                        },
+                                        {
+                                            "To": "Unknown"
+                                        }
+                                    ]
+                                }
+                            ]
                         }
                     },
                     "ProcessingFlow": [
@@ -236,7 +265,8 @@
                             "Interface": "bmc.kepler.Systems.PowerMgmt.OnePower",
                             "Destination": {
                                 "Members": "power_mgmt_list"
-                            }
+                            },
+                            "CallIf": "CheckUri"
                         },
                         {
                             "Type": "Property",
@@ -251,7 +281,9 @@
                                 "Protocol": "Protocol",
                                 "SlotNumber": "SlotNumber",
                                 "ProductionDate": "ProductionDate",
-                                "Position": "Position"
+                                "Position": "Position",
+                                "PartNumber": "PartNumber",
+                                "PowerSupplyType": "PowerSupplyType"
                             }
                         },
                         {
@@ -259,8 +291,10 @@
                             "Path": "${Statements/GetPowerConverterPath()}",
                             "Interface": "bmc.kepler.Systems.PowerMgmt.OnePower.Metrics",
                             "Destination": {
+                                "Rate": "PowerCapacityWatts",
                                 "OutputVoltage": "OutputVoltage",
-                                "InputPowerWatts": "InputPowerWatts"
+                                "InputPowerWatts": "InputPowerWatts",
+                                "InputVoltage": "LineInputVoltage"
                             }
                         }
                     ]
