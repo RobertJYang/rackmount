@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.10] 2025-04-15
+修复redfish中查询cpu内存hbm部分属性缺失
+
 ## [1.80.9] 2025-04-14
 修复redfish中Port和NpuId映射不正确的问题
 
