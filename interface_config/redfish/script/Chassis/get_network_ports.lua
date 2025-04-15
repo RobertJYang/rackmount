@@ -12,12 +12,24 @@ local model = ProcessingFlow[8].Destination.Model
 local network_adapter_id = ProcessingFlow[8].Destination.ID
 local port_id = Input
 local port_list = {}
-port_list[1] = string.format('/redfish/v1/Chassis/1/NetworkAdapters/%s/NetworkPorts/%s',
-    network_adapter_id, port_id + 1)
+local uri_template = '/redfish/v1/Chassis/1/NetworkAdapters/%s/NetworkPorts/%s'
 if model == 'NPU' then
-    --当前连续的两个portid关联的是同一个NPU模组/光模块，例如port1和port2
-    local other_port_id = (port_id // 2) * 4 + 1 - port_id
-    port_list[2] = string.format('/redfish/v1/Chassis/1/NetworkAdapters/%s/NetworkPorts/%s',
-        network_adapter_id, other_port_id + 1)
+    local port_npu_mapping = {
+        [0] = {1, 9},
+        [2] = {3, 11},
+        [4] = {5, 13},
+        [6] = {7, 15},
+        [9] = {2, 10},
+        [11] = {4, 12},
+        [13] = {6, 14},
+        [15] = {8, 16}
+    }
+    if port_npu_mapping[port_id] then
+        port_list[1] = string.format(uri_template, network_adapter_id, port_npu_mapping[port_id][1])
+        port_list[2] = string.format(uri_template, network_adapter_id, port_npu_mapping[port_id][2])
+    end
+else
+    port_list[1] = string.format(uri_template, network_adapter_id, port_id + 1)
 end
+
 return port_list
