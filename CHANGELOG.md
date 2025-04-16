@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.12] 2025-04-16
+【修改描述】新建issue模板
+
 ## [1.80.11] 2025-04-15
 电源转换器redfish接口缺少额定功率，输入电压
 
