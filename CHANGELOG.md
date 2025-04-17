@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.14] 2025-04-17
+修复NTPServers格式不正确的问题
+
 ## [1.80.13] 2025-04-16
 支持交换web信息显示和日志采集
 

@@ -18,10 +18,11 @@ function m.get_ntpservers(input)
     if input[5] == 'DHCP' and input[1] == 'Static' then
         return
     end
-    local servers = input[2] .. ',' .. input[3]
-
+    local servers = {}
+    servers[#servers + 1] = input[2]
+    servers[#servers + 1] = input[3]
     for _, ser in pairs(input[4]) do
-        servers = servers .. ',' .. ser
+        servers[#servers + 1] = ser
     end
     return servers
 end
@@ -34,34 +35,20 @@ function m.set_ntpservers(input)
         err.RelatedProperties = {'#/NTP/NTPServers'}
         error(err)
     end
-    local prefer = ''
-    local alte = ''
-    local extra = {}
-    local start = 1
-    local count = 1
-    while true do
-        local pos = string.find(servers, ',', start, true)
-        if not pos then
-            break
-        end
-        if count == 1 then
-            prefer = string.sub(servers, start, pos - 1)
-        elseif count == 2 then
-            alte = string.sub(servers, start, pos - 1)
-        else
-            table.insert(extra, string.sub(servers, start, pos - 1))
-        end
-        start = pos + 1
-        count = count + 1
-    end
-    if count ~= input[3] then
+    if #servers > input[3] then
         log:error('the number(%s) of requested NTP servers is not equal to NTPServerCount(%s)',
-            count, input[3])
-        local err = base_messages.PropertyValueFormatError(input[1], 'NTPServers')
+            #servers, input[3])
+        local err = base_messages.PropertyValueFormatError(table.concat(servers, ','), 'NTPServers')
         err.RelatedProperties = {'#/NTP/NTPServers'}
         error(err)
     end
-    table.insert(extra, string.sub(servers, start))
+    local prefer = servers[1] or ''
+    local alte = servers[2] or ''
+    local extra = {}
+    if #servers >= 3 then
+        table.move(servers, 3, #servers, 1, extra)
+    end
+
     return { prefer, alte, extra }
 end
 
