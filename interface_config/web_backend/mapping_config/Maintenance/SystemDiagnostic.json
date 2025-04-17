@@ -571,6 +571,63 @@
                     ]
                 }
             ]
+        },
+        {
+            "Uri": "/UI/Rest/Maintenance/SystemDiagnostic/DownloadLCNLog",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "LockdownAllow": true,
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "Slot": {
+                                "Required": true,
+                                "Type": "integer"
+                            }
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.LCN",
+                                {
+                                    "SlotNumber": "${ReqBody/Slot}"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Task",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.LCN.Manage",
+                            "Name": "ExportLog",
+                            "Params": [
+                                "/tmp/diagnostic_information.zip"
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            },
+                            "PostTaskProcess": [
+                                {
+                                    "Type": "ChangeOwner",
+                                    "Params": [
+                                        "/tmp/diagnostic_information.zip"
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
         }
     ]
 }

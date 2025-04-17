@@ -232,7 +232,7 @@ function m.get_cpu_usage_historys_from_jsonstr(input)
     return historys
 end
 
-function m.get_boards(security_modules, pcie_cards, raid_cards, ocp_cards)
+function m.get_boards(security_modules, pcie_cards, raid_cards, ocp_cards, lcns)
     local boards = cjson.json_object_new_object()
     local chassis_device_specication = m.get_chassis_device_specication()
     if chassis_device_specication.SecurityModule > 0 and chassis_device_specication.SecurityModule ~= 0xff then
@@ -247,9 +247,8 @@ function m.get_boards(security_modules, pcie_cards, raid_cards, ocp_cards)
         boards.SecurityModule.MaxNumber = nil
     end
     if chassis_device_specication.PCIe > 0 and chassis_device_specication.PCIe ~= 0xff then
-        local pcie_list = get_pcie_card_list(pcie_cards)
         boards.PCIeCard = cjson.json_object_new_object()
-        boards.PCIeCard.CurrentNumber = #pcie_list
+        boards.PCIeCard.CurrentNumber = #get_pcie_card_list(pcie_cards)
         boards.PCIeCard.DetailLink = "/UI/Rest/System/Boards/PCIeCard"
         boards.PCIeCard.MaxNumber = chassis_device_specication.PCIe
     elseif #pcie_cards ~= 0 then
@@ -277,6 +276,12 @@ function m.get_boards(security_modules, pcie_cards, raid_cards, ocp_cards)
         boards.OCPCard.DetailLink = "/UI/Rest/System/Boards/OCPCard"
         boards.OCPCard.MaxNumber = 2
     end
+    if lcns and #lcns ~= 0 then
+        boards.LCNs = cjson.json_object_new_object()
+        boards.LCNs.CurrentNumber = #lcns
+        boards.LCNs.DetailLink = '/UI/Rest/System/Boards/LCN'
+        boards.LCNs.MaxNumber = 1
+    end
 
     return boards
 end
@@ -295,6 +300,18 @@ function m.get_npu_card_power(npu_cards, slot_id)
         end
     end
     return cjson.null
+end
+
+function m.get_lcn_multi_logic(mulit_logics)
+    local logic_list = cjson.json_object_new_array()
+    for name, version in pairs(mulit_logics) do
+        local cpld = cjson.json_object_new_object()
+        cpld.Name = name
+        cpld.Version = version
+        logic_list[#logic_list + 1] = cpld
+    end
+
+    return logic_list
 end
 
 return m

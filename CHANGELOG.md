@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.13] 2025-04-16
+支持交换web信息显示和日志采集
+
 ## [1.80.12] 2025-04-16
 【修改描述】新建issue模板
 
