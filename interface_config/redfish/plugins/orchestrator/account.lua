@@ -11,10 +11,14 @@
 local log = require 'mc.logging'
 local mdb_service = require 'mc.mdb.mdb_service'
 local cjson = require 'cjson'
+local os = require 'os'
 
 -- 用户资源树
 local ACCOUNT_MDB_PATH <const> = '/bmc/kepler/AccountService/Accounts'
 local ACCOUNT_MDB_INTF <const> = 'bmc.kepler.AccountService.ManagerAccount'
+-- 时间资源树
+local TIME_MDB_PATH <const> = '/bmc/kepler/Managers'
+local TIME_MDB_INTF <const> = 'bmc.kepler.Managers.Time'
 
 local m = {}
 
@@ -423,6 +427,20 @@ function m.check_login_interface_condition(interfaces, cur_interfaces, pwd, set_
         error(err)
     end
     return interfaces
+end
+
+function m.get_formatted_last_login_time(time_stamp)
+    local date_time_offset
+    local formatted_time = os.date('!%Y-%m-%dT%H:%M:%S', time_stamp)
+    local time_objs = mdb.get_sub_objects(bus, TIME_MDB_PATH, TIME_MDB_INTF)
+    for _, time_obj in pairs(time_objs) do
+        if time_obj.DateTimeLocalOffset ~= nil and time_obj.DateTimeLocalOffset ~= '' then
+            date_time_offset = time_obj.DateTimeLocalOffset
+            break
+        end
+    end
+    formatted_time = formatted_time .. date_time_offset
+    return formatted_time
 end
 
 return m
