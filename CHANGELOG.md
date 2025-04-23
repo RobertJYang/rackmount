@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.18] 2025-04-23
+修复Maxlanes、LanesInUse类型不对问题
+
 ## [1.80.17] 2025-04-22
 Redfish用户资源新增LoginAudit属性
 
