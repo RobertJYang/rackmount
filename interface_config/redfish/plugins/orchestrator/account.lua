@@ -430,6 +430,10 @@ function m.check_login_interface_condition(interfaces, cur_interfaces, pwd, set_
 end
 
 function m.get_formatted_last_login_time(time_stamp)
+    -- 新用户LastLoginTime默认值为0xffffffff
+    if time_stamp == 0xffffffff then
+        return ""
+    end
     local date_time_offset
     local formatted_time = os.date('!%Y-%m-%dT%H:%M:%S', time_stamp)
     local time_objs = mdb.get_sub_objects(bus, TIME_MDB_PATH, TIME_MDB_INTF)

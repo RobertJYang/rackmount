@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.22] 2025-04-24
+Redfish ManagerAccountCollection资源增加LoginAudit属性
+
 ## [1.80.21] 2025-04-24
 修复MetricReportDefinitions和MetricReport字段显示问题
 
