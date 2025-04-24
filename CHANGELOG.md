@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.20] 2025-04-24
+支持配置专用网口和NCSI网口的VLAN取值范围的上下限
+
 ## [1.80.19] 2025-04-23
 支持CLI导出NPU DFX日志
 
