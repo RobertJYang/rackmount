@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.21] 2025-04-24
+修复MetricReportDefinitions和MetricReport字段显示问题
+
 ## [1.80.20] 2025-04-24
 支持配置专用网口和NCSI网口的VLAN取值范围的上下限
 
