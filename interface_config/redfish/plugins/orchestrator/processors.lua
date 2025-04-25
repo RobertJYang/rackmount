@@ -96,7 +96,7 @@ function m.get_hbm_path(mem_paths, cpuid)
     local res_path = ''
     for _, path in ipairs(mem_paths) do
         local ok, obj = pcall(mdb.get_object, bus, path, MEM_MDB_INTF)
-        if ok and obj.CpuId == cpuid and string.find(obj.MemoryDeviceType, 'HBM') then
+        if ok and obj.CpuId == cpuid and string.find(obj.MemoryDeviceType, 'DRAM') then
             return path
         end
     end

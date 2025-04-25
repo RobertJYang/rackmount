@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.25] 2025-04-25
+内存介质类型修改
+
 ## [1.80.24] 2025-04-25
 修复可信资产需求新加的NetworkAdapter资产redfish接口的@odata.id属性为null的问题
 

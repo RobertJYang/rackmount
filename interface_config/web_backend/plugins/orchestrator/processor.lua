@@ -48,7 +48,7 @@ local function get_hbm_path(mem_paths, cpuid)
     local res_path = ''
     for _, path in ipairs(mem_paths) do
         local ok, obj = pcall(mdb.get_object, bus, path, MEM_MDB_INTF)
-        if ok and obj.CpuId == cpuid and string.find(obj.MemoryDeviceType, 'HBM') then
+        if ok and obj.CpuId == cpuid and string.find(obj.MemoryDeviceType, 'DRAM') then
             return path
         end
     end
@@ -104,9 +104,10 @@ function m.get_processor(input)
             if mems and mems.SubPaths then
                 local hbm_path = get_hbm_path(mems.SubPaths, obj.PhysicalId)
                 local _, hbm_obj = pcall(mdb.get_object, bus, hbm_path, MEM_MDB_INTF)
-                data.HBMCapacityMiB = hbm_obj and hbm_obj.CapacityMiB or cjson.null
-                data.HBMWidthBits = hbm_obj and hbm_obj.DataWidthBits or cjson.null
-                data.HBMSpeedsMHz = hbm_obj and hbm_obj.OperatingSpeedMhz or cjson.null
+                data.MemoryOnChip = {}
+                data.MemoryOnChip.CapacityMiB = hbm_obj and hbm_obj.CapacityMiB or cjson.null
+                data.MemoryOnChip.DataWidthBits = hbm_obj and hbm_obj.DataWidthBits or cjson.null
+                data.MemoryOnChip.OperatingSpeedsMHz = hbm_obj and hbm_obj.OperatingSpeedMhz or cjson.null
             end
             table.insert(res, data)
         end
