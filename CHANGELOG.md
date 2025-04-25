@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.23] 2025-04-25
+支持BIOS启动阶段禁用KVM、VNC键盘
+
 ## [1.80.22] 2025-04-24
 Redfish ManagerAccountCollection资源增加LoginAudit属性
 
