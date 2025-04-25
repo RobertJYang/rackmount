@@ -18,6 +18,12 @@ local NETWORKADAPTER_INTERFACE <const> = "bmc.kepler.Systems.NetworkAdapter"
 
 local m = {}
 
+local FILTER_KEYS = {
+    'SerialNumber',
+    'Manufacturer',
+    'FirmwareVersion',
+    'PartNumber'
+}
 local URL_MAP = {
     ['CPU']               = '/redfish/v1/Systems/%s/Processors/%s',
     ['PCIe GPU Card']     = '/redfish/v1/Systems/%s/Processors/%s',
@@ -25,15 +31,29 @@ local URL_MAP = {
     ['Disk']              = '/redfish/v1/Chassis/1/Drives/%s',
     ['OpticalModule']     = '/redfish/v1/Chassis/1/NetworkAdapters/%s/NetworkPorts/%s/OpticalModule',
     ['PCIe NPU Card']     = '/redfish/v1/Chassis/1/PCIeDevices/%s',
-    ['PCIe Storage Card'] = '/redfish/v1/Chassis/1/PCIeDevices/%s'
+    ['PCIe Storage Card'] = '/redfish/v1/Chassis/1/PCIeDevices/%s',
+    ['NetworkAdapter']    = '/redfish/v1/Chassis/1/NetworkAdapters/%s',
+    ['SDI Card']          = '/redfish/v1/Chassis/1/PCIeDevices/%s',
+    ['PCIe SDI Card']     = '/redfish/v1/Chassis/1/PCIeDevices/%s',
+    ['PCIe RAID Card']    = '/redfish/v1/Systems/%s/Storages/%s'
 }
 
 local function get_system_id()
     return SYSTEM_ID
 end
 
+local function get_filter(data)
+    local filter = {}
+    for _, key in ipairs(FILTER_KEYS) do
+        if data[key] and data[key] ~= 'N/A' then
+            filter[key] = data[key]
+        end
+    end
+    return filter
+end
+
 local function get_optical_module_odata_id(obj, url_pattern)
-    local filter = { SerialNumber = obj.SerialNumber }
+    local filter = get_filter(obj)
     local ok, rsp = pcall(mdb_service.get_path, bus, OPTICALMODULE_INTERFACE, cjson.encode(filter), false)
     if not ok then
         log:info("Get OpticalModule path failed, err: %s.", rsp)
@@ -49,26 +69,68 @@ local function get_optical_module_odata_id(obj, url_pattern)
     return string.format(url_pattern, rsp.NodeId, tostring(port_id + 1))
 end
 
-local function get_odata_id(obj)
-    local url_pattern = URL_MAP[obj.AssetType]
-    local id
-    if obj.AssetType == 'CPU' then
-        id = string.match(obj.AssetName, '%d+')
-        return string.format(url_pattern, get_system_id(), tostring(id))
-    elseif obj.AssetType == 'Memory' then
-        return string.format(url_pattern, get_system_id(), obj.AssetName)
-    elseif obj.AssetType == 'Disk' then
-        return string.format(url_pattern, 'HDDPlaneDisk' .. obj.Slot)
-    elseif obj.AssetType == 'PCIe GPU Card' then
-        id = string.match(obj.AssetName, '%d+')
-        return string.format(url_pattern, get_system_id(), 'Gpu' .. tostring(id))
-    elseif obj.AssetType == 'PCIe NPU Card' or obj.AssetType == 'PCIe Storage Card' then
-        return string.format(url_pattern, 'PCIeCard' .. obj.Slot)
-    elseif obj.AssetType == 'OpticalModule' then
-        return get_optical_module_odata_id(obj, url_pattern)
-    else
+local function get_cpu_odata_id(obj, url_pattern)
+    local id = string.match(obj.AssetName, '%d+')
+    return string.format(url_pattern, get_system_id(), tostring(id))
+end
+
+local function get_gpu_odata_id(obj, url_pattern)
+    local id = string.match(obj.AssetName, '%d+')
+    return string.format(url_pattern, get_system_id(), 'Gpu' .. tostring(id))
+end
+
+local function get_memory_odata_id(obj, url_pattern)
+    return string.format(url_pattern, get_system_id(), obj.AssetName)
+end
+
+local function get_disk_odata_id(obj, url_pattern)
+    return string.format(url_pattern, 'HDDPlaneDisk' .. obj.Slot)
+end
+
+local function get_pciecard_odata_id(obj, url_pattern)
+    return string.format(url_pattern, 'PCIeCard' .. obj.Slot)
+end
+
+local function get_network_adapter_odata_id(obj, url_pattern)
+    local filter = get_filter(obj)
+    local ok, rsp = pcall(mdb_service.get_path, bus, NETWORKADAPTER_INTERFACE, cjson.encode(filter), false)
+    if not ok then
+        log:info("Get NetworkAdapter path failed, err: %s", rsp)
         return cjson.null
     end
+    ok, rsp = pcall(mdb.get_object, bus, rsp.Path, NETWORKADAPTER_INTERFACE)
+    if not ok then
+        log:info("Get NetworkAdapter object failed, err: %s", rsp)
+        return cjson.null
+    end
+    return string.format(url_pattern, rsp.NodeId)
+end
+
+local function get_raidcard_odata_id(obj, url_pattern)
+    return string.format(url_pattern, get_system_id(), 'RAIDStorage' .. obj.Slot)
+end
+
+local CB_MAP = {
+    ['CPU']               = get_cpu_odata_id,
+    ['PCIe GPU Card']     = get_gpu_odata_id,
+    ['Memory']            = get_memory_odata_id,
+    ['Disk']              = get_disk_odata_id,
+    ['OpticalModule']     = get_optical_module_odata_id,
+    ['PCIe NPU Card']     = get_pciecard_odata_id,
+    ['PCIe Storage Card'] = get_pciecard_odata_id,
+    ['NetworkAdapter']    = get_network_adapter_odata_id,
+    ['SDI Card']          = get_pciecard_odata_id,
+    ['PCIe SDI Card']     = get_pciecard_odata_id,
+    ['PCIe RAID Card']    = get_raidcard_odata_id
+}
+
+local function get_odata_id(obj)
+    local url_pattern = URL_MAP[obj.AssetType]
+    local cb = CB_MAP[obj.AssetType]
+    if not cb or not url_pattern then
+        return cjson.null
+    end
+    return cb(obj, url_pattern)
 end
 
 function m.get_result(asset_list)
