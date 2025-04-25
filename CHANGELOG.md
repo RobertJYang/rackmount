@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.24] 2025-04-25
+修复可信资产需求新加的NetworkAdapter资产redfish接口的@odata.id属性为null的问题
+
 ## [1.80.23] 2025-04-25
 支持BIOS启动阶段禁用KVM、VNC键盘
 
