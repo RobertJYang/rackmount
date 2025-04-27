@@ -26,6 +26,7 @@ local FILTER_KEYS = {
 }
 local URL_MAP = {
     ['CPU']               = '/redfish/v1/Systems/%s/Processors/%s',
+    ['NPU']               = '/redfish/v1/Systems/%s/Processors/%s',
     ['PCIe GPU Card']     = '/redfish/v1/Systems/%s/Processors/%s',
     ['Memory']            = '/redfish/v1/Systems/%s/Memory/%s',
     ['Disk']              = '/redfish/v1/Chassis/1/Drives/%s',
@@ -74,6 +75,13 @@ local function get_cpu_odata_id(obj, url_pattern)
     return string.format(url_pattern, get_system_id(), tostring(id))
 end
 
+local function get_npu_odata_id(obj, url_pattern)
+    local npuid, dieid = string.match(obj.AssetName, '(%d+)-(%d+)')
+    --例如npu的name格式为NPU6-1,代表NPU11
+    local id = (npuid - 1) * 2 + dieid
+    return string.format(url_pattern, get_system_id(), 'Npu' .. tostring(id))
+end
+
 local function get_gpu_odata_id(obj, url_pattern)
     local id = string.match(obj.AssetName, '%d+')
     return string.format(url_pattern, get_system_id(), 'Gpu' .. tostring(id))
@@ -112,6 +120,7 @@ end
 
 local CB_MAP = {
     ['CPU']               = get_cpu_odata_id,
+    ['NPU']               = get_npu_odata_id,
     ['PCIe GPU Card']     = get_gpu_odata_id,
     ['Memory']            = get_memory_odata_id,
     ['Disk']              = get_disk_odata_id,
