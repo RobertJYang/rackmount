@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.27] 2025-04-27
+支持扩展NPU等AI卡的资产清单数据
+
 ## [1.80.26] 2025-04-25
 支持查询BMC协处理器版本号
 
