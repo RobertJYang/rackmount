@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.28] 2025-04-27
+修复命令行ipmcset -t storage -d ctrlconfig -v回显问题
+
 ## [1.80.27] 2025-04-27
 支持扩展NPU等AI卡的资产清单数据
 
