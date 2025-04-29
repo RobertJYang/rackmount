@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.31] 2025-04-29
+支持光模块劣化故障预测功能开关
+
 ## [1.80.30] 2025-04-29
 redfish新增标准资源PrivilegeMap
 
