@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.30] 2025-04-29
+redfish新增标准资源PrivilegeMap
+
 ## [1.80.29] 2025-04-29
 支持用户名设置提示优化
 
