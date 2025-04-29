@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.29] 2025-04-29
+支持用户名设置提示优化
+
 ## [1.80.28] 2025-04-27
 修复命令行ipmcset -t storage -d ctrlconfig -v回显问题
 
