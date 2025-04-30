@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.36] 2025-04-30
+Rest支持查询tpcm license信息
+
 ## [1.80.35] 2025-04-30
 支持查询指定PCIEDevices资源信息
 
