@@ -357,5 +357,14 @@ function m.get_registry_prefix()
     return custom_messages.RegistryPrefix
 end
 
+function m.get_min_pcie_type(pcie_type1, pcie_type2)
+    if string.match(pcie_type1, "^Gen[1-6]$") == nil or string.match(pcie_type2, "^Gen[1-6]$") == nil then
+        return null
+    elseif pcie_type1 < pcie_type2 then
+        return pcie_type1
+    else
+        return pcie_type2
+    end
+end
 
 return m
