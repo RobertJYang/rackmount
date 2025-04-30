@@ -1,5 +1,11 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.34] 2025-04-30
+新增网卡PartNumber, SerialNumber属性
+
+## [1.80.33] 2025-04-29
+新增所有时间源同步失败告警oid
+
 ## [1.80.32] 2025-04-29
 修复BMC协处理器获取问题
 
