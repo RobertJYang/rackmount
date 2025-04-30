@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.41] 2025-05-05
+CA证书Redfish属性支持兼容性展示策略
+
 ## [1.80.40] 2025-04-30
 修复DeviceClass符合redfish规范取值
 

@@ -62,10 +62,14 @@ end
 -- 获取证书的key_usage扩展字段
 local function get_key_usage(key_usage_str)
     local res = {}
-    local delimiter = ', '
-    -- 使用 Lua 的 string.gmatch 函数进行字符串的拆分
-    for match in string.gmatch(key_usage_str, '([^' .. delimiter .. ']+)') do
-        res[#res + 1] = match
+    if type(key_usage_str) == 'table' then
+        res = key_usage_str
+    else	
+        local delimiter = ', '
+        -- 使用 Lua 的 string.gmatch 函数进行字符串的拆分
+        for match in string.gmatch(key_usage_str, '([^' .. delimiter .. ']+)') do
+            res[#res + 1] = match
+        end
     end
     local key_usage_table = {
         DigitalSignature = 'Digital Signature',
@@ -354,8 +358,14 @@ local identifier_map = {
     Country = 'C'
 }
 
-function m.get_cert_issuer_and_subject(issuer_str, subject_str)
+function m.get_cert_issuer_and_subject(issuer_str, subject_str, schema_version)
     local identifier = cjson.json_object_new_object()
+    -- 兼容历史版本，Issuer、Subject为字符串格式
+    if schema_version == '1.0.0' then
+        identifier.Issuer = issuer_str
+        identifier.Subject = subject_str
+        return identifier
+    end
     local issuer = cjson.json_object_new_object()
     local subject = cjson.json_object_new_object()
     for key, value in pairs(identifier_map) do
@@ -385,7 +395,16 @@ local KEYUSAGE_ENUM_MAP = {
     [14] = "OCSPSigning"
 }
 
-function m.get_formatted_key_usage(keyusage_num_tab)
+function m.get_formatted_key_usage(keyusage_num_tab, schema_version)
+    -- 兼容历史版本，KeyUsage为字符串格式
+    if schema_version == '1.0.0' then
+        local key_usage_str = {}
+        for _, enum_num in pairs(keyusage_num_tab) do
+            key_usage_str[#key_usage_str + 1] = KEYUSAGE_ENUM_MAP[enum_num]
+        end
+        return get_key_usage(key_usage_str)
+    end
+
     local key_usage = cjson.json_object_new_array()
     for _, enum_num in pairs(keyusage_num_tab) do
         key_usage[#key_usage + 1] = KEYUSAGE_ENUM_MAP[enum_num]

@@ -67,7 +67,7 @@
                     "RspBody": {
                         "@odata.context": "/redfish/v1/$metadata#Certificate.Certificate",
                         "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/Certificates/${Uri/id}",
-                        "@odata.type": "#Certificate.v1_3_0.Certificate",
+                        "@odata.type": "${Statements/GetCertOdataType()}",
                         "Id": "${Uri/id}",
                         "Name": "Manager CA Certificate",
                         "CertificateString": "${Statements/GetCertString()}",
@@ -117,6 +117,14 @@
                                 "CertificateType": "CertificateType",
                                 "FilePath": "FilePath",
                                 "KeyUsage": "KeyUsage"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/CertificateService",
+                            "Interface": "bmc.kepler.CertificateService.CA",
+                            "Destination": {
+                                "RedfishSchemaVersion": "RedfishSchemaVersion"
                             }
                         }
                     ],
@@ -197,7 +205,7 @@
                             "Steps": [
                                 {
                                     "Type": "Plugin",
-                                    "Formula": "orchestrator.certificate.get_formatted_key_usage(ProcessingFlow[1].Destination.KeyUsage)"
+                                    "Formula": "orchestrator.certificate.get_formatted_key_usage(ProcessingFlow[1].Destination.KeyUsage, ProcessingFlow[2].Destination.RedfishSchemaVersion)"
                                 }
                             ]
                         },
@@ -205,18 +213,35 @@
                             "Steps": [
                                 {
                                     "Type": "Script",
-                                    "Formula": "local sn_str = ProcessingFlow[1].Destination.SerialNumber return sn_str:gsub(' ', ':')"
+                                    "Formula": "local sn_str = ProcessingFlow[1].Destination.SerialNumber return ProcessingFlow[2].Destination.RedfishSchemaVersion == '1.0.0' and sn_str or sn_str:gsub(' ', ':')"
                                 }
                             ]
                         },
                         "GetCertIssuerAndSubject": {
-                            "Input": ["${Statements/GetCertificateInformation()/ServerCert/Issuer}", "${Statements/GetCertificateInformation()/ServerCert/Subject}"],
+                            "Input": ["${Statements/GetCertificateInformation()/ServerCert/Issuer}", "${Statements/GetCertificateInformation()/ServerCert/Subject}", "${ProcessingFlow[2]/Destination/RedfishSchemaVersion}"],
                             "Steps": [
                                 {
                                     "Type": "Plugin",
-                                    "Formula": "orchestrator.certificate.get_cert_issuer_and_subject(Input[1], Input[2])"
+                                    "Formula": "orchestrator.certificate.get_cert_issuer_and_subject(Input[1], Input[2], Input[3])"
                                 }
                             ]
+                        },
+                        "GetCertOdataType": {
+                            "Input": "${ProcessingFlow[2]/Destination/RedfishSchemaVersion}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "1.0.0",
+                                            "To": "#Certificates.v1_0_0.Certificate"
+                                        },
+                                        {
+                                            "To": "#Certificate.v1_3_0.Certificate"
+                                        }
+                                    ]
+                                }	
+                            ]	
                         }
                     }
                 }
