@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.38] 2025-04-30
+支持遥测属性配置
+
 ## [1.80.37] 2025-04-30
 支持redfish新标准查询网口SpeedMbps信息
 
