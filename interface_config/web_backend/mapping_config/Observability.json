@@ -1,0 +1,197 @@
+{
+    "Resources": [
+        {
+            "Uri": "/UI/Rest/Observability",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "ServiceEnabled": "${ProcessingFlow[1]/Destination/Enabled}",
+                        "TLSMode": "${ProcessingFlow[1]/Destination/TLSMode}",
+                        "Receivers": "${Statements/ReceiversInfo()}"
+                    },
+                    "Statements": {
+                        "ReceiversInfo": {
+                            "Input": "${ProcessingFlow[2]/Destination/ReceiverList}",
+                            "Steps": [
+                                {
+                                    "Type": "Expand"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Observability",
+                            "Interface": "bmc.kepler.Observability",
+                            "Destination": {
+                                "Enabled": "Enabled",
+                                "TLSMode": "TLSMode"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Observability/Receivers",
+                            "Interface": "bmc.kepler.Observability.Receiver",
+                            "Destination": {
+                                "Members": "ReceiverList"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "ServiceEnabled": {
+                                "Type": "boolean",
+                                "Required": false
+                            },
+                            "TLSMode": {
+                                "Type": "string",
+                                "Required": false,
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "TLS",
+                                            "mTLS"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "Receivers": {
+                                "Type": "array",
+                                "Required": false,
+                                "Items": {
+                                    "Type": "object",
+                                    "Properties": {
+                                        "Id": {
+                                            "Type": "integer",
+                                            "Required": false,
+                                            "Validator": [
+                                                {
+                                                    "Type": "Enum",
+                                                    "Formula": [0]
+                                                }
+                                            ]
+                                        },
+                                        "Enabled": {
+                                            "Type": "boolean",
+                                            "Required": false
+                                        },
+                                        "Address": {
+                                            "Type": "string",
+                                            "Required": false
+                                        },
+                                        "Port": {
+                                            "Type": "integer",
+                                            "Required": false,
+                                            "Validator": [
+                                                {
+                                                    "Type": "Range",
+                                                    "Formula": [
+                                                        1,
+                                                        65535
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Observability",
+                            "Interface": "bmc.kepler.Observability",
+                            "Source": {
+                                "Enabled": "${ReqBody/ServiceEnabled}",
+                                "TLSMode": "${ReqBody/TLSMode}"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Observability/Receivers/${ReqBody/Receivers[#INDEX]/Id}",
+                            "Interface": "bmc.kepler.Observability.Receiver",
+                            "Source": {
+                                "Enabled": "${ReqBody/Receivers[#INDEX]/Enabled}",
+                                "Address": "${ReqBody/Receivers[#INDEX]/Address}",
+                                "Port": "${ReqBody/Receivers[#INDEX]/Port}"
+                            },
+                            "Foreach": "${ReqBody/Receivers}"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/Observability/SubmitTestTelemetryData",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "ReceiverId": {
+                                "Type": "integer",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            0
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "RspBody": {
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Observability/Receivers/${ReqBody/ReceiverId}",
+                            "Interface": "bmc.kepler.Observability.Receiver",
+                            "Name": "SubmitTestTelemetryData"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/bmc/kepler/Observability/Receivers/:id",
+            "Interfaces": [
+                {
+                    "Type": "Get",
+                    "RspBody": {
+                        "Id": "${ProcessingFlow[1]/Destination/ReceiverId}",
+                        "Enabled": "${ProcessingFlow[1]/Destination/Enabled}",
+                        "Address": "${ProcessingFlow[1]/Destination/Address}",
+                        "Port": "${ProcessingFlow[1]/Destination/Port}"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Observability/Receivers/${Uri/id}",
+                            "Interface": "bmc.kepler.Observability.Receiver",
+                            "Destination": {
+                                "ReceiverId": "ReceiverId",
+                                "Enabled": "Enabled",
+                                "Address": "Address",
+                                "Port": "Port"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}
