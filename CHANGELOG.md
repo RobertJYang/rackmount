@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.39] 2025-04-30
+添加在BIOS阶段，禁止KVM/VNC键盘输入的字段schema说明
+
 ## [1.80.38] 2025-04-30
 支持遥测属性配置
 
