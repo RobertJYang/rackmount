@@ -77,4 +77,44 @@ function m.get_cert_chain_info(cert_info, subject_destination)
     return {ServerCert = server_cert_info, IntermediateCert = intermediate_info, RootCert = root_info}
 end
 
+local function gm_tls_supported(tls_capabilities)
+    for _, st in pairs(tls_capabilities) do
+        if st.TlsName == 'GMTLS' and st.IsSupported then
+            return true
+        end
+    end
+    return false
+end
+
+function m.get_gm_cert_chain_info(sig_cert_info, enc_cert_info, sig_subject, enc_subject, tls_caps)
+    local sig_cert_infos = cjson.decode(sig_cert_info)
+    local enc_cert_infos = cjson.decode(enc_cert_info)
+    local sig_server_info = drop_cert_table_keys(sig_cert_infos['ServerCert'])
+    local sig_root_info = drop_cert_table_keys(sig_cert_infos['RootCert'])
+    local enc_server_info = drop_cert_table_keys(enc_cert_infos['ServerCert'])
+    local enc_root_info = drop_cert_table_keys(enc_cert_infos['RootCert'])
+    local sig_intermediate_info = {}
+    local enc_intermediate_info = {}
+    if sig_cert_infos['IntermediateCert'] then
+        for idx, c_info in ipairs(sig_cert_infos['IntermediateCert']) do
+            sig_intermediate_info[idx] = drop_cert_table_keys(c_info)
+        end
+    end
+    if enc_cert_infos['IntermediateCert'] then
+        for idx, c_info in ipairs(enc_cert_infos['IntermediateCert']) do
+            enc_intermediate_info[idx] = drop_cert_table_keys(c_info)
+        end
+    end
+
+    sig_server_info.AlternativeNames = sig_subject.AlternativeNames
+    enc_server_info.AlternativeNames = enc_subject.AlternativeNames
+    return {SignatureServerCert = sig_server_info,
+            SignatureIntermediateCert = sig_intermediate_info,
+            SignatureRootCert = sig_root_info,
+            EnciphermentServerCert = enc_server_info,
+            EnciphermentIntermediateCert = enc_intermediate_info,
+            EnciphermentRootCert = enc_root_info,
+            GmTlsSupported = gm_tls_supported(tls_caps.TlsCapabilities)}
+end
+
 return m

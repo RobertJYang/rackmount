@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.45] 2025-05-05
+支持国密证书管理的北向接口
+
 ## [1.80.44] 2025-05-06
 修复光模块电流下限阈值为0时显示--问题
 
