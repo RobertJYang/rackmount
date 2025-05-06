@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.47] 2025-05-06
+web-rest AdvancedSecurity下新增AllowedLoginInterfaces属性
+
 ## [1.80.46] 2025-05-06
 修改片上内存信息展示
 
