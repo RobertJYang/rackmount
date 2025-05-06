@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.43] 2025-05-06
+修护v1.json中的URL拼接错误
+
 ## [1.80.42] 2025-05-06
 回退修复DeviceClass符合redfish规范取值
 
