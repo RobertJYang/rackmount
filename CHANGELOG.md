@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.46] 2025-05-06
+修改片上内存信息展示
+
 ## [1.80.45] 2025-05-05
 支持国密证书管理的北向接口
 
