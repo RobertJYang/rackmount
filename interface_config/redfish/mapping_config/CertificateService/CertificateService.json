@@ -342,6 +342,11 @@
                                 "Name": "CertificateCollection",
                                 "Required": true,
                                 "DataType": "Object"
+                            },
+                            {
+                                "Name": "KeyPairAlgorithm",
+                                "Required": false,
+                                "DataType": "String"
                             }
                         ],
                         "Oem": {}
@@ -705,8 +710,25 @@
                                         "Required": true
                                     }
                                 }
+                            },
+                            "KeyPairAlgorithm": {
+                                "Type": "string",
+                                "Required": false,
+                                "Validator": [
+                                    {
+                                        "Type": "Regex",
+                                        "Formula": "^[0-9a-zA-Z_ \\-.]{0,64}$"
+                                    }
+                                ]
                             }
                         }
+                    },
+                    "RspBody": {
+                        "@odata.type": "#Message.v1_0_0.Message",
+                        "MessageId": "Base.1.0.Success",
+                        "Message": "Successfully Completed Request",
+                        "CSRString": "${ProcessingFlow[1]/Destination/CSRString}",
+                        "CertificateCollection": "${ReqBody/CertificateCollection}"
                     },
                     "Statements": {
                         "State": {
@@ -756,6 +778,14 @@
                                     "Formula": "if ReqBody.AlternativeNames == nil then return {} end return ReqBody.AlternativeNames"
                                 }
                             ]
+                        },
+                        "KeyPairAlgorithm": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if type(ReqBody.KeyPairAlgorithm) == 'string' and string.len(ReqBody.KeyPairAlgorithm) > 0 then return ReqBody.KeyPairAlgorithm and return '' "
+                                }
+                            ]
                         }
                     },
                     "ProcessingFlow": [
@@ -763,7 +793,7 @@
                             "Type": "Method",
                             "Path": "/bmc/kepler/CertificateService",
                             "Interface": "bmc.kepler.CertificateService",
-                            "Name": "StartGenerateCSR",
+                            "Name": "GenerateCSR",
                             "Params": [
                                 "${ReqBody/Country}",
                                 "${Statements/State()}",
@@ -771,8 +801,16 @@
                                 "${Statements/Organization()}",
                                 "${Statements/OrganizationalUnit()}",
                                 "${ReqBody/CommonName}",
-                                "${Statements/AlternativeNames()}"
+                                "${Statements/AlternativeNames()}",
+                                {},
+                                0,
+                                {
+                                    "KeyPairAlgorithm": "${Statements/KeyPairAlgorithm()}"
+                                }
                             ],
+                            "Destination": {
+                                "CSRString": "CSRString"
+                            },
                             "CallIf": {
                                 "${Statements/CheckCertificateCollectionValid()}": true
                             }
