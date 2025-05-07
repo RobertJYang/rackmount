@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.50] 2025-05-07
+修改片上内存信息展示
+
 ## [1.80.49] 2025-05-07
 国密证书redfish查询值修正
 
