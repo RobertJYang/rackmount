@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.49] 2025-05-07
+国密证书redfish查询值修正
+
 ## [1.80.48] 2025-05-06
 与v2保持一致，redfish事件订阅状态重试次数限定为[3, 10]，重试间隔限定为[60, 600]
 
