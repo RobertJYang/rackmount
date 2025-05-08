@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.53] 2025-05-08
+PrivilegeMap资源新增定制接口相关配置
+
 ## [1.80.52] 2025-05-08
 修复/redfish/v1/Chassis/:chassisid/PCIeDevices/:id/Functions/:funcid路径大小写敏感问题
 
