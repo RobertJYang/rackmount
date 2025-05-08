@@ -536,6 +536,9 @@
                 {
                     "Type": "POST",
                     "LockdownAllow": true,
+                    "ResourceExist": {
+                        "${Statements/IsValidNpuId()}": true
+                    },
                     "ReqBody": {
                         "Type": "object",
                         "Required": true,
@@ -546,14 +549,58 @@
                             }
                         }
                     },
+                    "Statements": {
+                        "GetNpuPosition": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local id = (ReqBody.NpuId - 1) // 2 + 1 return 'NpuBoard' .. id"
+                                }
+                            ]
+                        },
+                        "GetLogType": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return {}"
+                                }
+                            ]
+                        },
+                        "IsValidNpuId": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if ProcessingFlow[1].Destination.Path == '' then local err = custom_messages.InvalidValue(tostring(ReqBody.NpuId), 'NpuId') err.RelatedProperties = {'#/NpuId'} error(err) end return true"
+                                }
+                            ]
+                        }
+                    },
                     "ProcessingFlow": [
                         {
-                            "Type": "Task",
-                            "Path": "/bmc/kepler/Systems/1/Processors/NPU",
-                            "Interface": "bmc.kepler.Systems.Processor.NPUs",
-                            "Name": "DumpNpuLog",
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
                             "Params": [
-                                "${ReqBody/NpuId}",
+                                "bmc.kepler.Systems.Processor",
+                                {
+                                    "Id": "${ReqBody/NpuId}",
+                                    "Position": "${Statements/GetNpuPosition()}"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Task",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.Processor.NPU",
+                            "Name": "DumpLog",
+                            "Params": [
+                                "${Statements/GetLogType()}",
                                 "/tmp/npu.tar.gz"
                             ],
                             "Destination": {
@@ -564,6 +611,117 @@
                                     "Type": "ChangeOwner",
                                     "Params": [
                                         "/tmp/npu.tar.gz"
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/Maintenance/SystemDiagnostic/DownloadNpuDeviceLog",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "LockdownAllow": true,
+                    "ResourceExist": {
+                        "${Statements/IsValidNpuId()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "NpuId": {
+                                "Required": true,
+                                "Type": "integer"
+                            },
+                            "LogType": {
+                                "Required": false,
+                                "Type": "array",
+                                "Items": {
+                                    "Type": "string",
+                                    "Validator": [
+                                        {
+                                            "Type": "Enum",
+                                            "Formula": [
+                                                "Device",
+                                                "Blackbox"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "GetNpuPosition": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local id = (ReqBody.NpuId - 1) // 2 + 1 return 'NpuBoard' .. id"
+                                }
+                            ]
+                        },
+                        "IsValidNpuId": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if ProcessingFlow[1].Destination.Path == '' then local err = custom_messages.InvalidValue(tostring(ReqBody.NpuId), 'NpuId') err.RelatedProperties = {'#/NpuId'} error(err) end return true"
+                                }
+                            ]
+                        },
+                        "GetLogType": {
+                            "Input": "${ReqBody/LogType}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": null,
+                                            "To": []
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.Processor",
+                                {
+                                    "Id": "${ReqBody/NpuId}",
+                                    "Position": "${Statements/GetNpuPosition()}"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Task",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.Processor.NPU",
+                            "Name": "DumpLog",
+                            "Params": [
+                                "${Statements/GetLogType()}",
+                                "/tmp/npu_device_log.tar.gz"
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            },
+                            "PostTaskProcess": [
+                                {
+                                    "Type": "ChangeOwner",
+                                    "Params": [
+                                        "/tmp/npu_device_log.tar.gz"
                                     ]
                                 }
                             ]
