@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.51] 2025-05-07
+PrivilegeMap资源新增接口服务相关配置
+
 ## [1.80.50] 2025-05-07
 修改片上内存信息展示
 
