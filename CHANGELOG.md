@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.57] 2025-05-09
+mib补充peuboardcpld
+
 ## [1.80.56] 2025-05-09
 新增遥测测试报文redfish接口ActionInfo
 
