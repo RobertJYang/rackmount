@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.60] 2025-05-09
+修复snmp生成CSR失败问题
+
 ## [1.80.59] 2025-05-09
 支持snmp查询BMC协处理器版本号
 
