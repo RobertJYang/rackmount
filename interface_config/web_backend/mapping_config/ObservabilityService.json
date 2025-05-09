@@ -1,34 +1,19 @@
 {
     "Resources": [
         {
-            "Uri": "/redfish/v1/Oem/{{OemIdentifier}}/Observability",
+            "Uri": "/UI/Rest/ObservabilityService",
             "Interfaces": [
                 {
                     "Type": "GET",
                     "RspBody": {
-                        "@odata.context": "/redfish/v1/$metadata#Observability.Observability",
-                        "@odata.id": "/redfish/v1/Oem/{{OemIdentifier}}/Observability",
-                        "@odata.type": "#Observability.v1_0_0.Observability",
-                        "Id": "Observability",
-                        "Name": "Observability",
                         "ServiceEnabled": "${ProcessingFlow[1]/Destination/Enabled}",
                         "TLSMode": "${ProcessingFlow[1]/Destination/TLSMode}",
-                        "Receivers": "${Statements/ReceiversInfo()}",
-                        "Actions": {
-                            "#Observability.SubmitTestTelemetryData": {
-                                "target": "/redfish/v1/Oem/{{OemIdentifier}}/Observability/Actions/Observability.SubmitTestTelemetryData",
-                                "@Redfish.ActionInfo": "/redfish/v1/Oem/{{OemIdentifier}}/Observability/Actions/SubmitTestTelemetryDataActionInfo"
-                            }
-                        }
+                        "Receivers": "${Statements/ReceiversInfo()}"
                     },
                     "Statements": {
                         "ReceiversInfo": {
                             "Input": "${ProcessingFlow[2]/Destination/ReceiverList}",
                             "Steps": [
-                                {
-                                    "Type": "Prefix-Add",
-                                    "Formula": "/expand/redfish"
-                                },
                                 {
                                     "Type": "Expand"
                                 }
@@ -38,8 +23,8 @@
                     "ProcessingFlow": [
                         {
                             "Type": "Property",
-                            "Path": "/bmc/kepler/Observability",
-                            "Interface": "bmc.kepler.Observability",
+                            "Path": "/bmc/kepler/ObservabilityService",
+                            "Interface": "bmc.kepler.ObservabilityService",
                             "Destination": {
                                 "Enabled": "Enabled",
                                 "TLSMode": "TLSMode"
@@ -47,8 +32,8 @@
                         },
                         {
                             "Type": "List",
-                            "Path": "/bmc/kepler/Observability/Receivers",
-                            "Interface": "bmc.kepler.Observability.Receiver",
+                            "Path": "/bmc/kepler/ObservabilityService/Receivers",
+                            "Interface": "bmc.kepler.ObservabilityService.Receiver",
                             "Destination": {
                                 "Members": "ReceiverList"
                             }
@@ -84,6 +69,16 @@
                                 "Items": {
                                     "Type": "object",
                                     "Properties": {
+                                        "Id": {
+                                            "Type": "integer",
+                                            "Required": false,
+                                            "Validator": [
+                                                {
+                                                    "Type": "Enum",
+                                                    "Formula": [0]
+                                                }
+                                            ]
+                                        },
                                         "Enabled": {
                                             "Type": "boolean",
                                             "Required": false
@@ -110,21 +105,11 @@
                             }
                         }
                     },
-                    "Statements": {
-                        "ReceiverList": {
-                            "Steps": [
-                                {
-                                    "Type": "Plugin",
-                                    "Formula": "orchestrator.observability.get_receiver_list(ReqBody.Receivers)"
-                                }
-                            ]
-                        }
-                    },
                     "ProcessingFlow": [
                         {
                             "Type": "Property",
-                            "Path": "/bmc/kepler/Observability",
-                            "Interface": "bmc.kepler.Observability",
+                            "Path": "/bmc/kepler/ObservabilityService",
+                            "Interface": "bmc.kepler.ObservabilityService",
                             "Source": {
                                 "Enabled": "${ReqBody/ServiceEnabled}",
                                 "TLSMode": "${ReqBody/TLSMode}"
@@ -132,24 +117,21 @@
                         },
                         {
                             "Type": "Property",
-                            "Path": "/bmc/kepler/Observability/Receivers/${Statements/ReceiverList()[#INDEX]/ReceiverId}",
-                            "Interface": "bmc.kepler.Observability.Receiver",
+                            "Path": "/bmc/kepler/ObservabilityService/Receivers/${ReqBody/Receivers[#INDEX]/Id}",
+                            "Interface": "bmc.kepler.ObservabilityService.Receiver",
                             "Source": {
-                                "Enabled": "${Statements/ReceiverList()[#INDEX]/Enabled}",
-                                "Address": "${Statements/ReceiverList()[#INDEX]/Address}",
-                                "Port": "${Statements/ReceiverList()[#INDEX]/Port}"
+                                "Enabled": "${ReqBody/Receivers[#INDEX]/Enabled}",
+                                "Address": "${ReqBody/Receivers[#INDEX]/Address}",
+                                "Port": "${ReqBody/Receivers[#INDEX]/Port}"
                             },
-                            "CallIf": {
-                                "${Statements/ReceiverList()}": "#WITH"
-                            },
-                            "Foreach": "${Statements/ReceiverList()}"
+                            "Foreach": "${ReqBody/Receivers}"
                         }
                     ]
                 }
             ]
         },
         {
-            "Uri": "/redfish/v1/Oem/{{OemIdentifier}}/Observability/Actions/Observability.SubmitTestTelemetryData",
+            "Uri": "/UI/Rest/ObservabilityService/SubmitTestTelemetryData",
             "Interfaces": [
                 {
                     "Type": "POST",
@@ -176,8 +158,8 @@
                     "ProcessingFlow": [
                         {
                             "Type": "Method",
-                            "Path": "/bmc/kepler/Observability/Receivers/${ReqBody/ReceiverId}",
-                            "Interface": "bmc.kepler.Observability.Receiver",
+                            "Path": "/bmc/kepler/ObservabilityService/Receivers/${ReqBody/ReceiverId}",
+                            "Interface": "bmc.kepler.ObservabilityService.Receiver",
                             "Name": "SubmitTestTelemetryData"
                         }
                     ]
@@ -185,53 +167,26 @@
             ]
         },
         {
-            "Uri": "/redfish/v1/Oem/{{OemIdentifier}}/Observability/Actions/SubmitTestTelemetryDataActionInfo",
-            "Interfaces": [
-                {
-                    "Type": "GET",
-                    "RspBody": {
-                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
-                        "@odata.id": "/redfish/v1/Oem/{{OemIdentifier}}/Observability/Actions/SubmitTestTelemetryDataActionInfo",
-                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
-                        "Id": "SubmitTestTelemetryDataActionInfo",
-                        "Name": "Submit Test Telemetry Data Action Info",
-                        "Parameters": [
-                            {
-                                "Name": "ReceiverId",
-                                "Required": true,
-                                "DataType": "integer",
-                                "AllowableValues": [
-                                    0
-                                ]
-                            }
-                        ]
-                    }
-                }
-            ]
-        },
-        {
-            "Uri": "/expand/redfish/bmc/kepler/Observability/Receivers/:id",
+            "Uri": "/bmc/kepler/ObservabilityService/Receivers/:id",
             "Interfaces": [
                 {
                     "Type": "Get",
                     "RspBody": {
-                        "ReceiverId": "${ProcessingFlow[1]/Destination/ReceiverId}",
+                        "Id": "${ProcessingFlow[1]/Destination/ReceiverId}",
                         "Enabled": "${ProcessingFlow[1]/Destination/Enabled}",
                         "Address": "${ProcessingFlow[1]/Destination/Address}",
-                        "Port": "${ProcessingFlow[1]/Destination/Port}",
-                        "Protocol": "${ProcessingFlow[1]/Destination/Protocol}"
+                        "Port": "${ProcessingFlow[1]/Destination/Port}"
                     },
                     "ProcessingFlow": [
                         {
                             "Type": "Property",
-                            "Path": "/bmc/kepler/Observability/Receivers/${Uri/id}",
-                            "Interface": "bmc.kepler.Observability.Receiver",
+                            "Path": "/bmc/kepler/ObservabilityService/Receivers/${Uri/id}",
+                            "Interface": "bmc.kepler.ObservabilityService.Receiver",
                             "Destination": {
                                 "ReceiverId": "ReceiverId",
                                 "Enabled": "Enabled",
                                 "Address": "Address",
-                                "Port": "Port",
-                                "Protocol": "Protocol"
+                                "Port": "Port"
                             }
                         }
                     ]
