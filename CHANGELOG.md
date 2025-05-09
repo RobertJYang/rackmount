@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.56] 2025-05-09
+新增遥测测试报文redfish接口ActionInfo
+
 ## [1.80.55] 2025-05-09
 Chassis支持redfish新标准
 
