@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.55] 2025-05-09
+Chassis支持redfish新标准
+
 ## [1.80.54] 2025-05-08
 支持收集NPU Device Log
 
