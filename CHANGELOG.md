@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.61] 2025-05-09
+修复生成CSR失败问题
+
 ## [1.80.60] 2025-05-09
 修复snmp生成CSR失败问题
 
