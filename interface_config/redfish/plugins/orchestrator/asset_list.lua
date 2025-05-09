@@ -21,7 +21,6 @@ local m = {}
 local FILTER_KEYS = {
     'SerialNumber',
     'Manufacturer',
-    'FirmwareVersion',
     'PartNumber'
 }
 local URL_MAP = {
@@ -100,7 +99,10 @@ local function get_pciecard_odata_id(obj, url_pattern)
 end
 
 local function get_network_adapter_odata_id(obj, url_pattern)
-    local filter = get_filter(obj)
+    local filter = {}
+    filter['Name'] = obj['AssetName'] ~= 'N/A' and obj['AssetName'] or nil
+    filter['FirmwareVersion'] = obj['FirmwareVersion'] ~= 'N/A' and obj['FirmwareVersion'] or nil
+    filter['SlotNumber'] = obj['Slot'] ~= 'N/A' and tonumber(obj['Slot']) or nil
     local ok, rsp = pcall(mdb_service.get_path, bus, NETWORKADAPTER_INTERFACE, cjson.encode(filter), false)
     if not ok then
         log:info("Get NetworkAdapter path failed, err: %s", rsp)
