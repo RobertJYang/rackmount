@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.62] 2025-05-09
+修复BMC重启过程中NetworkAdapter硬件资源redfish接口@odata.id字段偶现错误问题
+
 ## [1.80.61] 2025-05-09
 修复生成CSR失败问题
 
