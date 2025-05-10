@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.65] 2025-05-10
+可观测服务rest接口设置Id为必需字段
+
 ## [1.80.64] 2025-05-10
 可观测服务redfish接口新增Protocol字段
 
