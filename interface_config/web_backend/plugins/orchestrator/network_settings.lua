@@ -228,9 +228,11 @@ function m.set_network_config(network_port, ncsi_VLAN, eth_obj)
         end
         if ncsi_VLAN.Enabled ~= nil then
             vlan_enable = ncsi_VLAN.Enabled
+        else
+            vlan_enable = true
         end
         -- vlan关闭时，id设置为0
-        if ncsi_VLAN.Enabled == false then
+        if not vlan_enable then
             vlan_id = 0
         end
         if ncsi_VLAN.Enabled == true and ncsi_VLAN.VLANId == nil then

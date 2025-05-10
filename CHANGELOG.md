@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.67] 2025-05-10
+修复设置vlan id未生效的问题
+
 ## [1.80.66] 2025-05-10
 web-rest新增安全启动相关接口
 
