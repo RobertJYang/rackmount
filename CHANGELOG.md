@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.66] 2025-05-10
+web-rest新增安全启动相关接口
+
 ## [1.80.65] 2025-05-10
 可观测服务rest接口设置Id为必需字段
 
