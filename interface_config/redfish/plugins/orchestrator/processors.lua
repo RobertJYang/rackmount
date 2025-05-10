@@ -11,7 +11,10 @@ local cjson = require 'cjson'
 local m = {}
 local MEM_MDB_INTF <const> = "bmc.kepler.Systems.Memory"
 
-function m.format_identification(processor_id)
+function m.format_identification(processor_id, processor_id_str)
+    if processor_id_str then
+        return processor_id_str
+    end
     if not processor_id then
         return nil
     end

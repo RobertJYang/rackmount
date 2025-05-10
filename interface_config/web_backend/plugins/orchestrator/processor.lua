@@ -55,7 +55,13 @@ local function get_hbm_path(mem_paths, cpuid)
     return res_path
 end
 
-local function format_identification(process_id)
+local function format_identification(process_id, process_id_str)
+    if process_id_str then
+        return process_id_str
+    end
+    if not process_id then
+        return nil
+    end
     local str = string.format('%016X', process_id)
     local identification = ''
     for i = #str, 1, -2 do
@@ -80,7 +86,7 @@ function m.get_processor(input)
             data.L1CacheKiB = obj.L1Cache
             data.L2CacheKiB = obj.L2Cache
             data.L3CacheKiB = obj.L3Cache
-            data.Identification = obj.ProcessorID and format_identification(obj.ProcessorID) or nil
+            data.Identification = format_identification(obj.ProcessorID, obj.ProcessorIDString)
             data.TotalCores = obj.TotalCores
             data.TotalThreads = obj.TotalThreads
             data.TotalEnabledThreads = obj.TotalEnabledThreads
