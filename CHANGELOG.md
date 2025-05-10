@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.64] 2025-05-10
+可观测服务redfish接口新增Protocol字段
+
 ## [1.80.63] 2025-05-10
 修改可观测服务redfish接口与web接口名称
 
