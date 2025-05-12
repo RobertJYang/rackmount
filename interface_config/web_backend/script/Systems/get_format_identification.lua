@@ -9,8 +9,12 @@
 -- See the Mulan PSL v2 for more details.
 
 local process_id = ProcessingFlow[1].Destination.Identification
+local process_id_str = ProcessingFlow[1].Destination.ProcessorIDString
 
-local function format_identification(_process_id)
+local function format_identification(_process_id, process_id_str)
+    if process_id_str then
+        return process_id_str
+    end
     local str = string.format('%016X', _process_id)
     local identification = ''
     for i = #str, 1, -2 do
@@ -22,4 +26,4 @@ local function format_identification(_process_id)
     return identification
 end
 
-return format_identification(process_id)
+return format_identification(process_id, process_id_str)

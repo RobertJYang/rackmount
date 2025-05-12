@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.68] 2025-05-10
+ProcessorID优先使用新属性ProcessorIDString，兼容通过老属性ProcessorID获取
+
 ## [1.80.67] 2025-05-10
 修复设置vlan id未生效的问题
 
