@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.69] 2025-05-13
+修护可观测redfish接口修改Address报错信息缺失
+
 ## [1.80.68] 2025-05-10
 ProcessorID优先使用新属性ProcessorIDString，兼容通过老属性ProcessorID获取
 
