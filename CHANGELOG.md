@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.71] 2025-05-13
+新增遥测Schema文件
+
 ## [1.80.70] 2025-05-13
 遥测ActionInfo URI修改
 
