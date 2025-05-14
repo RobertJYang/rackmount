@@ -1,0 +1,124 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Chassis/:chassisid/ThermalSubsystem/ThermalMetrics",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidChassisId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ThermalMetrics.ThermalMetrics",
+                        "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/ThermalSubsystem/ThermalMetrics",
+                        "@odata.type": "#ThermalMetrics.v1_3_2.ThermalMetrics",
+                        "Id": "ThermalMetrics",
+                        "Name": "ThermalMetrics",
+                        "EnergykWh": {
+                            "DataSourceUri": null,
+                            "Reading": "${ProcessingFlow[2]/Destination/EnergyConsumptionkWh}",
+                            "SensorResetTime": "${Statements/GetResetTime()}"
+                        },
+                        "PowerWatts": {
+                            "DataSourceUri": "${Statements/GetPowerWatts()[1]}",
+                            "Reading": "${Statements/GetPowerWatts()[2]}"
+                        },
+                        "TemperatureReadingsCelsius": "${Statements/GetTemperatureReadingsCelsius()}",
+                        "TemperatureSummaryCelsius": {
+                            "Exhaust": {
+                                "DataSourceUri": "${Statements/GetExhaust()[1]}",
+                                "Reading": "${Statements/GetExhaust()[2]}"
+                            },
+                            "Intake": {
+                                "DataSourceUri": "${Statements/GetIntake()[1]}",
+                                "Reading": "${Statements/GetIntake()[2]}"
+                            }
+                        },
+                        "Actions": {
+                            "#ThermalMetrics.ResetMetrics": {
+                                "target": "/redfish/v1/Chassis/${Uri/chassisid}/ThermalSubsystem/ThermalMetrics/Actions/ThermalMetrics.ResetMetrics",
+                                "@Redfish.ActionInfo": "/redfish/v1/Chassis/${Uri/chassisid}/ThermalMetrics/ResetMetricsActionInfo"
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsValidChassisId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_chassis_id(Uri.chassisid)"
+                                }
+                            ]
+                        },
+                        "GetResetTime": {
+                            "Input": "${ProcessingFlow[2]/Destination/ResetTime}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.thermal_metrics.get_reset_time(Input)"
+                                }
+                            ]   
+                        },
+                        "GetPowerWatts": {
+                            "Input": "${ProcessingFlow[1]/Destination/SensorList}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.thermal_metrics.get_power_watts(Uri.chassisid, Input)"
+                                }
+                            ]
+                        },
+                        "GetTemperatureReadingsCelsius": {
+                            "Input": "${ProcessingFlow[1]/Destination/SensorList}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.thermal_metrics.get_temperature_range_celsius(Uri.chassisid, Input)"
+                                }
+                            ]
+                        },
+                        "GetExhaust": {
+                            "Input": "${ProcessingFlow[1]/Destination/SensorList}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.thermal_metrics.get_exhaust(Uri.chassisid, Input)"
+                                }
+                            ]
+                        },
+                        "GetIntake": {
+                            "Input": "${ProcessingFlow[1]/Destination/SensorList}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.thermal_metrics.get_intake(Uri.chassisid, Input)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Chassis/1/Sensors",
+                            "Interface": "bmc.kepler.Chassis.Sensors",
+                            "Name": "GetThresholdSensorList",
+                            "Params": [],
+                            "Destination": {
+                                "SensorList": "SensorList"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Chassis/1/ThermalSubsystem",
+                            "Interface": "bmc.kepler.Chassis.ThermalSubsystem.Metrics",
+                            "Destination": {
+                                "EnergyConsumptionkWh": "EnergyConsumptionkWh",
+                                "ResetTime": "ResetTime"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}
