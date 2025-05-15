@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.72] 2025-05-14
+Thermal相关资源支持redfish新标准
+
 ## [1.80.71] 2025-05-13
 新增遥测Schema文件
 

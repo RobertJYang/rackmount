@@ -45,8 +45,16 @@
                             }
                         },
                         "Pumps": "${Statements/Pumps()}",
+                        "FanRedundancy": "${Statements/GetRedundancyGroups()}",
                         "Fans": {
                             "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/ThermalSubsystem/Fans"
+                        },
+                        "ThermalMetrics": {
+                            "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/ThermalSubsystem/ThermalMetrics"
+                        },
+                        "Status": {
+                            "State": "Enabled",
+                            "Health": "OK"
                         }
                     },
                     "Statements": {
@@ -56,6 +64,51 @@
                                 {
                                     "Type": "Prefix-Add",
                                     "Formula": "/Expand/PumpGroups"
+                                },
+                                {
+                                    "Type": "Expand"
+                                }
+                            ]
+                        },
+                        "GetFanCount": {
+                            "Input": "${ProcessingFlow[5]/Destination/Members}",
+                            "Steps": [
+                                {
+                                    "Type": "Count"
+                                }
+                            ]
+                        },
+                        "GetFan": {
+                            "Input": "${ProcessingFlow[5]/Destination/Members}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/Expand"
+                                },
+                                {
+                                    "Type": "Expand",
+                                    "Formula": "1"
+                                },
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local res = {} for i in pairs(Input) do res[#res + 1] = Input[i].FanId end table.sort(res) return res"
+                                },
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/redfish/v1/Chassis/${Uri/chassisid}/ThermalSubsystem/Fans/"
+                                },
+                                {
+                                    "Type": "L-Pair",
+                                    "Formula": "@odata.id"
+                                }
+                            ]
+                        },
+                        "GetRedundancyGroups": {
+                            "Input": "${ProcessingFlow[4]/Destination/FanGroupList}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/Expand/FanRedundancyGroups"
                                 },
                                 {
                                     "Type": "Expand"
@@ -146,6 +199,13 @@
                             "Path": "/bmc/kepler/Chassis/1/ThermalSubsystem/FanGroups",
                             "Destination": {
                                 "Members": "FanGroupList"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/Thermal/Fans",
+                            "Destination": {
+                                "Members": "Members"
                             }
                         }
                     ]
@@ -697,6 +757,68 @@
                             "Interface": "bmc.kepler.Systems.CoolingConfig",
                             "Destination": {
                                 "MixedModeSupported": "MixedModeSupported"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/Expand/FanRedundancyGroups/bmc/kepler/Chassis/:chassisid/ThermalSubsystem/FanGroups/:fanid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "RedundancyType": "NotRedundant",
+                        "MaxSupportedInGroup": "${Statements/GetFanCount()}",
+                        "MinNeededInGroup": "${Statements/GetFanCount()}",
+                        "RedundancyGroup": "${Statements/GetFans()}",
+                        "Status": "${Statements/GetFanStatus()}"
+                    },
+                    "Statements": {
+                        "GetFans": {
+                            "Input": "${ProcessingFlow[1]/Destination/FanSlots}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local fans = {} for _, slot in ipairs(Input) do table.insert(fans, {['@odata.id'] = '/redfish/v1/Chassis/' .. Uri.chassisid .. '/ThermalSubsystem/Fans/' .. slot}) end return fans"
+                                }
+                            ]
+                        },
+                        "GetFanCount": {
+                            "Input": "${ProcessingFlow[1]/Destination/FanSlots}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return #Input"
+                                }
+                            ]
+                        },
+                        "GetFanStatus": {
+                            "Input": "${ProcessingFlow[1]/Destination/FanSlots}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.thermal_subsystem.get_fan_status(Input, ProcessingFlow[2].Destination.Members)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Chassis/${Uri/chassisid}/ThermalSubsystem/FanGroups/${Uri/fanid}",
+                            "Interface": "bmc.kepler.Chassis.FanGroup",
+                            "Destination": {
+                                "Id": "Id",
+                                "FanSlots": "FanSlots"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/Thermal/Fans",
+                            "Destination": {
+                                "Members": "Members"
                             }
                         }
                     ]
