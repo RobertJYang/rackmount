@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.75] 2025-05-16
+支持Redfish下EthernetInterfaces详细资源
+
 ## [1.80.74] 2025-05-16
 PowerConverter Schema文件补充字段定义
 
