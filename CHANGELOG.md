@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.76] 2025-05-17
+支持装备测试正向采集特性
+
 ## [1.80.75] 2025-05-16
 支持Redfish下EthernetInterfaces详细资源
 

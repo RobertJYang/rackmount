@@ -16,6 +16,7 @@
 ```
 .
 └── interface_config                        # 北向接口映射器配置
+    ├── board_info_collector                # 支持正向采集映射器配置，注：详情看该目录下的README.md
     ├── cli                                 # 命令行接口配置
     │   ├── echoes                          # 回显模板
     │   ├── ipmcget                         # ipmcget命令映射配置
