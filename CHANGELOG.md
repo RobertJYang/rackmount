@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.74] 2025-05-16
+PowerConverter Schema文件补充字段定义
+
 ## [1.80.73] 2025-05-16
 CertificateService ActionInfo整改
 
