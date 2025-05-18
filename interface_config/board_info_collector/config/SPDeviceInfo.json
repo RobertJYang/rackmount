@@ -1,0 +1,78 @@
+{
+    "Resources": [
+        {
+            "Uri": "/collect/SPDeviceInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${ProcessingFlow[2]/Destination/BiosSupport}": true,
+                        "${Statements/IsDeviceInfoVaild()}": "#WITH"
+                    },
+                    "RspBody": "${Statements/GetDeviceInfoRsp()}",
+                    "Statements": {
+                        "IsDeviceInfoVaild": {
+                            "Input": "${ProcessingFlow[3]/Destination/Content}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "BoardInfo.is_deviceinfo_valid(Input)"
+                                }
+                            ]
+                        },
+                        "GetDeviceInfoRsp": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "BoardInfo.get_device_info_rsp(ProcessingFlow[3].Destination.Content)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Managers.Ums",
+                                {
+                                    "Name": "USB Mass Storage for SP"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Managers.Ums",
+                            "Destination": {
+                                "BiosSupport": "BiosSupport"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Managers.Ums",
+                            "Name": "ReadFile",
+                            "Params": [
+                                8,
+                                "deviceinfo.json"
+                            ],
+                            "Destination": {
+                                "Content": "Content"
+                            },
+                            "CallIf": "CheckUri"
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

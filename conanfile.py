@@ -52,7 +52,29 @@ class AppConan(ConanBase):
                 continue
             map_patch = mapping_config_patch.MappingConfigPatch(self, patch_path, config_path)
             map_patch.run()
-        
+
+        # 支持装备测试正向采集
+        for intf in ["board_info_collector"]:
+            lua_dir = os.path.join(self.build_folder, "interface_config/" + intf)
+            lua_package_dir = os.path.join(self.package_folder, "opt/bmc/board_info_collector")
+            if not os.path.exists(lua_package_dir):
+                os.mkdir(lua_package_dir)
+            for root, dirs, files in os.walk(lua_dir):
+                for file in files:
+                    if file.endswith(".lua") and not os.path.islink(file):
+                        file_path = os.path.join(root, file)
+                        file_package_path = file_path.replace(lua_dir, lua_package_dir)
+                        result =os.path.split(file_package_path)
+                        if not os.path.exists(result[0]):
+                            os.mkdir(result[0])
+                        shutil.copy2(file_path, file_package_path)
+            config_path = os.path.join(self.build_folder, 'interface_config', intf)
+            patch_path = os.path.join(self.build_folder, 'oem', str(self.options.oem), intf)
+            if not os.path.isdir(patch_path):
+                continue
+            map_patch = mapping_config_patch.MappingConfigPatch(self, patch_path, config_path)
+            map_patch.run()
+
         # 压缩json文件
         config_dir = os.path.join(self.build_folder, "interface_config")
         for root, dirs, files in os.walk(config_dir):
@@ -68,6 +90,10 @@ class AppConan(ConanBase):
                         if "interface_config/" + interface_type in file_path:
                             json_dir = os.path.join(self.build_folder, "interface_config", interface_type)
                             json_package_dir = os.path.join(self.package_folder, "opt/bmc/apps", interface_type, "interface_config")
+                    for interface_type in ["board_info_collector"]:
+                        if "interface_config/" + interface_type in file_path:
+                            json_dir = os.path.join(self.build_folder, "interface_config", interface_type)
+                            json_package_dir = os.path.join(self.package_folder, "opt/bmc/board_info_collector")
                     file_package_path = file_path.replace(json_dir, json_package_dir)                    
                     result =os.path.split(file_package_path)
                     if not os.path.exists(result[0]):
