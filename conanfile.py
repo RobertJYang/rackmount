@@ -31,7 +31,8 @@ class AppConan(ConanBase):
 
     def package(self):
         super(AppConan, self).package()
-        self.copy("permissions.ini",src="dist/")
+        if os.path.isfile("permissions.ini"):
+            self.copy("permissions.ini")
         sys.path.append(self.build_folder)
         from  custom import mapping_config_patch
         
