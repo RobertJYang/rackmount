@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.79] 2025-05-19
+PowerConverter Schema文件补充字段定义
+
 ## [1.80.78] 2025-05-19
 优化正向采集插件
 
