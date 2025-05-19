@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.77] 2025-05-19
+RAS接口支持配置PrivilegeMap信息
+
 ## [1.80.76] 2025-05-17
 支持装备测试正向采集特性
 
