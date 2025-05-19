@@ -170,9 +170,13 @@ local function get_info_by_field(field, target_card)
                 return result or "N/A"
             end
         end
-    elseif target_card[field] then
+    -- 配置字段里面有N/A和""，""是后面的业务需要处理的，而null这是deviceinfo.json的采集结果，需要转换成N/A
+    -- 以下分支处理的是不为null的时候，需要输出target_card[field]，但如果target_card[field] == nil时也是"N/A"
+    -- 这函数所有分支都匹配不上的，就默认"N/A"
+    elseif target_card[field] ~= null then
         return target_card[field] or "N/A"
     end
+    return "N/A"
 end
 
 function m.get_sp_pciecard_info(content, name, field)

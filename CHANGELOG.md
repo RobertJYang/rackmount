@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.78] 2025-05-19
+优化正向采集插件
+
 ## [1.80.77] 2025-05-19
 RAS接口支持配置PrivilegeMap信息
 
