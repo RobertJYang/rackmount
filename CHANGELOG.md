@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.81] 2025-05-20
+HttpsCert支持CertificateSigningRequest字段
+
 ## [1.80.79] 2025-05-19
 PowerConverter Schema文件补充字段定义
 

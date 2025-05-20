@@ -13,12 +13,15 @@ local cjson = require 'cjson'
 local mdb_service = require 'mc.mdb.mdb_service'
 local file_utils = require 'utils.file'
 local core_utils = require 'utils.core'
+local vos = require 'utils.vos'
 
 -- 证书资源树路径
 local CERTS_MDB_PATH<const> = '/bmc/kepler/Managers/%d/Certificates'
 local CERT_MDB_PATH_FMT<const> = '/bmc/kepler/Managers/%d/Certificates/%d'
 local CERT_SERVICE_PATH<const> = '/bmc/kepler/CertificateService'
 local CERT_SERVICE_INTF<const> = 'bmc.kepler.CertificateService'
+local CERT_CSR<const> = '/data/trust/cert/server.csr'  -- SSL证书CSR生成导出固定路径
+local CSR_KEY_PAIR<const> = '/data/trust/cert/csr_key.pem'  -- CSR公私钥对
 
 local m = {}
 
@@ -410,6 +413,20 @@ function m.get_formatted_key_usage(keyusage_num_tab, schema_version)
         key_usage[#key_usage + 1] = KEYUSAGE_ENUM_MAP[enum_num]
     end
     return key_usage
+end
+
+function m.get_certificate_csr()
+    -- 公私钥不存在表示此csr生成证书已导入
+    if not vos.get_file_accessible(CSR_KEY_PAIR) then
+        return nil
+    end
+    local csr_file = file_utils.open_s(CERT_CSR, 'r')
+    if not csr_file then
+        return nil
+    end
+    local content = csr_file:read('*a')
+    csr_file:close()
+    return content
 end
 
 return m
