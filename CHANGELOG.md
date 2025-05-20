@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.82] 2025-05-20
+修改Redfish下EthernetInterfaces资源Links属性关联的Chassis资源路径
+
 ## [1.80.81] 2025-05-20
 HttpsCert支持CertificateSigningRequest字段
 
