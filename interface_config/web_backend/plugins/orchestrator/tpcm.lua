@@ -9,6 +9,9 @@
 -- See the Mulan PSL v2 for more details.
 local m = {}
 
+local COMPONENT_MDB_INTF <const> = 'bmc.kepler.Systems.TPCM.Component'
+local MEASURED_MDB_INTF <const> = 'bmc.kepler.Managers.TPCM.Measured'
+
 function m.get_version_str(version)
     local t = {}
     for i = 0, 3 do
@@ -28,6 +31,54 @@ function m.get_tcm_manufacturer(manufacturer_id)
     end
 
     return TCM_ALL_MEMBER_MAP[manufacturer_id];
+end
+
+local function get_component_detail(path)
+    local detail = cjson.json_object_new_object()
+    local component_obj = mdb.get_object(bus, path, COMPONENT_MDB_INTF)
+    local measured_obj = mdb.get_object(bus, path, MEASURED_MDB_INTF)
+
+    detail["Name"] = measured_obj.Name
+    detail["ActualDigest"] = measured_obj.ActualDigest
+    detail["ActualIdentifier"] = string.format('%s:%s', component_obj.ActualModel,
+        component_obj.ActualUniqueIdentifier)
+    detail["StandardDigest"] = measured_obj.StandardDigest
+    detail["StandardIdentifier"] = string.format('%s:%s', component_obj.StandardModel,
+        component_obj.StandardUniqueIdentifier)
+    detail["Status"] = component_obj.Status
+    local compare_result = measured_obj.ComparedResult
+    return detail, compare_result
+end
+
+function m.get_components_info(component_paths)
+    local component_infos = cjson.json_object_new_array()
+    for _, path in ipairs(component_paths) do
+        local detail, compare_result = get_component_detail(path)
+        local component_name = string.match(path, "/TPCM/Measured/(%w+)/")
+        local system_id = tonumber(string.match(path, '/Systems/(%d+)/'))
+        local component_info = nil
+        if #component_infos >= 1 then
+            for _, comp in ipairs(component_infos) do
+                if comp.Name == component_name then
+                    component_info = comp
+                    break
+                end
+            end
+        end
+        if not component_info then
+            component_info = cjson.json_object_new_object()
+            component_info.Name = component_name
+            component_info.SystemId = system_id
+            component_info.ComparedResult = 0
+            component_info.Details = cjson.json_object_new_array()
+            component_infos[#component_infos + 1] = component_info
+        end
+        if compare_result ~= 0 then
+            component_info.ComparedResult = 1
+        end
+        component_info.Details[#component_info.Details + 1] = detail
+    end
+    return component_infos
 end
 
 return m
