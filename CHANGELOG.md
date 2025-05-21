@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.84] 2025-05-21
+lastresettime 忽略etag值变化
+
 ## [1.80.83] 2025-05-20
 redfish System资源ConfigurationModel自定义属性增加字符串长度限制
 
