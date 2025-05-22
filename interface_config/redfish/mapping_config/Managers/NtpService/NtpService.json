@@ -23,7 +23,13 @@
                         "NtpAddressOrigin": "${ProcessingFlow[2]/Destination/NTPMode}",
                         "MinPollingInterval": "${ProcessingFlow[2]/Destination/MinPoll}",
                         "MaxPollingInterval": "${ProcessingFlow[2]/Destination/MaxPoll}",
-                        "ServerAuthenticationEnabled": "${ProcessingFlow[4]/Destination/AuthEnabled}"
+                        "ServerAuthenticationEnabled": "${ProcessingFlow[4]/Destination/AuthEnabled}",
+                        "Actions": {
+                            "#NtpService.ImportNtpKey": {
+                                "target": "/redfish/v1/Managers/${Uri/managerid}/NtpService/Actions/NtpService.ImportNtpKey",
+                                "@Redfish.ActionInfo": "/redfish/v1/Managers/${Uri/managerid}/NtpService/ImportNtpKeyActionInfo"
+                            }
+                        }
                     },
                     "Statements": {
                         "ExtraServers": {
@@ -241,6 +247,138 @@
                             }
                         }
                     ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/NtpService/Actions/NtpService.ImportNtpKey",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "LockdownAllow": false,
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "Type": {
+                                "Type": "string",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "text",
+                                            "URI"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "Content": {
+                                "Type": "string",
+                                "Required": true
+                            }
+                        }
+                    },
+                    "Statements": {
+                       "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        },
+                        "IsContentText": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if ReqBody.Type == 'text' then return true else return false end"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                       {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Managers",
+                            "Interface": "bmc.kepler.Managers.Ntp.Auth",
+                            "Destination": {
+                                "Members": "ntp_list"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/ntp_list[1]}",
+                            "Interface": "bmc.kepler.Managers.Ntp.Auth",
+                            "Name": "ImportGroupKey",
+                            "Params": [
+                                "${ReqBody/Content}"
+                            ],
+                            "CallIf": {
+                                "${Statements/IsContentText()}": false
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/ntp_list[1]}",
+                            "Interface": "bmc.kepler.Managers.Ntp.Auth",
+                            "Name": "ImportGroupKeyWithContent",
+                            "Params": [
+                                "${ReqBody/Content}"
+                            ],
+                            "CallIf": {
+                                "${Statements/IsContentText()}": true
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/NtpService/ImportNtpKeyActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "Get",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/Managers/:managerid/NtpService/ImportNtpKeyActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "ImportNtpKeyActionInfo",
+                        "Name": "Import Ntp Key Action Info",
+                        "Parameters": [
+                            {
+                                "Name": "Type",
+                                "Required": true,
+                                "DataType": "String",
+                                "AllowableValues": [
+                                    "text",
+                                    "URI"
+                                ]
+                            },
+                            {
+                                "Name": "Content",
+                                "Required": true,
+                                "DataType": "String"
+                            }
+                        ],
+                        "Oem": {}
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    }
                 }
             ]
         }

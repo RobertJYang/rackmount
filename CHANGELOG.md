@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.86] 2025-05-22
+支持Redfish资源NtpService下可以导入NTP组密钥
+
 ## [1.80.85] 2025-05-21
 支持获取关键处理器身份度量信息和刷新关键处理器身份基准值rest接口
 
