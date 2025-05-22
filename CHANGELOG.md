@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.87] 2025-05-22
+支持Redfish下Manager资源中Manufacturer属性
+
 ## [1.80.86] 2025-05-22
 支持Redfish资源NtpService下可以导入NTP组密钥
 
