@@ -1,0 +1,81 @@
+{
+    "Resources": [
+        {
+            "Uri": "/UI/Rest/TrustedComputing/HardwareIdentity",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${ProcessingFlow[1]/Destination/Presence}": true
+                    },
+                    "RspBody": {
+                        "HardwareIdentityMeasured": "${Statements/GetHardwareIdentityInfo()}"
+                    },
+                    "Statements": {
+                        "GetHardwareIdentityInfo": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.tpcm.get_components_info(ProcessingFlow[2].Destination.ComponentPaths)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/SOC/SecureCore",
+                            "Interface": "bmc.kepler.Managers.SOC.SecureCore.TPCM",
+                            "Destination": {
+                                "Presence": "Presence"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/TPCM/Measured",
+                            "Interface": "bmc.kepler.Systems.TPCM.Component",
+                            "Params": [
+                                2
+                            ],
+                            "Destination": {
+                                "Members": "ComponentPaths"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/TrustedComputing/HardwareIdentity/ResetComponentStandardDigest",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ResourceExist": {
+                        "${ProcessingFlow[1]/Destination/Presence}": true
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/SOC/SecureCore",
+                            "Interface": "bmc.kepler.Managers.SOC.SecureCore.TPCM",
+                            "Destination": {
+                                "Presence": "Presence"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/1/TPCM/Config",
+                            "Interface": "bmc.kepler.Managers.TPCM.Config",
+                            "Name": "RefreshComponentStandardDigest",
+                            "Params": [
+                                1
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}
