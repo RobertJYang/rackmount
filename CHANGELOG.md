@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.90] 2025-05-23
+删除多余URL
+
 ## [1.80.89] 2025-05-23
 提供privilege权限地图配置
 
