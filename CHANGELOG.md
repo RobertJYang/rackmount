@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.88] 2025-05-22
+刷新基准值rest接口增加二次认证
+
 ## [1.80.87] 2025-05-22
 支持Redfish下Manager资源中Manufacturer属性
 
