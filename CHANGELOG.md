@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.89] 2025-05-23
+提供privilege权限地图配置
+
 ## [1.80.88] 2025-05-22
 刷新基准值rest接口增加二次认证
 
