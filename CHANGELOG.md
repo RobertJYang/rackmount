@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.92] 2025-05-26
+基础框架补充PrivilegeMap信息
+
 ## [1.80.91] 2025-05-26
 支持web界面显示硬盘位置
 
