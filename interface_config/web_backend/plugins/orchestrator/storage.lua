@@ -951,4 +951,30 @@ function m.get_span_number(input)
     return 1
 end
 
+local function split_str_by_underline(str)
+    local segments = {}
+    for segment in str:gmatch("([^_]+)") do
+        table.insert(segments, segment)
+    end
+    return segments
+end
+
+function m.get_drive_position_by_obj_id(drive_obj_id, hddbackplane_list)
+    local path = ''
+    for _, obj in pairs(hddbackplane_list) do
+        local obj_tab = split_str_by_underline(obj)
+        local id = obj_tab[#obj_tab]
+        if id == drive_obj_id then
+            path = obj
+            break
+        end
+    end
+    local ok, board_prop = pcall(mdb.get_object, bus, path, 'bmc.kepler.Systems.Board')
+    if not ok then
+        log:error("Get HDDPlane property failed")
+        return ''
+    end
+    return board_prop.Position .. board_prop.SilkText
+end
+
 return m
