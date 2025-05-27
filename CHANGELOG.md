@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.93] 2025-05-27
+补充PrivilegeMap信息：PowerConverterCollection, PowerConverter, PowerSubsystem
+
 ## [1.80.92] 2025-05-26
 基础框架补充PrivilegeMap信息
 
