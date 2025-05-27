@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.94] 2025-05-28
+修复DeviceClass字段没有按照Redfish标准实现问题
+
 ## [1.80.93] 2025-05-27
 补充PrivilegeMap信息：PowerConverterCollection, PowerConverter, PowerSubsystem
 

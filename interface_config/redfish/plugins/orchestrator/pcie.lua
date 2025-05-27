@@ -144,4 +144,34 @@ function m.is_dpu_card(node_id)
     return true
 end
 
+function m.get_device_class(function_class)
+    if function_class == 0 then
+        return "Other"
+    elseif function_class == 1 then
+        return "MassStorageController"
+    elseif function_class == 2 then
+        return "NetworkController"
+    elseif function_class == 3 then
+        return "DisplayController"
+    elseif function_class == 4 then
+        return "UnclassifiedDevice"
+    elseif function_class == 5 then
+        return "IntelligentController"
+    elseif function_class == 6 then
+        return "ProcessingAccelerators"
+    elseif function_class == 7 then
+        return "Other"
+    elseif function_class == 8 then
+        return "ProcessingAccelerators"
+    elseif function_class == 9 then
+        return "ProcessingAccelerators"
+    elseif function_class == 10 then
+        return "IntelligentController"
+    elseif function_class == 11 then
+        return "IntelligentController"
+    else
+        return "Other"
+    end
+end
+
 return m
