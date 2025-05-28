@@ -296,6 +296,37 @@
                                         }
                                     }
                                 }
+                            },
+                            "Redundancy": {
+                                "Type": "array",
+                                "Items": {
+                                    "Type": "object",
+                                    "Properties": {
+                                        "Mode": {
+                                            "Type": "string",
+                                            "Validator": [
+                                                {
+                                                    "Type": "Enum",
+                                                    "Formula": [
+                                                        "Sharing",
+                                                        "Failover"
+                                                    ]
+                                                }
+                                            ]
+                                        },
+                                        "RedundancySet": {
+                                            "Type": "array",
+                                            "Items": {
+                                                "Type": "object",
+                                                "Properties": {
+                                                    "@odata.id": {
+                                                        "Type": "string"
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         }
                     },
@@ -340,6 +371,24 @@
                                 {
                                     "Type": "Script",
                                     "Formula": "if Input == '' then error(custom_messages.PropertyModificationNotSupported('PowerLimitMode')) else return true end"
+                                }
+                            ]
+                        },
+                        "GetPowerModeByRedundancyMode": {
+                            "Input": "${ReqBody/Redundancy[1]/Mode}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.power.get_power_mode_by_redundancy_mode(ReqBody.Redundancy[1].Mode)"
+                                }
+                            ]
+                        },
+                        "GetActivePSUByRedundancySet": {
+                            "Input": "${ReqBody/Redundancy[1]/RedundancySet}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.power.get_activePSU_by_redundancy_set(Uri.chassisid, ProcessingFlow[7].Destination.Paths, ReqBody.Redundancy[1].Mode, ReqBody.Redundancy[1].RedundancySet)"
                                 }
                             ]
                         }
@@ -418,6 +467,31 @@
                                 "${ReqBody/PowerControl[1]/Oem/{{OemIdentifier}}/PowerMetricsExtended/PowerLimitMode}": "#WITH",
                                 "${Statements/SetPowerLimitModeSupported()}": true
                             }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/PowerMgmt",
+                            "Interface": "bmc.kepler.Systems.PowerMgmt.OnePower",
+                            "Destination": {
+                                "Members": "Paths"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/1/PowerStrategy",
+                            "Interface": "bmc.kepler.Systems.PowerStrategy",
+                            "Name": "SetPowerWorkingMode",
+                            "Params": [
+                                "${Statements/GetPowerModeByRedundancyMode()}",
+                                "${Statements/GetActivePSUByRedundancySet()}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/Redundancy[1]/Mode}": "#WITH"
+                            },
+                            "RelatedProperties": [
+                                "Redundancy/0/Mode",
+                                "Redundancy/0/RedundancySet"
+                            ]
                         }
                     ]
                 }

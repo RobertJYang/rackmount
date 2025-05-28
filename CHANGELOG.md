@@ -1,5 +1,9 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+
+## [1.80.98] 2025-05-29
+支持Power资源新增修改电源冗余模式
+
 ## [1.80.97] 2025-05-30
 PrivilegeMap新增安全、证书相关接口配置
 
