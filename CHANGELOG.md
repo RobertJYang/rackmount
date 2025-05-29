@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.95] 2025-05-29
+刷新硬件身份度量需要同步刷新资产变更基准值
+
 ## [1.80.94] 2025-05-28
 修复DeviceClass字段没有按照Redfish标准实现问题
 
