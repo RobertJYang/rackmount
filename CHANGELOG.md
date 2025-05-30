@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.97] 2025-05-30
+PrivilegeMap新增安全、证书相关接口配置
+
 ## [1.80.96] 2025-05-29
 支持利用AccountPolicy中的Visible属性呈现用户
 
