@@ -28,16 +28,7 @@
                         "Properties": {
                             "ID": {
                                 "Type": "number",
-                                "Required": true,
-                                "Validator": [
-                                    {
-                                        "Type": "Range",
-                                        "Formula": [
-                                            2,
-                                            8
-                                        ]
-                                    }
-                                ]
+                                "Required": true
                             },
                             "UserConfigEnabled": {
                                 "Type": "boolean"
@@ -115,12 +106,21 @@
                                     "Formula": "orchestrator.account.get_privilege_id('DiagnoseMgmt')"
                                 }
                             ]
+                        },
+                        "GetRoleId": {
+                            "Input": "${ReqBody/ID}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.account.get_act_role_id(Input)"
+                                }
+                            ]
                         }
                     },
                     "ProcessingFlow": [
                         {
                             "Type": "Method",
-                            "Path": "/bmc/kepler/AccountService/Roles/${ReqBody/ID}",
+                            "Path": "/bmc/kepler/AccountService/Roles/${Statements/GetRoleId()}",
                             "Interface": "bmc.kepler.AccountService.Role",
                             "Name": "SetRolePrivilege",
                             "Params": [
@@ -133,7 +133,7 @@
                         },
                         {
                             "Type": "Method",
-                            "Path": "/bmc/kepler/AccountService/Roles/${ReqBody/ID}",
+                            "Path": "/bmc/kepler/AccountService/Roles/${Statements/GetRoleId()}",
                             "Interface": "bmc.kepler.AccountService.Role",
                             "Name": "SetRolePrivilege",
                             "Params": [
@@ -146,7 +146,7 @@
                         },
                         {
                             "Type": "Method",
-                            "Path": "/bmc/kepler/AccountService/Roles/${ReqBody/ID}",
+                            "Path": "/bmc/kepler/AccountService/Roles/${Statements/GetRoleId()}",
                             "Interface": "bmc.kepler.AccountService.Role",
                             "Name": "SetRolePrivilege",
                             "Params": [
@@ -159,7 +159,7 @@
                         },
                         {
                             "Type": "Method",
-                            "Path": "/bmc/kepler/AccountService/Roles/${ReqBody/ID}",
+                            "Path": "/bmc/kepler/AccountService/Roles/${Statements/GetRoleId()}",
                             "Interface": "bmc.kepler.AccountService.Role",
                             "Name": "SetRolePrivilege",
                             "Params": [
@@ -172,7 +172,7 @@
                         },
                         {
                             "Type": "Method",
-                            "Path": "/bmc/kepler/AccountService/Roles/${ReqBody/ID}",
+                            "Path": "/bmc/kepler/AccountService/Roles/${Statements/GetRoleId()}",
                             "Interface": "bmc.kepler.AccountService.Role",
                             "Name": "SetRolePrivilege",
                             "Params": [
@@ -185,7 +185,7 @@
                         },
                         {
                             "Type": "Method",
-                            "Path": "/bmc/kepler/AccountService/Roles/${ReqBody/ID}",
+                            "Path": "/bmc/kepler/AccountService/Roles/${Statements/GetRoleId()}",
                             "Interface": "bmc.kepler.AccountService.Role",
                             "Name": "SetRolePrivilege",
                             "Params": [
@@ -195,6 +195,171 @@
                             "CallIf": {
                                 "${ReqBody/DiagnosisEnabled}": "#WITH"
                             }
+                        }
+                    ]
+                },
+                {
+                    "Type": "POST",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "ID": {
+                                "Type": "integer",
+                                "Required": true
+                            },
+                            "ReauthKey": {
+                                "Sensitive": true,
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Length",
+                                        "Formula": [
+                                            1,
+                                            128
+                                        ]
+                                    }
+                                ]
+                            },
+                            "UserConfigEnabled": {
+                                "Type": "boolean",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [false]
+                                    }
+                                ]
+                            },
+                            "BasicConfigEnabled": {
+                                "Type": "boolean"
+                            },
+                            "PowerControlEnabled": {
+                                "Type": "boolean"
+                            },
+                            "SecurityConfigEnabled": {
+                                "Type": "boolean"
+                            },
+                            "RemoteControlEnabled": {
+                                "Type": "boolean"
+                            },
+                            "VMMEnabled": {
+                                "Type": "boolean"
+                            },
+                            "DiagnosisEnabled": {
+                                "Type": "boolean"
+                            }
+                        }
+                    },
+                    "RspBody": {
+                        "Count": "${Statements/RolesPrivilege()/Count}",
+                        "Members": "${Statements/RolesPrivilege()/Privileges}"
+                    },
+                    "Reauth": "${ReqBody/ReauthKey}",
+                    "Statements": {
+                        "GetRoleId": {
+                            "Input": "${ReqBody/ID}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if Input < 9 or Input > 21 or Input == 15 then error(custom_messages.PropertyValueOutOfRange(Input, 'ID')) end return Input < 15 and Input or Input - 1"
+                                }
+                            ]
+                        },
+                        "GetAssignedPrivileges": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.account.get_role_privileges(ReqBody, 'Assigned')"
+                                }
+                            ]
+                        },
+                        "GetOemPrivileges": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.account.get_role_privileges(ReqBody, 'Oem')"
+                                }
+                            ]
+                        },
+                        "RolesPrivilege": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.account.get_all_roles_privilege(Context.RoleId[1], Context.Privilege)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/AccountService/Roles",
+                            "Interface": "bmc.kepler.AccountService.Roles",
+                            "Name": "New",
+                            "Params": [
+                                "${Statements/GetRoleId()}",
+                                "${Statements/GetAssignedPrivileges()}",
+                                "${Statements/GetOemPrivileges()}"
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/AccessMgnt/RightManagement/:id",
+            "Interfaces": [
+                {
+                    "Type": "DELETE",
+                    "ResourceExist": {
+                        "${Statements/CheckRoleExist()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "ReauthKey": {
+                                "Sensitive": true,
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Length",
+                                        "Formula": [
+                                            1,
+                                            128
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "Reauth": "${ReqBody/ReauthKey}",
+                    "Statements": {
+                        "CheckRoleExist": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.account.check_role_exist(Uri.id)"
+                                }
+                            ]
+                        },
+                        "GetRoleId": {
+                            "Input": "${Uri/id}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local role_id = tonumber(Input) if role_id < 9 or role_id > 21 or role_id == 15 then error(base_messages.ResourceMissingAtURI(Uri)) end return role_id < 15 and role_id or role_id - 1"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/AccountService/Roles/${Statements/GetRoleId()}",
+                            "Interface": "bmc.kepler.AccountService.Role",
+                            "Name": "Delete",
+                            "Params": []
                         }
                     ]
                 }

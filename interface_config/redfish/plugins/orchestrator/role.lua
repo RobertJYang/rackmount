@@ -10,6 +10,7 @@
 
 
 local log = require 'mc.logging'
+local mdb_service = require 'mc.mdb.mdb_service'
 
 local ACCOUNT_PATH = '/bmc/kepler/AccountService/Accounts/'
 local ACCOUNT_INTF = 'bmc.kepler.AccountService.ManagerAccount'
@@ -24,7 +25,19 @@ local ROLE_ID_TO_NAME = {
     ['5'] = 'CustomRole1',
     ['6'] = 'CustomRole2',
     ['7'] = 'CustomRole3',
-    ['8'] = 'CustomRole4'
+    ['8'] = 'CustomRole4',
+    ['9']  = 'CustomRole5',
+    ['10'] = 'CustomRole6',
+    ['11'] = 'CustomRole7',
+    ['12'] = 'CustomRole8',
+    ['13'] = 'CustomRole9',
+    ['14'] = 'CustomRole10',
+    ['15'] = 'CustomRole11',
+    ['16'] = 'CustomRole12',
+    ['17'] = 'CustomRole13',
+    ['18'] = 'CustomRole14',
+    ['19'] = 'CustomRole15',
+    ['20'] = 'CustomRole16'
 }
 
 local ROLE_NAME_TO_ID = {
@@ -35,7 +48,19 @@ local ROLE_NAME_TO_ID = {
     ['customrole1'] = '5',
     ['customrole2'] = '6',
     ['customrole3'] = '7',
-    ['customrole4'] = '8'
+    ['customrole4'] = '8',
+    ['customrole5'] = '9',
+    ['customrole6'] = '10',
+    ['customrole7'] = '11',
+    ['customrole8'] = '12',
+    ['customrole9'] = '13',
+    ['customrole10'] = '14',
+    ['customrole11'] = '15',
+    ['customrole12'] = '16',
+    ['customrole13'] = '17',
+    ['customrole14'] = '18',
+    ['customrole15'] = '19',
+    ['customrole16'] = '20'
 }
 
 local PRIV_NAME_TO_ID = {
@@ -63,6 +88,18 @@ local OEM_ROLE_MAP = {
     ['SecurityMgmt'] = 'OemSecurityMgmt',
     ['PowerMgmt'] = 'OemPowerControl',
     ['DiagnoseMgmt'] = 'OemDiagnosis'
+}
+
+local BMC_ROLE_MAP = {
+   ['Login'] = 'ReadOnly',
+   ['ConfigureUsers'] = 'UserMgmt',
+   ['ConfigureComponents'] = 'BasicSetting',
+   ['ConfigureSelf'] = 'ConfigureSelf',
+   ['OemKvm'] = 'KVMMgmt',
+   ['OemVmm'] = 'VMMMgmt',
+   ['OemSecurityMgmt'] = 'SecurityMgmt',
+   ['OemPowerControl'] = 'PowerMgmt',
+   ['OemDiagnosis'] = 'DiagnoseMgmt'
 }
 
 local function has_usermgmt_priv(privs)
@@ -149,6 +186,32 @@ end
 
 function M.get_oem_privileges(member_id)
     return get_privilege_info(member_id, OEM_ROLE_MAP)
+end
+
+function M.check_role_exist(role_name)
+    local role_id = ROLE_NAME_TO_ID[string.lower(role_name)]
+    if not role_id then
+        return false
+    end
+    local ok, rsp = pcall(mdb_service.is_valid_path, bus, '/bmc/kepler/AccountService/Roles/' .. role_id)
+    if not ok or not rsp.Result then
+        return false
+    end
+    return true
+end
+
+function M.get_bmc_privileges(privs, is_assigned)
+    local bmc_privs = cjson.json_object_new_array()
+    if privs == nil then
+        if is_assigned then
+            bmc_privs = {"ReadOnly", "ConfigureSelf"}
+        end
+        return bmc_privs
+    end
+    for _, v in pairs(privs) do
+        bmc_privs[#bmc_privs + 1] = BMC_ROLE_MAP[v]
+    end
+    return bmc_privs
 end
 
 -- redfish定义权限

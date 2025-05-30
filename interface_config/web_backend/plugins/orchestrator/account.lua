@@ -84,7 +84,19 @@ local role_map = {
     CustomRole1 = 5,
     CustomRole2 = 6,
     CustomRole3 = 7,
-    CustomRole4 = 8
+    CustomRole4 = 8,
+    CustomRole5 = 9,
+    CustomRole6 = 10,
+    CustomRole7 = 11,
+    CustomRole8 = 12,
+    CustomRole9 = 13,
+    CustomRole10 = 14,
+    CustomRole11 = 15,
+    CustomRole12 = 16,
+    CustomRole13 = 17,
+    CustomRole14 = 18,
+    CustomRole15 = 19,
+    CustomRole16 = 20
 }
 
 ---通过角色id获取角色名称
@@ -112,11 +124,15 @@ local ROLE_MDB_INTF <const> = "bmc.kepler.AccountService.Role"
 local function get_role_privilege(role_name)
     local role_id = m.get_role_id(role_name)
     local role_path = ROLE_MDB_PATH .. role_id
+    local ok, rsp = pcall(mdb_service.is_valid_path, bus, role_path)
+    if not ok or not rsp.Result then
+        return nil
+    end
     local role_obj = mdb.get_object(bus, role_path, ROLE_MDB_INTF)
     local role_privileges = role_obj.RolePrivilege
 
     local privilege = {}
-    privilege.ID = role_id
+    privilege.ID = role_id >= 15 and role_id + 1 or role_id
     privilege.Name = role_name
     privilege.DiagnosisEnabled = m.is_has_privilege(role_privileges, 'DiagnoseMgmt')
     privilege.QueryEnabled = m.is_has_privilege(role_privileges, 'ReadOnly')
@@ -148,7 +164,8 @@ function m.get_all_roles_privilege(role_name, privileges)
 
     -- 有用户管理权限的用户可以获取所有角色的权限
     local role_names = { 'Administrator', 'Operator', 'CommonUser', 'NoAccess', 'CustomRole1', 'CustomRole2',
-        'CustomRole3', 'CustomRole4' }
+        'CustomRole3', 'CustomRole4', 'CustomRole5', 'CustomRole6', 'CustomRole7', 'CustomRole8', 'CustomRole9',
+        'CustomRole10', 'CustomRole11', 'CustomRole12', 'CustomRole13', 'CustomRole14', 'CustomRole15', 'CustomRole16' }
     for _, name in ipairs(role_names) do
         all_roles_privilege.Privileges[#all_roles_privilege.Privileges + 1] = get_role_privilege(name)
     end
@@ -553,6 +570,77 @@ function m.check_login_interface_condition(interfaces, cur_interfaces, pwd, set_
         error(err)
     end
     return interfaces
+end
+
+local assigned_priv = {
+    QueryEnabled = "ReadOnly",
+    UserConfigEnabled = "UserMgmt",
+    ConfigureSelfEnabled = "ConfigureSelf",
+    BasicConfigEnabled = "BasicSetting"
+}
+
+local oem_priv = {
+    PowerControlEnabled = "PowerMgmt",
+    SecurityConfigEnabled = "SecurityMgmt",
+    RemoteControlEnabled = "KVMMgmt",
+    VMMEnabled = "VMMMgmt",
+    DiagnosisEnabled = "DiagnoseMgmt"
+}
+
+function m.get_role_privileges(privileges, type)
+    local priv_tab = {}
+    if type == 'Assigned' then
+        for key, value in pairs(assigned_priv) do
+            if privileges[key] then
+                table.insert(priv_tab, value)
+            end
+        end
+        -- 新建角色默认含有ReadOnly和ConfigureSelf
+        table.insert(priv_tab, "ReadOnly")
+        table.insert(priv_tab, "ConfigureSelf")
+        return priv_tab
+    elseif type == 'Oem' then
+        for key, value in pairs(oem_priv) do
+            if privileges[key] then
+                table.insert(priv_tab, value)
+            end
+        end
+        return priv_tab
+    end
+end
+
+-- 判断角色是否存在
+function m.check_role_exist(id)
+    id = tonumber(id)
+    -- id为非数字字符组成的字符串时tonumber返回nil，直接校验失败
+    if not id then
+        log:error('the type of value(%s) for id is invalid', tostring(id))
+        return false
+    end
+    -- 15无对应的实际角色id
+    if id == 15 then
+        return false
+    end
+    local role_id = id > 15 and id - 1 or id
+    if role_id > 20 or role_id == 1 then
+        log:error('the id(%u) of role is invalid', role_id)
+        return false
+    end
+    local path = '/bmc/kepler/AccountService/Roles/' .. role_id
+    local ok, rsp = pcall(mdb_service.is_valid_path, bus, path)
+    if not ok or not rsp.Result then
+        log:error('the id(%u) of role is invalid', role_id)
+        return false
+    end
+    return true
+end
+
+-- 获取实际角色id
+function m.get_act_role_id(id)
+    if not m.check_role_exist(id) then
+        error(custom_messages.PropertyValueOutOfRange(id, 'ID'))
+    end
+    return id > 15 and id - 1 or id
 end
 
 return m
