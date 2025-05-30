@@ -18,6 +18,9 @@ local m = {}
 -- 用户资源树
 local ACCOUNT_MDB_PATH <const> = '/bmc/kepler/AccountService/Accounts'
 local ACCOUNT_MDB_INTF <const> = 'bmc.kepler.AccountService.ManagerAccount'
+local ACCOUNT_POLICY_MDB_INTF<const> = 'bmc.kepler.AccountService.AccountPolicy'
+local LOCAL_ACCOUNT_POLICY_MDB_PATH<const> = '/bmc/kepler/AccountService/AccountPolicies/Local'
+local OEM_ACCOUNT_POLICY_MDB_PATH<const> = '/bmc/kepler/AccountService/AccountPolicies/OemAccount'
 
 -- 用户证书资源树
 local ACCOUNT_CERT_MDB_PATH<const> = '/bmc/kepler/AccountService/MultiFactorAuth/ClientCertificate/Certificates/%d'
@@ -393,6 +396,13 @@ function m.get_del_disable_reason(account_service, user_id)
     return cjson.null
 end
 
+local local_account_policy = mdb.get_object(bus, LOCAL_ACCOUNT_POLICY_MDB_PATH, ACCOUNT_POLICY_MDB_INTF)
+local oem_account_policy = mdb.get_object(bus, OEM_ACCOUNT_POLICY_MDB_PATH, ACCOUNT_POLICY_MDB_INTF)
+local account_visible_map = {
+    ['Local'] = local_account_policy.Visible,
+    ['OEM'] = oem_account_policy.Visible
+}
+
 function m.get_paths(accounts_paths, context)
     local paths = {}
 
@@ -400,9 +410,14 @@ function m.get_paths(accounts_paths, context)
     if have_user_mgmt then
         for _, path in ipairs(accounts_paths or {}) do
             local obj = mdb.get_object(bus, path, ACCOUNT_MDB_INTF)
-            if obj.AccountType == 'Local' then
+            if not account_visible_map[obj.AccountType] then
+                goto continue
+            end
+            local is_visible = account_visible_map[obj.AccountType]
+            if is_visible then
                 paths[#paths + 1] = path
             end
+            ::continue::
         end
     else
         paths = { ACCOUNT_MDB_PATH .. '/' .. context.AccountId }

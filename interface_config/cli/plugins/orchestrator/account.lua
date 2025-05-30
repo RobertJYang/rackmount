@@ -16,6 +16,9 @@ local IPMC_USER_PASSWORD_LEN<const> = 21
 -- 用户资源树
 local ACCOUNT_MDB_PATH<const> = '/bmc/kepler/AccountService/Accounts'
 local ACCOUNT_MDB_INTF<const> = 'bmc.kepler.AccountService.ManagerAccount'
+local ACCOUNT_POLICY_MDB_INTF<const> = 'bmc.kepler.AccountService.AccountPolicy'
+local LOCAL_ACCOUNT_POLICY_MDB_PATH<const> = '/bmc/kepler/AccountService/AccountPolicies/Local'
+local OEM_ACCOUNT_POLICY_MDB_PATH<const> = '/bmc/kepler/AccountService/AccountPolicies/OemAccount'
 
 local m = {}
 
@@ -123,6 +126,13 @@ local function is_have_user_mgmt(privileges)
     return false
 end
 
+local local_account_policy = mdb.get_object(bus, LOCAL_ACCOUNT_POLICY_MDB_PATH, ACCOUNT_POLICY_MDB_INTF)
+local oem_account_policy = mdb.get_object(bus, OEM_ACCOUNT_POLICY_MDB_PATH, ACCOUNT_POLICY_MDB_INTF)
+local account_visible_map = {
+    ['Local'] = local_account_policy.Visible,
+    ['OEM'] = oem_account_policy.Visible
+}
+
 ---获取当前BMC系统的所有本地用户的资源树路径，按照用户Id属性升序排列
 function m.get_paths(Context)
     local paths = {}
@@ -132,9 +142,14 @@ function m.get_paths(Context)
     local account_objs = mdb.get_sub_objects(bus, ACCOUNT_MDB_PATH, ACCOUNT_MDB_INTF)
     if have_user_mgmt then
         for path, account in pairs(account_objs) do
-            if account.AccountType == "Local" then
+            if not account_visible_map[account.AccountType] then
+                goto continue
+            end
+            local is_visible = account_visible_map[account.AccountType]
+            if is_visible then
                 tmp_paths[account.Id] = path
             end
+            ::continue::
         end
     else
         for path, account in pairs(account_objs) do

@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.96] 2025-05-29
+支持利用AccountPolicy中的Visible属性呈现用户
+
 ## [1.80.95] 2025-05-29
 刷新硬件身份度量需要同步刷新资产变更基准值
 

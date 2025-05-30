@@ -16,11 +16,21 @@ local os = require 'os'
 -- 用户资源树
 local ACCOUNT_MDB_PATH <const> = '/bmc/kepler/AccountService/Accounts'
 local ACCOUNT_MDB_INTF <const> = 'bmc.kepler.AccountService.ManagerAccount'
+local ACCOUNT_POLICY_MDB_INTF<const> = 'bmc.kepler.AccountService.AccountPolicy'
+local LOCAL_ACCOUNT_POLICY_MDB_PATH<const> = '/bmc/kepler/AccountService/AccountPolicies/Local'
+local OEM_ACCOUNT_POLICY_MDB_PATH<const> = '/bmc/kepler/AccountService/AccountPolicies/OemAccount'
 -- 时间资源树
 local TIME_MDB_PATH <const> = '/bmc/kepler/Managers'
 local TIME_MDB_INTF <const> = 'bmc.kepler.Managers.Time'
 
 local m = {}
+
+local local_account_policy = mdb.get_object(bus, LOCAL_ACCOUNT_POLICY_MDB_PATH, ACCOUNT_POLICY_MDB_INTF)
+local oem_account_policy = mdb.get_object(bus, OEM_ACCOUNT_POLICY_MDB_PATH, ACCOUNT_POLICY_MDB_INTF)
+local account_visible_map = {
+    ['Local'] = local_account_policy.Visible,
+    ['OEM'] = oem_account_policy.Visible
+}
 
 ---获取当前BMC系统的所有本地用户的用户名
 function m.get_users_name()
@@ -53,9 +63,14 @@ function m.get_count(Context)
     if have_user_mgmt then
         local account_objs = mdb.get_sub_objects(bus, ACCOUNT_MDB_PATH, ACCOUNT_MDB_INTF)
         for _, account in pairs(account_objs) do
-            if account.AccountType == "Local" then
+            if not account_visible_map[account.AccountType] then
+                goto continue
+            end
+            local is_visible = account_visible_map[account.AccountType]
+            if is_visible then
                 count = count + 1
             end
+            ::continue::
         end
     else
         count = 1
@@ -72,9 +87,14 @@ function m.get_paths(accounts_paths, context)
     if have_user_mgmt then
         for _, path in ipairs(accounts_paths or {}) do
             local obj = mdb.get_object(bus, path, ACCOUNT_MDB_INTF)
-            if obj.AccountType == 'Local' then
+            if not account_visible_map[obj.AccountType] then
+                goto continue
+            end
+            local is_visible = account_visible_map[obj.AccountType]
+            if is_visible then
                 paths[#paths+1] = path
             end
+            ::continue::
         end
     else
         paths = { ACCOUNT_MDB_PATH .. '/' .. context.AccountId }
