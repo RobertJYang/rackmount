@@ -179,7 +179,19 @@ local role_type_map = {
     CustomRole1 = 5,
     CustomRole2 = 6,
     CustomRole3 = 7,
-    CustomRole4 = 8
+    CustomRole4 = 8,
+    CustomRole5 = 9,
+    CustomRole6 = 10,
+    CustomRole7 = 11,
+    CustomRole8 = 12,
+    CustomRole9 = 13,
+    CustomRole10 = 14,
+    CustomRole11 = 15,
+    CustomRole12 = 16,
+    CustomRole13 = 17,
+    CustomRole14 = 18,
+    CustomRole15 = 19,
+    CustomRole16 = 20
 }
 
 local role_id_map = {
@@ -189,7 +201,19 @@ local role_id_map = {
     [5] = 'CustomRole1',
     [6] = 'CustomRole2',
     [7] = 'CustomRole3',
-    [8] = 'CustomRole4'
+    [8] = 'CustomRole4',
+    [9]  = 'CustomRole5',
+    [10] = 'CustomRole6',
+    [11] = 'CustomRole7',
+    [12] = 'CustomRole8',
+    [13] = 'CustomRole9',
+    [14] = 'CustomRole10',
+    [15] = 'CustomRole11',
+    [16] = 'CustomRole12',
+    [17] = 'CustomRole13',
+    [18] = 'CustomRole14',
+    [19] = 'CustomRole15',
+    [20] = 'CustomRole16'
 }
 
 local REMOTE_GROUP_INFT<const> = 'bmc.kepler.AccountService.RemoteGroup'

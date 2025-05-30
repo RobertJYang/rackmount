@@ -35,6 +35,157 @@
                             ]
                         }
                     }
+                },
+                {
+                    "Type": "POST",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "RoleId": {
+                                "Type": "string",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "CustomRole5",
+                                            "CustomRole6",
+                                            "CustomRole7",
+                                            "CustomRole8",
+                                            "CustomRole9",
+                                            "CustomRole10",
+                                            "CustomRole11",
+                                            "CustomRole12",
+                                            "CustomRole13",
+                                            "CustomRole14",
+                                            "CustomRole15",
+                                            "CustomRole16"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "Id": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Script",
+                                        "Formula": "if ReqBody.Id ~= nil and ReqBody.RoleId ~= ReqBody.Id then error(base_messages.PropertyValueNotInList(ReqBody.Id, 'Id')) end"
+                                    }
+                                ]
+                            },
+                            "AssignedPrivileges": {
+                                "Type": "array",
+                                "Validator": [
+                                    {
+                                        "Type": "Script",
+                                        "Formula": "AccountService/Roles/check_login_privilege.lua"
+                                    }
+                                ],
+                                "Items": {
+                                    "Type": "string",
+                                    "Validator": [
+                                        {
+                                            "Type": "Enum",
+                                            "Formula": [
+                                                "Login",
+                                                "ConfigureComponents",
+                                                "ConfigureSelf"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            },
+                            "OemPrivileges": {
+                                "Type": "array",
+                                "Items": {
+                                    "Type": "string",
+                                    "Validator": [
+                                        {
+                                            "Type": "Enum",
+                                            "Formula": [
+                                                "OemKvm",
+                                                "OemVmm",
+                                                "OemSecurityMgmt",
+                                                "OemPowerControl",
+                                                "OemDiagnosis"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#RoleCollection.RoleCollection",
+                        "@odata.id": "/redfish/v1/AccountService/Roles",
+                        "@odata.type": "#RoleCollection.RoleCollection",
+                        "Name": "Roles Collection",
+                        "Members@odata.count": "${Statements/GetMembersCount()}",
+                        "Members": "${Statements/GetMembers()}"
+                    },
+                    "Statements": {
+                        "GetMembersCount": {
+                            "Input": "${Statements/GetMembers()}",
+                            "Steps": [
+                                {
+                                    "Type": "Count"
+                                }
+                            ]
+                        },
+                        "GetMembers": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.role.get_role_members(Context)"
+                                },
+                                {
+                                    "Type": "L-Pair",
+                                    "Formula": "@odata.id"
+                                }
+                            ]
+                        },
+                        "GetRoleId": {
+                            "Input": "${ReqBody/RoleId}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.role.get_role_id(Input)"
+                                }
+                            ]
+                        },
+                        "GetAssignedPrivilegesVal": {
+                            "Input": "${ReqBody/AssignedPrivileges}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.role.get_bmc_privileges(Input, 'Assigned')"
+                                }
+                            ]
+                        },
+                        "GetOemPrivilegesVal": {
+                            "Input": "${ReqBody/OemPrivileges}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.role.get_bmc_privileges(Input)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/AccountService/Roles",
+                            "Interface": "bmc.kepler.AccountService.Roles",
+                            "Name": "New",
+                            "Params": [
+                                "${Statements/GetRoleId()}",
+                                "${Statements/GetAssignedPrivilegesVal()}",
+                                "${Statements/GetOemPrivilegesVal()}"
+                            ]
+                        }
+                    ]
                 }
             ]
         },
@@ -49,8 +200,9 @@
                     "RspBody": {
                         "@odata.context": "/redfish/v1/$metadata#Role.Role",
                         "@odata.id": "${Statements/GetOdataId()}",
-                        "@odata.type": "#Role.v1_0_2.Role",
+                        "@odata.type": "#Role.v1_3_3.Role",
                         "Id": "${Statements/GetId()}",
+                        "RoleId": "${Statements/GetId()}",
                         "Name": "User Role",
                         "IsPredefined": "${Statements/IsPredefined()}",
                         "AssignedPrivileges": "${Statements/GetAssignedPrivileges()}",
@@ -302,6 +454,40 @@
                             "CallIf": {
                                 "${ReqBody/OemPrivileges}": "#WITH"
                             }
+                        }
+                    ]
+                },
+                {
+                    "Type": "DELETE",
+                    "ResourceExist": {
+                        "${Statements/CheckRoleExist()}": true
+                    },
+                    "Statements": {
+                        "CheckRoleExist": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.role.check_role_exist(Uri.id)"
+                                }
+                            ]
+                        },
+                        "GetRoleId": {
+                            "Input": "${Uri/id}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.role.get_role_id(Input)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/AccountService/Roles/${Statements/GetRoleId()}",
+                            "Interface": "bmc.kepler.AccountService.Role",
+                            "Name": "Delete",
+                            "Params": []
                         }
                     ]
                 }

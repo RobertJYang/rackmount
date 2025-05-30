@@ -1,5 +1,7 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.99] 2025-05-30
+支持Rest/Redfish接口新增删除自定义用户角色
 
 ## [1.80.98] 2025-05-29
 支持Power资源新增修改电源冗余模式
