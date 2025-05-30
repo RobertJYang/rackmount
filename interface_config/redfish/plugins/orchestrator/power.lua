@@ -457,4 +457,53 @@ function m.set_energy_saving_mode(scene, expected_active_psu)
     return true
 end
 
+function m.get_power_mode_by_redundancy_mode(redundancy_mode)
+    if redundancy_mode == 'Sharing' then
+        return 'LoadBalancing'
+    elseif redundancy_mode == 'Failover' then
+        return 'Active/Standby'
+    end
+
+    return 'Unknown'
+end
+
+function m.get_activePSU_by_redundancy_set(chassis_id, power_paths, redundancy_mode, expected_standby_psu_table)
+    local ret = {}
+    if (redundancy_mode == 'Sharing') or (not power_paths) then
+        return ret
+    end
+    if not expected_standby_psu_table then
+        error(custom_msg.ModifyFailedMissingReqProperties('Redundancy/0/RedundancySet', 'Redundancy/0/RedundancySet'))
+    end
+
+    local prefix_str = "/redfish/v1/Chassis/" .. chassis_id .. "/Power#/PowerSupplies/"
+    local args = 'Redundancy/0/RedundancySet/0/@odata.id'
+    local odata_id
+    local expected_standby_psu_id_set = {}
+    for _, obj_standby_psu in pairs(expected_standby_psu_table) do
+        if not obj_standby_psu['@odata.id'] then
+            goto continue
+        end
+        if (#prefix_str >= #obj_standby_psu['@odata.id']) or
+            (prefix_str ~= string.sub(obj_standby_psu['@odata.id'], 1, #prefix_str)) then
+            error(custom_msg.InvalidOdataId(args, obj_standby_psu['@odata.id']))
+        end
+        odata_id = string.sub(obj_standby_psu['@odata.id'], #prefix_str + 1)
+        if odata_id:match("^%d+$") == nil then
+            error(custom_msg.InvalidOdataId(args, obj_standby_psu['@odata.id']))
+        end
+        expected_standby_psu_id_set[odata_id - '0' + 1] = true
+        ::continue::
+    end
+
+    for _, v in ipairs(power_paths) do
+        local obj = mdb.get_object(bus, v, 'bmc.kepler.Systems.PowerMgmt.OnePower')
+        if not expected_standby_psu_id_set[obj.SlotNumber] then
+            ret[#ret + 1] = obj.SlotNumber
+        end
+    end
+    
+    return ret
+end
+
 return m
