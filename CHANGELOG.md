@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.100] 2025-05-30
+增加Role资源ResourceExist校验逻辑
+
 ## [1.80.99] 2025-05-30
 支持Rest/Redfish接口新增删除自定义用户角色
 
