@@ -161,6 +161,24 @@ rackmount
 		<td>已支持</td>
 	</tr>
 	<tr>
+		<td>3-6</td>
+		<td>ActionResponseBody字段配置协议检查</td>
+		<td>ActionResponseBody字段只有redfish协议支持配置</td>
+		<td>已支持</td>
+	</tr>
+	<tr>
+		<td>3-7</td>
+		<td>ActionResponseBody字段配置对应URI检查</td>
+		<td>只有Actions类型的UrI才允许配置ActionResponseBody字段</td>
+		<td>已支持</td>
+	</tr>
+	<tr>
+		<td>3-8</td>
+		<td>ActionResponse与RspBody冲突检查</td>
+		<td>ActionResponse不能与RspBody共同使用</td>
+		<td>已支持</td>
+	</tr>	
+	<tr>
 		<td rowspan="4">脚本和插件检查</td>
 		<td>4-1</td>
 		<td>被调用的脚本存在性检查</td>
@@ -272,6 +290,43 @@ URI中的动态槽位号可以自行命名，请在引用时检查对应数据�
 ```
 - "Uri": "/redfish/v1/Chassis/:chassisid/PowerSubsystem/Oem/Huawei/PowerConverters",
 + "Uri": "/redfish/v1/Chassis/:chassisid/PowerSubsystem/Oem/{{OemIdentifier}}/PowerConverters", 
+```
+
+#### [Rule 3-6]: ActionResponseBody只有redfish协议支持配置
+错误提示示例：
+```
+=============reference errors found in file: <path>
+[Rule 3-6]:ActionResponseBody只有redfish协议支持配置, 错误值:xxx, 错误位置: xxx
+```
+请检查错误位置对应URI是否为redfish接口，只有redfish协议支持配置ActionResponseBody字段。修改示例：
+```
+- "ActionResponseBody": {},
++ "RspBody": {},
+```
+
+#### [Rule 3-7]: ActionResponseBody只允许配置到Actions的URI中
+错误提示示例：
+```
+=============reference errors found in file: <path>
+[Rule 3-7]: ActionResponseBody只允许配置到Actions的URI中, 错误值:xxx, 错误位置: xxx
+```
+请检查Url是否为Actions类型。修改示例：
+
+```
+- "Uri": "/redfish/v1/CertificateService/CertificateService.GenerateCSR",
++ "Uri": "/redfish/v1/CertificateService/Actions/CertificateService.GenerateCSR", 
+```
+
+#### [Rule 3-8]: 不允许同时定义ActionResponseBody和RspBody
+错误提示示例：
+```
+=============reference errors found in file: <path>
+[Rule 3-8]: 不允许同时定义ActionResponseBody和RspBody, 错误值:xxx, 错误位置: xxx
+```
+请检查该接口是否同时定义了RspBody和ActionResponseBody。修改示例：
+
+```
+- "RspBody": {},
 ```
 
 #### [Rule 4-3]: 被调用的插件函数存在性检查失败

@@ -523,6 +523,34 @@ class IntfRefChecker:
                     self.check_plugin_existence(step, step_location)
                     self.check_plugin_func_existence(step, step_location)
                     self.check_plugin_func_para_cnt(step, step_location)
+    
+    def check_action_rsp_body(self, parent):
+        if 'ActionResponseBody' in self.intf_json:
+            if self.check_component_name != 'redfish':
+                self.is_success = False
+                ep.print_errorlog('3-6', 
+                                  self.path, 
+                                  self.check_component_name, 
+                                  self.uri, 
+                                  self.intf_type, 
+                                  parent)
+            elif '/Actions/' not in self.uri:
+                self.is_success = False
+                ep.print_errorlog('3-7', 
+                                  self.path, 
+                                  'ActionResponseBody', 
+                                  self.uri, 
+                                  self.intf_type, 
+                                  parent)
+
+            elif 'RspBody' in self.intf_json:
+                self.is_success = False
+                ep.print_errorlog('3-8', 
+                                  self.path, 
+                                  'RspBody', 
+                                  self.uri, 
+                                  self.intf_type, 
+                                  self.get_obj_path('RspBody'))
 
     # check Interfaces字段下的合法性
     def check(self):
@@ -534,6 +562,7 @@ class IntfRefChecker:
         self.processing_flow = self.intf_json.get('ProcessingFlow', {})
         self.query = self.intf_json.get('Query', {})
         self.check_resource_exist()
+        self.check_action_rsp_body(self.get_obj_path('ActionResponseBody'))
         self.check_rsp_body(self.rsp_body, self.get_obj_path('RspBody'))
         self.check_req_body()
         self.check_statements()

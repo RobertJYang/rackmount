@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.101] 2025-05-30
+新增ActionResponse字段的校验规则
+
 ## [1.80.100] 2025-05-30
 增加Role资源ResourceExist校验逻辑
 
