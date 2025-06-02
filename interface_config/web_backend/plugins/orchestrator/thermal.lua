@@ -139,4 +139,12 @@ function m.get_single_expected_speed_ratio(speed, max_speed, coefficient)
     return 0
 end
 
+function m.get_duty_cycle(pwm, max_speed)
+    local duty_cycle
+    if max_speed ~= 0 then
+        duty_cycle  = math.ceil(pwm / max_speed * 100)
+    end
+    return duty_cycle
+end
+
 return m
