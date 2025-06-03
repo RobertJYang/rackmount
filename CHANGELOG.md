@@ -1,5 +1,9 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+
+## [1.80.103] 2025-06-03
+AccountService接口新增Oem属性支持配置框架通信配置
+
 ## [1.80.102] 2025-06-02
 支持web接口获取所有风扇duty
 
