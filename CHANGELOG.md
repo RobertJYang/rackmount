@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.102] 2025-06-02
+支持web接口获取所有风扇duty
+
 ## [1.80.101] 2025-05-30
 新增ActionResponse字段的校验规则
 
