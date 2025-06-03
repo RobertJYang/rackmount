@@ -1,6 +1,9 @@
 # Changelog
 All notable changes to this project will be documented in this file.
 
+## [1.80.104] 2025-05-30
+PrivilegeMap基础服务、通用硬件接口配置
+
 ## [1.80.103] 2025-06-03
 AccountService接口新增Oem属性支持配置框架通信配置
 
