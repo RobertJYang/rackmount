@@ -1,5 +1,7 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.105] 2025-06-03
+支持web界面显示优选的电源工作模式及主用电源列表
 
 ## [1.80.104] 2025-05-30
 PrivilegeMap基础服务、通用硬件接口配置
