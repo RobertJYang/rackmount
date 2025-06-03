@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.106] 2025-06-04
+Power支持Redfish新标准
+
 ## [1.80.105] 2025-06-03
 支持web界面显示优选的电源工作模式及主用电源列表
 

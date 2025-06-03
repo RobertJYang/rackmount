@@ -1,0 +1,293 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Chassis/:chassisid/PowerSubsystem/PowerSupplies/:powersuppliesid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true,
+                        "${Statements/IsValidPowerSuppliesId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#PowerSupplies.PowerSupplies",
+                        "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/PowerSubsystem/PowerSupplies/${Uri/powersuppliesid}",
+                        "@odata.type": "#PowerSupply.v1_6_0.PowerSupply",
+                        "Id": "${Uri/powersuppliesid}",
+                        "Name": "Power Supply ${Uri/powersuppliesid}",
+                        "FirmwareVersion": "${ProcessingFlow[2]/Destination/FirmwareVersion}",
+                        "LineInputStatus": "${Statements/LineInputStatus()}",
+                        "Manufacturer": "${ProcessingFlow[2]/Destination/Manufacturer}",
+                        "Model": "${ProcessingFlow[2]/Destination/Model}",
+                        "PartNumber": "${ProcessingFlow[2]/Destination/PartNumber}",
+                        "PowerSupplyType": "${ProcessingFlow[2]/Destination/PowerSupplyType}",
+                        "ProductionDate": "${ProcessingFlow[2]/Destination/ProductionDate}",
+                        "SerialNumber": "${ProcessingFlow[2]/Destination/SerialNumber}",
+                        "Metrics": {
+                            "odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/PowerSubsystem/PowerSupplies/${Uri/powersuppliesid}/Metrics"
+                        },
+                        "Status": {
+                            "State": "${ProcessingFlow[2]/Destination/WorkMode}",
+                            "Health": "${Statements/Health()}"
+                        }
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.chassisid)"
+                                }
+                            ]
+                        },
+                        "IsValidPowerSuppliesId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.powersupplies.is_valid_power_supplies_id(Uri.powersuppliesid)"
+                                }
+                            ]
+                        },
+                        "PowerSuppliesIdNum": {
+                            "Input": "${Uri/powersuppliesid}",
+                            "Steps": [
+                                {
+                                    "Type": "Convert",
+                                    "Formula": "StringToNumber"
+                                }
+                            ]
+                        },
+                        "Health": {
+                            "Input": "${ProcessingFlow[3]/Destination/Health}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": "OK"
+                                        },
+                                        {
+                                            "Case": 1,
+                                            "To": "Warning"
+                                        },
+                                        {
+                                            "Case": 2,
+                                            "To": "Warning"
+                                        },
+                                        {
+                                            "Case": 3,
+                                            "To": "Critical"
+                                        },
+                                        {
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "LineInputStatus": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if ProcessingFlow[3].Destination.LossOfInput ~= 0 then return 'LossOfInput' elseif ProcessingFlow[3].Destination.InputVoltageFault ~= 0 then return 'OutOfRange' else return 'Normal' end"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.PowerMgmt.OnePower",
+                                {
+                                    "SlotNumber": "${Statements/PowerSuppliesIdNum()}"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.PowerMgmt.OnePower",
+                            "Destination": {
+                                "FirmwareVersion": "FirmwareVersion",
+                                "Manufacturer": "Manufacturer",
+                                "Model": "Model",
+                                "PartNumber": "PartNumber",
+                                "PowerSupplyType": "PowerSupplyType",
+                                "ProductionDate": "ProductionDate",
+                                "SerialNumber": "SerialNumber",
+                                "WorkMode": "WorkMode"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.PowerMgmt.OnePower.Status",
+                            "Destination": {
+                                "Health": "Health",
+                                "InputVoltageFault": "InputVoltageFault",
+                                "LossOfInput": "LossOfInput"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Chassis/:chassisid/PowerSubsystem/PowerSupplies/:powersuppliesid/Metrics",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true,
+                        "${Statements/IsValidPowerSuppliesId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#PowerSupplyMetrics.PowerSupplyMetrics",
+                        "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/PowerSubsystem/PowerSupplies/${Uri/powersuppliesid}/Metrics",
+                        "@odata.type": "#PowerSupplyMetrics.v1_6_0.PowerSupplyMetrics",
+                        "Id": "Metrics",
+                        "Name": "Metrics for Power Supply ${Uri/powersuppliesid}",
+                        "InputCurrentAmps": {
+                            "DataSourceUri": "${Statements/GetInputCurrentAmps()[1]}",
+                            "Reading": "${Statements/GetInputCurrentAmps()[2]}"
+                        },
+                        "InputPowerWatts": {
+                            "DataSourceUri": "${Statements/GetInputPowerWatts()[1]}",
+                            "Reading": "${Statements/GetInputPowerWatts()[2]}"
+                        },
+                        "InputVoltage": {
+                            "DataSourceUri": "${Statements/GetInputVoltage()[1]}",
+                            "Reading": "${Statements/GetInputVoltage()[2]}"
+                        },
+                        "OutputPowerWatts": {
+                            "DataSourceUri": "${Statements/GetOutputPowerWatts()[1]}",
+                            "Reading": "${Statements/GetOutputPowerWatts()[2]}"
+                        },
+                        "RailPowerWatts": "${Statements/GetRailPowerWatts()}",
+                        "RailVoltage": "${Statements/GetRailVoltage()}",
+                        "TemperatureCelsius": {
+                            "DataSourceUri": "${Statements/GetTemperatureCelsius()[1]}",
+                            "Reading": "${Statements/GetTemperatureCelsius()[2]}"
+                        },
+                        "Status": {
+                            "State": "${Statements/GetStatus()[1]}",
+                            "Health": "${Statements/GetStatus()[2]}"
+                        }
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.chassisid)"
+                                }
+                            ]
+                        },
+                        "IsValidPowerSuppliesId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.powersupplies.is_valid_power_supplies_id(Uri.powersuppliesid)"
+                                }
+                            ]
+                        },
+                        "GetInputCurrentAmps": {
+                            "Input": "${ProcessingFlow[1]/Destination/SensorList}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.powersupplies.get_input_current_amps(Uri.chassisid, Uri.powersuppliesid, Input)"
+                                }
+                            ]
+                        },
+                        "GetInputPowerWatts": {
+                            "Input": "${ProcessingFlow[1]/Destination/SensorList}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.powersupplies.get_input_power_watts(Uri.chassisid, Uri.powersuppliesid, Input)"
+                                }
+                            ]
+                        },
+                        "GetInputVoltage": {
+                            "Input": "${ProcessingFlow[1]/Destination/SensorList}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.powersupplies.get_input_voltage(Uri.chassisid, Uri.powersuppliesid, Input)"
+                                }
+                            ]
+                        },
+                        "GetOutputPowerWatts": {
+                            "Input": "${ProcessingFlow[1]/Destination/SensorList}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.powersupplies.get_output_power_watts(Uri.chassisid, Uri.powersuppliesid, Input)"
+                                }
+                            ]
+                        },
+                        "GetRailPowerWatts": {
+                            "Input": "${ProcessingFlow[1]/Destination/SensorList}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.powersupplies.get_rail_power_watts(Uri.chassisid, Uri.powersuppliesid, Input)"
+                                }
+                            ]
+                        },
+                        "GetRailVoltage": {
+                            "Input": "${ProcessingFlow[1]/Destination/SensorList}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.powersupplies.get_rail_voltage(Uri.chassisid, Uri.powersuppliesid, Input)"
+                                }
+                            ]
+                        },
+                        "GetTemperatureCelsius": {
+                            "Input": "${ProcessingFlow[1]/Destination/SensorList}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.powersupplies.get_temperature_celsius(Uri.chassisid, Uri.powersuppliesid, Input)"
+                                }
+                            ]
+                        },
+                        "GetStatus": {
+                            "Input": "${ProcessingFlow[1]/Destination/SensorList}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.powersupplies.get_status(Uri.chassisid, Uri.powersuppliesid, Input)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Chassis/1/Sensors",
+                            "Interface": "bmc.kepler.Chassis.Sensors",
+                            "Name": "GetThresholdSensorList",
+                            "Params": [],
+                            "Destination": {
+                                "SensorList": "SensorList"
+                            }
+                        }
+                    ]
+
+                }
+            ]
+        }
+    ]
+}
