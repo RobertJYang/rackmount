@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.109] 2025-06-04
+支持硬盘接口获取硬盘固件版本属性
+
 ## [1.80.108] 2025-06-04
 web页面显示SN
 
