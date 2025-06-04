@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.107] 2025-06-04
+PrivilegeMap基础服务、通用硬件接口配置修改
+
 ## [1.80.106] 2025-06-04
 Power支持Redfish新标准
 
