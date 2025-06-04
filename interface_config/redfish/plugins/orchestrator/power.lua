@@ -371,6 +371,70 @@ function m.get_redundancy(device_specication, expect_mode, expected_active_psu)
     return redundancy
 end
 
+function m.is_power_presence(slot_number)
+    local id = tonumber(slot_number)
+    local onepower_path = bus:call('bmc.kepler.maca', '/bmc/kepler/MdbService', 'bmc.kepler.Mdb', 'GetPath',
+    'a{ss}ssb', context.new(), "bmc.kepler.Systems.PowerMgmt.OnePower",
+    json.encode({SlotNumber = id}), false)
+    if onepower_path == '' then
+        return false
+    end
+    return true
+end
+
+function m.get_redundancy_group(max_psu_num)
+    local redundancy_set = cjson.json_object_new_array()
+    for i = 1, max_psu_num, 1 do
+        if m.is_power_presence(i) then
+            redundancy_set[#redundancy_set + 1] = cjson.json_object_new_object()
+            redundancy_set[#redundancy_set]["@odata.id"] =
+                string.format("/redfish/v1/Chassis/1/Power#/PowerSupplies/%s", i)
+        end
+    end
+    return redundancy_set
+end
+
+function m.get_powersupply_redundancy(device_specication, expect_mode, expected_active_psu)
+    local max_psu_num = 0
+    for _, tab in ipairs(device_specication) do
+        if tab[1] == 'Psu' then
+            max_psu_num = tab[2]
+        end
+    end
+    local health_code = m.get_chassis_ps_component_health()
+    local redundancy = cjson.json_object_new_array()
+    redundancy[1] = cjson.json_object_new_object()
+    if expect_mode == "LoadBalancing" then
+        redundancy[1]["RedundancyType"] = "Sharing"
+        redundancy[1]["MaxSupportedInGroup"] = max_psu_num
+        redundancy[1]["MinNeededInGroup"] = 1
+        redundancy[1]["RedundancyGroup"] = cjson.json_object_new_array()
+        redundancy[1]["RedundancyGroup"] = m.get_redundancy_group(max_psu_num)
+        redundancy[1]["Status"] = cjson.json_object_new_object()
+        redundancy[1]["Status"]["State"] = health_code ~= 0 and "Disabled" or "Enabled"
+        redundancy[1]["Status"]["Health"] = health[health_code]
+    elseif expect_mode == "Active/Standby" then
+        redundancy[1] = cjson.json_object_new_object()
+        redundancy[1]["RedundancyType"] = "Failover"
+        redundancy[1]["MaxSupportedInGroup"] = max_psu_num
+        redundancy[1]["MinNeededInGroup"] = 1
+        redundancy[1]["RedundancyGroup"] = cjson.json_object_new_array()
+        redundancy[1]["RedundancyGroup"] = m.get_redundancy_group(max_psu_num)
+        redundancy[1]["Status"] = cjson.json_object_new_object()
+        redundancy[1]["Status"]["State"] = health_code ~= 0 and "Disabled" or "Enabled"
+        redundancy[1]["Status"]["Health"] = health[health_code]
+    end
+
+    return redundancy
+end
+
+function m.get_status(expect_mode)
+    local health_code = m.get_chassis_ps_component_health()
+    State = health_code ~= 0 and "Disabled" or "Enabled"
+    Health = health[health_code]
+    return {State, Health}
+end
+
 local function get_object(mdb, bus, path, interface)
     local ok, obj = pcall(function()
         return mdb.get_object(bus, path, interface)

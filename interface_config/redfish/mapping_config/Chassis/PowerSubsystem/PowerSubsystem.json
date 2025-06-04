@@ -20,6 +20,15 @@
                                     "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/PowerSubsystem/Oem/{{OemIdentifier}}/PowerConverters"
                                 }
                             }
+                        },
+                        "CapacityWatts": "${Statements/GetPowerCapacityWatts()}",
+                        "PowerSupplyRedundancy": "${Statements/GetPowerSupplyRedundancy()}",
+                        "PowerSupplies": {
+                            "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/PowerSubsystem/PowerSupplies"
+                        },
+                        "Status": {
+                            "State": "${Statements/GetStatus()[1]}",
+                            "Health": "${Statements/GetStatus()[2]}"
                         }
                     },
                     "Statements": {
@@ -30,8 +39,57 @@
                                     "Formula": "utils.is_valid_system_id(Uri.chassisid)"
                                 }
                             ]
+                        },
+                        "GetPowerCapacityWatts": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.systemoverview.get_power_capacity_watts(ProcessingFlow[1].Destination.PowerMgmtList)"
+                                }
+                            ]
+                        },
+                        "GetPowerSupplyRedundancy": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.power.get_powersupply_redundancy(ProcessingFlow[3].Destination.DeviceSpecication, ProcessingFlow[2].Destination.PowerWorkingMode)"
+                                }
+                            ]
+                        },
+                        "GetStatus": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.power.get_status(ProcessingFlow[2].Destination.PowerWorkingMode)"
+                                }
+                            ]
                         }
-                    }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/PowerMgmt",
+                            "Destination": {
+                                "Members": "PowerMgmtList"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/PowerStrategy",
+                            "Interface": "bmc.kepler.Systems.PowerStrategy",
+                            "Destination": {
+                                "PowerWorkingMode": "PowerWorkingMode"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Chassis/1",
+                            "Interface": "bmc.kepler.Chassis",
+                            "Destination": {
+                                "DeviceSpecication": "DeviceSpecication"
+                            }
+                        }
+                    ]
                 }
             ]
         }
