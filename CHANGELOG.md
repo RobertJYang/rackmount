@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.108] 2025-06-04
+web页面显示SN
+
 ## [1.80.107] 2025-06-04
 PrivilegeMap基础服务、通用硬件接口配置修改
 
