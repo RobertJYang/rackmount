@@ -2,6 +2,29 @@
     local LEVEL_NORMAL = 0
     local LEVEL_WARNING = 1
     local LEVEL_CRITICAL = 2
+    local VENDER_LSI = 0
+    local VENDER_PMC = 1
+    local VENDER_HUAWEI = 2
+    local PMC_3152_8I_SMART_RAID = 64
+    local PMC_2100_8I_SMART_HBA = 65
+    local HI1880_SP186_M_16i = 96
+    local HI1880_SP186_M_8i = 113
+    local function dal_test_controller_vendor(type_id, vendor_id)
+        if vendor_id == VENDER_LSI then
+            if type_id < PMC_3152_8I_SMART_RAID then
+                return true
+            end 
+        elseif vendor_id == VENDER_PMC then
+            if type_id == PMC_3152_8I_SMART_RAID or type_id == PMC_2100_8I_SMART_HBA  then
+                return true
+            end
+        elseif vendor_id == VENDER_HUAWEI then
+            if type_id >= HI1880_SP186_M_16i and type_id <= HI1880_SP186_M_8i then
+                return true
+            end
+        end
+        return false
+    end
     local function get_logical_drive_raid_level(raid_level)
         -- 0: RAID0
         -- 1: RAID1
@@ -240,7 +263,20 @@
             return 'No'
         else
             return 'N/A'
-        end 
+        end
+    end
+    -- 查看CacheCade逻辑盘关联的普通逻辑盘列表
+    local function get_logical_drive_sscd_accociated_ld_list(associated_volumes)
+        if #associated_volumes <= 0 then
+            return 'N/A'
+        end
+
+        local ld_list = ''
+        for _, id in ipairs(associated_volumes) do
+            ld_list = ld_list .. tostring(id) .. ','
+        end
+
+        return ld_list:sub(1, -2)
     end
     -- 组成逻辑盘的物理盘
     local function get_pd_list_participating_in_ld(pd_list)
@@ -268,7 +304,47 @@
             return str_res:sub(1, #str_res - 1)
         end
     end
-
+    -- 逻辑盘的加速方法
+    local function get_logical_drive_accelerator(acceleration_method)
+        if acceleration_method == 1 then
+            return 'None'
+        elseif acceleration_method == 2 then
+            return 'ControllerCache'
+        elseif acceleration_method == 3 then
+            return 'IPBypass'
+        elseif acceleration_method == 4 then
+            return 'maxCache'
+        else
+            return 'Unknown'
+        end
+    end
+    -- 逻辑盘的缓存行大小
+    local function get_logical_drive_cache_line_size(cacheline_sizekib)
+        if cacheline_sizekib == 1 then
+            return '64KB'
+        elseif cacheline_sizekib == 4 then
+            return '256KB'
+        else
+            return 'Unknown'
+        end
+    end
+    -- 逻辑盘的重构状态
+    local function get_rebuild_state(rebuild_state, rebuild_progress)
+        if rebuild_state == 0xFF then
+            return 'N/A'
+        end
+        if rebuild_state == 0 then
+            return 'No'
+        elseif rebuild_state == 1 then
+            if rebuild_progress == 0xFF then
+                return "Yes (Unknown Progress)"
+            else
+                return string.format("%s (%d%%)", "Yes", rebuild_progress)
+            end
+        else
+            return 'Unknown'
+        end
+    end
     -- 获取span depth
     local function get_ld_span_depth(disk_array_list)
         local depth = 0
@@ -309,19 +385,35 @@
         echo('Number of drives per span                : ' .. get_drive_number_per_span(item) .. '\n')
         echo('Strip Size                               : ' .. get_logical_drive_strip_size(item.OptimumIOSizeBytes) .. '\n')
         echo('Total Size                               : ' .. get_capacity(item.CapacityBytes) .. '\n')
-        echo('Disk Cache Policy                        : ' .. get_logical_drive_disk_cache_state(item.DriveCachePolicy) .. '\n')
-        echo('Init State                               : ' .. get_logical_drive_init_state(item.InitializationMode) .. '\n')
-        echo('Consistency Checking                     : ' .. get_logical_drive_cc_state(item.ConsistencyCheck) .. '\n')
-        echo('BGI Enabled                              : ' .. get_logical_drive_bgi_state(item.BGIEnable) .. '\n')
+        if dal_test_controller_vendor(item.TypeId, VENDER_PMC) == false then
+            echo('Disk Cache Policy                        : ' .. get_logical_drive_disk_cache_state(item.DriveCachePolicy) .. '\n')
+            if dal_test_controller_vendor(item.TypeId, VENDER_LSI) then
+                echo('Init State                               : ' .. get_logical_drive_init_state(item.InitializationMode) .. '\n')
+                echo('Consistency Checking                     : ' .. get_logical_drive_cc_state(item.ConsistencyCheck) .. '\n')
+                echo('BGI Enabled                              : ' .. get_logical_drive_bgi_state(item.BGIEnable) .. '\n')
+            end
+        end
         echo('Bootable                                 : ' .. get_drive_bootable(item.BootEnable) .. '\n')
         echo('Boot Priority                            : ' .. get_drive_boot_priority(item.BootPriority) .. '\n')
-        echo('Used for Secondary Cache                 : ' .. get_logical_drive_isSSCD(item.SSDCachecadeVolume) .. '\n')
-        if item.SSDCachecadeVolume == 0 then
-            echo('SSCD Caching Enable                      : ' .. get_logical_drive_sscd_caching_enable(item.SSDCachingEnable) .. '\n')
+        if dal_test_controller_vendor(item.TypeId, VENDER_HUAWEI) == false then
+            echo('Uesd for Secondary Cache                     : ' .. get_logical_drive_isSSCD(item.SSDCachecadeVolume) .. '\n')
+            if item.SSDCachecadeVolume == 0 then
+                echo('SSCD Caching Enable                      : ' .. get_logical_drive_sscd_caching_enable(item.SSDCachingEnable) .. '\n')
+            end
+            if item.SSDCachecadeVolume == 1 then
+                echo('SSCD Associated LD List(ID#)             : ' .. get_logical_drive_sscd_accociated_ld_list(item.AssociatedVolumes) .. '\n')
+            end
         end
         echo('OS Letter                                : ' .. item.OSDriveName  .. '\n')
         echo('PD participating in LD (ID#)             : ' .. get_pd_list_participating_in_ld(item.RefDriveList)  .. '\n')
         echo('Dedicated Hot Spare PD (ID#)             : ' .. get_ld_hotspare_list(item.HotSpareDriveList) .. '\n')
+        if dal_test_controller_vendor(item.TypeId, VENDER_PMC) then
+            echo('Acceleration Method                      : ' .. get_logical_drive_accelerator(item.AccelerationMethod) .. '\n')
+            if item.SSDCachecadeVolume ~= 0 then
+                echo('Cache Line Size                          : ' .. get_logical_drive_cache_line_size(item.CacheLineSizeKib) .. '\n')
+            end
+            echo('Rebuild in Progress                      : ' .. get_rebuild_state(item.RebuildState, item.RebuildProgress) .. '\n')
+        end
         echo('----------------------------------------------------------------------\n\n')
     end
     if not ControllerList or #ControllerList == 0 then
