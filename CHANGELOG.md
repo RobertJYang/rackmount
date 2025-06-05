@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.111] 2025-06-05
+PrivilegeMap接口配置修改
+
 ## [1.80.110] 2025-06-04
 修复WEB页面FRU信息排列乱序问题
 
