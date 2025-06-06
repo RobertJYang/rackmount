@@ -148,7 +148,7 @@ local function get_role_privilege(role_name)
 end
 
 ---获取所有角色的权限
----@param role_name string 当前用户的角色
+---@param role_name table 当前用户的角色
 ---@param privileges table 当前用户的所有权限
 function m.get_all_roles_privilege(role_name, privileges)
     local all_roles_privilege = { Count = 0, Privileges = {} }
@@ -157,11 +157,12 @@ function m.get_all_roles_privilege(role_name, privileges)
 
     -- 没有用户管理权限的用户只能获取该用户本身的角色权限
     if not is_has_privilege then
-        all_roles_privilege.Privileges[#all_roles_privilege.Privileges + 1] = get_role_privilege(role_name)
-        all_roles_privilege.Count = #all_roles_privilege.Privileges
+        for _, role in pairs(role_name) do
+            all_roles_privilege.Privileges[#all_roles_privilege.Privileges + 1] = get_role_privilege(role)
+            all_roles_privilege.Count = #all_roles_privilege.Privileges
+        end
         return all_roles_privilege
     end
-
     -- 有用户管理权限的用户可以获取所有角色的权限
     local role_names = { 'Administrator', 'Operator', 'CommonUser', 'NoAccess', 'CustomRole1', 'CustomRole2',
         'CustomRole3', 'CustomRole4', 'CustomRole5', 'CustomRole6', 'CustomRole7', 'CustomRole8', 'CustomRole9',
