@@ -143,7 +143,9 @@ function m.set_dedicated_vlan(enabled, vlan_id)
     if enabled == nil and vlan_id ~= nil and vlan_id ~= 0 then
         return {true, vlan_id, 1}
     end
-
+    if enabled == nil and vlan_id ~= nil and vlan_id == 0 then
+        return {true, vlan_id, 1}
+    end
     return {enabled, vlan_id, 1}
 end
 
