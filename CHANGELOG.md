@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.113] 2025-06-06
+修复ldap配置不同权限组时登录后只能获取一个权限组的问题
+
 ## [1.80.112] 2025-06-05
 修复npu信息接口的温度、使用率属性异常值没有显示为null
 
