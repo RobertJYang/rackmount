@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.112] 2025-06-05
+修复npu信息接口的温度、使用率属性异常值没有显示为null
+
 ## [1.80.111] 2025-06-05
 PrivilegeMap接口配置修改
 
