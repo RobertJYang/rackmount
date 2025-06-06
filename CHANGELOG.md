@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.114] 2025-06-06
+修复关闭专用网口Vlan后设置Vlanid非法值未报错的问题
+
 ## [1.80.113] 2025-06-06
 修复ldap配置不同权限组时登录后只能获取一个权限组的问题
 
