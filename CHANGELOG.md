@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.116] 2025-06-07
+PrivilegeMap补齐
+
 ## [1.80.115] 2025-06-06
 PrivilegeMap补齐
 
