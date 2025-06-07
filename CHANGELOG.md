@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.117] 2025-06-07
+并行升级支持redfish接口
+
 ## [1.80.116] 2025-06-07
 PrivilegeMap补齐
 
