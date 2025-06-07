@@ -214,4 +214,16 @@ function m.get_oem_firmware_inventory_info(fw_info)
     return data
 end
 
+function m.get_packages(params)
+    local res, package, options = {}, {}, nil
+    for _, param in pairs(params) do
+        options = {}
+        options['TransferProtocol'] = param.TransferProtocol
+        options['SystemId'] = param.SystemId
+        package = {param.ImageURI, options}
+        res[#res + 1] = package
+    end
+    return res
+end
+
 return m
