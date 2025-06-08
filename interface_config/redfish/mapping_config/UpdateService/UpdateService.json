@@ -54,7 +54,8 @@
                                 "DowngradeDisabled": "${Statements/GetDowngradeDisabled()}",
                                 "SyncUpdateState": null,
                                 "BiosUpdateState": "${Statements/GetBiosUpdateState()}",
-                                "ParallelSupported": "${ProcessingFlow[7]/Destination/ParallelSupported}"
+                                "ParallelSupported": "${ProcessingFlow[7]/Destination/ParallelSupported}",
+                                "FirmwareToTakeEffect": "${Statements/GetTakeEffect()}"
                             }
                         }
                     },
@@ -104,6 +105,15 @@
                                 {
                                     "Type": "Script",
                                     "Formula": "if not ProcessingFlow[5] or ProcessingFlow[5].Destination.DowngradeAllowed then return false end return true"
+                                }
+                            ]
+                        },
+                        "GetTakeEffect": {
+                            "Input": "${ProcessingFlow[8]/Destination/PendingFirmwareList}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.update_service.get_take_effect(Input)"
                                 }
                             ]
                         }
@@ -178,6 +188,16 @@
                             "Interface": "bmc.kepler.UpdateService",
                             "Destination": {
                                 "ParallelSupported": "ParallelSupported"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/UpdateService",
+                            "Interface": "bmc.kepler.UpdateService",
+                            "Name": "GetPendingFirmwareList",
+                            "Params": [],
+                            "Destination": {
+                                "PendingFirmwareList": "PendingFirmwareList"
                             }
                         }
                     ]
@@ -554,6 +574,15 @@
                         }
                     },
                     "Statements": {
+                        "FilePathCheck": {
+                            "Input": "${ProcessingFlow[1]/Destination/Result}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.update_service.parallel_update_protocol_check(ReqBody.Packages, Input)"
+                                }
+                            ]
+                        },
                         "GetPackages": {
                             "Input": "${ReqBody/Packages}",
                             "Steps": [                                
@@ -566,6 +595,23 @@
                     },
                     "ProcessingFlow": [
                         {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/1/Security/File",
+                            "Interface": "bmc.kepler.Managers.Security.File",
+                            "Name": "IsPermitted",
+                            "Params": [
+                                "${ReqBody/Packages[#INDEX]/ImageURI}",
+                                "rw"
+                            ],
+                            "Foreach": "${ReqBody/Packages}",
+                            "Destination": {
+                                "Result": "Result[#INDEX]"
+                            },
+                            "CallIf": {
+                                "${ReqBody/Packages[1]}": "#WITH"
+                            }
+                        },
+                        {
                             "Type": "Task",
                             "Path": "/bmc/kepler/UpdateService",
                             "Interface": "bmc.kepler.UpdateService",
@@ -576,6 +622,10 @@
                             ],
                             "Destination": {
                                 "TaskId": "TaskId"
+                            },
+                            "CallIf": {
+                                "${ReqBody/Packages[1]}": "#WITH",
+                                "${Statements/FilePathCheck()}": true
                             }
                         }
                     ]

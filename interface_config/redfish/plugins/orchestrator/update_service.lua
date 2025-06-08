@@ -86,6 +86,15 @@ function m.protocal_check(uri, protocol, is_permitted, raise_error)
     return true
 end
 
+function m.parallel_update_protocol_check(packages, results)
+    for index, package in ipairs(packages) do
+        if not m.protocal_check(package.ImageURI, package.TransferProtocol, results[index], true) then
+            return false
+        end
+    end
+    return true
+end
+
 function m.get_boards(paths)
     local boards = {}
     for _, v in ipairs(paths) do
@@ -222,6 +231,36 @@ function m.get_packages(params)
         options['SystemId'] = param.SystemId
         package = {param.ImageURI, options}
         res[#res + 1] = package
+    end
+    return res
+end
+
+function m.get_active_policy(policy)
+    if not policy or #policy == 0 then
+        return {}
+    end
+    local res
+    -- 如果有重复值也当作一个值处理
+    -- 同时传入两个策略则直接取值ResetAC
+    for _, value in pairs(policy) do
+        if not res then
+            res = value
+        elseif res ~= policy then
+            res = 'ResetAC'
+            break
+        end
+    end
+
+    return {ActivationControl = res}
+end
+
+function m.get_take_effect(effects)
+    local res = cjson.json_object_new_array()
+    local object
+    for _, value in pairs(effects) do
+        object = cjson.json_object_new_object()
+        object['FirmwareType'] = value.Firmware
+        res[#res + 1] = object
     end
     return res
 end

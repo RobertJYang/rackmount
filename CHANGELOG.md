@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.120] 2025-06-08
+新增并行生效与升级资源协作接口
+
 ## [1.80.119] 2025-06-08
 支持openUBMC显示BMCSDK的版本号
 
