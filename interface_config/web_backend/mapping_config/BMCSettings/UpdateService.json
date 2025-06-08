@@ -15,7 +15,9 @@
                         },
                         "UpgradeResource": "${Statements/UpgradeResource()}",
                         "UpdatingFlag": "${Statements/GetValidTaskInfo()[1]}",
-                        "UpgradeUrl": "${Statements/GetValidTaskInfo()[2]}"
+                        "UpgradeUrl": "${Statements/GetValidTaskInfo()[2]}",
+                        "UpgradeMode": "${ProcessingFlow[6]/Destination/UpgradeMode}",
+                        "ActiveUrl": "${Statements/GetValidActiveTaskUrl()}"
                     },
                     "Statements": {
                         "GetValidTaskInfo": {
@@ -54,6 +56,15 @@
                                 {
                                     "Type": "Plugin",
                                     "Formula": "orchestrator.upgrade.get_upgrade_resource(ProcessingFlow[1].Destination.ActiveVersion, Input)"
+                                }
+                            ]
+                        },
+                        "GetValidActiveTaskUrl": {
+                            "Input": "${ProcessingFlow[7]/Destination/Members}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.upgrade.get_active_task_uri(Input)"
                                 }
                             ]
                         }
@@ -97,6 +108,25 @@
                         {
                             "Type": "List",
                             "Path": "/bmc/kepler/UpdateService/TaskService/Tasks",
+                            "Interface": "bmc.kepler.TaskService.Task",
+                            "Params": [
+                                1
+                            ],
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/UpdateService",
+                            "Interface": "bmc.kepler.UpdateService",
+                            "Destination": {
+                                "UpgradeMode": "UpgradeMode"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/UpdateService/FirmwareActive/TaskService/Tasks",
                             "Interface": "bmc.kepler.TaskService.Task",
                             "Params": [
                                 1
@@ -377,6 +407,175 @@
                         }
                     },
                     "Reauth": "${ReqBody/ReauthKey}"
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/BMCSettings/UpdateService/UpdateProgress",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "UpgradeMode": "${ProcessingFlow[1]/Destination/UpgradeMode}",
+                        "UpgradeTasks": "${Statements/GetUpgradeTasks()}"
+                    },
+                    "Statements": {
+                        "GetUpgradeTasks": {
+                            "Input": "${ProcessingFlow[1]/Destination/UpgradeTasks}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.firmware_update.get_upgrade_progress(Input)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/UpdateService",
+                            "Interface": "bmc.kepler.UpdateService",
+                            "Name": "GetUpdateProgress",
+                            "Params": [],
+                            "Destination": {
+                                "UpgradeMode": "UpgradeMode",
+                                "UpgradeTasks": "UpgradeTasks"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/BMCSettings/UpdateService/PendingFirmwareList",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "PendingFirmwareList": "${Statements/GetPendingFirmwareList()}"
+                    },
+                    "Statements": {
+                        "GetPendingFirmwareList": {
+                            "Input": "${ProcessingFlow[1]/Destination/PendingFirmwareList}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.firmware_update.get_pending_list(Input)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/UpdateService",
+                            "Interface": "bmc.kepler.UpdateService",
+                            "Name": "GetPendingFirmwareList",
+                            "Params": [],
+                            "Destination": {
+                                "PendingFirmwareList": "PendingFirmwareList"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/BMCSettings/UpdateService/ParallelUpdate",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "FilePath": {
+                                "Required": true,
+                                "Type": "string"
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "GetPackages": {
+                            "Input": "${ReqBody/FilePath}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.firmware_update.get_packages(Input)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/UpdateService",
+                            "Interface": "bmc.kepler.UpdateService",
+                            "Name": "ParallelUpdate",
+                            "Params": [
+                                {},
+                                "${Statements/GetPackages()}"
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/BMCSettings/UpdateService/StartActive",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "ActivationActions": {
+                                "Type": "array",
+                                "Items": {
+                                    "Type": "string",
+                                    "Validator": [
+                                        {
+                                            "Type": "Enum",
+                                            "Formula": [
+                                                "ResetBMC",
+                                                "PowerOff"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "GetActivePolicy": {
+                            "Input": "${ReqBody/ActivationActions}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.firmware_update.get_active_policy(Input)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/UpdateService/FirmwareActive",
+                            "Interface": "bmc.kepler.UpdateService.FirmwareActive",
+                            "Name": "StartActiveWithPolicy",
+                            "Params": [
+                                255,
+                                "${Statements/GetActivePolicy()}"
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            }
+                        }
+                    ]
                 }
             ]
         }

@@ -5,14 +5,47 @@
             "Interfaces": [
                 {
                     "Type": "POST",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "ActivationControl": {
+                                "Type": "array",
+                                "Items": {
+                                    "Type": "string",
+                                    "Validator": [
+                                        {
+                                            "Type": "Enum",
+                                            "Formula": [
+                                                "ResetBMC",
+                                                "PowerOff"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "GetActivePolicy": {
+                            "Input": "${ReqBody/ActivationControl}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.update_service.get_active_policy(Input)"
+                                }
+                            ]
+                        }
+                    },
                     "ProcessingFlow": [
                         {
                             "Type": "Task",
                             "Path": "/bmc/kepler/UpdateService/FirmwareActive",
                             "Interface": "bmc.kepler.UpdateService.FirmwareActive",
-                            "Name": "StartActive",
+                            "Name": "StartActiveWithPolicy",
                             "Params": [
-                                255
+                                255,
+                                "${Statements/GetActivePolicy()}"
                             ],
                             "Destination": {
                                 "TaskId": "TaskId"
@@ -33,6 +66,13 @@
                         "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
                         "Id": "StartActivateActionInfo",
                         "Name": "Start Activate Action Info",
+                        "Parameters": [
+                            {
+                                "Name": "ActivationControl",
+                                "Required": "false",
+                                "DataType": "Array"
+                            }
+                        ],
                         "Oem": {}
                     }
                 }

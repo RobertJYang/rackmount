@@ -35,6 +35,13 @@ function m.get_updating_task_uri(task_obj_list)
     return {false, nil}
 end
 
+function m.get_active_task_uri(task_obj_list)
+    if #task_obj_list ~= 0 then
+        return '/UI/Rest/BMCSettings/UpdateService/FirmwareActive/ActiveProgress'
+    end
+    return nil
+end
+
 local function append_upgrade_resource(fw_list, version_list, index)
     for _, objs in pairs(fw_list) do
         table.sort(objs, function (a, b)
