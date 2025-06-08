@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.119] 2025-06-08
+支持openUBMC显示BMCSDK的版本号
+
 ## [1.80.118] 2025-06-07
 删除Schema中重复定义的OemAction
 
