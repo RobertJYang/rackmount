@@ -31,6 +31,8 @@
                         "VideoPlaybackConnNum": "${Statements/GetVideoPlaybackConnNum()}",
                         "VideoRecordInfo": "${Statements/GetVideoAttributes()}",
                         "ScreenShotCreateTime": "${Statements/GetScreenshotCreateTime()}",
+                        "DrivesLogCollectEnable": "${ProcessingFlow[7]/Destination/LogAutoCollectEnable",
+                        "DrivesLogCollectInterval": "${ProcessingFlow[7]/Destination/LogAutoCollectInterval",
                         "Oem": {
                             "{{OemIdentifier}}": {
                                 "BlackBoxSize": 4194304,
@@ -75,6 +77,10 @@
                             "#DiagnosticService.ExportNPUDeviceLog": {
                                 "target": "/redfish/v1/Managers/1/DiagnosticService/Actions/DiagnosticService.ExportNPUDeviceLog",
                                 "@Redfish.ActionInfo": "/redfish/v1/Managers/1/DiagnosticService/ExportNPUDeviceLogActionInfo"
+                            },
+                            "#DiagnosticService.Drives.StartCollectLog": {
+                                "target": "/redfish/v1/Managers/1/DiagnosticService/Actions/Drives.StartCollectLog",
+                                "@Redfish.ActionInfo": "/redfish/v1/Managers/1/DiagnosticService/StartCollectLogActionInfo"
                             }
                         }
                     },
@@ -180,6 +186,15 @@
                                 "DiskLifespanEstimateAlarmEnabled": "LifespanEstimateAlarmEnabled",
                                 "OpticalModuleDeteriorationPredictionEnabled": "DeteriorationPredictionEnabled"
                             }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/Storage/Drives",
+                            "Interface": "bmc.kepler.Systems.Storage.Drives",
+                            "Destination": {
+                                "LogAutoCollectEnable": "DrivesLogCollectEnable",
+                                "LogAutoCollectInterval": "DrivesLogCollectInterval"
+                            }
                         }
                     ]
                 },
@@ -231,6 +246,18 @@
                                         "Type": "boolean"
                                     }
                                 }
+                            },
+                            "DrivesLogCollectEnable": {
+                                "Type": "boolean"
+                            },
+                            "DrivesLogCollectInterval": {
+                                "Type": "integer",
+                                "Validator": [
+                                    {
+                                        "Type": "Range",
+                                        "Formula":[1,255]
+                                    }
+                                ]
                             }
                         }
                     },
@@ -336,6 +363,28 @@
                                 "DiskLifespanEstimateEnabled": "${ReqBody/DiskSubhealthFunction/LifespanEstimateEnabled}",
                                 "DiskLifespanEstimateAlarmEnabled": "${ReqBody/DiskSubhealthFunction/LifespanEstimateAlarmEnabled}",
                                 "OpticalModuleDeteriorationPredictionEnabled": "${ReqBody/OpticalModuleSubhealthFunction/DeteriorationPredictionEnabled}"
+                            }
+                        },
+                        {
+                           "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/Storage/Drives",
+                            "Interface": "bmc.kepler.Systems.Storage.Drives",
+                            "Source": {
+                                "LogAutoCollectEnable": "${ReqBody/DrivesLogCollectEnable}"
+                            },
+                            "CallIf": {
+                                "${ReqBody/DrivesLogCollectEnable}": "#WITH"
+                            }
+                        },
+                        {
+                           "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/Storage/Drives",
+                            "Interface": "bmc.kepler.Systems.Storage.Drives",
+                            "Source": {
+                                "LogAutoCollectInterval": "${ReqBody/DrivesLogCollectInterval}"
+                            },
+                            "CallIf": {
+                                "${ReqBody/DrivesLogCollectInterval}": "#WITH"
                             }
                         }
                     ]
@@ -1178,6 +1227,85 @@
                             ]
                         }
                     ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/DiagnosticService/Actions/Drives.StartCollectLog",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "LockdownAllow": false,
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "DriveName": {
+                                "Required": true,
+                                "Type": "string"
+                            }
+                        } 
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/1/Storage/Drives",
+                            "Interface": "bmc.kepler.Systems.Storage.Drives",
+                            "Name": "StartCollectLog",
+                            "Params": [
+                                "${ReqBody/DriveName}"
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/DiagnosticService/StartCollectLogActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/DiagnosticService/StartCollectLogActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_0.ActionInfo",
+                        "Id": "StartCollectLogActionInfo",
+                        "Name": "Start Collect Log Action Info",
+                        "Parameters": [
+                            {
+                                "Name": "DriveName",
+                                "Required": true,
+                                "DataType": "String"
+                            }
+                        ],
+                        "Oem":{}
+                    }
                 }
             ]
         }

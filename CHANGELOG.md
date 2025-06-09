@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.121] 2025-06-09
+DiagnosticService资源下新增LogAutoCollectEnable、LogAutoCollectInterval属性，新增StartCollectLog方法
+
 ## [1.80.120] 2025-06-08
 新增并行生效与升级资源协作接口
 
