@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.122] 2025-06-09
+优化cli命令查询SDI卡的CPLDVersion
+
 ## [1.80.121] 2025-06-09
 DiagnosticService资源下新增LogAutoCollectEnable、LogAutoCollectInterval属性，新增StartCollectLog方法
 
