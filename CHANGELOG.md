@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.124] 2025-06-10
+适配默认值修改，保证北向不变更
+
 ## [1.80.123] 2025-06-10
 PrivilegeMap基础服务遗漏配置
 
