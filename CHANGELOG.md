@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.123] 2025-06-10
+PrivilegeMap基础服务遗漏配置
+
 ## [1.80.122] 2025-06-09
 优化cli命令查询SDI卡的CPLDVersion
 
