@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.125] 2025-06-11
+修复schema_checker动态@odata.id字段解析失败问题
+
 ## [1.80.124] 2025-06-10
 适配默认值修改，保证北向不变更
 

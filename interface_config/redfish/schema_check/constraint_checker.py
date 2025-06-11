@@ -41,6 +41,8 @@ class ConstraintChecker:
             if odata_type is None:
                 cons_success = False
                 continue
+            elif odata_type.startswith('${Statements'): # 规避动态@odata.type字段解析
+                continue
             rsc_name, prop_name = su.get_schema_from_odata_type(odata_type)
             for intf in intfs:
                 if 'RspBody' in intf:
