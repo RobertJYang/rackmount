@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.127] 2025-06-11
+对用户易变属性（上次登录时间）做IgnoreEtags标记
+
 ## [1.80.126] 2025-06-10
 Raid卡cli接口补齐
 
