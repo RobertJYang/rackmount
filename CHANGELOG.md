@@ -1,7 +1,10 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.139] 2025-06-13
+北向接口合规性整改
+
 ## [1.80.138] 2025-06-13
-融合运维北向接口合规性整改
+北向接口合规性整改
 
 ## [1.80.137] 2025-06-13
 解析字符串时防止乱序，使用json decode替代decode
