@@ -2007,7 +2007,10 @@
                                         "Type": "Enum",
                                         "Formula": [
                                             "NA",
-                                            "primary"
+                                            "none",
+                                            "primary",
+                                            "secondary",
+                                            "all"
                                         ]
                                     }
                                 ],
@@ -2025,6 +2028,46 @@
                                     }
                                 ],
                                 "Description": "\n   -sscd <enabled|disabled>                    Set logical drive SSCD caching state. There must be one or more cachecade logical drive in the same RAID controller.\n      enabled   = Enable logical drive SSCD caching\n      disabled  = Disable logical drive SSCD caching"
+                            },
+                            "ldsize": {
+                                "Validator": [
+                                    {
+                                        "Type": "Regex",
+                                        "Formula":"^(NA)|([0-9]+([.][0-9]+)?[m,g,t,M,G,T]{1})$"
+                                    }
+                                ],
+                                "Description": "\n  -size <LD size>{m|g|t}                The size of logical drive and the uint can be 'm'(megabytes) , 'g'(gigabytes) , 't'(terabytes). It is optional.\n                                        If this option is not specified, the size of logical drive depends on the usable size of each array."
+                            },
+                            "stripesize": {
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "NA",
+                                            "16K",
+                                            "32K",
+                                            "64K",
+                                            "128K",
+                                            "256K",
+                                            "512K",
+                                            "1M"
+                                        ]
+                                    }
+                                ],
+                                "Description": "\n  -ss <64K|128K|256K|512K|1M>           Logical drive strip size. The recommended range is 64K ~ 1M. It is optional. The default of strip size is '256K'."
+                            },
+                            "accelerationmethod": {
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "NA",
+                                            "iobypass",
+                                            "cache",
+                                            "no"
+                                        ]
+                                    }
+                                ]
                             }
                         }
                     },
@@ -2038,7 +2081,10 @@
                         "DcpValueExist": "${Statements/DcpValueExist()}",
                         "BgiExist": "${Statements/BgiExist()}",
                         "BootExist": "${Statements/BootExist()}",
-                        "SscdExist": "${Statements/SscdExist()}"
+                        "SscdExist": "${Statements/SscdExist()}",
+                        "LdsizeExist": "${Statements/LdsizeExist()}",
+                        "StripesizeExist": "${Statements/StripesizeExist()}",
+                        "AcceleratorExist": "${Statements/AcceleratorExist()}"
                     },
                     "Statements": {
                         "PathExist": {
@@ -2340,8 +2386,20 @@
                                     "Type": "Switch",
                                     "Formula": [
                                         {
+                                            "Case": "none",
+                                            "To": 0
+                                        },
+                                        {
                                             "Case": "primary",
                                             "To": 1
+                                        },
+                                        {
+                                            "Case": "secondary",
+                                            "To": 2
+                                        },
+                                        {
+                                            "Case": "all",
+                                            "To": 3
                                         },
                                         {
                                             "To": 255
@@ -2363,6 +2421,165 @@
                                         {
                                             "Case": "disabled",
                                             "To": 0
+                                        },
+                                        {
+                                            "To": 255
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "LdsizeExist": {
+                            "Input": "${ReqBody/ldsize}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "NA",
+                                            "To": false
+                                        },
+                                        {
+                                            "To": true
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "StripesizeExist": {
+                            "Input": "${ReqBody/stripesize}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "NA",
+                                            "To": false
+                                        },
+                                        {
+                                            "To": true
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "AcceleratorExist": {
+                            "Input": "${ReqBody/accelerationmethod}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "NA",
+                                            "To": false
+                                        },
+                                        {
+                                            "To": true
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "Capacity": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return tonumber(string.sub(ReqBody.ldsize, 1 , -2))"
+                                }
+                            ]
+                        },
+                        "CapacityUnit": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return string.sub(ReqBody.ldsize, -1)"
+                                },
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "m",
+                                            "To": 0
+                                        },
+                                        {
+                                            "Case": "g",
+                                            "To": 1
+                                        },
+                                        {
+                                            "Case": "t",
+                                            "To": 2
+                                        },
+                                        {
+                                            "Case": "M",
+                                            "To": 0
+                                        },
+                                        {
+                                            "Case": "G",
+                                            "To": 1
+                                        },
+                                        {
+                                            "Case": "T",
+                                            "To": 2
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "ss": {
+                            "Input": "${ReqBody/stripesize}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "16K",
+                                            "To": 5
+                                        },
+                                        {
+                                            "Case": "32K",
+                                            "To": 6
+                                        },
+                                        {
+                                            "Case": "64K",
+                                            "To": 7
+                                        },
+                                        {
+                                            "Case": "128K",
+                                            "To": 8
+                                        },
+                                        {
+                                            "Case": "256K",
+                                            "To": 9
+                                        },
+                                        {
+                                            "Case": "512K",
+                                            "To": 10
+                                        },
+                                        {
+                                            "Case": "1M",
+                                            "To": 11
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "acc": {
+                            "Input": "${ReqBody/accelerationmethod}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "no",
+                                            "To": 1
+                                        },
+                                        {
+                                            "Case": "cache",
+                                            "To": 2
+                                        },
+                                        {
+                                            "Case": "iobypass",
+                                            "To": 3
                                         },
                                         {
                                             "To": 255
@@ -2496,6 +2713,43 @@
                             ],
                             "CallIf": {
                                 "${Statements/SscdExist()}": true
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.Storage.Volume",
+                            "Name": "SetCapacitySize",
+                            "Params": [
+                                "${Statements/Capacity()}",
+                                "${Statements/CapacityUnit()}"
+                            ],
+                            "CallIf": {
+                                "${Statements/LdsizeExist()}": true
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.Storage.Volume",
+                            "Name": "SetStripSize",
+                            "Params": [
+                                "${Statements/ss()}"
+                            ],
+                            "CallIf": {
+                                "${Statements/StripesizeExist()}": true
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.Storage.Volume",
+                            "Name": "SetAccelerator",
+                            "Params": [
+                                "${Statements/acc()}"
+                            ],
+                            "CallIf": {
+                                "${Statements/AcceleratorExist()}": true
                             }
                         }
                     ],
