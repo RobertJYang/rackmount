@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.128] 2025-06-11
+修复OS下电，Web查询CPU、内存占用率为0的问题
+
 ## [1.80.127] 2025-06-11
 对用户易变属性（上次登录时间）做IgnoreEtags标记
 

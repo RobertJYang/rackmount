@@ -136,7 +136,7 @@ function m.get_processor_usagepercent(input)
         systemId = tonumber(string.match(realpath, '/bmc/kepler/Systems/(%d+)'))
         data = {}
         obj = mdb.get_object(bus, realpath, PROCESSOR_CPU_METRICS_MDB_INTF)
-        if obj.BandwidthPercent >= 0 and obj.BandwidthPercent <= 100 then
+        if obj.BandwidthPercent > 0 and obj.BandwidthPercent <= 100 then
             data.BandwidthPercent = obj.BandwidthPercent
         else
             data.BandwidthPercent = cjson.null
