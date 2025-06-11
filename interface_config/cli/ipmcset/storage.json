@@ -703,7 +703,45 @@
                                 ],
                                 "Description": "\n  -init <no|quick|full>                 Logical drive init type. It is optional. The default of init type is 'None'.\n      no        = Don't initialize the logical drive\n      quick     = Quickly initialize the logical drive\n      full      = Fully initialize the logical drive"
                             },
-                            "AccelerationMethod": {}
+                            "AccelerationMethod": {
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "no",
+                                            "cache",
+                                            "iobypass",
+                                            255
+                                        ]
+                                    }
+                                ],
+                                "Description": "\n  -acc <no|cache|iobypass>              Logical drive acceleration method. \nIt is optional and not involved when '-cachecade' is specified.\n"
+                            },
+                            "AssociateLd": {
+                                "Type": "integer",
+                                "Validator": [
+                                    {
+                                        "Type": "Range",
+                                        "Formula": [
+                                            0,
+                                            65535
+                                        ]
+                                    }
+                                ],
+                                "Description": "\n  -associatedld <LD ID>                 General Logical Drive ID associated with cachecade. It is mandatory when '-cachecade' is specified"
+                            },
+                            "CacheLineSize": {
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "64K",
+                                            "256K"
+                                        ]
+                                    }
+                                ],
+                                "Description": "\n  -cls <64K|256K>                       Cache Line Size. It is optional and not involved when '-cachecade' is not specified.\nIf this option is not specified, the default of cache line size is 64K.\n"
+                            }
                         }
                     },
                     "RspBody": {
@@ -719,15 +757,15 @@
                                     "Formula": [
                                         {
                                             "Case": "no",
-                                            "To": 0
-                                        },
-                                        {
-                                            "Case": "cache",
                                             "To": 1
                                         },
                                         {
-                                            "Case": "iobypass",
+                                            "Case": "cache",
                                             "To": 2
+                                        },
+                                        {
+                                            "Case": "iobypass",
+                                            "To": 3
                                         },
                                         {
                                             "To": 255
@@ -1002,6 +1040,24 @@
                                     "Formula": "return (type(Input) == 'string' and Input ~= '')"
                                 }
                             ]
+                        },
+                        "CacheLineSize": {
+                            "Input": "${ReqBody/CacheLineSize}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "64K",
+                                            "To": 1
+                                        },
+                                        {
+                                            "Case": "256K",
+                                            "To": 4
+                                        }
+                                    ]
+                                }
+                            ]
                         }
                     },
                     "ProcessingFlow": [
@@ -1044,6 +1100,26 @@
                             ],
                             "CallIf": {
                                 "${Statements/cachecade()}": false
+                            }
+                        },
+                        {
+                            "Type": "Task",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.Storage.Controller.VolumeManage",
+                            "Name": "CreateCachecadeVolume",
+                            "Params": [
+                                "${Statements/DriveList()}",
+                                "${ReqBody/raidlevel}",
+                                "${ReqBody/ldname}",
+                                "${Statements/wpvalue()}",
+                                65535,
+                                "${Statements/Capacity()}",
+                                "${Statements/CapacityUnit()}",
+                                "${ReqBody/AssociateLd}",
+                                "${Statements/CacheLineSize()}"
+                            ],
+                            "CallIf": {
+                                "${Statements/cachecade()}": true
                             }
                         }
                     ],

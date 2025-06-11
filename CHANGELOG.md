@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.130] 2025-06-11
+支持cli接口创建cacheccade逻辑盘
+
 ## [1.80.129] 2025-06-11
 映射器检查添加PrivilegeMap检查
 
