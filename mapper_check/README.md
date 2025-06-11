@@ -26,6 +26,7 @@ rackmount
 │       ├── plugins              # web_backend命令实现调用的插件
 │       └── script               # web_backend命令实现调用的脚本
 ├── mapper_check                 # 北向映射器检查工具
+│   ├── PrivilegeMapUriChecker   # 检查工具拓展组件-PrivilegeMap检查类
 │   ├── data_mapping_schema.json # 语法检查json配置
 |   ├── ErrorlogPrinter.py       # 检查工具错误信息打印类
 |   └── MapperCheck.py           # 检查工具核心代码
@@ -126,7 +127,7 @@ rackmount
 		<td>已支持</td>
 	</tr>
 	<tr>
-		<td rowspan="5">功能检查</td>
+		<td rowspan="8">功能检查</td>
 		<td>3-1</td>
 		<td>Uri合法性校验存在性检查</td>
 		<td>如果Uri中声明了动态槽位号，则必须定义ResourceExist关键字进行Uri合法性检查</td>
@@ -209,6 +210,13 @@ rackmount
 		<td>被引用的资源树定义检查</td>
 		<td>映射器中引用的资源树Path、Interface、Property、Method必须已定义</td>
 		<td>未支持</td>
+	</tr>
+	<tr>
+		<td>接口配套资源校验</td>
+		<td>6-1</td>
+		<td>redfish接口PrivlegeMap校验</td>
+		<td>redfish接口必须在PrivlegeMap中添加权限声明</td>
+		<td>已支持</td>
 	</tr>
 </table>
 
@@ -354,6 +362,21 @@ URI中的动态槽位号可以自行命名，请在引用时检查对应数据�
 - orchestrator.thermal.liquid_cooling_level_set_supported(Input, ReqBody.Oem.Huawei.LiquidCoolingUnitsLevel)
 + orchestrator.thermal.liquid_cooling_level_set_supported(ReqBody.Oem.Huawei.LiquidCoolingUnitsLevel) # 调用函数只有1个入参
 ```
+
+#### [Rule 6-1]: redfish接口PrivlegeMap校验检查失败
+错误提示示例：
+```
+
+==================================================
+PrivilegeMap检查不通过，错误详情如下：
+==================================================
+PATCH接口：xxx，类型：xxx 未配置PrivilegeMap
+==================================================
+
+=============reference errors found in file: NULL
+[Rule 6-1]: redfish接口PrivlegeMap校验检查失败, 错误值:NULL, 出错位置:NULL
+```
+请检查对应接口权限是否在PrivilegeMap中配置。
 
 ## 四、语法更新
 ### Time: 2024-07-20 ReqBody格式整改

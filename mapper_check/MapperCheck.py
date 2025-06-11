@@ -15,6 +15,7 @@ import json
 import re
 from collections import defaultdict
 from mapper_check.ErrorlogPrinter import ErrorlogPrinter
+from mapper_check.PrivilegeMapUriChecker import PrivilegeMapChecker
 from jsonschema import Draft202012Validator
 
 TargetDirs = {'web_backend': ['interface_config/web_backend/mapping_config'],
@@ -806,6 +807,17 @@ class MapperChecker:
                     c = ReferenceChecker(target_json, path, check_component_name)
                     self.is_success = c.check()
 
+    def check_privilege_map(self):
+        privilege_map_checker = PrivilegeMapChecker()
+        if not privilege_map_checker.run():
+            self.is_success = False
+            ep.print_errorlog('6-1', 
+                            'NULL', 
+                            'NULL',
+                            'NULL', 
+                            'NULL', 
+                            'NULL')
+
 
 def check():
     global ErrorlogPath 
@@ -819,6 +831,7 @@ def check():
     checker.check_component('redfish')
     checker.check_component('cli')
     checker.check_component('snmp')
+    checker.check_privilege_map()  # 屏蔽PrivilegeMap校验请注释此行
     if checker.is_success:
         print('=========映射器配置检查成功!=========')
     else:
