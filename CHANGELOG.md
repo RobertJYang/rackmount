@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.133] 2025-06-12
+框架子系统北向接口合规性问题整改
+
 ## [1.80.132] 2025-06-12
 RAS子系统北向接口合规性问题整改
 
