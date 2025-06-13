@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.140] 2025-06-13
+补齐缺失的jsonschemas节点
+
 ## [1.80.139] 2025-06-13
 北向接口合规性整改
 
