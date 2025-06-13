@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.137] 2025-06-13
+解析字符串时防止乱序，使用json decode替代decode
+
 ## [1.80.136] 2025-06-13
 安全管理北向接口合规性问题整改
 
