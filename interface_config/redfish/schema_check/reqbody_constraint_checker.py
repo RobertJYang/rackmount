@@ -84,6 +84,7 @@ class ReqBodyConstraintChecker:
         return (find_def or add_allowed), no_def_prop
 
     def check_patch_readonly_cons(self, target, schema, schema_path, prop_path, errors):
+        readonly_check = True
         target_prop = []
         readonly_prop = []
         if 'Properties' in target:
@@ -99,6 +100,7 @@ class ReqBodyConstraintChecker:
                     readonly_prop.append(p)
         for rp in readonly_prop:
             if rp in target_prop:
+                readonly_check = False
                 self.is_success = False
                 errors.append(['2-7',
                                self.target_path,
@@ -109,7 +111,28 @@ class ReqBodyConstraintChecker:
                                '/'.join([prop_path, rp]),
                                self.rsc_name,
                                self.version])
-        return
+        return readonly_check
+
+    def merge_anyof_schema(self, prop_schema, schema_json):
+        schema_list = []
+        type_list = []
+        for ss in prop_schema:
+            if '$ref' in ss:
+                while '$ref' in ss and su.is_local_ref(ss['$ref']):
+                    ss, _ = su.get_prop_from_local_ref(schema_json, ss['$ref'], self.schema_dir)
+                if ss['$ref'].startswith('http'):
+                    return []
+                schema_list.append(ss)
+            elif len(ss) == 1 and 'type' in ss:
+                type_list.append(ss['type'])
+            else:
+                schema_list.append(ss)
+        for prop_type in type_list:
+            for ss in schema_list:
+                if isinstance(ss['type'], str):
+                    ss['type'] = [ss['type']]
+                ss['type'].append(prop_type)
+        return schema_list
 
     def default_check_validator(self):
         return True
@@ -171,13 +194,25 @@ class ReqBodyConstraintChecker:
         return False
     
     # Regex Enum Length
-    def check_string(self, target_prop, prop_schema, _):
+    def check_string(self, target_prop, prop_schema, schema_json):
+        if 'anyOf' in prop_schema:
+            prop_schema = self.merge_anyof_schema(prop_schema['anyOf'], schema_json)
+            if prop_schema is []:
+                return True
+            for ss in prop_schema:
+                if self.check_string(target_prop, ss, schema_json):
+                    return True
+            return False
         if 'type' in prop_schema and 'string' in prop_schema['type']:
             if 'Validator' in target_prop:
                 validators = target_prop['Validator']
                 for v in validators:
                     if self.check_validator_table[v['Type']](v, prop_schema) is False:
                         return False
+            elif ('pattern' in prop_schema or                                   # Regex
+                  'enum' in prop_schema or                                      # Enum
+                  'minLength' in prop_schema or 'maxLength' in prop_schema):    # Length
+                return False
             return True
         return False
     
@@ -227,6 +262,8 @@ class ReqBodyConstraintChecker:
             prop_json = su.load_json(schema_path)
             path = schema_path
             while 'type' not in prop_schema and '$ref' in prop_schema:
+                if not su.is_local_ref(prop_schema['$ref']):
+                    return True
                 prop_schema, p = su.get_prop_from_local_ref(prop_json, prop_schema['$ref'], self.schema_dir)
                 if p is not None:
                     prop_json = su.load_json(p)

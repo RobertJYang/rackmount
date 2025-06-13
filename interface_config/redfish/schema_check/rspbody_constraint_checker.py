@@ -77,6 +77,8 @@ class RspBodyConstraintChecker:
             return True
         if self.intf_type == 'get' and 'required' in schema:
             self.check_get_required_cons(target, schema['required'], schema_path, prop_path, errors)
+        if 'type' in schema and schema['type'] == 'array' and 'items' in schema:
+            schema = schema['items']
         while '$ref' in schema and su.is_local_ref(schema['$ref']):
             # 根据当前检查属性对应的schema动态加载
             schema, p = su.get_prop_from_local_ref(su.load_json(schema_path), schema['$ref'], self.schema_dir)

@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.135] 2025-06-13
+修复schema_checker请求体对string类型模式匹配不全问题
+
 ## [1.80.134] 2025-06-12
 安全管理北向接口合规性整改
 
