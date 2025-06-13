@@ -21,6 +21,11 @@ class ConstraintChecker:
         self.rscs = target_json['Resources']
         self.target_path = target_path
         self.schema_dir = schema_dir
+        # 过滤动态schema的uri
+        self.filter_uri = [
+            '/redfish/v1/Managers/:managerid/SPService/Plugins',
+            '/redfish/v1/Managers/:managerid/SPService/Plugins/:memberid'
+        ]
 
     def check(self):
         cons_success = False
@@ -29,7 +34,8 @@ class ConstraintChecker:
             # 非对外接口，不需要检查
             ucc = UriConstraintChecker(self.target_path, self.schema_dir)
             uri = self.rscs[i]['Uri']
-            if 'ActionInfo' in uri or '/Actions/' in uri:
+            if ('ActionInfo' in uri or '/Actions/' in uri or
+                uri in self.filter_uri):
                 continue
             intfs = self.rscs[i]['Interfaces']
             if not ucc.is_extern_intf(uri):
