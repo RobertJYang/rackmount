@@ -120,7 +120,7 @@ class ReqBodyConstraintChecker:
             if '$ref' in ss:
                 while '$ref' in ss and su.is_local_ref(ss['$ref']):
                     ss, _ = su.get_prop_from_local_ref(schema_json, ss['$ref'], self.schema_dir)
-                if ss['$ref'].startswith('http'):
+                if '$ref' in ss and ss['$ref'].startswith('http'):
                     return []
                 schema_list.append(ss)
             elif len(ss) == 1 and 'type' in ss:
