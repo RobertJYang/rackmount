@@ -1,5 +1,10 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.146] 2025-06-14
+修复PowerSupplyRedundancy资源
+风扇SpeedPercent增加DataSourceUri
+RailPowerWatts、RailVoltage资源修改
+
 ## [1.80.145] 2025-06-14
 修改ThermalSubsystem下的Status
 修改power接口uri校验

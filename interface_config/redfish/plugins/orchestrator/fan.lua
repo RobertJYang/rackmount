@@ -94,4 +94,15 @@ function m.is_valid_fan_id(input)
     return true
 end
 
+function m.get_fan_speed(id, slot_number, sensor_list)
+    local _, oid
+    for _, obj in pairs(sensor_list) do
+        if obj.SensorIdentifier == "FAN" .. slot_number .. " R Speed" then
+            oid = '/redfish/v1/Chassis/' .. id .. '/Sensors/' ..
+                string.format(string.gsub(obj.SensorName, " ", "") .. '.' .. obj.SensorNumber)
+            return {oid, obj.SensorReading ~= 'na' and tonumber(obj.SensorReading) or json.null}
+        end
+    end
+end
+
 return m
