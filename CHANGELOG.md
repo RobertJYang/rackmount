@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.141] 2025-06-14
+RAS子系统北向接口合规性问题整改
+
 ## [1.80.140] 2025-06-13
 补齐缺失的jsonschemas节点
 
