@@ -8,6 +8,8 @@
 -- MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 -- See the Mulan PSL v2 for more details.
 
+local COMPONENT_TYPE_FAN<const> = 4
+
 local m = {}
 
 local function get_fans(list)
@@ -18,6 +20,20 @@ local function get_fans(list)
             goto continue
         end
         res[fan_obj.FanId] = fan_obj
+
+        ::continue::
+    end
+    return res
+end
+
+local function get_pumps(list)
+    local res = {}
+    for _, path in pairs(list) do
+        local ok, pump_obj = pcall(mdb.get_object, bus, path, 'bmc.kepler.Systems.Pump')
+        if not ok then
+            goto continue
+        end
+        res[pump_obj.Id] = pump_obj
 
         ::continue::
     end
@@ -41,6 +57,16 @@ function m.get_fan_state(fan_info)
         else
             return 0
         end
+    end
+end
+
+function m.get_pump_state(pump_info)
+    if pump_info.Presence == 0 then
+        return 2
+    elseif pump_info.SpeedRPM == 0 then
+        return 1
+    else
+        return 0
     end
 end
 
@@ -82,20 +108,61 @@ local function contains_value(fan_slots, target)
     return false
 end
 
-function m.get_fan_status(fan_slots, fan_list)
+function m.get_fan_status(components, fan_slots, fan_list)
     local fans = get_fans(fan_list)
     local state_code = 0
     local health = 0
 
     for _, obj in pairs(fans) do
-        if contains_value(fan_slots, obj.slot) then
+        if contains_value(fan_slots, obj.FanId) then
             local fan_state = m.get_fan_state(obj)
             if fan_state > state_code then
                 state_code = fan_state
             end
-            if obj.Health and obj.Health > health then
-                health = obj.Health
+
+            for _, item in pairs(components) do
+                -- 查看对应风扇组件的健康状态
+                if item.Type == COMPONENT_TYPE_FAN and item.Presence == 1 and item.Health > health and
+                    item.Name == "Fan" .. obj.FanId then
+                    health = item.Health
+                end
             end
+        end
+    end
+
+    local state = m.get_state_by_code(state_code)
+
+    local status_obj = cjson.json_object_new_object()
+    status_obj["State"] = state
+    status_obj["Health"] = state == "Absent" and cjson.null or m.get_health_by_code(health)
+
+    return status_obj
+end
+
+function m.get_status(components, pump_list, fan_list)
+    local fans = get_fans(fan_list)
+    local pumps = get_pumps(pump_list)
+    local state_code = 0
+    local health = 0
+
+    for _, obj in pairs(fans) do
+        local fan_state = m.get_fan_state(obj)
+        if fan_state > state_code then
+            state_code = fan_state
+        end
+    end
+
+    for _, item in pairs(components) do
+        -- 查看对应风扇组件的健康状态
+        if item.Type == COMPONENT_TYPE_FAN and item.Presence == 1 and item.Health > health then
+            health = item.Health
+        end
+    end
+
+    for _, obj in pairs(pumps) do
+        local pump_state = m.get_pump_state(obj)
+        if pump_state > state_code then
+            state_code = pump_state
         end
     end
 

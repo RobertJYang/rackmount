@@ -1,5 +1,9 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.145] 2025-06-14
+修改ThermalSubsystem下的Status
+修改power接口uri校验
+
 ## [1.80.144] 2025-06-14
 修复webrest接口连续传感器ReadingValue不为数字类型的问题
 
