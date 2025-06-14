@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.147] 2025-06-14
+修改rest接口获取MCU版本回显逻辑
+
 ## [1.80.146] 2025-06-14
 修复PowerSupplyRedundancy资源
 风扇SpeedPercent增加DataSourceUri
