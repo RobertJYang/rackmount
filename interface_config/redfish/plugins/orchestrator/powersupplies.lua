@@ -24,68 +24,83 @@ function m.is_valid_power_supplies_id(slot_number)
     return true
 end
 
-function m.get_input_current_amps(id, slot_number, sensor_list)
+local function get_sensor(id, identifier, sensor_list)
     local _, oid
     for _, obj in pairs(sensor_list) do
-        if string.find(obj.SensorIdentifier, "PS" .. slot_number .. " IIn") then
+        if obj.SensorIdentifier == identifier then
             oid = '/redfish/v1/Chassis/' .. id .. '/Sensors/' ..
                 string.format(string.gsub(obj.SensorName, " ", "") .. '.' .. obj.SensorNumber)
-            return {oid, obj.SensorReading}
+            return {oid, obj.SensorReading ~= 'na' and tonumber(obj.SensorReading) or json.null}
         end
     end
+    return nil
+end
+
+function m.get_input_current_amps(id, slot_number, sensor_list)
+    return get_sensor(id, "PS" .. slot_number .. " IIn", sensor_list)
 end
 
 function m.get_input_power_watts(id, slot_number, sensor_list)
-    local _, oid
-    for _, obj in pairs(sensor_list) do
-        if string.find(obj.SensorIdentifier, "Power" .. slot_number) then
-            oid = '/redfish/v1/Chassis/' .. id .. '/Sensors/' ..
-                string.format(string.gsub(obj.SensorName, " ", "") .. '.' .. obj.SensorNumber)
-            return {oid, obj.SensorReading}
-        end
-    end
+    return get_sensor(id, "Power" .. slot_number, sensor_list)
 end
 
 function m.get_input_voltage(id, slot_number, sensor_list)
-    local _, oid
-    for _, obj in pairs(sensor_list) do
-        if string.find(obj.SensorIdentifier, "PS" .. slot_number .. " VIN") then
-            oid = '/redfish/v1/Chassis/' .. id .. '/Sensors/' ..
-                string.format(string.gsub(obj.SensorName, " ", "") .. '.' .. obj.SensorNumber)
-            return {oid, obj.SensorReading}
-        end
-    end
+    return get_sensor(id, "PS" .. slot_number .. " VIN", sensor_list)
 end
 
 function m.get_output_power_watts(id, slot_number, sensor_list)
-    local _, oid
-    for _, obj in pairs(sensor_list) do
-        if string.find(obj.SensorIdentifier, "PS" .. slot_number .. " POut") then
-            oid = '/redfish/v1/Chassis/' .. id .. '/Sensors/' ..
-                string.format(string.gsub(obj.SensorName, " ", "") .. '.' .. obj.SensorNumber)
-            return {oid, obj.SensorReading}
-        end
-    end
+    return get_sensor(id, "PS" .. slot_number .. " POut", sensor_list)
 end
 
 function m.get_rail_power_watts(id, slot_number, sensor_list)
-    return json.json_object_new_array()
+    local  identifier, sensor_pwr_2, sensor_pwr_3
+    local rail_power_watts = cjson.json_object_new_array()
+
+    identifier = "BCU1 12V0_2 Pwr"
+    sensor_pwr_2 = get_sensor(id, identifier, sensor_list)
+    identifier = "BCU1 12V0_3 Pwr"
+    sensor_pwr_3 = get_sensor(id, identifier, sensor_list)
+
+    local sensor_list = {sensor_pwr_2, sensor_pwr_3}
+    local rail_num = 1
+    for _, sensor in pairs(sensor_list) do
+        if sensor then
+            rail_power_watts[rail_num] = cjson.json_object_new_object()
+            rail_power_watts[rail_num]["DataSourceUri"] = sensor[1]
+            rail_power_watts[rail_num]["Reading"] = sensor[2]
+            rail_num = rail_num + 1
+        end
+    end
+
+    return rail_power_watts
 end
 
 function m.get_rail_voltage(id, slot_number, sensor_list)
-    return json.json_object_new_array()
+    local identifier, sensor_vol_2, sensor_vol_3
+    local rail_voltage = cjson.json_object_new_array()
+
+    identifier = "BCU1 VCC_12V0_2"
+    sensor_vol_2 = get_sensor(id, identifier, sensor_list)
+    identifier = "BCU1 VCC_12V0_3"
+    sensor_vol_3 = get_sensor(id, identifier, sensor_list)
+
+    local sensor_list = {sensor_vol_2, sensor_vol_3}
+    local rail_num = 1
+    for _, sensor in pairs(sensor_list) do
+        if sensor then
+            rail_voltage[rail_num] = cjson.json_object_new_object()
+            rail_voltage[rail_num]["DataSourceUri"] = sensor[1]
+            rail_voltage[rail_num]["Reading"] = sensor[2]
+            rail_num = rail_num + 1
+        end
+    end
+
+    return rail_voltage
 end
 
 --这里用电源环境温度
 function m.get_temperature_celsius(id, slot_number, sensor_list)
-    local _, oid
-    for _, obj in pairs(sensor_list) do
-        if string.find(obj.SensorIdentifier, "PS" .. slot_number .. " Inlet Temp") then
-            oid = '/redfish/v1/Chassis/' .. id .. '/Sensors/' ..
-                string.format(string.gsub(obj.SensorName, " ", "") .. '.' .. obj.SensorNumber)
-            return {oid, obj.SensorReading}
-        end
-    end
+    return get_sensor(id, "PS" .. slot_number .. " Inlet Temp", sensor_list)
 end
 
 local function contains_values(sersor_identifier, sensor_identifier_list)

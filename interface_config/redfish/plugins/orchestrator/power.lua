@@ -375,7 +375,7 @@ function m.is_power_presence(slot_number)
     local id = tonumber(slot_number)
     local onepower_path = bus:call('bmc.kepler.maca', '/bmc/kepler/MdbService', 'bmc.kepler.Mdb', 'GetPath',
     'a{ss}ssb', context.new(), "bmc.kepler.Systems.PowerMgmt.OnePower",
-    json.encode({SlotNumber = id}), false)
+    cjson.encode({SlotNumber = id}), false)
     if onepower_path == '' then
         return false
     end

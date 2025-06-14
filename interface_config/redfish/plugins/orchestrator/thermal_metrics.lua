@@ -29,7 +29,7 @@ function m.get_power_watts(id, sensor_list)
         if obj.SensorIdentifier == FAN_POWER then
             oid = '/redfish/v1/Chassis/' .. id .. '/Sensors/' ..
                 string.format(string.gsub(obj.SensorName, " ", "") .. '.' .. obj.SensorNumber)
-            return {oid, obj.SensorReading}
+            return {oid, obj.SensorReading ~= 'na' and tonumber(obj.SensorReading) or json.null}
         end
     end
 end
@@ -56,7 +56,7 @@ local function get_temperatures(redfish_sensor_path, obj)
         string.format(string.gsub(obj.SensorName, " ", "") .. '.' .. obj.SensorNumber)
     rsp['DeviceName'] = obj_entity and obj_entity.Name or cjson.null
     rsp['PhysicalContext'] = obj_entity and obj_entity.Name or cjson.null
-    rsp['Reading'] = obj.SensorReading
+    rsp['Reading'] = obj.SensorReading ~= 'na' and tonumber(obj.SensorReading) or json.null
     return rsp
 end
 
@@ -77,7 +77,7 @@ function m.get_exhaust(id, sensor_list)
         if obj.SensorIdentifier == OUTLET_TEMP then
             oid = '/redfish/v1/Chassis/' .. id .. '/Sensors/' ..
                 string.format(string.gsub(obj.SensorName, " ", "") .. '.' .. obj.SensorNumber)
-            return {oid, obj.SensorReading}
+            return {oid, obj.SensorReading ~= 'na' and tonumber(obj.SensorReading) or json.null}
         end
     end
 end
@@ -88,7 +88,7 @@ function m.get_intake(id, sensor_list)
         if obj.SensorIdentifier == INLET_TEMP then
             oid = '/redfish/v1/Chassis/' .. id .. '/Sensors/' ..
                 string.format(string.gsub(obj.SensorName, " ", "") .. '.' .. obj.SensorNumber)
-            return {oid, obj.SensorReading}
+            return {oid, obj.SensorReading ~= 'na' and tonumber(obj.SensorReading) or json.null}
         end
     end
 end
