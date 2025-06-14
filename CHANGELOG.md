@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.144] 2025-06-14
+修复webrest接口连续传感器ReadingValue不为数字类型的问题
+
 ## [1.80.143] 2025-06-14
 异构算力子系统北向接口合规性问题整改
 

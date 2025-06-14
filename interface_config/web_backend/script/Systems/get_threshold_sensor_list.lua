@@ -28,7 +28,7 @@ for i = 1, #senser_list do
     results[#results + 1] = {
         Name = sensor_item.SensorName,
         ReadingValue = sensor_item.SensorReading ~= 'na' and sensor_item.SensorReading ~= '255.000' and
-            sensor_item.SensorReading or cjson.null,
+            tonumber(sensor_item.SensorReading) or cjson.null,
         SystemId = is_multihost and (sensor_item.SystemId ~= 0 and sensor_item.SystemId or cjson.null) or 1,
         Status = sensor_item.SensorStatus ~= 'na' and sensor_item.SensorStatus or cjson.null,
         Unit = sensor_item.SensorUnit,
