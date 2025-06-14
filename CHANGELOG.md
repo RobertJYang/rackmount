@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.142] 2025-06-14
+修改密码有效期相关属性时对空请求逻辑判断修改
+
 ## [1.80.141] 2025-06-14
 RAS子系统北向接口合规性问题整改
 
