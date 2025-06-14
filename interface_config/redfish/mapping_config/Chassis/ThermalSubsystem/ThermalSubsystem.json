@@ -52,10 +52,7 @@
                         "ThermalMetrics": {
                             "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/ThermalSubsystem/ThermalMetrics"
                         },
-                        "Status": {
-                            "State": "Enabled",
-                            "Health": "OK"
-                        }
+                        "Status": "${Statements/GetStatus()}"
                     },
                     "Statements": {
                         "GetPumpGroups": {
@@ -167,6 +164,27 @@
                                     "Type": "Expand"
                                 }
                             ]
+                        },
+                        "ExpandComponent": {
+                            "Input": "${ProcessingFlow[6]/Destination/ComponentList}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/Expand/Component"
+                                },
+                                {
+                                    "Type": "Expand"
+                                }
+                            ]
+                        },
+                        "GetStatus": {
+                            "Input": "${Statements/ExpandComponent()}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.thermal_subsystem.get_status(Input, ProcessingFlow[2].Destination.Members, ProcessingFlow[5].Destination.Members)"
+                                }
+                            ]
                         }
                     },
                     "ProcessingFlow": [
@@ -206,6 +224,14 @@
                             "Path": "/bmc/kepler/Systems/1/Thermal/Fans",
                             "Destination": {
                                 "Members": "Members"
+                            }
+                        },
+                        {   
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/Components",
+                            "Interface": "bmc.kepler.Systems.Component",
+                            "Destination": {
+                                "Members": "ComponentList"
                             }
                         }
                     ]
@@ -794,12 +820,24 @@
                                 }
                             ]
                         },
+                        "ExpandComponent": {
+                            "Input": "${ProcessingFlow[3]/Destination/ComponentList}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/Expand/Component"
+                                },
+                                {
+                                    "Type": "Expand"
+                                }
+                            ]
+                        },
                         "GetFanStatus": {
-                            "Input": "${ProcessingFlow[1]/Destination/FanSlots}",
+                            "Input": "${Statements/ExpandComponent()}",
                             "Steps": [
                                 {
                                     "Type": "Plugin",
-                                    "Formula": "orchestrator.thermal_subsystem.get_fan_status(Input, ProcessingFlow[2].Destination.Members)"
+                                    "Formula": "orchestrator.thermal_subsystem.get_fan_status(Input, ProcessingFlow[1].Destination.FanSlots, ProcessingFlow[2].Destination.Members)"
                                 }
                             ]
                         }
@@ -819,6 +857,14 @@
                             "Path": "/bmc/kepler/Systems/1/Thermal/Fans",
                             "Destination": {
                                 "Members": "Members"
+                            }
+                        },
+                        {   
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/Components",
+                            "Interface": "bmc.kepler.Systems.Component",
+                            "Destination": {
+                                "Members": "ComponentList"
                             }
                         }
                     ]
@@ -880,6 +926,33 @@
                             "Interface": "bmc.kepler.Systems.CoolingConfig",
                             "Destination": {
                                 "MixedModeSupported": "MixedModeSupported"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/Expand/Component/bmc/kepler/Systems/:systemid/Components/:id",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "Presence": "${ProcessingFlow[1]/Destination/Presence}",
+                        "Health": "${ProcessingFlow[1]/Destination/Health}",
+                        "Type": "${ProcessingFlow[1]/Destination/Type}",
+                        "Name": "${ProcessingFlow[1]/Destination/Name}"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/Components/${Uri/id}",
+                            "Interface": "bmc.kepler.Systems.Component",
+                            "Destination": {
+                                "Presence": "Presence",
+                                "Health": "Health",
+                                "Type":"Type",
+                                "Name": "Name"
                             }
                         }
                     ]
