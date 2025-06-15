@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.149] 2025-06-15
+安全组件schema整改
+
 ## [1.80.148] 2025-06-14
 修复CPLDVersion打印
 
