@@ -107,7 +107,7 @@
                         "Id": "${Statements/GetNodeId()}",
                         "Description": "${ProcessingFlow[2]/Destination/Description}",
                         "Name": "${Statements/GetNodeId()}",
-                        "CardNo": "${ProcessingFlow[2]/Destination/Slot}",
+                        "CardNo": "${Statements/GetCardNo()}",
                         "Status": {
                             "State": "Enabled",
                             "Severity": "${Statements/GetSeverity()}",
@@ -284,14 +284,14 @@
                             "Input": "${ProcessingFlow[2]/Destination/BoardID}",
                             "Steps": [
                                 {
-                                    "Type": "Convert",
-                                    "Formula": "Tohex"
+                                    "Type": "Script",
+                                    "Formula": "return string.format('0x%04x', Input)"
                                 },
                                 {
                                     "Type": "Switch",
                                     "Formula": [
                                         {
-                                            "Case": "0",
+                                            "Case": "0x0000",
                                             "To": null
                                         },
                                         {
@@ -299,7 +299,7 @@
                                             "To": null
                                         },
                                         {
-                                            "Case": "0xff",
+                                            "Case": "0x00ff",
                                             "To": null
                                         }
                                     ]
@@ -383,6 +383,10 @@
                                     "Formula": [
                                         {
                                             "Case": "BoardNICCard",
+                                            "To": "${Statements/GetNicProductName()}"
+                                        },
+                                        {
+                                            "Case": "BoardPCIeCard",
                                             "To": "${Statements/GetNicProductName()}"
                                         },
                                         {
@@ -550,6 +554,10 @@
                                             "To": "${ProcessingFlow[10]/Destination/AssociatedResource}"
                                         },
                                         {
+                                            "Case": "BoardPCIeCard",
+                                            "To": "${ProcessingFlow[10]/Destination/AssociatedResource}"
+                                        },
+                                        {
                                             "To": null
                                         }
                                     ]
@@ -605,6 +613,19 @@
                                 {
                                     "Type": "Plugin",
                                     "Formula": "orchestrator.boards.get_npus(Uri.chassisid, Uri.id)"
+                                }
+                            ]
+                        },
+                        "GetCardNo": {
+                            "Input": "${Statements/GetNodeId()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return string.match(Input, '%d+') or '0' "
+                                },
+                                {
+                                    "Type": "Convert",
+                                    "Formula": "StringToNumber"
                                 }
                             ]
                         }
@@ -724,7 +745,7 @@
                             "Params": [
                                 "bmc.kepler.Systems.NetworkAdapter",
                                 {
-                                    "NodeId": "${ProcessingFlow[2]/Destination/NodeId}"
+                                    "NodeId": "${Statements/GetNodeId()}"
                                 },
                                 false
                             ],

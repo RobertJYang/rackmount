@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.152] 2025-06-15
+修复redfish接口的Boards资源显示问题
+
 ## [1.80.151] 2025-06-15
 修复逻辑盘属性问题的redfish接口和web接口
 
