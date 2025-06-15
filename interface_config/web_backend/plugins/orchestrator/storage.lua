@@ -546,14 +546,30 @@ local function checkIfEPD(FirmwareStatus)
     end
 end
 
-local function get_drive_members(disk_array_obj)
-    if disk_array_obj == nil then
-        log:info('Get drive members failed, disk array object is nil')
+local function get_drive_members(drive_name, volume_list)
+    if volume_list == cjson.null or not volume_list then
+        log:info('Get volume_list failed')
+        return cjson.null
+    end
+    local drives = nil
+    for _, volume in pairs(volume_list) do
+        for _, name in pairs(volume.Drives) do
+            if name == drive_name then
+                drives = volume.Drives
+                break
+            end
+        end
+        if drives then
+            break
+        end
+    end
+
+    if drives == nil then
         return cjson.null
     end
 
     local members = cjson.json_object_new_array()
-    for _, disk_name in pairs(disk_array_obj.RefDrives) do
+    for _, disk_name in pairs(drives) do
         members[#members + 1] = "HDDPlane" .. disk_name
     end
     return members
@@ -635,7 +651,7 @@ function m.get_controller_ref_drives(ref_drives, controller_id, type_id, volumes
             drive.ID = drive_obj.Id
             drive.IsEPD = checkIfEPD(drive_obj.FirmwareStatus)
             drive.MediaType = MediaTypeStr(drive_obj.MediaType)
-            drive.Members = get_drive_members(disk_array_obj)
+            drive.Members = get_drive_members(drive_name, volumes_list)
             drive.Name = drive_obj.Name
             drive.Protocol = DRIVE_PROTOCOL_MAP[drive_obj.Protocol]
 
