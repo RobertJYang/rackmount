@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.150] 2025-06-15
+能效管理子系统北向接口合规性问题整改
+
 ## [1.80.149] 2025-06-15
 安全组件schema整改
 
