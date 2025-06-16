@@ -119,7 +119,8 @@ function m.get_all_network_adapters()
             DeviceLocator = mds_obj.DeviceLocator,
             BoardID = mds_obj.BoardID,
             ComponentUniqueID = mds_obj.ComponentUniqueID,
-            PCBVersion = mds_obj.PCBVersion
+            PCBVersion = mds_obj.PCBVersion,
+            Name = mds_obj.Name
         })
     end
     return network_adapter_objs

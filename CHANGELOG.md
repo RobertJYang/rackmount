@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.155] 2025-06-16
+修复cli接口查询NIC版本不符合预期问题
+
 ## [1.80.154] 2025-06-16
 ssl证书父资源补充
 
