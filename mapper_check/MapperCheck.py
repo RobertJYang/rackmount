@@ -22,14 +22,14 @@ TargetDirs = {'web_backend': ['interface_config/web_backend/mapping_config'],
               'redfish': ['interface_config/redfish/mapping_config'],
               'cli': ['interface_config/cli/ipmcget', 'interface_config/cli/ipmcset'],
               'snmp': ['interface_config/snmp/mapping_config']}
-ScriptTargetDic = {'web_backend' : 'interface_config/web_backend/script',
-                   'redfish' : 'interface_config/redfish/script',
-                   'cli' : 'interface_config/cli/script',
-                   'snmp' : 'interface_config/snmp/script'}
-PluginTargetDic = {'web_backend' : 'interface_config/web_backend/plugins',
-                   'redfish' : 'interface_config/redfish/plugins',
-                   'cli' : 'interface_config/cli/plugins',
-                   'snmp' : 'interface_config/snmp/plugins'}
+ScriptTargetDic = {'web_backend': 'interface_config/web_backend/script',
+                   'redfish': 'interface_config/redfish/script',
+                   'cli': 'interface_config/cli/script',
+                   'snmp': 'interface_config/snmp/script'}
+PluginTargetDic = {'web_backend': 'interface_config/web_backend/plugins',
+                   'redfish': 'interface_config/redfish/plugins',
+                   'cli': 'interface_config/cli/plugins',
+                   'snmp': 'interface_config/snmp/plugins'}
 TargetUriPrefix = {'web_backend': '/UI/Rest',
                    'redfish': '/redfish/v1',
                    'cli': '/cli/v1',
@@ -309,7 +309,7 @@ class IntfRefChecker:
             self.is_success = False
             return
         for statement in self.statements:
-            if IsMemberInDict({'statement':  statement + '()'}, members[1]) is True:
+            if IsMemberInDict({'statement': statement + '()'}, members[1]) is True:
                 return
         ep.print_errorlog('2-8', 
                           self.path, 
