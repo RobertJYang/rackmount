@@ -40,6 +40,21 @@ function m.get_ca_certificate_paths(cert_list)
     return paths
 end
 
+---获取当前BMC系统的所有SSL证书的资源树路径，按照Id属性升序排列
+function m.get_ssl_certificate_paths(cert_list)
+    local paths = {}
+    local ids = {}
+    for _, path in pairs(cert_list) do
+        local cert_id = string.match(path, "Certificates/(%d+)")
+        cert_id = tonumber(cert_id) and tonumber(cert_id) or cert_id
+        ids[cert_id] = {['@odata.id'] = string.gsub(path, '/bmc/kepler', '/redfish/v1')}
+    end
+    for _, value in pairs(ids) do
+        paths[#paths+1] = value
+    end
+    return paths
+end
+
 --- 是否有效的证书id
 ---@param id any
 ---@return boolean

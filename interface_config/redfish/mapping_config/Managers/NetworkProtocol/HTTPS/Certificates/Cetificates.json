@@ -1,6 +1,62 @@
 {
     "Resources": [
         {
+            "Uri": "/redfish/v1/Managers/:managerid/NetworkProtocol/HTTPS/Certificates",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#CertificateCollection.CertificateCollection",
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/NetworkProtocol/HTTPS/Certificates",
+                        "@odata.type": "#CertificateCollection.CertificateCollection",
+                        "Name": "Manager SSL Certificates",
+                        "Id": "ManagerSSLCertificates",
+                        "Members@odata.count": "${Statements/CertCount()}",
+                        "Members": "${Statements/CertPaths()}"
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        },
+                        "CertCount": {
+                            "Input": "${ProcessingFlow[1]/Destination/CertificatesList}",
+                            "Steps": [
+                                {
+                                    "Type": "Count"
+                                }
+                            ]
+                        },
+                        "CertPaths": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.certificate.get_ssl_certificate_paths(ProcessingFlow[1].Destination.CertificatesList)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Managers/1/NetworkProtocol/HTTPS/Certificates",
+                            "Interface": "bmc.kepler.CertificateService.Certificate",
+                            "Destination": {
+                                "Members": "CertificatesList"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
             "Uri": "/redfish/v1/Managers/:managerid/NetworkProtocol/HTTPS/Certificates/:certificateid",
             "Interfaces": [
                 {
