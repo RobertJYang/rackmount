@@ -415,11 +415,4 @@ class MappingConfigPatch():
         if not os.path.isdir(self.config_patch_path):
             return
 
-        # 给予权限方便对文件做变更
-        # self.run_command(f"chmod -R 777 {self.config_path}", sudo=True)
-
         self.config_patch()
-
-        # 变更完成恢复权限
-        # self.restore_permission()
-        # self.run_command(f"rm -rf {self.config_patch_path}", sudo=True)
