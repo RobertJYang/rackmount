@@ -48,6 +48,19 @@ local function filter_type(version, name)
     return all_version
 end
 
+local function get_nic_version(version, name, card_name)
+    -- Name组成为固定格式DeviceName+' CSR',不取后四个字符匹配
+    if type(version) == 'table' then
+        for _, v in pairs(version) do
+            if type(v.Id) == 'string' and type(v.Version) == 'string' and string_split(v.Id,"_")[2] == name
+                and string.sub(v.Name, 1, -5) == card_name then
+                return v.Version
+            end
+        end
+    end
+    return 'N/A'
+end
+
 echo('----------------- Product INFO -----------------\n')
 if type(ProductId) == 'number' then
     echo(string.format('Product               ID:         0x%04x\n', ProductId))
@@ -235,7 +248,10 @@ end
 
 if type(NetworkCards) == 'table' and #NetworkCards > 0 then
     local nic_exist = false
-    local nic_no = 0
+    -- 根据槽位排序
+    table.sort(NetworkCards, function(a, b)
+        return tonumber(string.match(a.DeviceLocator, '%d+')) < tonumber(string.match(b.DeviceLocator, '%d+'))
+    end)
     for _, v in pairs(NetworkCards) do
         if v.Type == 1 and type(v.DeviceLocator) == 'string' and type(v.BoardID) == 'number' and type(v.ComponentUniqueID) == 'string' and type(v.PCBVersion) == 'string' then
             if not nic_exist then
@@ -243,7 +259,6 @@ if type(NetworkCards) == 'table' and #NetworkCards > 0 then
             end
 
             nic_exist = true
-            nic_no = nic_no + 1
             local spaces = string.rep(' ', 9)
             local len = #v.DeviceLocator
             -- 当网卡长度大于临界值14时，计算对齐board_id增加空格
@@ -256,10 +271,10 @@ if type(NetworkCards) == 'table' and #NetworkCards > 0 then
             echo(string.format('%-17s   CUID:         %s\n', v.DeviceLocator, v.ComponentUniqueID))
             echo(string.format('%-18s   PCB:         %s\n', v.DeviceLocator, v.PCBVersion))
             if #filter_type(CsrVersion, 'NIC') > 0 then
-                echo(string.format('%-18s   CSR:         %s\n', v.DeviceLocator, filter_type(CsrVersion, 'NIC')[nic_no]))
+                echo(string.format('%-18s   CSR:         %s\n', v.DeviceLocator, get_nic_version(CsrVersion, 'NIC', v.Name)))
             end
             if #filter_type(McuVersion, 'NIC') > 0 then
-                echo(string.format('%-18s   MCU:         %s\n', v.DeviceLocator, filter_type(McuVersion, 'NIC')[nic_no]))
+                echo(string.format('%-18s   MCU:         %s\n', v.DeviceLocator, get_nic_version(McuVersion, 'NIC', v.Name)))
             end
         end
     end
