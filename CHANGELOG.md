@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.154] 2025-06-16
+ssl证书父资源补充
+
 ## [1.80.153] 2025-06-16
 回退rest接口mcu版本回显逻辑
 
