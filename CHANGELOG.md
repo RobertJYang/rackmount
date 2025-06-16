@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.157] 2025-06-16
+修复bbu在位信息更新错误问题
+
 ## [1.80.156] 2025-06-16
 cleancode清理
 
