@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.161] 2025-06-17
+【问题描述】修复DiagnosticService资源下获取LogAutoCollectEnable、LogAutoCollectInterval属性问题
+
 ## [1.80.160] 2025-06-17
 redfish接口Patch方法添加PrivilegeMap配置
 
