@@ -290,41 +290,9 @@ function m.get_del_disable_reason(account_service_obj, user_id)
     return cjson.null
 end
 
--- 判断密码最大有效期和最小有效期是否合法
-function m.set_max_and_min_password_age_days(reqbody_oem, max_age_req)
-    local account_service_obj = mdb.get_object(bus, ACCOUNT_SERVICE_MDB_PATH, ACCOUNT_SERVICE_MDB_INTF)
-    local max_age, max_age_oem, min_age
-    -- 请求体中不存在reqbody.oem则max_age_oem与min_age都为nil，否则reqbody.oem下两个有效期带了为其值，不带为nil
-    if reqbody_oem then
-        max_age_oem = reqbody_oem["{{OemIdentifier}}"].PasswordValidityDays
-        min_age = reqbody_oem["{{OemIdentifier}}"].MinimumPasswordAgeDays
-    end
-    if max_age_req ~= nil then
-        max_age = max_age_req
-    elseif max_age_oem ~= nil then
-        max_age = max_age_oem
-    else
-        max_age = nil
-    end
-
-    -- 若有nil（即未带），跳过正常以业务进行拦截判断
-    if max_age == nil or min_age == nil then
-        if max_age ~= nil then
-            account_service_obj.MaxPasswordValidDays = max_age ~= null and max_age or 0
-        end
-        if min_age ~= nil then
-            account_service_obj.MinPasswordValidDays = min_age ~= null and min_age or 0
-        end
-        return true
-    end
-
-    -- 若传null,转
-    max_age = max_age ~= null and max_age or 0
-    min_age = min_age ~= null and min_age or 0
-
+local function set_max_and_min_password_age_days_proc(max_age, min_age, account_service_obj)
     local mdb_max_age = account_service_obj.MaxPasswordValidDays
     local mdb_min_age = account_service_obj.MinPasswordValidDays
-
 
     -- 最大和最小同时设，但不符合相互约束，直接抛错一个都不设置
     if max_age ~= 0 and min_age ~= 0 and max_age - min_age <= 10 then
@@ -363,6 +331,41 @@ function m.set_max_and_min_password_age_days(reqbody_oem, max_age_req)
     account_service_obj.MaxPasswordValidDays = max_age
     account_service_obj.MinPasswordValidDays = min_age
     return true
+end
+
+-- 判断密码最大有效期和最小有效期是否合法
+function m.set_max_and_min_password_age_days(reqbody_oem, max_age_req)
+    local account_service_obj = mdb.get_object(bus, ACCOUNT_SERVICE_MDB_PATH, ACCOUNT_SERVICE_MDB_INTF)
+    local max_age, max_age_oem, min_age
+    -- 请求体中不存在reqbody.oem则max_age_oem与min_age都为nil，否则reqbody.oem下两个有效期带了为其值，不带为nil
+    if reqbody_oem then
+        max_age_oem = reqbody_oem["{{OemIdentifier}}"].PasswordValidityDays
+        min_age = reqbody_oem["{{OemIdentifier}}"].MinimumPasswordAgeDays
+    end
+    if max_age_req ~= nil then
+        max_age = max_age_req
+    elseif max_age_oem ~= nil then
+        max_age = max_age_oem
+    else
+        max_age = nil
+    end
+
+    -- 若有nil（即未带），跳过正常以业务进行拦截判断
+    if max_age == nil or min_age == nil then
+        if max_age ~= nil then
+            account_service_obj.MaxPasswordValidDays = max_age ~= cjson.null and max_age or 0
+        end
+        if min_age ~= nil then
+            account_service_obj.MinPasswordValidDays = min_age ~= cjson.null and min_age or 0
+        end
+        return true
+    end
+
+    -- 若传null,转
+    max_age = max_age ~= cjson.null and max_age or 0
+    min_age = min_age ~= cjson.null and min_age or 0
+
+    return set_max_and_min_password_age_days_proc(max_age, min_age, account_service_obj)
 end
 
 function m.is_valid_account_id(id)
