@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.159] 2025-06-17
+修复查询网卡版本异常问题
+
 ## [1.80.158] 2025-06-17
 cleancode清理
 

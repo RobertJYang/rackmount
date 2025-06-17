@@ -114,6 +114,10 @@ function m.get_all_network_adapters()
     local mds_objs = mdb.get_sub_objects(bus, '/bmc/kepler/Systems/1/NetworkAdapters',
         'bmc.kepler.Systems.NetworkAdapter')
     for _, mds_obj in pairs(mds_objs) do
+        -- 虚拟网卡不计算
+        if mds_obj.Type == 6 or mds_obj.Type == 7 or mds_obj.Type == 8 then
+            goto continue
+        end
         table.insert(network_adapter_objs, {
             Type = mds_obj.Type,
             DeviceLocator = mds_obj.DeviceLocator,
@@ -122,6 +126,7 @@ function m.get_all_network_adapters()
             PCBVersion = mds_obj.PCBVersion,
             Name = mds_obj.Name
         })
+        ::continue::
     end
     return network_adapter_objs
 end
