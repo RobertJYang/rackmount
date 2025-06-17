@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.160] 2025-06-17
+redfish接口Patch方法添加PrivilegeMap配置
+
 ## [1.80.159] 2025-06-17
 修复查询网卡版本异常问题
 
