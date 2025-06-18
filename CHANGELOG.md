@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.163] 2025-06-18
+修复查询网卡版本异常问题
+
 ## [1.80.162] 2025-06-18
 修复BMA、SP 、license web接口
 

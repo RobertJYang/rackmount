@@ -108,25 +108,22 @@ function m.read_all_cpuboards(cpuboards)
     end)
     return list
 end
-
 function m.get_all_network_adapters()
     local network_adapter_objs = {}
     local mds_objs = mdb.get_sub_objects(bus, '/bmc/kepler/Systems/1/NetworkAdapters',
         'bmc.kepler.Systems.NetworkAdapter')
     for _, mds_obj in pairs(mds_objs) do
-        -- 虚拟网卡不计算
-        if mds_obj.Type == 6 or mds_obj.Type == 7 or mds_obj.Type == 8 then
-            goto continue
+        -- 仅保存板载网卡
+        if mds_obj.Type == 1 then
+            table.insert(network_adapter_objs, {
+                Type = mds_obj.Type,
+                DeviceLocator = mds_obj.DeviceLocator,
+                BoardID = mds_obj.BoardID,
+                ComponentUniqueID = mds_obj.ComponentUniqueID,
+                PCBVersion = mds_obj.PCBVersion,
+                Name = mds_obj.Name
+            })
         end
-        table.insert(network_adapter_objs, {
-            Type = mds_obj.Type,
-            DeviceLocator = mds_obj.DeviceLocator,
-            BoardID = mds_obj.BoardID,
-            ComponentUniqueID = mds_obj.ComponentUniqueID,
-            PCBVersion = mds_obj.PCBVersion,
-            Name = mds_obj.Name
-        })
-        ::continue::
     end
     return network_adapter_objs
 end
