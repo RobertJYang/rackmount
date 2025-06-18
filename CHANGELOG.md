@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.165] 2025-06-18
+openubmc WEB页面删除不支持功能
+
 ## [1.80.164] 2025-06-18
 修复bios全打印开关接口调用失败的问题
 
