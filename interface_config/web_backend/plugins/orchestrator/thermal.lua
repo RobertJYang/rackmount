@@ -90,7 +90,7 @@ function m.mpc_is_supported()
     local ok, rsp = pcall(mdb_service.is_valid_path, bus, '/bmc/kepler/Systems/1/MPCConfig')
     if not ok or not rsp.Result then
         log:error('The MPC resource tree path does not exist, err(%s)', rsp.message)
-        local args = 'Oem/Huawei/ModelPredictiveControlEnabled'
+        local args = 'ModelPredictiveControlEnabled'
         local err = custom_messages.PropertyModificationNotSupported(args)
         err.RelatedProperties = {'#/' .. args}
         error(err)
