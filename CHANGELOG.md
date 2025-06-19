@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.171] 2025-06-20
+新增openubmc的mib文件和readme
+
 ## [1.80.170] 2025-06-20
 web添加支持语言标识
 
