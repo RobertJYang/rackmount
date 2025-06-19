@@ -1,5 +1,11 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.168] 2025-06-19
+Power接口性能优化
+
+## [1.80.167] 2025-06-19
+修改/UI/Rest/System/Thermal设置MPC开关在没有资源树路径时的报错信息
+
 ## [1.80.166] 2025-06-19
 扩展raid卡的支持范围
 

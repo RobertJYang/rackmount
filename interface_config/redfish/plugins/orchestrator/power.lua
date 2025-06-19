@@ -109,24 +109,53 @@ function m.get_voltages_sensor_health(voltages_sensor_health)
     return nil
 end
 
-function m.get_voltages_thresholdsensors_path(thresholdsensors_table, chassis_id)
-    local curr_path = {}
+function m.get_voltages_item(sensor, chassis_id, member_id)
+    local voltage = cjson.json_object_new_object()
+    voltage["@odata.id"] = string.format('/redfish/v1/Chassis/%s/Power#/Voltages/%s', chassis_id, member_id)
+    voltage["MemberId"] = tostring(member_id)
+    voltage["Name"] = sensor.SensorName
+    voltage["SensorNumber"] = sensor.SensorNumber
+    voltage["Status"] = cjson.json_object_new_object()
+    voltage["Status"]["State"] = sensor.Status
+    voltage["Status"]["Oem"] = cjson.json_object_new_object()
+    voltage["Status"]["Oem"]["{{OemIdentifier}}"] = cjson.json_object_new_object()
+    voltage["Status"]["Oem"]["{{OemIdentifier}}"]["Severity"] = sensor.Health == 'OK' and
+        'Informational' or sensor.Health
+    voltage["Status"]["Health"] = m.get_voltages_sensor_health(sensor.Health)
+    voltage["ReadingVolts"] = sensor.SensorReading ~= 'na' and tonumber(sensor.SensorReading) or null
+    voltage["UpperThresholdNonCritical"] = sensor.UpperThresholdNonCritical ~= 'null' and
+        tonumber(sensor.UpperThresholdNonCritical) or null
+    voltage["UpperThresholdCritical"] = sensor.UpperThresholdCritical ~= 'null' and
+        tonumber(sensor.UpperThresholdCritical) or null
+    voltage["UpperThresholdFatal"] = sensor.UpperThresholdFatal ~= 'null' and
+        tonumber(sensor.UpperThresholdFatal) or null
+    voltage["LowerThresholdNonCritical"] = sensor.LowerThresholdNonCritical ~= 'null' and
+        tonumber(sensor.LowerThresholdNonCritical) or null
+    voltage["LowerThresholdCritical"] = sensor.LowerThresholdCritical ~= 'null' and
+        tonumber(sensor.LowerThresholdCritical) or null
+    voltage["LowerThresholdFatal"] = sensor.LowerThresholdFatal ~= 'null' and
+        tonumber(sensor.LowerThresholdFatal) or null
+    voltage["MinReadingRange"] = null
+    voltage["MaxReadingRange"] = null
+    return voltage
+end
+
+function m.get_voltages_array(sensor_list, chassis_id)
     local member_id = 0
 
-    if thresholdsensors_table == nil then
+    if sensor_list == nil then
         return nil
     end
-
-    for i, path in ipairs(thresholdsensors_table) do
-        local sensor = mdb.get_object(bus, path, 'bmc.kepler.Systems.ThresholdSensor')
+    local voltages = cjson.json_object_new_array()
+    for _, sensor in ipairs(sensor_list) do
         -- 电压传感器类型为2
         if sensor.SensorType == 2 then
-            curr_path[#curr_path + 1] = string.format('/Chassis/%d/%d/Power%s', member_id, chassis_id, path)
+            voltages[#voltages + 1] = m.get_voltages_item(sensor, chassis_id, member_id)
             member_id = member_id + 1
         end
     end
 
-    return curr_path
+    return voltages
 end
 
 -- lua以string为key的第二维table转换成有序json
