@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.166] 2025-06-19
+扩展raid卡的支持范围
+
 ## [1.80.165] 2025-06-18
 openubmc WEB页面删除不支持功能
 
