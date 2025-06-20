@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.170] 2025-06-20
+web添加支持语言标识
+
 ## [1.80.169] 2025-06-19
 VNC功能接口迁移
 
