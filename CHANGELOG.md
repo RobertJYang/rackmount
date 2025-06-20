@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.178] 2025-06-21
+安全子系统裁切ldap与双因素认证相关snmp命令
+
 ## [1.80.177] 2025-06-21
 web语言设置仅支持中英文
 
