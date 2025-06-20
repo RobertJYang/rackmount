@@ -10,6 +10,9 @@
 local cjson = require 'cjson'
 local m = {}
 local MEM_MDB_INTF <const> = "bmc.kepler.Systems.Memory"
+local log = require 'mc.logging'
+local BIT_ECC_DEFAULT <const> = '{"AggregateTotalCount": 0, "Count": 0, "Info": null}'
+local BIT_ISOLATED_DEFAULT <const> ='{"Count": 0, "Info": null}'
 
 function m.format_identification(processor_id, processor_id_str)
     if processor_id_str then
@@ -104,6 +107,17 @@ function m.get_hbm_path(mem_paths, cpuid)
         end
     end
     return res_path
+end
+
+function m.get_npu_ecc(ecc_info, info_type)
+    if ecc_info then
+        return cjson.json_object_ordered_decode(ecc_info)
+    end
+    log:error('Get %s failed.', info_type)
+    if info_type == 'SingleBitEcc' or info_type == 'MultiBitEcc' then
+        return cjson.json_object_ordered_decode(BIT_ECC_DEFAULT)
+    end
+    return cjson.json_object_ordered_decode(BIT_ISOLATED_DEFAULT)
 end
 
 return m

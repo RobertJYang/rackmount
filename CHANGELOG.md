@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.172] 2025-06-20
+优化redfish查询ECC信息的异常默认值；修复NPU的snmp接口电压、功耗显示double类型数据报错；优化SDI卡功耗显示
+
 ## [1.80.171] 2025-06-20
 新增openubmc的mib文件和readme
 
