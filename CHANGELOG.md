@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.174] 2025-06-20
+新增redfish sp相关接口&&删除openubmc web不支持的功能
+
 ## [1.80.173] 2025-06-20
 支持cli接口在已有阵列创建逻辑盘
 
