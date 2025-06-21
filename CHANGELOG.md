@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.180] 2025-06-21
+刷新硬件身份基准值同步刷新资产变更信息需统一在OS上电情况下才支持刷新
+
 ## [1.80.179] 2025-06-21
 snmp mib文件适配
 
