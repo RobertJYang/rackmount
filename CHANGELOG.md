@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.181] 2025-06-21
+修复自定义用户配置安全管理权限后通过WEB生成CSR文件失败问题
+
 ## [1.80.180] 2025-06-21
 刷新硬件身份基准值同步刷新资产变更信息需统一在OS上电情况下才支持刷新
 
