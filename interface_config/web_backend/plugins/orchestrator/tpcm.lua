@@ -8,9 +8,11 @@
 -- MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 -- See the Mulan PSL v2 for more details.
 local m = {}
+local log = require 'mc.logging'
 
 local COMPONENT_MDB_INTF <const> = 'bmc.kepler.Systems.TPCM.Component'
 local MEASURED_MDB_INTF <const> = 'bmc.kepler.Managers.TPCM.Measured'
+local FRUCTRL_MDB_INTF <const> = 'bmc.kepler.Systems.FruCtrl'
 
 function m.get_version_str(version)
     local t = {}
@@ -31,6 +33,21 @@ function m.get_tcm_manufacturer(manufacturer_id)
     end
 
     return TCM_ALL_MEMBER_MAP[manufacturer_id];
+end
+
+function m.check_power_state(system_id)
+    local path = '/bmc/kepler/Systems/'.. tostring(system_id) ..'/FruCtrl'
+    local ok, frulist = pcall(mdb.get_sub_objects, bus, path, FRUCTRL_MDB_INTF)
+    if not ok then
+        log:error("FruCtrl is not configured")
+        return false
+    end
+    for _, fruobj in pairs(frulist) do
+        if fruobj.PowerState ~= 'ON' then
+            error(base_messages.ActionNotSupported('ResetComponentStandardDigest'))
+        end
+    end
+    return true
 end
 
 local function get_component_detail(path)
