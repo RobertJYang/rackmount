@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.183] 2025-06-21
+schema整改
+
 ## [1.80.182] 2025-06-21
 修复设置封顶值失败后误开启功耗封顶
 
