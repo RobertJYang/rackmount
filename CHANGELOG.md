@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.176] 2025-06-21
+风扇不在位对应的风扇reading值预期显示为null
+
 ## [1.80.175] 2025-06-20
 修复uri:/redfish/v1/Systems/:systemid未回显直通盘信息
 
