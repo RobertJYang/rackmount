@@ -313,9 +313,17 @@ local function get_fan_reading(sensor_name, fan_obj)
     end
     local name = get_fan_name(sensor_name)
     if string.find(name, 'Front') then
-        return fan_obj.FrontSpeed * fan_obj.Coefficient
+        if fan_obj.FrontPresence == 0 then
+            return cjson.null
+        else
+            return fan_obj.FrontSpeed * fan_obj.Coefficient
+        end
     elseif string.find(name, 'Rear') then
-        return fan_obj.RearSpeed * fan_obj.Coefficient
+        if fan_obj.RearPresence == 0 then
+            return cjson.null
+        else
+            return fan_obj.RearSpeed * fan_obj.Coefficient
+        end
     end
 end
 
@@ -520,11 +528,17 @@ end
 -- 获取单个风扇信息
 local function get_fan_info(fan_object, fan_rotor_pos)
     local rsp = cjson.json_object_new_object()
+    local presence = fan_rotor_pos == ' Front' and fan_object.FrontPresence or fan_object.RearPresence
     rsp['@odata.id'] = cjson.null -- 先占据位置初始化为null，排序中再赋值
     rsp['MemberId'] = cjson.null  -- 先占据位置初始化为null，排序中再赋值
     rsp['Name'] = 'Fan' .. fan_object.Slot .. fan_rotor_pos
     rsp['Model'] = fan_object.Model
-    rsp['Reading'] = fan_rotor_pos == ' Front' and fan_object.FrontSpeed or fan_object.RearSpeed
+    if presence == 0 then
+        rsp['Reading'] = cjson.null
+    else
+        rsp['Reading'] = fan_rotor_pos == ' Front' and fan_object.FrontSpeed * fan_object.Coefficient or
+            fan_object.RearSpeed * fan_object.Coefficient
+    end
     -- 解决无风扇转速传感器或者传感器数据计算异常场景，无法拿到传感器相关信息，对外显示为null
     rsp['LowerThresholdNonCritical'] = cjson.null
     rsp['LowerThresholdCritical'] = cjson.null
