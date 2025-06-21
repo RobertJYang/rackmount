@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.177] 2025-06-21
+web语言设置仅支持中英文
+
 ## [1.80.176] 2025-06-21
 风扇不在位对应的风扇reading值预期显示为null
 
