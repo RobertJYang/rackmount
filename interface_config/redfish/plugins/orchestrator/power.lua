@@ -46,18 +46,20 @@ function m.get_expected_activePSU(chassis_id, is_active_standby_supported, mode,
     return ret
 end
 
-function m.set_power_limit_enabled(limit_value)
+function m.set_power_limit_value(limit_value, current_limit_enable)
     local MDB_SERVICE = 'bmc.kepler.power_strategy'
     local MDB_PATH = '/bmc/kepler/Systems/1/PowerStrategy'
     local MDB_INTERFACE = 'bmc.kepler.Systems.PowerStrategy'
     local limit_enable = limit_value ~= cjson.null
-    local err, _ = bus:pcall(MDB_SERVICE, MDB_PATH, MDB_INTERFACE, 'SetPowerLimitEnabled', 'a{ss}b',
-        context.get_context() or context.new(), limit_enable)
-    if err then
-        err.RelatedProperties = { '#/PowerControl/0/PowerLimit/LimitInWatts' }
-        error(err)
+    if limit_enable then
+        local err, _ = bus:pcall(MDB_SERVICE, MDB_PATH, MDB_INTERFACE, 'SetPowerLimitValue', 'a{ss}u',
+        context.get_context() or context.new(), limit_value)
+        if err then
+            err.RelatedProperties = { '#/PowerControl/0/PowerLimit/LimitInWatts' }
+            error(err)
+        end
     end
-    return limit_enable
+    return {limit_enable ~= current_limit_enable, limit_enable}
 end
 
 function m.get_power_working_mode_from_req(chassis_id, expected_redundancy)

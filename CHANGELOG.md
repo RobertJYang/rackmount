@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.182] 2025-06-21
+修复设置封顶值失败后误开启功耗封顶
+
 ## [1.80.181] 2025-06-21
 修复自定义用户配置安全管理权限后通过WEB生成CSR文件失败问题
 
