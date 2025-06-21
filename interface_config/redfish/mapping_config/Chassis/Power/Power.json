@@ -356,16 +356,16 @@
                                 }
                             ]
                         },
-                        "SetPowerLimitEnabled": {
+                        "SetPowerLimitValue": {
                             "Steps": [
                                 {
                                     "Type": "Plugin",
-                                    "Formula": "orchestrator.power.set_power_limit_enabled(ReqBody.PowerControl[1].PowerLimit.LimitInWatts)"
+                                    "Formula": "orchestrator.power.set_power_limit_value(ReqBody.PowerControl[1].PowerLimit.LimitInWatts, ProcessingFlow[3].Destination.PowerLimitEnabled)"
                                 }
                             ]
                         },
                         "SetPowerLimitModeSupported": {
-                            "Input": "${ProcessingFlow[5]/Destination/PowerLimitMode}",
+                            "Input": "${ProcessingFlow[3]/Destination/PowerLimitMode}",
                             "Steps": [
                                 {
                                     "Type": "Script",
@@ -417,16 +417,12 @@
                             }
                         },
                         {
-                            "Type": "Method",
+                            "Type": "Property",
                             "Path": "/bmc/kepler/Systems/1/PowerStrategy",
                             "Interface": "bmc.kepler.Systems.PowerStrategy",
-                            "Name": "SetPowerLimitValue",
-                            "Params": [
-                                "${ReqBody/PowerControl[1]/PowerLimit/LimitInWatts}"
-                            ],
-                            "CallIf": {
-                                "${ReqBody/PowerControl[1]/PowerLimit/LimitInWatts}": "#WITH",
-                                "${Statements/SetPowerLimitEnabled()}": true
+                            "Destination": {
+                                "PowerLimitMode": "PowerLimitMode",
+                                "PowerLimitEnabled": "PowerLimitEnabled"
                             }
                         },
                         {
@@ -447,11 +443,16 @@
                             ]
                         },
                         {
-                            "Type": "Property",
+                            "Type": "Method",
                             "Path": "/bmc/kepler/Systems/1/PowerStrategy",
                             "Interface": "bmc.kepler.Systems.PowerStrategy",
-                            "Destination": {
-                                "PowerLimitMode": "PowerLimitMode"
+                            "Name": "SetPowerLimitEnabled",
+                            "Params": [
+                                "${Statements/SetPowerLimitValue()[2]}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/PowerControl[1]/PowerLimit/LimitInWatts}": "#WITH",
+                                "${Statements/SetPowerLimitValue()[1]}": true
                             }
                         },
                         {
