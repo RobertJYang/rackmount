@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.187] 2025-06-23
+Power、Thermal相关redfish接口chassisid校验修改
+
 ## [1.80.186] 2025-06-23
 修复网卡不支持lldp时，redfish设置lldp使能未报错问题
 
