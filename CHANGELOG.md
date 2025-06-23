@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.186] 2025-06-23
+修复网卡不支持lldp时，redfish设置lldp使能未报错问题
+
 ## [1.80.185] 2025-06-23
 修复schema检查工具接口返回值
 
