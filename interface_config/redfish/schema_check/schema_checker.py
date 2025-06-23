@@ -42,7 +42,7 @@ class SchemaChecker:
             if not sc.check():
                 syntax_success = False
                 continue
-        return True
+        return syntax_success
     
     @staticmethod
     def check_dir_constraint(target_dir, schema_dir):
