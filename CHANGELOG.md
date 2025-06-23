@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.188] 2025-06-23
+修复裁剪mib文件config文件位置
+
 ## [1.80.187] 2025-06-23
 Power、Thermal相关redfish接口chassisid校验修改
 
