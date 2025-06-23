@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.185] 2025-06-23
+修复schema检查工具接口返回值
+
 ## [1.80.184] 2025-06-23
 redfish命令查询BMCSDK版本默认值修改为null
 
