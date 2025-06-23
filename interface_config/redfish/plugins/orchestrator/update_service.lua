@@ -265,4 +265,14 @@ function m.get_take_effect(effects)
     return res
 end
 
+function m.modify_default_version(id, version, releasedate)
+    local res = version and version .. releasedate or ''
+    if id == 'BackupBMCSDK' or id == 'AvailableBMCSDK' or id == 'ActiveBMCSDK' then
+        if version == 'N/A' or version == '' then
+            res = cjson.null
+        end
+    end
+    return res
+end
+
 return m
