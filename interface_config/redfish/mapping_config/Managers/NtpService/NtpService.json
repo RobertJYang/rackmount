@@ -298,6 +298,14 @@
                                     "Formula": "if ReqBody.Type == 'text' then return true else return false end"
                                 }
                             ]
+                        },
+                        "IsLocalFile": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return string.sub(ReqBody.Content, 1, 5) == '/tmp/'"
+                                }
+                            ]
                         }
                     },
                     "ProcessingFlow": [
@@ -318,7 +326,24 @@
                                 "${ReqBody/Content}"
                             ],
                             "CallIf": {
-                                "${Statements/IsContentText()}": false
+                                "${Statements/IsContentText()}": false,
+                                "${Statements/IsLocalFile()}": true
+                            }
+                        },
+                        {
+                            "Type": "Task",
+                            "Path": "${ProcessingFlow[1]/Destination/ntp_list[1]}",
+                            "Interface": "bmc.kepler.Managers.Ntp.Auth",
+                            "Name": "ImportGroupKeyAsync",
+                            "Params": [
+                                "${ReqBody/Content}"
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            },
+                            "CallIf": {
+                                "${Statements/IsContentText()}": false,
+                                "${Statements/IsLocalFile()}": false
                             }
                         },
                         {

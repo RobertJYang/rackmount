@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.189] 2025-06-24
+redfish NtpSerivce操作超时问题修改
+
 ## [1.80.188] 2025-06-23
 修复裁剪mib文件config文件位置
 
