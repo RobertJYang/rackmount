@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.190] 2025-06-24
+schema_checker增加JSONSchemas节点检查规则
+
 ## [1.80.189] 2025-06-24
 redfish NtpSerivce操作超时问题修改
 
