@@ -175,6 +175,7 @@ class ErrorlogPrinter:
         self.error_ruleinfo_table['2-5'] = 'POST请求的requiredOnCreate约束检查失败'
         self.error_ruleinfo_table['2-6'] = 'GET请求的required约束检查失败'
         self.error_ruleinfo_table['2-7'] = 'PATCH请求的readonly约束检查失败'
+        self.error_ruleinfo_table['3-1'] = 'schema关联的JSONSchemas节点检查失败'
         self.row_num = 0
         self.check_time = datetime.now()
         self.check_time = self.check_time.strftime("%Y-%m-%d %H:%M:%S")

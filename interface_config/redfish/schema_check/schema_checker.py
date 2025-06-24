@@ -16,17 +16,20 @@ import fnmatch
 import schema_utils as su
 from syntax_checker import SyntaxChecker
 from constraint_checker import ConstraintChecker
+from associated_checker import AssociatedChecker
 
 
 class SchemaChecker:
     MAPPER_PATH = 'interface_config/redfish/mapping_config'
     SCHEMA_PATH = 'interface_config/redfish/static_resource/redfish/v1/schemastore/en'
     SCHEMAFILE_SCHEMA_PATH = 'interface_config/redfish/schema_tool/data_schemafile_schema.json'
+    JSON_SCHEMAS_PATH = 'interface_config/redfish/static_resource/redfish/v1/jsonschemas'
 
     def __init__(self):
         self.mapper_dir = su.get_abspath_under_rackmount(self.MAPPER_PATH)
         self.schema_dir = su.get_abspath_under_rackmount(self.SCHEMA_PATH)
         self.schemafile_schema_path = su.get_abspath_under_rackmount(self.SCHEMAFILE_SCHEMA_PATH)
+        self.json_schemas_dir = su.get_abspath_under_rackmount(self.JSON_SCHEMAS_PATH)
 
     @staticmethod
     def check_dir_syntax(target_dir, schema_path):
@@ -55,6 +58,17 @@ class SchemaChecker:
                     cons_success = cc.check() and cons_success
         return cons_success
 
+    @staticmethod
+    def check_dir_associated(json_schemas_dir, schema_dir):
+        filenames = os.listdir(schema_dir)
+        filenames = [os.path.splitext(f)[0] for f in filenames if f.endswith('.json')]
+        asso_success = True
+        ac = AssociatedChecker(json_schemas_dir, schema_dir)
+        for filename in filenames:
+            if ac.check(filename) is False:
+                asso_success = False
+        return asso_success
+
     
     def check(self):
         syntax_success = True
@@ -67,8 +81,10 @@ class SchemaChecker:
             return
         # 语法校验成功，进行约束性校验
         cons_success = self.check_dir_constraint(self.mapper_dir, self.schema_dir)
+        # 关联配置完整性校验
+        asso_success = self.check_dir_associated(self.json_schemas_dir, self.schema_dir)
         # 此处syntax_success是为了表达功能完整：通过语法和约束性校验，则检查成功
-        if syntax_success and cons_success:
+        if syntax_success and cons_success and asso_success:
             print('=============Schema检查成功=============')
 
 
