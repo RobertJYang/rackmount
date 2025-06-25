@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.192] 2025-06-25
+修复电源砖ID显示问题
+
 ## [1.80.191] 2025-06-24
 schema整改
 
