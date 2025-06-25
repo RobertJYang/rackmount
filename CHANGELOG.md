@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.193] 2025-06-25
+修复北向接口查询内存Technology映射错误
+
 ## [1.80.192] 2025-06-25
 修复电源砖ID显示问题
 
