@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.191] 2025-06-24
+schema整改
+
 ## [1.80.190] 2025-06-24
 schema_checker增加JSONSchemas节点检查规则
 
