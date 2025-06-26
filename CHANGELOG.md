@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.195] 2025-06-25
+修复ipmcset -d clearcmos不会提示调用者无权限
+
 ## [1.80.193] 2025-06-25
 ImportNtpKey补充参数校验
 
