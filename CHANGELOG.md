@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.200] 2025-06-30
+修复cli查询Raid卡没有mode描述问题
+
 ## [1.80.199] 2025-06-28
 修复redfish查询SSL证书信息标准字段问题
 
