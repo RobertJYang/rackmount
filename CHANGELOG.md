@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.196] 2025-06-27
+北向接口CPU温度为32768时，显示为null
+
 ## [1.80.195] 2025-06-25
 修复ipmcset -d clearcmos不会提示调用者无权限
 
