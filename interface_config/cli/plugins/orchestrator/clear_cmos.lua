@@ -62,9 +62,12 @@ function m.clear_cmos(input)
     end)
 
     for _, v in ipairs(objs) do
-        pcall(function ()
+        local _, err = pcall(function ()
             v.Result = v.Bios:ClearCmos(ctx).Result
         end)
+        if err and err.name == 'InsufficientPrivilege' then
+            v.Error = err.format
+        end
         v.Bios = nil
     end
     return objs
