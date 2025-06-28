@@ -87,6 +87,14 @@ function m.get_npus(systemid, deviceName)
     return npus
 end
 
+function m.get_card_no(input)
+    if string.find(input, 'M2TransferCard') then
+        local input_ret = string.match(input, 'M2TransferCard(.*)')
+        return string.match(input_ret, '%d+') or '0'
+    end
+    return string.match(input, '%d+') or '0'
+end
+
 function m.get_oem_boards(slot, paths, deviceArr)
     local oem_boards = cjson.json_object_new_object()
     local device_max_num = {
