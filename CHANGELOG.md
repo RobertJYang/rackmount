@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.198] 2025-06-28
+更新readme
+
 ## [1.80.197] 2025-06-28
 修复redfish查询Boards下的M2转接板信息CardNo错误
 
