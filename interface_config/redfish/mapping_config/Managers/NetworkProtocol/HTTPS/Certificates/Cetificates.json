@@ -69,10 +69,16 @@
                         "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/NetworkProtocol/HTTPS/Certifcates/${Uri/certificateid}",
                         "@odata.type": "#Certificate.v1_9_0.Certificate",
                         "Name": "Manager SSL Certificates",
-                        "Id": "ManagerSSLCertificates",
-                        "Subject": {
-                            "AlternativeNames": "${ProcessingFlow[1]/Destination/AlternativeNames}"
-                        }
+                        "Id": "${Uri/certificateid}",
+                        "CertificateString": "${Statements/GetCertString()}",
+                        "CertificateType": "${Statements/GetCertType()}",
+                        "Subject": "${Statements/GetCertSubjectWithSan()/Subject}",
+                        "Issuer": "${Statements/GetCertIssuerAndSubject()/Issuer}",
+                        "SerialNumber": "${Statements/GetFormattedSerialNumber()}",
+                        "SignatureAlgorithm": "${ProcessingFlow[2]/Destination/SignatureAlgorithm}",
+                        "KeyUsage": "${Statements/GetFormattedKeyUsage()}",
+                        "Fingerprint": "${Statements/GetFormattedFingerprint()}",
+                        "FingerprintHashAlgorithm": "${Statements/GetFormattedFingerprintHashAlgorithm()}"
                     },
                     "Statements": {
                         "IsValidManagersId": {
@@ -80,6 +86,99 @@
                                 {
                                     "Type": "Plugin",
                                     "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        },
+                        "GetCertificateInformation": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.certificate.get_certificate_information(1, ${Uri/certificateid})"
+                                }
+                            ]
+                        },
+                        "GetCertString": {
+                            "Input": "${ProcessingFlow[2]/Destination/FilePath}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.certificate.get_cert_string_by_path(Input)"
+                                }
+                            ]
+                        },
+                        "GetCertType": {
+                            "Input": "${ProcessingFlow[2]/Destination/CertificateType}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": "PEM"
+                                        },
+                                        {
+                                            "Case": 1,
+                                            "To": "PEMchain"
+                                        },
+                                        {
+                                            "Case": 2,
+                                            "To": "PKCS7"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetFormattedFingerprint": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local f_str = ProcessingFlow[2].Destination.Fingerprint return (#f_str % 2 == 1 and '0' .. f_str or f_str):gsub('(%x%x)', '%1:'):sub(1, -2)"
+                                }
+                            ]
+                        },
+                        "GetFormattedKeyUsage": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.certificate.get_formatted_key_usage(ProcessingFlow[2].Destination.KeyUsage, '')"
+                                }
+                            ]
+                        },
+                        "GetFormattedSerialNumber": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local sn_str = ProcessingFlow[2].Destination.SerialNumber return sn_str:gsub(' ', ':')"
+                                }
+                            ]
+                        },
+                        "GetCertIssuerAndSubject": {
+                            "Input": ["${Statements/GetCertificateInformation()/ServerCert/Issuer}", "${Statements/GetCertificateInformation()/ServerCert/Subject}"],
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.certificate.get_cert_issuer_and_subject(Input[1], Input[2], '')"
+                                }
+                            ]
+                        },
+                        "GetCertSubjectWithSan": {
+                            "Input": [
+                                "${Statements/GetCertificateInformation()/ServerCert/Issuer}",
+                                "${Statements/GetCertificateInformation()/ServerCert/Subject}",
+                                "${ProcessingFlow[1].Destination.AlternativeNames}"
+                            ],
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.certificate.get_cert_subject_with_san(Input[1], Input[2], '', Input[3])"
+                                }
+                            ]
+                        },
+                        "GetFormattedFingerprintHashAlgorithm": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return 'TPM_ALG_'..ProcessingFlow[2].Destination.FingerprintHashAlgorithm"
                                 }
                             ]
                         }
@@ -91,6 +190,27 @@
                             "Interface": "bmc.kepler.CertificateService.Certificate.Entity",
                             "Destination": {
                                 "AlternativeNames": "AlternativeNames"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/NetworkProtocol/HTTPS/Certificates/${Uri/certificateid}",
+                            "Interface": "bmc.kepler.CertificateService.Certificate",
+                            "Destination": {
+                                "Subject": "Subject",
+                                "Issuer": "Issuer",
+                                "ValidNotBefore": "ValidNotBefore",
+                                "ValidNotAfter": "ValidNotAfter",
+                                "SerialNumber": "SerialNumber",
+                                "SignatureAlgorithm": "SignatureAlgorithm",
+                                "KeyLength": "KeyLength",
+                                "CRLStartTime": "CRLStartTime",
+                                "CRLExpireTime": "CRLExpireTime",
+                                "Fingerprint": "Fingerprint",
+                                "FingerprintHashAlgorithm": "FingerprintHashAlgorithm",
+                                "CertificateType": "CertificateType",
+                                "FilePath": "FilePath",
+                                "KeyUsage": "KeyUsage"
                             }
                         }
                     ]

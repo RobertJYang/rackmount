@@ -395,6 +395,14 @@ function m.get_cert_issuer_and_subject(issuer_str, subject_str, schema_version)
     return identifier
 end
 
+function m.get_cert_subject_with_san(issuer_str, subject_str, schema_version, san)
+    local identifier = m.get_cert_issuer_and_subject(issuer_str, subject_str, schema_version, san)
+    if identifier.Subject ~= nil then
+        identifier.Subject.AlternativeNames = san
+    end
+    return identifier
+end
+
 local KEYUSAGE_ENUM_MAP = {
     [0] = "DigitalSignature",
     [1] = "NonRepudiation",

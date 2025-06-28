@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.199] 2025-06-28
+修复redfish查询SSL证书信息标准字段问题
+
 ## [1.80.198] 2025-06-28
 更新readme
 
