@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.201] 2025-06-30
+修复BootEnable设置true不生效问题
+
 ## [1.80.200] 2025-06-30
 修复cli查询Raid卡没有mode描述问题
 
