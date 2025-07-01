@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.221] 2025-07-01
+将storage的scheme修改为实现一致
+
 ## [1.80.201] 2025-06-30
 修复BootEnable设置true不生效问题
 
