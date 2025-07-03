@@ -1,6 +1,9 @@
 # Changelog
 All notable changes to this project will be documented in this file.
-## [1.80.203] 2025-07-01
+## [1.80.205] 2025-07-03
+支持ipmcget -d version openUBMC INFO名字定制
+
+## [1.80.204] 2025-07-03
 支持ipmcget -d version版本号名字定制
 
 ## [1.80.203] 2025-07-01

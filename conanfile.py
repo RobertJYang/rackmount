@@ -35,6 +35,7 @@ class AppConan(ConanBase):
             ipmc_version = os.path.join(self.build_folder, "interface_config/cli/echoes/ipmcget/_version")
             with open(ipmc_version, "r") as fp:
                 data = fp.read()
+            data = data.replace("openUBMC INFO", f"{bmc_name} INFO")
             new_bmc = bmc_name.ljust(len("openUBMC"))
             data = re.sub(r"\bopenUBMC\b", new_bmc, data)
             with open(ipmc_version, "w") as fp:
