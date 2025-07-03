@@ -1,6 +1,9 @@
 # Changelog
 All notable changes to this project will be documented in this file.
 ## [1.80.203] 2025-07-01
+支持ipmcget -d version版本号名字定制
+
+## [1.80.203] 2025-07-01
 支持查询led显示Local Control和Override State的默认颜色
 
 ## [1.80.202] 2025-07-01
