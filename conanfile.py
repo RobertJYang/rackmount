@@ -14,6 +14,7 @@ import shutil
 import json
 import sys
 import copy
+import re
 from conanbase import ConanBase
 
 class AppConan(ConanBase):
@@ -28,8 +29,20 @@ class AppConan(ConanBase):
         from mapper_check import MapperCheck
         MapperCheck.check()
         
+    def custom_ipmc_version(self):
+        bmc_name = str(self.options.bmc_name)
+        if bmc_name:
+            ipmc_version = os.path.join(self.build_folder, "interface_config/cli/echoes/ipmcget/_version")
+            with open(ipmc_version, "r") as fp:
+                data = fp.read()
+            new_bmc = bmc_name.ljust(len("openUBMC"))
+            data = re.sub(r"\bopenUBMC\b", new_bmc, data)
+            with open(ipmc_version, "w") as fp:
+                fp.write(data)
 
     def package(self):
+        self.custom_ipmc_version()
+
         super(AppConan, self).package()
         if os.path.isfile("permissions.ini"):
             self.copy("permissions.ini")
