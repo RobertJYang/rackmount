@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.206] 2025-07-03
+FDMService新增MemPatrolScrubAlarmEnabled属性
+
 ## [1.80.205] 2025-07-03
 支持ipmcget -d version openUBMC INFO名字定制
 
