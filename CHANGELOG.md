@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.207] 2025-07-05
+新增0x01000079告警
+
 ## [1.80.206] 2025-07-03
 FDMService新增MemPatrolScrubAlarmEnabled属性
 
