@@ -18,5 +18,5 @@ if media_type == 1 and protocol == 6 and power_state ~= 'ON' then
     return cjson.null
 else
     -- 原有逻辑
-    return ((temperature == 255) and cjson.null or (temperature > 127) and (temperature - 256) or temperature)
+    return ((temperature == 255) and cjson.null or temperature)
 end

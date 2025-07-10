@@ -1,6 +1,9 @@
 # Changelog
 All notable changes to this project will be documented in this file.
 ## [1.90.1] 2025-07-07
+web界面查看NVMe盘信息温度为-128，redfish接口显示128
+
+## [1.90.1] 2025-07-07
 web_backend添加syslog协议类型标识
 
 ## [1.80.207] 2025-07-05
