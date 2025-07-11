@@ -1,7 +1,10 @@
 # Changelog
 All notable changes to this project will be documented in this file.
-## [1.90.1] 2025-07-07
-web界面查看NVMe盘信息温度为-128，redfish接口显示128
+## [1.90.3] 2025-07-11
+修改版本号
+
+## [1.90.2] 2025-07-11
+当NVME盘温度超过127度时，修复WEB页面显示负数的问题
 
 ## [1.90.1] 2025-07-07
 web_backend添加syslog协议类型标识
