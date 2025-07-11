@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.5] 2025-07-14
+添加0x0500001D告警
+
 ## [1.90.4] 2025-07-12
 支持北向接口显示控制器EpdSupported属性
 
