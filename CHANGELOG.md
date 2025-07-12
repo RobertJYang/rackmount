@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.10] 2025-07-16
+支持SNMP Trap新增OID上报模式北向接口
+
 ## [1.90.9] 2025-07-16
 支持挂载和弹出Virtual Media媒体设备标准接口
 
