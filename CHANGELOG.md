@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.4] 2025-07-12
+支持北向接口显示控制器EpdSupported属性
+
 ## [1.90.3] 2025-07-11
 修改版本号
 
