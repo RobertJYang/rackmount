@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.6] 2025-07-14
+期望转速比配置错误修改
+
 ## [1.90.5] 2025-07-14
 添加0x0500001D告警
 

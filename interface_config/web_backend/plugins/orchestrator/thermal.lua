@@ -131,10 +131,9 @@ function m.get_single_speed_ratio(speed, max_speed, coefficient)
     return 0
 end
 
-function m.get_single_expected_speed_ratio(speed, max_speed, coefficient)
-    local rpm = speed * coefficient
-    if rpm ~= 0 and max_speed ~= 0 then
-        return math.floor((rpm * 100 / max_speed) + 0.5)
+function m.get_single_expected_speed_ratio(exp_pwm, max_pwm)
+    if exp_pwm ~= 0 and max_pwm ~= 0 then
+        return math.floor((exp_pwm * 100 / max_pwm) + 0.5)
     end
     return 0
 end
