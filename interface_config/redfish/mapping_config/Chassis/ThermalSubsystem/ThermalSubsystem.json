@@ -56,14 +56,10 @@
                     },
                     "Statements": {
                         "GetPumpGroups": {
-                            "Input": "${ProcessingFlow[3]/Destination/PumpGroupList}",
                             "Steps": [
                                 {
-                                    "Type": "Prefix-Add",
-                                    "Formula": "/Expand/PumpGroups"
-                                },
-                                {
-                                    "Type": "Expand"
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.pumpgroupinfo.get_pumpgroups(Uri.chassisid)"
                                 }
                             ]
                         },
@@ -145,6 +141,10 @@
                                         {
                                             "Case": "Manual",
                                             "To": "Manual"
+                                        },
+                                        {
+                                            "Case": "Mixed",
+                                            "To": "Mixed"
                                         },
                                         {
                                             "To": null
@@ -258,7 +258,8 @@
                                                         "Type": "Enum",
                                                         "Formula": [
                                                             "Automatic",
-                                                            "Manual"
+                                                            "Manual",
+                                                            "Mixed"
                                                         ]
                                                     }
                                                 ]
@@ -481,7 +482,8 @@
                 {
                     "Type": "POST",
                     "ResourceExist": {
-                        "${Statements/IsValidChassisId()}": true
+                        "${Statements/IsValidChassisId()}": true,
+                        "${Statements/IsValidPumpRange()}": true
                     },
                     "ReqBody": {
                         "Type": "object",
@@ -554,6 +556,33 @@
                                     "Formula": "if not Input then error(custom_messages.PropertyModificationNotSupported('ExpectedSpeedPercent')) end return true"
                                 }
                             ]
+                        },
+                        "GetChangedPumpGroupPath": {
+                            "Input": "${ProcessingFlow[4]/Destination/Members}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.pumpgroupinfo.get_changed_pump_group_path(Input, ReqBody.Oem.{{OemIdentifier}}.ThermalControlUnitGroup.PumpGroups)"
+                                }
+                            ]
+                        },
+                        "GetPumpExpectedSpeedPercent": {
+                            "Input": "${ProcessingFlow[4]/Destination/Members}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.pumpgroupinfo.get_pump_expected_speed_percent(Input, ReqBody.Oem.{{OemIdentifier}}.ThermalControlUnitGroup.PumpGroups)"
+                                }
+                            ]
+                        },
+                        "IsValidPumpRange": {
+                            "Input": "${ReqBody/Oem/{{OemIdentifier}}/ThermalControlUnitGroup/PumpGroups}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "check_pump_range.lua"
+                                }
+                            ]
                         }
                     },
                     "ProcessingFlow": [
@@ -597,35 +626,32 @@
                             }
                         },
                         {
-                            "Type": "Method",
-                            "Path": "/bmc/kepler/MdbService",
-                            "Interface": "bmc.kepler.Mdb",
-                            "Name": "GetPath",
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Chassis/1/ThermalSubsystem/PumpGroups",
                             "Params": [
-                                "bmc.kepler.Chassis.PumpGroup",
-                                {
-                                    "Id": "${ReqBody/Oem/{{OemIdentifier}}/ThermalControlUnitGroup/PumpGroups[#INDEX]/GroupId}"
-                                },
-                                false
+                                2
                             ],
                             "Destination": {
-                                "Path": "Path[#INDEX]"
+                                "Members": "Members"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${Statements/GetChangedPumpGroupPath()[#INDEX]}",
+                            "Interface": "bmc.kepler.Chassis.PumpGroup",
+                            "Source": {
+                                "ExpectedSpeedPercent": "${Statements/GetPumpExpectedSpeedPercent()[#INDEX]}"
                             },
                             "Foreach": "${ReqBody/Oem/{{OemIdentifier}}/ThermalControlUnitGroup/PumpGroups}"
                         },
                         {
                             "Type": "Property",
-                            "Path": "${ProcessingFlow[4]/Destination/Path[#INDEX]}",
-                            "Interface": "bmc.kepler.Chassis.PumpGroup",
-                            "Source": {
-                                "ExpectedSpeedPercent": "${ReqBody/Oem/{{OemIdentifier}}/ThermalControlUnitGroup/PumpGroups[#INDEX]/ExpectedSpeedPercent}"
+                            "Path": "/bmc/kepler/Systems/1/LiquidCoolingConfig",
+                            "Interface": "bmc.kepler.Systems.LiquidCoolingConfig",
+                            "Destination": {
+                                "LevelPercentRange": "LevelPercentRange"
                             },
-                            "Foreach": "${ReqBody/Oem/{{OemIdentifier}}/ThermalControlUnitGroup/PumpGroups}",
-                            "CallIf": {
-                                "${ReqBody/Oem/{{OemIdentifier}}/ThermalControlUnitGroup/PumpGroups[#INDEX]/GroupId}": "#WITH",
-                                "${ReqBody/Oem/{{OemIdentifier}}/ThermalControlUnitGroup/PumpGroups[#INDEX]/ExpectedSpeedPercent}": "#WITH",
-                                "${Statements/ExpectedSpeedPercentIsSupported()}": true
-                            }
+                            "CallIf": "CheckUri"
                         }
                     ]
                 }
