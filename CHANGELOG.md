@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.9] 2025-07-16
+支持挂载和弹出Virtual Media媒体设备标准接口
+
 ## [1.90.8] 2025-07-15
 支持可观测数据携带主机标识
 

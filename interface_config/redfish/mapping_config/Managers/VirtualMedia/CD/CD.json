@@ -11,7 +11,7 @@
                     "RspBody": {
                         "@odata.context": "/redfish/v1/$metadata#VirtualMedia.VirtualMedia",
                         "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/VirtualMedia/CD",
-                        "@odata.type": "#VirtualMedia.v1_0_2.VirtualMedia",
+                        "@odata.type": "#VirtualMedia.v1_3_0.VirtualMedia",
                         "Id": "CD",
                         "Name": "VirtualMedia",
                         "MediaTypes": "${ProcessingFlow[1]/Destination/MediaTypes}",
@@ -30,6 +30,16 @@
                                         "@Redfish.ActionInfo": "/redfish/v1/Managers/${Uri/managerid}/VirtualMedia/CD/VmmControlActionInfo"
                                     }
                                 }
+                            }
+                        },
+                        "Actions": {
+                            "#VirtualMedia.EjectMedia": {
+                                "target": "/redfish/v1/Managers/${Uri/managerid}/VirtualMedia/CD/Actions/VirtualMedia.EjectMedia",
+                                "@Redfish.ActionInfo": "/redfish/v1/Managers/${Uri/managerid}/VirtualMedia/CD/EjectMediaActionInfo"
+                            },
+                            "#VirtualMedia.InsertMedia": {
+                                "target": "/redfish/v1/Managers/${Uri/managerid}/VirtualMedia/CD/Actions/VirtualMedia.InsertMedia",
+                                "@Redfish.ActionInfo": "/redfish/v1/Managers/${Uri/managerid}/VirtualMedia/CD/InsertMediaActionInfo"
                             }
                         }
                     },
@@ -94,128 +104,6 @@
                             }
                         }
                     ]
-                }
-            ]
-        },
-        {
-            "Uri": "/redfish/v1/Managers/:managerid/VirtualMedia/CD/Oem/{{OemIdentifier}}/Actions/VirtualMedia.VmmControl",
-            "Interfaces": [
-                {
-                    "Type": "POST",
-                    "ResourceExist": {
-                        "${Statements/IsValidManagersId()}": true
-                    },
-                    "ReqBody": {
-                        "Type": "object",
-                        "Required": true,
-                        "Properties": {
-                            "VmmControlType": {
-                                "Type": "string",
-                                "Required": true,
-                                "Validator": [
-                                    {
-                                        "Type": "Enum",
-                                        "Formula": [
-                                            "Connect",
-                                            "Disconnect"
-                                        ]
-                                    },
-                                    {
-                                        "Type": "Script",
-                                        "Formula": "Managers/VirtualMedia/vmm_control_check_image.lua"
-                                    }
-                                ]
-                            },
-                            "Image": {
-                                "Type": "string",
-                                "Sensitive": true
-                            }
-                        }
-                    },
-                    "Statements": {
-                        "IsValidManagersId": {
-                            "Steps": [
-                                {
-                                    "Type": "Plugin",
-                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
-                                }
-                            ]
-                        }
-                    },
-                    "ProcessingFlow": [
-                        {
-                            "Type": "Task",
-                            "Path": "/bmc/kepler/Managers/1/VirtualMedia/CD",
-                            "Interface": "bmc.kepler.Managers.VirtualMedia.CD",
-                            "Name": "InsertMedia",
-                            "Params": [
-                                "${ReqBody/Image}"
-                            ],
-                            "Destination": {
-                                "TaskId": "TaskId"
-                            },
-                            "CallIf": {
-                                "${ReqBody/VmmControlType}": "Connect"
-                            }
-                        },
-                        {
-                            "Type": "Task",
-                            "Path": "/bmc/kepler/Managers/1/VirtualMedia/CD",
-                            "Interface": "bmc.kepler.Managers.VirtualMedia.CD",
-                            "Name": "EjectMedia",
-                            "Destination": {
-                                "TaskId": "TaskId"
-                            },
-                            "CallIf": {
-                                "${ReqBody/VmmControlType}": "Disconnect"
-                            }
-                        }
-                    ]
-                }
-            ]
-        },
-        {
-            "Uri": "/redfish/v1/Managers/:managerid/VirtualMedia/CD/VmmControlActionInfo",
-            "Interfaces": [
-                {
-                    "Type": "GET",
-                    "ResourceExist": {
-                        "${Statements/IsValidManagersId()}": true
-                    },
-                    "RspBody": {
-                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
-                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/VirtualMedia/CD/VmmControlActionInfo",
-                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
-                        "Id": "VmmControlActionInfo",
-                        "Name": "Vmm Control Action Info",
-                        "Parameters": [
-                            {
-                                "Name": "VmmControlType",
-                                "Required": true,
-                                "DataType": "String",
-                                "AllowableValues": [
-                                    "Connect",
-                                    "Disconnect"
-                                ]
-                            },
-                            {
-                                "Name": "Image",
-                                "Required": false,
-                                "DataType": "String"
-                            }
-                        ],
-                        "Oem": {}
-                    },
-                    "Statements": {
-                        "IsValidManagersId": {
-                            "Steps": [
-                                {
-                                    "Type": "Plugin",
-                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
-                                }
-                            ]
-                        }
-                    }
                 }
             ]
         }
