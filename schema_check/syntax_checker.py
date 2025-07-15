@@ -11,7 +11,7 @@
 # See the Mulan PSL v2 for more details.
 
 from jsonschema import Draft202012Validator
-import schema_utils as su
+from . import schema_utils as su
 
 
 class SyntaxChecker:

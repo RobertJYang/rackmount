@@ -12,7 +12,7 @@
 
 import os
 import json
-import schema_utils as su
+from . import schema_utils as su
 
 
 class AssociatedChecker:

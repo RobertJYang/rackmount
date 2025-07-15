@@ -16,12 +16,12 @@ import json
 import shutil
 from collections import defaultdict
 from enum import Enum
+from datetime import datetime
 from openpyxl import Workbook
 from openpyxl.styles import PatternFill, Alignment, Side, Border
-from datetime import datetime
 
 
-ERRORLOG_PATH = 'interface_config/redfish/schema_check/error_log.xlsx'
+ERRORLOG_PATH = 'schema_check/error_log.xlsx'
 ODATA_INFO = ['@odata.context', '@odata.id', '@odata.type']
 NUM2LET_DIA = 64
 
@@ -127,7 +127,7 @@ def get_schema_from_odata_type(odata_type):
     ret = re.search(pattern, odata_type)
     # 映射器会检查，一般不会失配
     if ret:
-        p = re.split('#|\.', odata_type)
+        p = re.split(r'#|\.', odata_type)
         rsc_name = '.'.join(p[1:-1])
         prop_name = p[-1]
         return rsc_name.lower(), prop_name
@@ -184,7 +184,7 @@ class ErrorlogPrinter:
         return '未定义的Rule序号'
     
     def get_error_list(self, is_success, error_list):
-        if is_success:
+        if is_success is True:
             return
         for e in error_list:
             self.print_errorlog(e[0], *e[1:])

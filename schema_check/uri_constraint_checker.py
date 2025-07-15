@@ -12,15 +12,15 @@
 
 import re
 import os
-import schema_utils as su
+from . import schema_utils as su
 
 
 class UriConstraintChecker:
     INTF_TYPES = ['deletable', 'insertable', 'updatable']
     TYPE_MAP = {
-        'delete': 'deletable',
-        'post': 'insertable',
-        'patch': 'updatable'
+        'deletable': 'delete',
+        'insertable': 'post',
+        'updatable': 'patch'
     }
 
     def __init__(self, target_path, schema_dir):
@@ -40,7 +40,7 @@ class UriConstraintChecker:
     @staticmethod
     def get_uri_without_slots(uri):
         # uri中的分隔符为'/' '_' '.'
-        rets = re.split('\/|_|\.', uri)
+        rets = re.split(r'[/_\.]', uri)
         for i in range(len(rets)):
             # 跳过形如{{var}}的通配符内容
             if rets[i] .startswith('{{') and rets[i].endswith('}}'):
@@ -96,7 +96,7 @@ class UriConstraintChecker:
         if info_complete is False:
             return None
         self.odata_type = get_intf['RspBody']['@odata.type']
-        ret = re.search('#[a-zA-Z0-9_]+\.', self.odata_type)
+        ret = re.search(r'#[a-zA-Z0-9_]+\.', self.odata_type)
         if ret is None:
             print('外部接口映射器配置@odata.type:', self.odata_type, '错误')
             return None
@@ -121,27 +121,27 @@ class UriConstraintChecker:
 
     # 校验资源方法有效性
     def check_uri_intf_type(self, uri):
-        for intf_type in self.intf_type_list:
+        for intf_type in self.INTF_TYPES:
             schema_type = self.TYPE_MAP[intf_type]
-            if self.type_table[schema_type] is None:
+            if self.type_table[intf_type] is None:
                 self.is_success = False
                 su.ep.print_errorlog('2-2',
                                      self.target_path,
                                      self.base_path,
-                                     intf_type,
-                                     uri,
                                      schema_type,
+                                     uri,
+                                     intf_type,
                                      'Interfaces/Type',
                                      self.base_rscname,
                                      'None')
-            elif self.type_table[schema_type] is False:
+            elif schema_type in self.intf_type_list and self.type_table[intf_type] is False:
                 self.is_success = False
                 su.ep.print_errorlog('2-2',
                                      self.target_path,
                                      self.base_path,
-                                     intf_type,
-                                     uri,
                                      schema_type,
+                                     uri,
+                                     intf_type,
                                      'Interfaces/Type',
                                      self.base_rscname,
                                      'None')
@@ -156,11 +156,11 @@ class UriConstraintChecker:
                 self.intf_type_list.append(intf_type)
         if self.base_rscname is None:
             print(uri, '未定义GET类型接口')
-            return
+            return False
         if self.load_uri_info(uri) is True:
             self.check_uris_existence(uri)
             self.check_uri_intf_type(uri)
         # 加载uri信息失败，则资源没有找到对应schema，odata_type可能非法，不会往下检查
         else:
             self.odata_type = None
-        return
+        return self.is_success

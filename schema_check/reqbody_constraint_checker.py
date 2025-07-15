@@ -12,7 +12,7 @@
 
 import os
 from collections import defaultdict
-import schema_utils as su
+from . import schema_utils as su
 
 
 class ReqBodyConstraintChecker:
@@ -369,3 +369,4 @@ class ReqBodyConstraintChecker:
         if not self.check_req_body(req_body, schema_json['definitions'][self.prop_name], 'ReqBody',
                                  schema_path, errors):  # 此处schema_path是开始检查时的值，后续检查中可能改变
             su.ep.get_error_list(self.is_success, errors)
+        return self.is_success

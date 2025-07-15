@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.19] 2025-07-19
+redfish接口合规性整改
+
 ## [1.90.18] 2025-07-18
 支持查询固件升级吊销列表的北向接口
 
