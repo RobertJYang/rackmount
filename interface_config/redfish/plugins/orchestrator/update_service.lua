@@ -275,4 +275,17 @@ function m.modify_default_version(id, version, releasedate)
     return res
 end
 
+function m.get_firmware_integrity_certificate(contents)
+    local res = cjson.json_object_new_array()
+    local object
+
+    for _, content in pairs(contents) do
+        object = cjson.json_object_new_object()
+        object["CertificateString"] = content
+        res[#res + 1] = object
+    end
+
+    return res
+end
+
 return m
