@@ -1,5 +1,9 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+
+## [1.90.11] 2025-07-16
+支持查询固件完整性校验证书的北向接口
+
 ## [1.90.10] 2025-07-16
 支持SNMP Trap新增OID上报模式北向接口
 
