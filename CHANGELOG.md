@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.13] 2025-07-16
+优化RAID卡健康状态显示
+
 ## [1.90.12] 2025-07-16
 NetworkProtocol支持RFB协议
 

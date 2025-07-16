@@ -878,9 +878,6 @@ function m.get_faultdetails(faultcode)
     end
 
     local health_str = ''
-    if faultcode & 1 ~= 0 then
-        health_str = health_str .. "Memory correctable errors,"
-    end
     if faultcode & (1 << BIT_OFFSET_MEMORY_CORRECTABLE_ERROR) ~= 0 then
         health_str = health_str .. "Memory uncorrectable errors,"
     end
