@@ -890,7 +890,7 @@ function m.get_faultdetails(faultcode)
     end
 
     local firstFlag = true
-    for i = 1, #healthStatusArray, 1 do
+    for i = 2, #healthStatusArray, 1 do
         if bit.band(faultcode, bit.lshift(1, i - 1)) ~= 0 then
             if firstFlag then
                 healthStatusStr = healthStatusStr .. healthStatusArray[i]
