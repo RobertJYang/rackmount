@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.14] 2025-07-17
+支持电源PG告警信息收集；新增0x5D000021告警
+
 ## [1.90.13] 2025-07-16
 优化RAID卡健康状态显示
 
