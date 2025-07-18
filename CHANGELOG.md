@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.16] 2025-07-18
+新增交换子卡序列号和部件编码
+
 ## [1.90.15] 2025-07-18
 processor资源更新
 
