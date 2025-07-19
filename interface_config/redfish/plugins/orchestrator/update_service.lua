@@ -288,4 +288,18 @@ function m.get_firmware_integrity_certificate(contents)
     return res
 end
 
+function m.get_firmware_integrity_crl(contents)
+    local res = cjson.json_object_new_array()
+    local object
+    for _, content_tb in pairs(contents) do
+        for _, content in pairs(content_tb) do
+            object = cjson.json_object_new_object()
+            object["CRLString"] = content
+            res[#res + 1] = object
+        end
+    end
+
+    return res
+end
+
 return m
