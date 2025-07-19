@@ -13,16 +13,16 @@
 import os
 import re
 import fnmatch
-import schema_utils as su
-from syntax_checker import SyntaxChecker
-from constraint_checker import ConstraintChecker
-from associated_checker import AssociatedChecker
+from . import schema_utils as su
+from .syntax_checker import SyntaxChecker
+from .constraint_checker import ConstraintChecker
+from .associated_checker import AssociatedChecker
 
 
 class SchemaChecker:
     MAPPER_PATH = 'interface_config/redfish/mapping_config'
     SCHEMA_PATH = 'interface_config/redfish/static_resource/redfish/v1/schemastore/en'
-    SCHEMAFILE_SCHEMA_PATH = 'interface_config/redfish/schema_tool/data_schemafile_schema.json'
+    SCHEMAFILE_SCHEMA_PATH = 'schema_check/data_schemafile_schema.json'
     JSON_SCHEMAS_PATH = 'interface_config/redfish/static_resource/redfish/v1/jsonschemas'
 
     def __init__(self):
@@ -84,8 +84,11 @@ class SchemaChecker:
         # 关联配置完整性校验
         asso_success = self.check_dir_associated(self.json_schemas_dir, self.schema_dir)
         # 此处syntax_success是为了表达功能完整：通过语法和约束性校验，则检查成功
-        if syntax_success and cons_success and asso_success:
+        if syntax_success is True and cons_success is True and asso_success is True:
             print('=============Schema检查成功=============')
+        else:
+            print('映射器配置检查失败, 构建终止')
+            raise Exception("build failed, because errors are found in Data mapping files")
 
 
 if __name__ == "__main__":

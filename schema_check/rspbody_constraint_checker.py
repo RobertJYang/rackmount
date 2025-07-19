@@ -11,7 +11,7 @@
 # See the Mulan PSL v2 for more details.
 
 import os
-import schema_utils as su
+from . import schema_utils as su
 
 
 class RspBodyConstraintChecker:
@@ -31,28 +31,28 @@ class RspBodyConstraintChecker:
         for r in required:
             if r not in target:
                 self.is_success = False
-                errors.append(['2-6',
-                               self.target_path,
-                               schema_path,
-                               r,
-                               self.uri,
-                               self.intf_type,
-                               prop_path,
-                               self.rsc_name,
-                               self.version])
+                su.ep.print_errorlog('2-6',
+                                     self.target_path,
+                                     schema_path,
+                                     r,
+                                     self.uri,
+                                     self.intf_type,
+                                     prop_path,
+                                     self.rsc_name,
+                                     self.version)
     
     def check_prop_def(self, prop_name, schema, schema_path, prop_path, errors):
         if 'properties' not in schema or prop_name not in schema['properties']:
             self.is_success = False
-            errors.append(['2-3',
-                           self.target_path,
-                           schema_path,
-                           prop_name,
-                           self.uri,
-                           self.intf_type,
-                           prop_path,
-                           self.rsc_name,
-                           self.version])
+            su.ep.print_errorlog('2-3',
+                                 self.target_path,
+                                 schema_path,
+                                 prop_name,
+                                 self.uri,
+                                 self.intf_type,
+                                 prop_path,
+                                 self.rsc_name,
+                                 self.version)
             return False
         return True
     
