@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.34] 2025-07-21
+修复cli创建热备盘失败的问题
+
 ## [1.90.33] 2025-07-29
 修复Atlas 300I Duo卡PowerWatt异常值判断
 
