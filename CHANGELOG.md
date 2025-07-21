@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.23] 2025-07-21
+支持高温下电后上电策略相关属性设置
+
 ## [1.90.22] 2025-07-14
 支持升级交换固件
 

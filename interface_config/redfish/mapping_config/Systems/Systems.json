@@ -210,6 +210,21 @@
                                                     ]
                                                 }
                                             },
+                                            "PowerOnAfterCpuThermalTrip": {
+                                                "Type": "boolean"
+                                            },
+                                            "DelaySecondsAfterCpuThermalTrip": {
+                                                "Type": "integer",
+                                                "Validator": [
+                                                    {
+                                                        "Type": "Range",
+                                                        "Formula": [
+                                                            0,
+                                                            1800
+                                                        ]
+                                                    }
+                                                ]
+                                            },
                                             "LeakStrategy": {
                                                 "Type": "string",
                                                 "Validator": [
@@ -560,6 +575,24 @@
                                     ]
                                 }
                             ]
+                        },
+                        "GetPowerOnAfterCpuThermalTrip": {
+                            "Input": "${ReqBody/Oem/{{OemIdentifier}}/PowerOnAfterCpuThermalTrip}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": false,
+                                            "To": 0
+                                        },
+                                        {
+                                            "Case": true,
+                                            "To": 1
+                                        }
+                                    ]
+                                }
+                            ]
                         }
                     },
                     "ProcessingFlow": [
@@ -836,6 +869,28 @@
                                 "${ReqBody/Oem/{{OemIdentifier}}/PowerOnStrategy}": "#WITH",
                                 "${ReqBody/PowerRestorePolicy}": "#WITHOUT"
                             }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[2]/Destination/FruCtrlList[1]}",
+                            "Interface": "bmc.kepler.Systems.ThermalTrip",
+                            "Source": {
+                                "Action": "${Statements/GetPowerOnAfterCpuThermalTrip()}"
+                            },
+                            "CallIf": {
+                                "${ReqBody/Oem/{{OemIdentifier}}/PowerOnAfterCpuThermalTrip}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[2]/Destination/FruCtrlList[1]}",
+                            "Interface": "bmc.kepler.Systems.ThermalTrip",
+                            "Source": {
+                                "TimeDelaySeconds": "${ReqBody/Oem/{{OemIdentifier}}/DelaySecondsAfterCpuThermalTrip}"
+                            },
+                            "CallIf": {
+                                "${ReqBody/Oem/{{OemIdentifier}}/DelaySecondsAfterCpuThermalTrip}": "#WITH"
+                            }
                         }
                     ]
                 },
@@ -996,6 +1051,8 @@
                                 "PowerOnStrategy": "${Statements/GetPowerOnStrategy()}",
                                 "PreviousPowerState": "${Statements/GetPreviousPowerState()}",
                                 "PowerOnStrategyExceptions": "${Statements/GetPowerOnStrategyExceptions()}",
+                                "PowerOnAfterCpuThermalTrip": "${Statements/GetPowerOnAfterCpuThermalTrip()}",
+                                "DelaySecondsAfterCpuThermalTrip": "${ProcessingFlow[49]/Destination/TimeDelaySeconds}",
                                 "LeakDetectionSupport": "${Statements/GetLeakDetectionSupport()}",
                                 "LeakStrategy": "${Statements/GetLeakStrategy()}",
                                 "PowerRestoreDelayMode": "${Statements/GetPowerRestoreDelayMode()}",
@@ -2144,6 +2201,24 @@
                                     ]
                                 }
                             ]
+                        },
+                        "GetPowerOnAfterCpuThermalTrip": {
+                            "Input": "${ProcessingFlow[49]/Destination/Action}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 1,
+                                            "To": true
+                                        },
+                                        {
+                                            "Case": 0,
+                                            "To": false
+                                        }
+                                    ]
+                                }
+                            ]
                         }
                     },
                     "ProcessingFlow": [
@@ -2603,6 +2678,15 @@
                             "Interface": "bmc.kepler.Watchdog2.Status",
                             "Destination": {
                                 "TimeoutAction": "TimeoutAction"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[5]/Destination/FruCtrlList[1]}",
+                            "Interface": "bmc.kepler.Systems.ThermalTrip",
+                            "Destination": {
+                                "Action": "Action",
+                                "TimeDelaySeconds": "TimeDelaySeconds"
                             }
                         }
                     ]
