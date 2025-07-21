@@ -14,6 +14,16 @@ if string.match(id, '^CHASSISPSU%d$') then
     return 'EXU_' .. string.match(id, 'PSU%d')
 end
 
+if string.match(id, 'LCNLINKBOARD%d') then
+    local prefix = string.match(Uri.id, 'LinkBoard%d+') .. "_"
+    if string.match(id, 'PATCH') then
+        return prefix .. "Patch"
+    end
+    if string.match(id, 'SOFTWARE') then
+        return prefix .. "Software"
+    end
+end
+
 local firmware_types = {
     'FPGA',
     'CPLD',

@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.22] 2025-07-14
+支持升级交换固件
+
 ## [1.90.21] 2025-07-14
 支持北向接口修改BMC本地系统时间
 
