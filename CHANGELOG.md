@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.21] 2025-07-14
+支持北向接口修改BMC本地系统时间
+
 ## [1.90.20] 2025-07-19
 修复0x28000025告警描述
 
