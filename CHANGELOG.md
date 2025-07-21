@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.20] 2025-07-19
+修复0x28000025告警描述
+
 ## [1.90.19] 2025-07-19
 redfish接口合规性整改
 
