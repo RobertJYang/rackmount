@@ -776,7 +776,13 @@
                                 "Type": "string"
                             },
                             "DateTime": {
-                                "Type": "string"
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Regex",
+                                        "Formula": "^(20[0-9]{2})-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):([0-5][0-9]):([0-5][0-9])([+-])(0[0-9]|1[0-2]):([0-5][0-9])$"
+                                    }
+                                ]
                             },
                             "GraphicalConsole": {
                                 "Type": "object",
@@ -967,6 +973,24 @@
                                     "Formula": "orchestrator.time_rule.check_timezone_configurable(ReqBody.DateTimeLocalOffset, ProcessingFlow[1].Destination.TimeIntfs[1])"
                                 }
                             ]
+                        },
+                        "GetTimestamp": {
+                            "Input": "${ReqBody/DateTime}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.datetime.get_timestamp(Input)"
+                                }
+                            ]
+                        },
+                        "GetTimezone": {
+                            "Input": "${ReqBody/DateTime}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local timezone = string.sub(Input, -6) return 'UTC' .. timezone"
+                                }
+                            ]
                         }
                     },
                     "ProcessingFlow": [
@@ -1037,17 +1061,6 @@
                             }
                         },
                         {
-                            "Type": "Property",
-                            "Path": "${ProcessingFlow[1]/Destination/TimeIntfs[1]}",
-                            "Interface": "bmc.kepler.Managers.Time",
-                            "Source": {
-                                "DateTime": "${Statements/SetDateTime()}"
-                            },
-                            "CallIf": {
-                                "${ReqBody/DateTime}": "#WITH"
-                            }
-                        },
-                        {
                             "Type": "Method",
                             "Path": "/bmc/kepler/MdbService",
                             "Interface": "bmc.kepler.Mdb",
@@ -1065,7 +1078,7 @@
                         },
                         {
                             "Type": "Property",
-                            "Path": "${ProcessingFlow[9]/Destination/ChassisPath}",
+                            "Path": "${ProcessingFlow[8]/Destination/ChassisPath}",
                             "Interface": "bmc.kepler.Chassis",
                             "Source": {
                                 "Location": "${ReqBody/Oem/{{OemIdentifier}}/DeviceLocation}"
@@ -1078,6 +1091,24 @@
                             "Source": {
                                 "LanguageSet": "${Statements/LanguageSet()}"
                             }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/TimeIntfs[1]}",
+                            "Interface": "bmc.kepler.Managers.Time",
+                            "Name": "SetDateTime",
+                            "Params": [
+                                {
+                                    "TimeStamp": "${Statements/GetTimestamp()}",
+                                    "TimeZone": "${Statements/GetTimezone()}"
+                                }
+                            ],
+                            "CallIf": {
+                                "${ReqBody/DateTime}": "#WITH"
+                            },
+                            "RelatedProperties": [
+                                "DateTime"
+                            ]
                         },
                         {
                             "Type": "Property",
