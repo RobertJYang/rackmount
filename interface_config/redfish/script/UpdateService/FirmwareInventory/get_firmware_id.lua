@@ -39,6 +39,15 @@ local function get_firmwareid_via_uriid(id)
         return 'chassis' .. string.match(id, 'PSU%d')
     end
 
+    if string.match(id, 'LinkBoard') then
+        if string.match(id, 'Patch') then
+            return 'LCN' .. string.match(id, 'LinkBoard%d+') .. string.match(id, 'Patch')
+        end
+        if string.match(id, 'Software') then
+            return 'LCN' .. string.match(id, 'LinkBoard%d+') .. string.match(id, 'Software')
+        end
+    end
+
     local id_table = {} -- 资源树id格式末尾为_position
     for w in string.gmatch(id, '[^_]+') do
         table.insert(id_table, w)

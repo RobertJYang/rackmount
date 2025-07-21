@@ -14,6 +14,10 @@ if string.match(id, 'CHASSISPSU%d') then
     return 'chassis' .. string.match(id, 'PSU%d')
 end
 
+if string.match(id, 'LCNLINKBOARD') then
+    return Uri.id
+end
+
 for _, path in pairs(ProcessingFlow[3].Destination.Members) do
     local obj_id = string.match(path, '/bmc/kepler/UpdateService/FirmwareInventory/(.*)')
     if id == string.upper(obj_id) then
