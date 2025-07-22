@@ -19,9 +19,6 @@ import subprocess
 from conanbase import ConanBase
 
 class AppConan(ConanBase):
-    def install(self, package):
-        subprocess.check_call([sys.executable, "-m", "pip", "install", package])
-
     def build(self):
         if self.settings.build_type == "Release":
             self.run("rm -rf ./interface_config/cli/ipmcset/dft.json")
@@ -32,7 +29,6 @@ class AppConan(ConanBase):
         sys.path.append(os.getcwd())
         from mapper_check import MapperCheck
         MapperCheck.check()
-        self.install('openpyxl')
         from schema_check.schema_checker import SchemaChecker
         sc = SchemaChecker()
         sc.check()

@@ -78,7 +78,8 @@ class SchemaChecker:
         syntax_success = self.check_dir_syntax(os.path.join(self.schema_dir, 'oem'), self.schemafile_schema_path) and syntax_success
         # 语法校验失败，直接退出
         if not syntax_success:
-            return
+            print('映射器配置检查失败, 构建终止')
+            raise Exception("build failed, because errors are found in Data mapping files")
         # 语法校验成功，进行约束性校验
         cons_success = self.check_dir_constraint(self.mapper_dir, self.schema_dir)
         # 关联配置完整性校验
