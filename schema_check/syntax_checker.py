@@ -20,7 +20,6 @@ class SyntaxChecker:
         self.target_json = target_json
         self.filename = filename
         self.path = path
-        self.errorlog_path = su.get_abspath_under_rackmount(su.ERRORLOG_PATH)
         self.is_success = True
 
     def print_syntax_error(self, value):
@@ -67,15 +66,6 @@ class SyntaxChecker:
         v = Draft202012Validator(self.schema_json)
         errors = sorted(v.iter_errors(self.target_json), key=lambda e: e.path)
         if errors:
-            errorlog_file = open(self.errorlog_path, 'a+')
-            print('=============syntax errors found in file:', self.path, file=errorlog_file)
-            for error in errors:
-                print('[Rule 1-1]: Schema语法检查失败, 详细信息如下=============', file=errorlog_file)
-                print('错误信息: ', error.message, file=errorlog_file)
-                print('语法要求: ', error.validator_value, file=errorlog_file)
-                print('错误位置: ', error.json_path, file=errorlog_file)
-                print('错误内容: ', error.instance, file=errorlog_file)
-            errorlog_file.close()
             print('=============syntax errors found in file:', self.path)
             for error in errors:
                 print('[Rule 1-1]: Schema语法检查失败, 详细信息如下=============')

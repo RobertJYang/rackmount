@@ -17,11 +17,8 @@ import shutil
 from collections import defaultdict
 from enum import Enum
 from datetime import datetime
-from openpyxl import Workbook
-from openpyxl.styles import PatternFill, Alignment, Side, Border
 
 
-ERRORLOG_PATH = 'schema_check/error_log.xlsx'
 ODATA_INFO = ['@odata.context', '@odata.id', '@odata.type']
 NUM2LET_DIA = 64
 
@@ -149,23 +146,8 @@ def get_prop_from_local_ref(input_json, ref, schema_dir):
     return get_prop_from_ref(input_json, '/'.join(path_list[file_loc:])), schema_dir
 
 
-class ERRORLOG_COL(Enum):
-    MAPPER_FILE = 1
-    SCHEMA_FILE = 2
-    RSC_NAME = 3
-    VERSION = 4
-    RSC_URI = 5
-    RSC_TYPE = 6
-    PROP = 7
-    ERROR_INFO = 8
-    ERROR_INFLUENCE = 9
-    SUGGESTION = 10
-    CHECK_TIME = 11
-
-
 class ErrorlogPrinter:
     def __init__(self):
-        self.errorlog_path = get_abspath_under_rackmount(ERRORLOG_PATH)
         self.error_ruleinfo_table = defaultdict(self.default_error)
         self.error_ruleinfo_table['1-2'] = '自定义属性语法校验失败'
         self.error_ruleinfo_table['2-1'] = '资源定义完整性检查失败'
@@ -190,55 +172,7 @@ class ErrorlogPrinter:
             self.print_errorlog(e[0], *e[1:])
     
     def print_errorlog(self, rule_id, *error_info):
-        self.print_errorlog2file(rule_id, *error_info)
         self.print_errorlog2tmn(rule_id, *error_info)
-
-    def init_errorlog_file(self):
-        if os.path.exists(get_abspath_under_rackmount(ERRORLOG_PATH)):
-            os.remove(get_abspath_under_rackmount(ERRORLOG_PATH))
-        self.wb = Workbook()
-        self.ws = self.wb.active
-        self.ws.title = "Schema检查分析报告"
-        self.row_num = self.row_num + 1
-        self.ws.row_dimensions[self.row_num].height = 20
-        self.ws.cell(row=self.row_num, column=ERRORLOG_COL.MAPPER_FILE.value).value = "映射器文件"
-        self.ws.column_dimensions[chr(ERRORLOG_COL.MAPPER_FILE.value + NUM2LET_DIA)].width = 40
-        self.ws.cell(row=self.row_num, column=ERRORLOG_COL.SCHEMA_FILE.value).value = "Schema文件"
-        self.ws.column_dimensions[chr(ERRORLOG_COL.SCHEMA_FILE.value + NUM2LET_DIA)].width = 40
-        self.ws.cell(row=self.row_num, column=ERRORLOG_COL.RSC_NAME.value).value = "资源对象名称"
-        self.ws.column_dimensions[chr(ERRORLOG_COL.RSC_NAME.value + NUM2LET_DIA)].width = 30
-        self.ws.cell(row=self.row_num, column=ERRORLOG_COL.VERSION.value).value = "版本"
-        self.ws.column_dimensions[chr(ERRORLOG_COL.VERSION.value + NUM2LET_DIA)].width = 9
-        self.ws.cell(row=self.row_num, column=ERRORLOG_COL.RSC_URI.value).value = "资源uri"
-        self.ws.column_dimensions[chr(ERRORLOG_COL.RSC_URI.value + NUM2LET_DIA)].width = 30
-        self.ws.cell(row=self.row_num, column=ERRORLOG_COL.RSC_TYPE.value).value = "资源方法"
-        self.ws.column_dimensions[chr(ERRORLOG_COL.RSC_TYPE.value + NUM2LET_DIA)].width = 10
-        self.ws.cell(row=self.row_num, column=ERRORLOG_COL.PROP.value).value = "属性"
-        self.ws.column_dimensions[chr(ERRORLOG_COL.PROP.value + NUM2LET_DIA)].width = 25
-        self.ws.cell(row=self.row_num, column=ERRORLOG_COL.ERROR_INFO.value).value = "错误提示"
-        self.ws.column_dimensions[chr(ERRORLOG_COL.ERROR_INFO.value + NUM2LET_DIA)].width = 40
-        self.ws.cell(row=self.row_num, column=ERRORLOG_COL.ERROR_INFLUENCE.value).value = "错误影响"
-        self.ws.cell(row=self.row_num, column=ERRORLOG_COL.SUGGESTION.value).value = "处理建议"
-        self.ws.cell(row=self.row_num, column=ERRORLOG_COL.CHECK_TIME.value).value = "检查时间"
-        self.ws.column_dimensions[chr(ERRORLOG_COL.CHECK_TIME.value + NUM2LET_DIA)].width = 20
-        self.wb.save(ERRORLOG_PATH)
-
-    def print_errorlog2file(self, rule_id, *error_info):
-        if self.row_num == 0:
-            self.init_errorlog_file()
-        error_ruleinfo = self.error_ruleinfo_table[rule_id]
-        self.row_num = self.row_num + 1
-        self.ws.row_dimensions[self.row_num].height = 20
-        self.ws.cell(row=self.row_num, column=ERRORLOG_COL.MAPPER_FILE.value).value = error_info[0]
-        self.ws.cell(row=self.row_num, column=ERRORLOG_COL.SCHEMA_FILE.value).value = error_info[1]
-        self.ws.cell(row=self.row_num, column=ERRORLOG_COL.RSC_URI.value).value = error_info[3]
-        self.ws.cell(row=self.row_num, column=ERRORLOG_COL.RSC_TYPE.value).value = error_info[4]
-        self.ws.cell(row=self.row_num, column=ERRORLOG_COL.PROP.value).value = error_info[5]
-        self.ws.cell(row=self.row_num, column=ERRORLOG_COL.RSC_NAME.value).value = error_info[6]
-        self.ws.cell(row=self.row_num, column=ERRORLOG_COL.VERSION.value).value = error_info[7]
-        self.ws.cell(row=self.row_num, column=ERRORLOG_COL.ERROR_INFO.value).value = '[Rule {}]: {}'.format(rule_id, error_ruleinfo)
-        self.ws.cell(row=self.row_num, column=ERRORLOG_COL.CHECK_TIME.value).value = self.check_time
-        self.wb.save(ERRORLOG_PATH)
 
     def print_errorlog2tmn(self, rule_id, *error_info):
         error_ruleinfo = self.error_ruleinfo_table[rule_id]
