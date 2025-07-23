@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.25] 2025-07-23
+mib文件新增告警
+
 ## [1.90.24] 2025-07-22
 删除schema_checker excel依赖
 
