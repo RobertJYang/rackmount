@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.26] 2025-07-24
+修复SNMP WALK失败，smidump文件编译MIB文件报错
+
 ## [1.90.25] 2025-07-23
 mib文件新增告警
 
