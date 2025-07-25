@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.28] 2025-07-25
+修复processor信息redfish接口每次查询返回的etag容易反复变化的问题
+
 ## [1.90.27] 2025-07-25
 SNMP新增电源接触不良告警
 

@@ -8,7 +8,11 @@
 -- MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 -- See the Mulan PSL v2 for more details.
 
-local obj = { EffectiveFamily = null, EffectiveModel = null, Step = null }
+local obj = cjson.json_object_new_object()
+obj.EffectiveFamily = null
+obj.EffectiveModel = null
+obj.Step = null
+
 local id = string.lower(Uri.processorid)
 if string.match(id, 'npu%d+') then
     obj.VendorId = null
