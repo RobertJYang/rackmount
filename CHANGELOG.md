@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.27] 2025-07-25
+SNMP新增电源接触不良告警
+
 ## [1.90.26] 2025-07-24
 修复SNMP WALK失败，smidump文件编译MIB文件报错
 
