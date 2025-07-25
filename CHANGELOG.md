@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.29] 2025-07-26
+修复BoardInfo.json，Statements/Model未定义问题
+
 ## [1.90.28] 2025-07-25
 修复processor信息redfish接口每次查询返回的etag容易反复变化的问题
 
