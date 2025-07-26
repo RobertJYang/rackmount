@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.30] 2025-07-26
+支持电源PG告警信息收集；修改openUBMC社区版本的MIB
+
 ## [1.90.29] 2025-07-26
 修复BoardInfo.json，Statements/Model未定义问题
 
