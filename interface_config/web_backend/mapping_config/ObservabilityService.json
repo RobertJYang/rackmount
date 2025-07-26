@@ -9,7 +9,10 @@
                         "ServiceEnabled": "${ProcessingFlow[1]/Destination/Enabled}",
                         "TLSMode": "${ProcessingFlow[1]/Destination/TLSMode}",
                         "ServerIdentity": "${ProcessingFlow[1]/Destination/ServerIdentity}",
-                        "Receivers": "${Statements/ReceiversInfo()}"
+                        "Receivers": "${Statements/ReceiversInfo()}",
+                        "Traces": "${Statements/GetTracesConfiguration()}",
+                        "Metrics": "${Statements/GetMetricsConfiguration()}",
+                        "Logs": "${Statements/GetLogsConfiguration()}"
                     },
                     "Statements": {
                         "ReceiversInfo": {
@@ -17,6 +20,36 @@
                             "Steps": [
                                 {
                                     "Type": "Expand"
+                                }
+                            ]
+                        },
+                        "GetTracesConfiguration": {
+                            "Input": "${ProcessingFlow[3]/Destination/TracesConfig}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.observability.convert_traces_config_to_object(Input)"
+                                }
+                            ]
+                        },
+                        "GetMetricsConfiguration": {
+                            "Input": [
+                                "${ProcessingFlow[4]/Destination/MetricsConfig}",
+                                "${ProcessingFlow[6]/Destination/SupportedMetrics}"
+                            ],
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.observability.convert_metrics_config_to_object(Input[1], Input[2])"
+                                }
+                            ]
+                        },
+                        "GetLogsConfiguration": {
+                            "Input": "${ProcessingFlow[5]/Destination/LogsConfig}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.observability.convert_logs_config_to_object(Input)"
                                 }
                             ]
                         }
@@ -38,6 +71,44 @@
                             "Interface": "bmc.kepler.ObservabilityService.Receiver",
                             "Destination": {
                                 "Members": "ReceiverList"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/ObservabilityService/Traces",
+                            "Interface": "bmc.kepler.ObservabilityService.Traces",
+                            "Name": "GetConfigurations",
+                            "Params": [],
+                            "Destination": {
+                                "Configurations": "TracesConfig"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/ObservabilityService/Metrics",
+                            "Interface": "bmc.kepler.ObservabilityService.Metrics",
+                            "Name": "GetConfigurations",
+                            "Params": [],
+                            "Destination": {
+                                "Configurations": "MetricsConfig"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/ObservabilityService/Logs",
+                            "Interface": "bmc.kepler.ObservabilityService.Logs",
+                            "Name": "GetConfigurations",
+                            "Params": [],
+                            "Destination": {
+                                "Configurations": "LogsConfig"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/ObservabilityService/Metrics",
+                            "Interface": "bmc.kepler.ObservabilityService.Metrics",
+                            "Destination": {
+                                "SupportedMetrics": "SupportedMetrics"
                             }
                         }
                     ]
@@ -118,7 +189,125 @@
                                         }
                                     }
                                 }
+                            },
+                            "Traces": {
+                                "Type": "object",
+                                "Required": false,
+                                "Properties": {
+                                    "SamplingRate": {
+                                        "Type": "number",
+                                        "Required": false,
+                                        "Validator": [
+                                            {
+                                                "Type": "Range",
+                                                "Formula": [0, 1]
+                                            }
+                                        ]
+                                    },
+                                    "SamplingPolicy": {
+                                        "Type": "string",
+                                        "Required": false,
+                                        "Validator": [
+                                            {
+                                                "Type": "Enum",
+                                                "Formula": ["Fixed", "Adaptive"]
+                                            }
+                                        ]
+                                    },
+                                    "SamplingLevel": {
+                                        "Type": "string",
+                                        "Required": false,
+                                        "Validator": [
+                                            {
+                                                "Type": "Enum",
+                                                "Formula": ["System", "Component", "Function"]
+                                            }
+                                        ]
+                                    },
+                                    "ExportIntervalSeconds": {
+                                        "Type": "integer",
+                                        "Required": false,
+                                        "Validator": [
+                                            {
+                                                "Type": "Range",
+                                                "Formula": [2, 60]
+                                            }
+                                        ]
+                                    }
+                                }
+                            },
+                            "Metrics": {
+                                "Type": "object",
+                                "Required": false,
+                                "Properties": {
+                                    "ExportIntervalSeconds": {
+                                        "Type": "integer",
+                                        "Required": false,
+                                        "Validator": [
+                                            {
+                                                "Type": "Range",
+                                                "Formula": [5, 3600]
+                                            }
+                                        ]
+                                    },
+                                    "ActivatedMetrics": {
+                                        "Type": "array",
+                                        "Required": false,
+                                        "Items": {
+                                            "Type": "string"
+                                        }
+                                    }
+                                }
+                            },
+                            "Logs": {
+                                "Type": "object",
+                                "Required": false,
+                                "Properties": {
+                                    "Enabled": {
+                                        "Type": "boolean",
+                                        "Required": false
+                                    },
+                                    "ExportIntervalSeconds": {
+                                        "Type": "integer",
+                                        "Required": false,
+                                        "Validator": [
+                                            {
+                                                "Type": "Range",
+                                                "Formula": [2, 60]
+                                            }
+                                        ]
+                                    }
+                                }
                             }
+                        }
+                    },
+                    "Statements": {
+                        "ConvertTracesConfig": {
+                            "Input": "${ReqBody/Traces}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.observability.convert_traces_config_to_string(Input)"
+                                }
+                            ]
+                        },
+                        "ConvertMetricsConfig": {
+                            "Input": "${ReqBody/Metrics}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.observability.convert_metrics_config_to_string(Input)"
+                                }
+                            ]
+                        },
+                        "ConvertLogsConfig": {
+                            "Input": "${ReqBody/Logs}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.observability.convert_logs_config_to_string(Input)"
+                                }
+                            ]
                         }
                     },
                     "ProcessingFlow": [
@@ -142,6 +331,36 @@
                                 "Port": "${ReqBody/Receivers[#INDEX]/Port}"
                             },
                             "Foreach": "${ReqBody/Receivers}"
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/ObservabilityService/Traces",
+                            "Interface": "bmc.kepler.ObservabilityService.Traces",
+                            "Name": "SetConfigurations",
+                            "Params": ["${Statements/ConvertTracesConfig()}"],
+                            "CallIf": {
+                                "${ReqBody/Traces}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/ObservabilityService/Metrics",
+                            "Interface": "bmc.kepler.ObservabilityService.Metrics",
+                            "Name": "SetConfigurations",
+                            "Params": ["${Statements/ConvertMetricsConfig()}"],
+                            "CallIf": {
+                                "${ReqBody/Metrics}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/ObservabilityService/Logs",
+                            "Interface": "bmc.kepler.ObservabilityService.Logs",
+                            "Name": "SetConfigurations",
+                            "Params": ["${Statements/ConvertLogsConfig()}"],
+                            "CallIf": {
+                                "${ReqBody/Logs}": "#WITH"
+                            }
                         }
                     ]
                 }
