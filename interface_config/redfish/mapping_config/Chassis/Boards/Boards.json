@@ -816,13 +816,17 @@
                 {
                     "Type": "POST",
                     "ResourceExist": {
-                        "${Statements/IsValidChassisId()}": true,
-                        "${Statements/IsSupportNpuBoardReset()}": true
+                        "${Statements/IsValidChassisId()}": true
                     },
                     "ReqBody": {
                         "Type": "object",
                         "Required": true,
-                        "Properties": {}
+                        "Properties": {
+                            "DomainId": {
+                                "Required": false,
+                                "Type": "integer"
+                            }
+                        }
                     },
                     "Statements": {
                         "IsValidChassisId": {
@@ -833,23 +837,6 @@
                                 }
                             ]
                         },
-                        "IsSupportNpuBoardReset": {
-                            "Input": "${Statements/IsValidChassisId()}",
-                            "Steps": [
-                                {
-                                    "Type": "Plugin",
-                                    "Formula": "orchestrator.boards.can_npu_board_reset(Input)"
-                                }
-                            ]
-                        },
-                        "IsValidManagersId": {
-                            "Steps": [
-                                {
-                                    "Type": "Plugin",
-                                    "Formula": "utils.is_valid_managers_id(Uri.chassisid)"
-                                }
-                            ]
-                        },
                         "GetBoardPath": {
                             "Steps": [
                                 {
@@ -857,15 +844,26 @@
                                     "Formula": "orchestrator.boards.get_board_path(Uri.id, ProcessingFlow[1].Destination.Members)"
                                 }
                             ]
+                        },
+                        "GetDomainId": {
+                            "Input": "${ReqBody/DomainId}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": null,
+                                            "To": 0
+                                        }
+                                    ]
+                                }
+                            ]
                         }
                     },
                     "ProcessingFlow": [
                         {
                             "Type": "List",
-                            "Path": "/bmc/kepler/Systems/${Uri/chassisid}/Boards",
-                            "Params": [
-                                2
-                            ],
+                            "Path": "/bmc/kepler/Systems/${Uri/chassisid}/Boards/NpuBoard",
                             "Destination": {
                                 "Members": "Members"
                             },
@@ -883,9 +881,9 @@
                             "Type": "Method",
                             "Path": "${Statements/GetBoardPath()}",
                             "Interface": "bmc.kepler.Systems.Board.NpuBoard",
-                            "Name": "Reset",
+                            "Name": "ResetDevice",
                             "Params": [
-                                "${ProcessingFlow[2]/Destination/Slot}"
+                                "${Statements/GetDomainId()}"
                             ]
                         }
                     ]
@@ -898,7 +896,7 @@
                 {
                     "Type": "GET",
                     "ResourceExist": {
-                        "${Statements/IsValidManagersId()}": true
+                        "${Statements/IsValidChassisId()}": true
                     },
                     "RspBody": {
                         "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
@@ -908,18 +906,18 @@
                         "Name": "NpuBoard Reset Action Info",
                         "Parameters": [
                             {
-                                "Name": "Slot",
-                                "Required": true,
-                                "DataType": "U8"
+                                "Name": "DomainId",
+                                "Required": false,
+                                "DataType": "Number"
                             }
                         ]
                     },
                     "Statements": {
-                        "IsValidManagersId": {
+                        "IsValidChassisId": {
                             "Steps": [
                                 {
                                     "Type": "Plugin",
-                                    "Formula": "utils.is_valid_managers_id(Uri.chassisid)"
+                                    "Formula": "utils.is_valid_chassis_id(Uri.chassisid)"
                                 }
                             ]
                         }

@@ -157,12 +157,4 @@ function m.get_board_path(member_id, paths)
     log:error('Did not find board, member_id:%s', member_id)
 end
 
-function m.can_npu_board_reset(chassis_id_valid)
-    if chassis_id_valid then
-        error(custom_messages.ResetOperationNotAllowed('NpuBoardReset'))
-    else
-        return true
-    end
-end
-
 return m
