@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.32] 2025-07-28
+支持跟踪、指标、日志采集及上报策略配置
+
 ## [1.90.31] 2025-07-28
 支持按区域复位NPU
 
