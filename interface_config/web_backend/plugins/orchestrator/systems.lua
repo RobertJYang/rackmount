@@ -293,7 +293,7 @@ function m.get_npu_card_power(npu_cards, slot_id)
         end)
         if obj and slot_id == obj.SlotNumber and obj.PowerWatts then
             if obj.PowerWatts >= 16384 then
-                return 0
+                return cjson.null
             else
                 return obj.PowerWatts / 10
             end
