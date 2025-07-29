@@ -31,6 +31,7 @@ function m.get_upgrade_progress(progress)
         object['ErrorCode'] = value.ErrorCode
         object['Component'] = value.Firmware
         object['FileName'] = value.FileName
+        object['EstimatedRemainingTime'] = value.EstimatedRemainingTime
         res[#res + 1] = object
     end
     return res

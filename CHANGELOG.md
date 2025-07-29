@@ -1,6 +1,9 @@
 # Changelog
 All notable changes to this project will be documented in this file.
 ## [1.90.33] 2025-07-29
+新增属性EstimatedRemainingTime，表征当前升级任务预估剩余时间
+
+## [1.90.33] 2025-07-29
 修复Atlas 300I Duo卡PowerWatt异常值判断
 
 ## [1.90.32] 2025-07-28
