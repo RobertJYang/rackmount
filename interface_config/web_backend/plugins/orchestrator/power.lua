@@ -135,6 +135,7 @@ local function get_defult_psu(name)
     supply.PowerSupplyChannel = cjson.null
     supply.PowerSupplyType = cjson.null
     supply.PowerCapacityWatts = cjson.null
+    supply.Position = cjson.null
     return supply
 end
 
@@ -183,7 +184,7 @@ function m.get_supply_list(psu_cnt)
             supply.PowerSupplyChannel = m_supply_channel[tostring(psu_map[powerName].PowerSupplyChannel)]
             supply.PowerSupplyType = m_supply_type[tostring(psu_map[powerName].PowerSupplyType)] or 'Unknown'
             supply.PowerCapacityWatts = psu_metrics_map[powerName].Rate
-
+            supply.Position = psu_map[powerName].Position
             supply_list[#supply_list + 1] = supply
         elseif psu_map[power_converter_name] or psu_metrics_map[power_converter_name] then
             goto continue

@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.39] 2025-07-30
+在web新增属性显示电源所在的位置
+
 ## [1.90.38] 2025-07-30
 弹出和挂载虚拟媒体支持配置锁定
 
