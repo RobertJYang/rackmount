@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.36] 2025-07-30
+支持cli接口设置和查询host GMAC地址
+
 ## [1.90.35] 2025-07-29
 /redfish/v1/Systems/:systemid/ProcessorView 返回的socket改为直接获取LogicalId
 
