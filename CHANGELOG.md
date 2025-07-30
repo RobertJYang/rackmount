@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.35] 2025-07-29
+/redfish/v1/Systems/:systemid/ProcessorView 返回的socket改为直接获取LogicalId
+
 ## [1.90.34] 2025-07-21
 修复cli创建热备盘失败的问题
 
