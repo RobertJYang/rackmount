@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.37] 2025-07-29
+修复cli查询raid卡写缓存策略拼写错误
+
 ## [1.90.36] 2025-07-30
 支持cli接口设置和查询host GMAC地址
 
