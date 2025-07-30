@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.38] 2025-07-30
+弹出和挂载虚拟媒体支持配置锁定
+
 ## [1.90.37] 2025-07-29
 修复cli查询raid卡写缓存策略拼写错误
 
