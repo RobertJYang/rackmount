@@ -10,11 +10,11 @@
 
 local sessions = Input
 local count = 0
-if sessions == nil then
+if sessions == nil or sessions == null then
     return 0
 end
-for i in pairs(sessions) do
-    if string.sub(sessions[i].SessionType, 1, 3) == 'VNC' then
+for _, session in pairs(sessions) do
+    if session.SessionType ~= null and string.sub(session.SessionType, 1, 3) == 'VNC' then
         count = count + 1
     end
 end

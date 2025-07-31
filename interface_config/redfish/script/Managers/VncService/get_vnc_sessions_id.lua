@@ -10,12 +10,12 @@
 
 local sessions = Input
 local sessions_id = {}
-if sessions == nil then
+if sessions == nil or sessions == null then
     return sessions_id
 end
-for i in pairs(sessions) do
-    if string.sub(sessions[i].SessionType, 1, 3) == 'VNC' then
-        sessions_id[#sessions_id+1] = sessions[i].SessionId
+for _, session in pairs(sessions) do
+    if session.SessionType ~= null and string.sub(session.SessionType, 1, 3) == 'VNC' then
+        sessions_id[#sessions_id+1] = session.SessionId
     end
 end
 return sessions_id

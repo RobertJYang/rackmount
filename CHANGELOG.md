@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.46] 2025-07-31
+修复极端场景下获取session属性失败导致接口返回异常问题
+
 ## [1.90.45] 2025-07-31
 纯液冷机型，snmp接口发送fanproperty相关接口默认返回无效值
 
