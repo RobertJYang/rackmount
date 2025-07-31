@@ -1,5 +1,9 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+
+## [1.90.43] 2025-07-31
+解除用户密码输入长度限制，交由业务进行限制
+
 ## [1.90.42] 2025-07-31
 修复获取AccountPolicy资源失败导致web无法登录的问题
 

@@ -41,7 +41,7 @@ function m.get_pwd(valid_path, path)
     end
 
     local status, password = libroutemapper_utils.get_line_without_echo('Password:')
-    if status ~= 0 or #password >= IPMC_USER_PASSWORD_LEN then
+    if status ~= 0 or #password > 512 then
         return {-1, password}
     end
 
