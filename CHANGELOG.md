@@ -1,5 +1,7 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.44] 2025-07-31
+修改设置可观测指标使能时，如果未设置指标使能属性会清空所有指标的使能问题
 
 ## [1.90.43] 2025-07-31
 解除用户密码输入长度限制，交由业务进行限制
