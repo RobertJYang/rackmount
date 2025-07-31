@@ -414,17 +414,20 @@ function m.get_del_disable_reason(account_service, user_id)
     return cjson.null
 end
 
-local local_account_policy = mdb.get_object(bus, LOCAL_ACCOUNT_POLICY_MDB_PATH, ACCOUNT_POLICY_MDB_INTF)
-local oem_account_policy = mdb.get_object(bus, OEM_ACCOUNT_POLICY_MDB_PATH, ACCOUNT_POLICY_MDB_INTF)
-local account_visible_map = {
-    ['Local'] = local_account_policy.Visible,
-    ['OEM'] = oem_account_policy.Visible
-}
+function m.get_account_visible_map()
+    local local_account_policy = mdb.get_object(bus, LOCAL_ACCOUNT_POLICY_MDB_PATH, ACCOUNT_POLICY_MDB_INTF)
+    local oem_account_policy = mdb.get_object(bus, OEM_ACCOUNT_POLICY_MDB_PATH, ACCOUNT_POLICY_MDB_INTF)
+    local account_visible_map = {}
+    account_visible_map['Local'] = local_account_policy.Visible
+    account_visible_map['OEM'] = oem_account_policy.Visible
+    return account_visible_map
+end
 
 function m.get_paths(accounts_paths, context)
     local paths = {}
 
     local have_user_mgmt = m.is_has_privilege(context.Privilege, 'UserMgmt')
+    local account_visible_map = m.get_account_visible_map()
     if have_user_mgmt then
         for _, path in ipairs(accounts_paths or {}) do
             local obj = mdb.get_object(bus, path, ACCOUNT_MDB_INTF)
