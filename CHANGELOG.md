@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.40] 2025-07-30
+修复os下电后web界面风扇占空比不为0
+
 ## [1.90.39] 2025-07-30
 在web新增属性显示电源所在的位置
 
