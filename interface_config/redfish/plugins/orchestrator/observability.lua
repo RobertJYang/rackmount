@@ -93,7 +93,13 @@ function m.convert_logs_config_to_object(config)
 end
 
 local function convert_activated_metrics_to_string(data)
-    if type(data) ~= "userdata" or #data == 0 then
+    -- 如果不设置ActivatedMetrics属性或异常情况则返回nil字符串，避免业务进行设置处理
+    if type(data) ~= "userdata" then
+        return 'nil'
+    end
+
+    -- 长度为0表示用户将所有指标使能置false，则返回空字符串
+    if #data == 0 then
         return ''
     end
 
@@ -101,7 +107,7 @@ local function convert_activated_metrics_to_string(data)
         'bmc.kepler.ObservabilityService.Metrics')
     if not obj then
         log:error("Get metrics obj failed")
-        return ''
+        return 'nil'
     end
 
     for i = 1, #data do
