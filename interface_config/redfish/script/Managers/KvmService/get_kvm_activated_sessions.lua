@@ -10,12 +10,12 @@
 
 local sessions = Input
 local count = 0
-if sessions == nil then
+if sessions == nil or sessions == null then
     return 0
 end
-for i in pairs(sessions) do
+for _, session in pairs(sessions) do
     -- 当前kvm的sessiontype在资源树上为kvm(shared)或kvm(private)
-    if string.sub(sessions[i].SessionType, 1, 3) == 'KVM' then
+    if session.SessionType ~= null and string.sub(session.SessionType, 1, 3) == 'KVM' then
         count = count + 1
     end
 end
