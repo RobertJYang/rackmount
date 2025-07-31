@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.45] 2025-07-31
+纯液冷机型，snmp接口发送fanproperty相关接口默认返回无效值
+
 ## [1.90.44] 2025-07-31
 修改设置可观测指标使能时，如果未设置指标使能属性会清空所有指标的使能问题
 

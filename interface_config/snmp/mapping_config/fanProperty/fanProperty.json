@@ -10,39 +10,14 @@
                     },
                     "Statements": {
                         "GetFanMode": {
-                            "Input": "${ProcessingFlow[1]/Destination/CtrlMode}",
                             "Steps": [
                                 {
-                                    "Type": "Switch",
-                                    "Formula": [
-                                        {
-                                            "Case": "Auto",
-                                            "To": "0"
-                                        },
-                                        {
-                                            "Case": "Manual",
-                                            "To": "1,${ProcessingFlow[1]/Destination/TimeOut}"
-                                        },
-                                        {
-                                            "Case": "Mixed",
-                                            "To": "2"
-                                        }
-                                    ]
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.thermal.get_fan_mode()"
                                 }
                             ]
                         }
-                    },
-                    "ProcessingFlow": [
-                        {
-                            "Type": "Property",
-                            "Path": "/bmc/kepler/Systems/1/CoolingConfig",
-                            "Interface": "bmc.kepler.Systems.CoolingConfig",
-                            "Destination": {
-                                "CtrlMode": "CtrlMode",
-                                "TimeOut": "TimeOut"
-                            }
-                        }
-                    ]
+                    }
                 },
                 {
                     "Type": "PATCH",
@@ -64,6 +39,14 @@
                                     "Formula": "orchestrator.thermal.parse_fan_mode(ReqBody.fanMode)"
                                 }
                             ]
+                        },
+                        "CheckFanDevice": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.thermal.is_fan_device_supported()"
+                                }
+                            ]
                         }
                     },
                     "ProcessingFlow": [
@@ -75,7 +58,8 @@
                             "Params": [
                                 "${Statements/ParseFanMode()[1]}",
                                 "${Statements/ParseFanMode()[2]}"
-                            ]
+                            ],
+                            "CallIf": {"${Statements/CheckFanDevice()}": true}
                         }
                     ]
                 }
@@ -91,39 +75,14 @@
                     },
                     "Statements": {
                         "GetFanLevel": {
-                            "Input": "${ProcessingFlow[1]/Destination/CtrlMode}",
                             "Steps": [
                                 {
-                                    "Type": "Switch",
-                                    "Formula": [
-                                        {
-                                            "Case": "Auto",
-                                            "To": 255
-                                        },
-                                        {
-                                            "Case": "Manual",
-                                            "To": "${ProcessingFlow[1]/Destination/ManualLevel}"
-                                        },
-                                        {
-                                            "Case": "Mixed",
-                                            "To": 255
-                                        }
-                                    ]
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.thermal.get_fan_level()"
                                 }
                             ]
                         }
-                    },
-                    "ProcessingFlow": [
-                        {
-                            "Type": "Property",
-                            "Path": "/bmc/kepler/Systems/1/CoolingConfig",
-                            "Interface": "bmc.kepler.Systems.CoolingConfig",
-                            "Destination": {
-                                "CtrlMode": "CtrlMode",
-                                "ManualLevel": "ManualLevel"
-                            }
-                        }
-                    ]
+                    }
                 },
                 {
                     "Type": "PATCH",
@@ -145,6 +104,14 @@
                                     "Formula": "orchestrator.thermal.check_fan_level(ReqBody.fanLevel, ProcessingFlow[1].Destination.LevelPercentRange)"
                                 }
                             ]
+                        },
+                        "CheckFanDevice": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.thermal.is_fan_device_supported()"
+                                }
+                            ]
                         }
                     },
                     "ProcessingFlow": [
@@ -154,7 +121,8 @@
                             "Interface": "bmc.kepler.Systems.CoolingConfig",
                             "Destination": {
                                 "LevelPercentRange": "LevelPercentRange"
-                            }
+                            },
+                            "CallIf": {"${Statements/CheckFanDevice()}": true}
                         },
                         {
                             "Type": "Method",
@@ -166,7 +134,8 @@
                                 "${ReqBody/fanLevel}"
                             ],
                             "CallIf": {
-                                "${Statements/CheckFanLevel()}": true
+                                "${Statements/CheckFanLevel()}": true,
+                                "${Statements/CheckFanDevice()}": true
                             }
                         }
                     ]
