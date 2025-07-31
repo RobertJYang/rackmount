@@ -126,12 +126,14 @@ local function is_have_user_mgmt(privileges)
     return false
 end
 
-local local_account_policy = mdb.get_object(bus, LOCAL_ACCOUNT_POLICY_MDB_PATH, ACCOUNT_POLICY_MDB_INTF)
-local oem_account_policy = mdb.get_object(bus, OEM_ACCOUNT_POLICY_MDB_PATH, ACCOUNT_POLICY_MDB_INTF)
-local account_visible_map = {
-    ['Local'] = local_account_policy.Visible,
-    ['OEM'] = oem_account_policy.Visible
-}
+local function get_account_visible_map()
+    local local_account_policy = mdb.get_object(bus, LOCAL_ACCOUNT_POLICY_MDB_PATH, ACCOUNT_POLICY_MDB_INTF)
+    local oem_account_policy = mdb.get_object(bus, OEM_ACCOUNT_POLICY_MDB_PATH, ACCOUNT_POLICY_MDB_INTF)
+    local account_visible_map = {}
+    account_visible_map['Local'] = local_account_policy.Visible
+    account_visible_map['OEM'] = oem_account_policy.Visible
+    return account_visible_map
+end
 
 ---获取当前BMC系统的所有本地用户的资源树路径，按照用户Id属性升序排列
 function m.get_paths(Context)
@@ -140,6 +142,7 @@ function m.get_paths(Context)
 
     local have_user_mgmt = is_have_user_mgmt(Context.Privilege)
     local account_objs = mdb.get_sub_objects(bus, ACCOUNT_MDB_PATH, ACCOUNT_MDB_INTF)
+    local account_visible_map = get_account_visible_map()
     if have_user_mgmt then
         for path, account in pairs(account_objs) do
             if not account_visible_map[account.AccountType] then

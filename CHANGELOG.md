@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.42] 2025-07-31
+修复获取AccountPolicy资源失败导致web无法登录的问题
+
 ## [1.90.41] 2025-07-31
 事件注册表新增告警信息
 

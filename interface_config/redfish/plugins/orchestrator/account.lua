@@ -25,13 +25,6 @@ local TIME_MDB_INTF <const> = 'bmc.kepler.Managers.Time'
 
 local m = {}
 
-local local_account_policy = mdb.get_object(bus, LOCAL_ACCOUNT_POLICY_MDB_PATH, ACCOUNT_POLICY_MDB_INTF)
-local oem_account_policy = mdb.get_object(bus, OEM_ACCOUNT_POLICY_MDB_PATH, ACCOUNT_POLICY_MDB_INTF)
-local account_visible_map = {
-    ['Local'] = local_account_policy.Visible,
-    ['OEM'] = oem_account_policy.Visible
-}
-
 ---获取当前BMC系统的所有本地用户的用户名
 function m.get_users_name()
     local users_name = {}
@@ -55,11 +48,21 @@ function m.is_have_user_mgmt(privileges)
     return false
 end
 
+function m.get_account_visible_map()
+    local local_account_policy = mdb.get_object(bus, LOCAL_ACCOUNT_POLICY_MDB_PATH, ACCOUNT_POLICY_MDB_INTF)
+    local oem_account_policy = mdb.get_object(bus, OEM_ACCOUNT_POLICY_MDB_PATH, ACCOUNT_POLICY_MDB_INTF)
+    local account_visible_map = {}
+    account_visible_map['Local'] = local_account_policy.Visible
+    account_visible_map['OEM'] = oem_account_policy.Visible
+    return account_visible_map
+end
+
 ---获取当前BMC系统的所有本地用户的数量
 function m.get_count(Context)
     local count = 0
 
     local have_user_mgmt = m.is_have_user_mgmt(Context.Privilege)
+    local account_visible_map = m.get_account_visible_map()
     if have_user_mgmt then
         local account_objs = mdb.get_sub_objects(bus, ACCOUNT_MDB_PATH, ACCOUNT_MDB_INTF)
         for _, account in pairs(account_objs) do
@@ -84,6 +87,7 @@ function m.get_paths(accounts_paths, context)
     local paths = {}
 
     local have_user_mgmt = m.is_have_user_mgmt(context.Privilege)
+    local account_visible_map = m.get_account_visible_map()
     if have_user_mgmt then
         for _, path in ipairs(accounts_paths or {}) do
             local obj = mdb.get_object(bus, path, ACCOUNT_MDB_INTF)
