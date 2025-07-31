@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.41] 2025-07-31
+事件注册表新增告警信息
+
 ## [1.90.40] 2025-07-30
 修复os下电后web界面风扇占空比不为0
 
