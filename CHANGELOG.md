@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.49] 2025-08-04
+修改raid卡jbodstatesupported取值逻辑
+
 ## [1.90.48] 2025-08-01
 在rest接口中新增MaxAccountLockoutThreshold,MaxAccountLockoutDuration,MaxHistoryPasswordCount的GET方法
 
