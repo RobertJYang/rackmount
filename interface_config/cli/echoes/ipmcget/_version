@@ -1,22 +1,22 @@
 ------------------- openUBMC INFO -------------------
 IPMC                   CPU:         {* CpuType *}
 IPMI               Version:         2.0
-Active openUBMC    Version:         {* ActiveVersion *}
-Active openUBMC      Build:         {* ActiveBuildNum *}
-Active openUBMC      Built:         {* ActiveReleaseDate *}
-Backup openUBMC    Version:         {* BackupVersion *}
-Available openUBMC Version:         {* AvailableVersion *}
-Available openUBMC   Build:         {* AvailableBuildNum *}
-Active Uboot       Version:         {* ActiveUbootVersion *} ({* ActiveUbootReleaseDate *})
-Backup Uboot       Version:         {* BackupUbootVersion *} ({* BackupUbootReleaseDate *})
-Active Secure Bootloader Version: {* ActiveSecureBootloaderVersion *} ({* ActiveSecureBootloaderReleaseDate *})
-Backup Secure Bootloader Version: {* BackupSecureBootloaderVersion *} ({* BackupSecureBootloaderReleaseDate *})
-Active Secure Firmware   Version: {* ActiveSecureFirmwareVersion *} ({* ActiveSecureFirmwareReleaseDate *})
-Backup Secure Firmware   Version: {* BackupSecureFirmwareVersion *} ({* BackupSecureFirmwareReleaseDate *})
-Active BMCSDK      Version:         {* ActiveBMCSDKVersion *}
+Active openUBMC    Version:         {* FirmwareInfo.ActiveBMC.Version *}
+Active openUBMC      Build:         {* FirmwareInfo.ActiveBMC.BuildNum *}
+Active openUBMC      Built:         {* FirmwareInfo.ActiveBMC.ReleaseDate *}
+Backup openUBMC    Version:         {* FirmwareInfo.BackupBMC.Version *}
+Available openUBMC Version:         {* FirmwareInfo.AvailableBMC.Version *}
+Available openUBMC   Build:         {* FirmwareInfo.AvailableBMC.BuildNum *}
+Active Uboot       Version:         {* FirmwareInfo.ActiveUboot.Version *} ({* FirmwareInfo.ActiveUboot.ReleaseDate *})
+Backup Uboot       Version:         {* FirmwareInfo.BackupUboot.Version *} ({* FirmwareInfo.BackupUboot.ReleaseDate *})
+Active Secure Bootloader Version: {* FirmwareInfo.ActiveSecureBootloader.Version *} ({* FirmwareInfo.ActiveSecureBootloader.ReleaseDate *})
+Backup Secure Bootloader Version: {* FirmwareInfo.BackupSecureBootloader.Version *} ({* FirmwareInfo.BackupSecureBootloader.ReleaseDate *})
+Active Secure Firmware   Version: {* FirmwareInfo.ActiveSecureFirmware.Version *} ({* FirmwareInfo.ActiveSecureFirmware.ReleaseDate *})
+Backup Secure Firmware   Version: {* FirmwareInfo.BackupSecureFirmware.Version *} ({* FirmwareInfo.BackupSecureFirmware.ReleaseDate *})
+Active BMCSDK      Version:         {* FirmwareInfo.ActiveBMCSDK.Version *}
 {%
-if CoprocessorFirmwareVersion ~= '' then
-    echo(string.format('Coprocessor Firmware     Version: %s\n', CoprocessorFirmwareVersion))
+if FirmwareInfo.CoprocessorFirmware and FirmwareInfo.CoprocessorFirmware.Version and FirmwareInfo.CoprocessorFirmware.Version ~= '' then
+    echo(string.format('Coprocessor Firmware     Version: %s\n', FirmwareInfo.CoprocessorFirmware.Version))
 end
 local function string_split(str, delimiter)
     -- 复用/echoes/ipmcget/_sel下的函数，用于字符串的拆分
@@ -71,19 +71,10 @@ end
 if type(ProductUniqueID) == 'string' then
     echo(string.format('Product          Unique ID:         %s\n', ProductUniqueID))
 end
-for _, v in pairs(Bios) do
+for _, v in pairs(FirmwareInfo.BiosVersion) do
     local BiosVersion, BiosBackupVersion = v.Version, v.Version
     local BiosLocation = v.Location
-    local Index = v.Index ~= 0 and tostring(v.Index) or ''
-    if type(BiosLocation) ~= 'string' then
-        BiosLocation = ''
-    end
-    if type(BiosVersion) ~= 'string' then
-        BiosVersion = ''
-    end
-    if type(BiosBackupVersion) ~= 'string' then
-        BiosBackupVersion = ''
-    end
+    local Index = v.Index ~= '0' and v.Index or ''
     if Index == '' then
         echo(string.format('Active BIOS%s        Version:         (%s)%s\n', Index, BiosLocation , BiosVersion))
         echo(string.format('Backup BIOS%s        Version:         %s\n', Index, BiosBackupVersion))
@@ -93,9 +84,9 @@ for _, v in pairs(Bios) do
     end
 end
 
-if #filter_type(CsrVersion, 'PSR') > 0 then
+if #filter_type(FirmwareInfo.CsrVersion, 'PSR') > 0 then
     -- PSR归属Product INFO
-    echo(string.format('PSR                Version:         %s\n', filter_type(CsrVersion, 'PSR')[1]))
+    echo(string.format('PSR                Version:         %s\n', filter_type(FirmwareInfo.CsrVersion, 'PSR')[1]))
 end
 
 if type(RiserCards) == 'table' and #RiserCards > 0 then
@@ -270,11 +261,11 @@ if type(NetworkCards) == 'table' and #NetworkCards > 0 then
             echo(string.format('%-14s     BoardID:%s0x%04x\n', v.DeviceLocator, spaces, v.BoardID))
             echo(string.format('%-17s     CUID:         %s\n', v.DeviceLocator, v.ComponentUniqueID))
             echo(string.format('%-18s     PCB:         %s\n', v.DeviceLocator, v.PCBVersion))
-            if #filter_type(CsrVersion, 'NIC') > 0 then
-                echo(string.format('%-18s     CSR:         %s\n', v.DeviceLocator, get_nic_version(CsrVersion, 'NIC', v.Name)))
+            if #filter_type(FirmwareInfo.CsrVersion, 'NIC') > 0 then
+                echo(string.format('%-18s     CSR:         %s\n', v.DeviceLocator, get_nic_version(FirmwareInfo.CsrVersion, 'NIC', v.Name)))
             end
-            if #filter_type(McuVersion, 'NIC') > 0 then
-                echo(string.format('%-18s     MCU:         %s\n', v.DeviceLocator, get_nic_version(McuVersion, 'NIC', v.Name)))
+            if #filter_type(FirmwareInfo.McuVersion, 'NIC') > 0 then
+                echo(string.format('%-18s     MCU:         %s\n', v.DeviceLocator, get_nic_version(FirmwareInfo.McuVersion, 'NIC', v.Name)))
             end
         end
     end
@@ -401,11 +392,11 @@ if type(PeuBoards) == 'table' and #PeuBoards > 0 then
     end
 end
  
-if type(VrdVersion) == 'table' and #VrdVersion > 0 then
+if type(FirmwareInfo.VrdVersion) == 'table' and #FirmwareInfo.VrdVersion > 0 then
     echo('------------------- Power INFO -------------------\n')
     local vrd_list = {}
     local vrd_name
-    for _, v in pairs(VrdVersion) do
+    for _, v in pairs(FirmwareInfo.VrdVersion) do
         vrd_name = string.match(v.Name, 'CpuBoard(%d+)')
         if type(v.Version) == 'string' and v.Version ~= '' and type(v.Name) == 'string' and vrd_name then
             table.insert(vrd_list, {vrd_name, v.Version})
