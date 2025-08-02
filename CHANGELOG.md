@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.48] 2025-08-01
+在rest接口中新增MaxAccountLockoutThreshold,MaxAccountLockoutDuration,MaxHistoryPasswordCount的GET方法
+
 ## [1.90.47] 2025-07-31
 优化cli版本号查询接口实现
 
