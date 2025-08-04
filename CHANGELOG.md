@@ -1,8 +1,16 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+<<<<<<< main
 
-## [1.90.49] 2025-08-01
+## [1.90.51] 2025-08-04
 支持redfish接口查询NTP Server信息
+
+## [1.90.50] 2025-08-04
+修复使用错误的url查询LCN交换系统软件版本、软件补丁版本、返回200，不符合预期的问题
+
+## [1.90.49] 2025-08-04
+修改raid卡jbodstatesupported取值逻辑
+
 
 ## [1.90.48] 2025-08-01
 在rest接口中新增MaxAccountLockoutThreshold,MaxAccountLockoutDuration,MaxHistoryPasswordCount的GET方法
