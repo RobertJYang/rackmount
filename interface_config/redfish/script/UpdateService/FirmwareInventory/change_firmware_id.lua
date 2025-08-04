@@ -16,10 +16,10 @@ end
 
 if string.match(id, 'LCNLINKBOARD%d') then
     local prefix = string.match(Uri.id, 'LinkBoard%d+') .. "_"
-    if string.match(id, 'PATCH') then
+    if string.match(id, 'PATCH$') then
         return prefix .. "Patch"
     end
-    if string.match(id, 'SOFTWARE') then
+    if string.match(id, 'SOFTWARE$') then
         return prefix .. "Software"
     end
 end
