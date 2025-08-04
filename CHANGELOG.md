@@ -1,7 +1,16 @@
 # Changelog
 All notable changes to this project will be documented in this file.
-## [1.90.47] 2025-08-01
+
+## [1.90.49] 2025-08-01
 支持redfish接口查询NTP Server信息
+
+## [1.90.48] 2025-08-01
+在rest接口中新增MaxAccountLockoutThreshold,MaxAccountLockoutDuration,MaxHistoryPasswordCount的GET方法
+
+## [1.90.47] 2025-07-31
+优化cli版本号查询接口实现
+
+
 ## [1.90.46] 2025-07-31
 修复极端场景下获取session属性失败导致接口返回异常问题
 

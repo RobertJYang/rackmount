@@ -8,26 +8,29 @@
 -- MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 -- See the Mulan PSL v2 for more details.
 local mdb_access = require 'route_mapper.mdb_access'
+local json = require 'cjson'
 local m = {}
 
-function m.filter_mcu_path(members)
-    local list = {}
-    for _, path in pairs(members) do
-        if string.find(path, "MCU_") then
-            table.insert(list, path)
-        end
-    end
-    return list
-end
+local json_format_firmware_info = {
+    ['VrdVersion'] = true,
+    ['CsrVersion'] = true,
+    ['McuVersion'] = true,
+    ['BiosVersion'] = true
+}
 
-function m.filter_bios_path(members)
-    local list = {}
-    for _, path in pairs(members) do
-        if string.find(path, "Bios") then
-            table.insert(list, '/Expand/bios' .. path)
+function m.get_all_firmware_info(infos)
+    local res = {}
+    for _, value in pairs(infos) do
+        res[value.FirmwareId] = value.FirmwareInfo
+    end
+    for key, _ in pairs(json_format_firmware_info) do
+        if res[key] then
+            res[key] = json.decode(res[key].Value)
+        else
+            res[key] = {}  -- 避免回显模板频繁判空
         end
     end
-    return list
+    return res
 end
 
 function m.get_product_unique_id(unique_id, vendor_id)
@@ -49,26 +52,6 @@ function m.get_product_unique_id(unique_id, vendor_id)
     end
 
     return id
-end
-
-function m.filter_vrd_path(members)
-    local list = {}
-    for _, path in pairs(members) do
-        if string.find(path, "VRD_") then
-            table.insert(list, path)
-        end
-    end
-    return list
-end
-
-function m.filter_csr_path(members)
-    local list = {}
-    for _, path in pairs(members) do
-        if string.find(path, "SR_") then
-            table.insert(list, path)
-        end
-    end
-    return list
 end
 
 function m.read_all_cpuboards(cpuboards)
