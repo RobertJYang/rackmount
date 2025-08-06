@@ -35,8 +35,8 @@ local function search_id(id_table, firmware_type, id, board)
 end
 
 local function get_firmwareid_via_uriid(id)
-    if string.match(id, 'EXU_PSU%d') then
-        return 'chassis' .. string.match(id, 'PSU%d')
+    if string.match(id, 'EXU_PSU%d+') then
+        return 'chassis' .. string.match(id, 'PSU%d+')
     end
 
     if string.match(id, 'LinkBoard') then

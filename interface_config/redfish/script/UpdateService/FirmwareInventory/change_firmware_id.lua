@@ -10,8 +10,8 @@
 
 local id = string.upper(Uri.id)
 
-if string.match(id, '^CHASSISPSU%d$') then
-    return 'EXU_' .. string.match(id, 'PSU%d')
+if string.match(id, '^CHASSISPSU%d+$') then
+    return 'EXU_' .. string.match(id, 'PSU%d+')
 end
 
 if string.match(id, 'LCNLINKBOARD%d') then
