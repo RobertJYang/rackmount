@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.54] 2025-08-07
+支持redfish接口查询单电源深度休眠状态
+
 ## [1.90.53] 2025-08-06
 修复Redfish接口查询固件信息，电源固件数量超过10个显示异常问题；修复电源砖cli接口显示没对齐的问题
 
