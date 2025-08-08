@@ -12,6 +12,8 @@ local cjson = require 'cjson'
 
 local m = {}
 
+local SERVER_CNT = 3
+
 function m.get_vlan_enable(req_vlan)
     -- 如果只传了vlan_id表示要开启vlan
     if req_vlan ~= nil and req_vlan.VLANEnable == nil and req_vlan.VLANId ~= nil then
@@ -201,6 +203,63 @@ function m.check_user_ntp_servers(enable, ipversion, ipv4mode, current_ntp_mode)
     end
 
     return true
+end
+
+-- 检查NameServers和StaticNameServers所含参数是否相同
+function m.check_name_servers(name_servers_info, static_name_servers_info)
+    if name_servers_info == nil or static_name_servers_info == nil then
+        return true
+    end
+    local ns1, ns2
+    for i = 1, SERVER_CNT do
+        ns1 = name_servers_info[i]
+        ns2 = static_name_servers_info[i]
+        if ns1 ~= ns2 then
+            return false
+        end
+    end
+
+    return true
+end
+
+function m.check_dns_mode(is_name_servers, id)
+    local dns_obj = mdb.get_object(bus, '/bmc/kepler/Managers/' .. id .. '/EthernetInterfaces/DNS',
+            'bmc.kepler.Managers.EthernetInterfaces.DNS')
+    if not dns_obj then
+        log:error('Get DNS object failed')
+        error(base_messages.InternalError())
+    end
+    if dns_obj.DHCPv4UseDNSServers == true or dns_obj.DHCPv6UseDNSServers == true then
+        local err
+        if is_name_servers then
+            err = base_messages.PropertyNotWritable('NameServers')
+            err.RelatedProperties = {'#/NameServers'}
+        else
+            err = base_messages.PropertyNotWritable('StaticNameServers')
+            err.RelatedProperties = {'#/StaticNameServers'}
+        end
+        error(err)
+    end
+    return true
+end
+
+function m.check_dns_addr_and_mode(name_servers_info, static_name_servers_info, is_name_servers, id)
+    if m.check_name_servers(name_servers_info, static_name_servers_info) == false then
+        local err
+        if is_name_servers then
+            err = custom_messages.PropertyValueConflict('NameServers', 'StaticNameServers')
+        else
+            err = custom_messages.PropertyValueConflict('StaticNameServers', 'NameServers')
+        end
+        err.RelatedProperties = {'#/NameServers', '#/StaticNameServers'}
+        error(err)
+    end
+    if is_name_servers and name_servers_info == nil then
+        is_name_servers = false
+    elseif (not is_name_servers) and static_name_servers_info == nil then
+        is_name_servers = true
+    end
+    return m.check_dns_mode(is_name_servers, id)
 end
 
 return m

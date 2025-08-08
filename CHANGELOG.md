@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.59] 2025-08-11
+EthIntfs资源支持StaticNameServers属性并统一动态模式下不可写DNS IP
+
 ## [1.90.58] 2025-08-11
 修复接口属性为Null的问题，处理未配置bmc.kepler.System.PCIeDevices.PCIeCard（如NPU卡）但直接使用的场景
 

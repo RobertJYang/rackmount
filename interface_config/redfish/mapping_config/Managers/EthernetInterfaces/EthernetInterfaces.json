@@ -101,6 +101,11 @@
                             "${ProcessingFlow[7]/Destination/BackupNameServer}",
                             "${ProcessingFlow[7]/Destination/TertiaryNameServer}"
                         ],
+                        "StaticNameServers": [
+                            "${ProcessingFlow[7]/Destination/PrimaryNameServer}",
+                            "${ProcessingFlow[7]/Destination/BackupNameServer}",
+                            "${ProcessingFlow[7]/Destination/TertiaryNameServer}"
+                        ],
                         "Oem": {
                             "{{OemIdentifier}}": {
                                 "IPVersion": "${ProcessingFlow[2]/Destination/IPVersion}",
@@ -703,6 +708,15 @@
                                     ]
                                 }
                             },
+                            "StaticNameServers": {
+                                "Type": "array",
+                                "Items": {
+                                    "Type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                }
+                            },
                             "IPv6Enabled": {
                                 "Type": "boolean"
                             },
@@ -1048,9 +1062,20 @@
                                 }
                             ]
                         },
-                        "GetPrimaryNameServer": {
-                            "Input": "${ReqBody/NameServers[1]}",
+                        "IsNameServersEmpty": {
                             "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Managers/Eths/is_name_servers_empty.lua"
+                                }
+                            ]
+                        },
+                        "GetPrimaryNameServer": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return (ReqBody.NameServers and ReqBody.NameServers[1]) and ReqBody.NameServers[1] or ReqBody.StaticNameServers[1]"
+                                },
                                 {
                                     "Type": "Switch",
                                     "Formula": [
@@ -1063,8 +1088,11 @@
                             ]
                         },
                         "GetBackupNameServer": {
-                            "Input": "${ReqBody/NameServers[2]}",
                             "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return (ReqBody.NameServers and ReqBody.NameServers[2]) and ReqBody.NameServers[2] or ReqBody.StaticNameServers[2]"
+                                },
                                 {
                                     "Type": "Switch",
                                     "Formula": [
@@ -1077,8 +1105,11 @@
                             ]
                         },
                         "GetTertiaryNameServer": {
-                            "Input": "${ReqBody/NameServers[3]}",
                             "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return (ReqBody.NameServers and ReqBody.NameServers[3]) and ReqBody.NameServers[3] or ReqBody.StaticNameServers[3]"
+                                },
                                 {
                                     "Type": "Switch",
                                     "Formula": [
@@ -1087,6 +1118,24 @@
                                             "To": ""
                                         }
                                     ]
+                                }
+                            ]
+                        },
+                        "CheckDNSAddr": {
+                            "Input": "${Uri/managerid}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.bmc_network.check_dns_addr_and_mode(ReqBody.NameServers, ReqBody.StaticNameServers, true, Input)"
+                                }
+                            ]
+                        },
+                        "CheckNameServerswithErr": {
+                            "Input": "${Uri/managerid}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.bmc_network.check_dns_addr_and_mode(ReqBody.NameServers, ReqBody.StaticNameServers, false, Input)"
                                 }
                             ]
                         },
@@ -1491,8 +1540,8 @@
                                 "${Statements/GetPrimaryNameServer()}"
                             ],
                             "CallIf": {
-                                "${ReqBody/NameServers}": "#WITH",
-                                "${ReqBody/NameServers[1]}": "#WITH"
+                                "${Statements/CheckDNSAddr()}": true,
+                                "${Statements/IsNameServersEmpty()[1]}": false
                             }
                         },
                         {
@@ -1504,8 +1553,8 @@
                                 "${Statements/GetBackupNameServer()}"
                             ],
                             "CallIf": {
-                                "${ReqBody/NameServers}": "#WITH",
-                                "${ReqBody/NameServers[2]}": "#WITH"
+                                "${Statements/CheckNameServerswithErr()}": true,
+                                "${Statements/IsNameServersEmpty()[2]}": false
                             }
                         },
                         {
@@ -1517,8 +1566,8 @@
                                 "${Statements/GetTertiaryNameServer()}"
                             ],
                             "CallIf": {
-                                "${ReqBody/NameServers}": "#WITH",
-                                "${ReqBody/NameServers[3]}": "#WITH"
+                                "${Statements/CheckNameServerswithErr()}": true,
+                                "${Statements/IsNameServersEmpty()[3]}": false
                             }
                         },
                         {
