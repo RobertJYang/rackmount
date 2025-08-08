@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.55] 2025-08-08
+修复PSU没插满条件下，出现电源转换器信息丢失
+
 ## [1.90.54] 2025-08-07
 支持redfish接口查询单电源深度休眠状态
 

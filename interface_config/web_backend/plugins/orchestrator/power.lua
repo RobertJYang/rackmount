@@ -18,7 +18,6 @@ local ON_POWER_MDB_INTF <const> = "bmc.kepler.Systems.PowerMgmt.OnePower"
 local METRICS_MDB_INTF <const> = "bmc.kepler.Systems.PowerMgmt.OnePower.Metrics"
 local NPUBOARD_MDB_INTF <const> = "bmc.kepler.Systems.Board.NpuBoard"
 local POWER_SUPPLY_PATH <const> = '/bmc/kepler/Systems/1/PowerMgmt'
-local POWER_CONVERTER_PATH <const> = '/bmc/kepler/Systems/1/PowerConverter'
 local POWER_SUPPLY_INTERFACE <const> = 'bmc.kepler.Systems.PowerMgmt.OnePower'
 local POWER_SUPPLY_METRICS_INTERFACE <const> = 'bmc.kepler.Systems.PowerMgmt.OnePower.Metrics'
 local POWER_STRATEGY_INTERFACE <const> = 'bmc.kepler.Systems.PowerStrategy'
@@ -27,6 +26,15 @@ local INDEX_ABSENT <const> = 0
 
 local m_supply_type<const> = {['0'] = 'DC', ['1'] = 'AC', ['2'] = 'ACorDC'}
 local m_supply_channel<const> = {['0'] = 'MainCircuit', ['1'] = 'BackupCircuit'}
+
+local function is_include(table, value)
+    for _, v in ipairs(table) do
+        if v == value then
+            return true
+        end
+    end
+    return false
+end
 
 ---获取在位电源的个数
 ---@param power_paths any
@@ -151,7 +159,35 @@ local function get_defult_power_converter(name)
     return supply
 end
 
-function m.get_supply_list(psu_cnt)
+local function get_component_info(input)
+    local count = input[2]
+    local slots = {}
+    for k = 1, #input[3] do
+        table.insert(slots, string.byte(input[3], k))
+    end
+ 
+    return count, slots
+end
+ 
+local function get_psu_cnt_and_slot(input)
+    local psu_cnt = 0
+    local psu_slots = {}
+    local psu_board_slots = {}
+ 
+    for i = 1, #input do
+        for j = 1, #input[i] do
+            if input[i][j][1] == 'Psu' then
+                psu_cnt, psu_slots = get_component_info(input[i][j])
+            elseif input[i][j][1] == 'PsuBoard' then
+                _, psu_board_slots = get_component_info(input[i][j])
+            end
+        end
+    end
+ 
+    return psu_cnt, psu_slots, psu_board_slots
+end
+ 
+function m.get_supply_list(input)
     local supply_list = cjson.json_object_new_array()
     local supply_paths = mdb_service.get_sub_paths(bus, POWER_SUPPLY_PATH, INTERFACE_COUNT, {POWER_SUPPLY_INTERFACE})
                              .SubPaths
@@ -164,9 +200,10 @@ function m.get_supply_list(psu_cnt)
         psu_metrics_map[psu_item.DeviceLocator] = metrics_item
     end
 
+    local psu_cnt, psu_slots, psu_board_slots = get_psu_cnt_and_slot(input)
+
     for i = 1, psu_cnt do
         local powerName = string.format('PSU%d', i)
-        local power_converter_name = string.format('PowerConverter%d', i)
         if psu_map[powerName] and psu_metrics_map[powerName] then
             local supply = cjson.json_object_new_object()
             supply.State = get_state(psu_map[powerName])
@@ -186,13 +223,9 @@ function m.get_supply_list(psu_cnt)
             supply.PowerCapacityWatts = psu_metrics_map[powerName].Rate
             supply.Position = psu_map[powerName].Position
             supply_list[#supply_list + 1] = supply
-        elseif psu_map[power_converter_name] or psu_metrics_map[power_converter_name] then
-            goto continue
-        else
+        elseif is_include(psu_slots, i) or is_include(psu_board_slots, i) then
             supply_list[#supply_list + 1] = get_defult_psu(powerName)
         end
-
-        ::continue::
     end
 
     return supply_list
@@ -246,11 +279,27 @@ function m.get_power_converter_list(input)
         psu_map[supply_path.Name] = supply_path
     end
 
+    local psu_cnt = 0
+    local power_converter_slots = {}
+
+    if not input[2] then
+        return supply_list
+    end
+    
+    for i = 1, #input[2] do  -- 由关键字Expand得到的数组
+        for j = 1, #input[2][i] do  -- 资源树返回的值本身是一个二维数组
+            if input[2][i][j][1] and input[2][i][j][1] == 'Psu' then
+                psu_cnt, _ = get_component_info(input[2][i][j])
+            elseif input[2][i][j][1] and input[2][i][j][1] == 'PowerConverter' then
+                _, power_converter_slots = get_component_info(input[2][i][j])
+            end
+        end
+    end
+
     -- 电源接口统一，Input输入值不能直接使用，手动构造json对象
     -- 类型为普通电源时不显示默认信息
-    for i = 1, input[2] do
-        local power_converter_name = string.format('PowerConverter%d', i)
-        local psu_name = string.format('PSU%d', i)
+    for n = 1, psu_cnt do
+        local power_converter_name = string.format('PowerConverter%d', n)
         if psu_map[power_converter_name] then
             local supply = cjson.json_object_new_object()
             supply.Manufacturer = psu_map[power_converter_name].Manufacturer
@@ -263,14 +312,10 @@ function m.get_power_converter_list(input)
             supply.Name = power_converter_name
             supply.LineInputVoltage = psu_map[power_converter_name].LineInputVoltage
             supply.PowerCapacityWatts = psu_map[power_converter_name].PowerCapacityWatts
-
             supply_list[#supply_list + 1] = supply
-        elseif psu_map[psu_name] then
-            goto continue
-        else
+        elseif is_include(power_converter_slots, n) then
             supply_list[#supply_list + 1] = get_defult_power_converter(power_converter_name)
         end
-        ::continue::
     end
 
     return supply_list
