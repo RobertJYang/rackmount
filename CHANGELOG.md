@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.63] 2025-08-14
+支持retimer版本信息显示
+
 ## [1.90.62] 2025-08-14
 powerSupplyInfo的属性GetPowerSupplyProtocol新增canbus协议
 
