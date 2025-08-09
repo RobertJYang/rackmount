@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.56] 2025-08-09
+新增BMC协处理器升级失败北向接口展示
+
 ## [1.90.55] 2025-08-08
 修复PSU没插满条件下，出现电源转换器信息丢失
 
