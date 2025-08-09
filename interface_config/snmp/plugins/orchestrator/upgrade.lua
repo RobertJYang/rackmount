@@ -39,6 +39,7 @@ local UPGRADE_UPGRADE_UNKNOWN_ERR <const> = -12
 local UPGRADE_WHITEBRAND_MISMATCH_FILE <const> = -13
 local UPGRADE_POWERING_ON_ERR <const> = -14
 local UPGRADE_FIRMWARE_VERSION_EARLY_ERR <const> = -15
+local COPROCESSOR_FIRMWARE_UPGRADE_FAILED <const> = -16
 -- 错误引擎到snmp错误值的映射
 local error2snmp_map = {
     FileNotExist = UPGRADE_FILE_NOT_EXIST,
@@ -46,8 +47,12 @@ local error2snmp_map = {
     FirmwareFileMismatch = UPGRADE_UPGRADE_MISMATCH_FILE,
     FirmwarePackageVersionTooEarly = UPGRADE_FIRMWARE_VERSION_EARLY_ERR
 }
-function m.get_upgrade_state(state, process, message_id)
+local COPROCESSOR_ERROR_ARGS = "coprocessor firmware upgrade failed"
+function m.get_upgrade_state(state, process, message_id, message_args)
     if state == 'Exception' then
+        if message_args[1] and message_args[1] == COPROCESSOR_ERROR_ARGS then
+            return COPROCESSOR_FIRMWARE_UPGRADE_FAILED
+        end
         return error2snmp_map[message_id] or UPGRADE_UPGRADE_FAILED
     end
 
