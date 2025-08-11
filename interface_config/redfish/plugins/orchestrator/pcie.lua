@@ -26,7 +26,7 @@ function m.get_members(slot, pcie_cards, ocp_cards)
         for _, v in ipairs(pcie_cards) do
             local obj
             local ok, rsp = pcall(function()
-                obj = mdb.get_object(bus, v, 'bmc.kepler.Systems.PCIeDevices.PCIeCard')
+                obj = mdb.get_object(bus, v, PCIECARD_INTERFACE)
             end)
             -- 对于有多个资源树路径的卡需要跳过查询失败的路径
             if not ok then
@@ -37,10 +37,13 @@ function m.get_members(slot, pcie_cards, ocp_cards)
         end
     end
 
+    local ok, obj
     if ocp_cards then
         for _, v in ipairs(ocp_cards) do
-            local obj = mdb.get_object(bus, v, 'bmc.kepler.Systems.PCIeDevices.PCIeCard')
-            members[#members + 1] = {['@odata.id'] = uri_prefix .. (obj.NodeID or '')}
+            ok, obj = pcall(mdb.get_object, bus, v, PCIECARD_INTERFACE)
+            if ok then
+                members[#members + 1] = {['@odata.id'] = uri_prefix .. (obj.NodeID or '')}
+            end
         end
     end
 

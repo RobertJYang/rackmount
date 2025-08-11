@@ -297,17 +297,22 @@ end
 
 function m.get_pcie_devices_id(pcie_cards, ocp_cards)
     local ids = {}
+    local ok, obj
     if pcie_cards ~= nil then
         for _, path in ipairs(pcie_cards) do
-            local obj = mdb.get_object(bus, path, 'bmc.kepler.Systems.PCIeDevices.PCIeCard')
-            ids[#ids + 1] = 'PCIeCard' .. obj.SlotID
+            ok, obj = pcall(mdb.get_object, bus, path, 'bmc.kepler.Systems.PCIeDevices.PCIeCard')
+            if ok then
+                ids[#ids + 1] = 'PCIeCard' .. obj.SlotID
+            end
         end
     end
 
     if ocp_cards ~= nil then
         for _, path in ipairs(ocp_cards) do
-            local obj = mdb.get_object(bus, path, 'bmc.kepler.Systems.PCIeDevices.PCIeCard')
-            ids[#ids + 1] = 'OCPCard' .. obj.SlotID
+            ok, obj = pcall(mdb.get_object, bus, path, 'bmc.kepler.Systems.PCIeDevices.PCIeCard')
+            if ok then
+                ids[#ids + 1] = 'OCPCard' .. obj.SlotID
+            end
         end
     end
 
