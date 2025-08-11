@@ -702,9 +702,10 @@ end
 
 function m.get_associated_card(DeviceName, Position, PCIeCardsList)
     local associated_path = cjson.null
+    local ok, obj
     for _, v in ipairs(PCIeCardsList) do
-        local obj = mdb.get_object(bus, v, 'bmc.kepler.Systems.PCIeDevices.PCIeCard')
-        if obj.DeviceName == DeviceName and obj.Position == Position then
+        ok, obj = pcall(mdb.get_object, bus, v, 'bmc.kepler.Systems.PCIeDevices.PCIeCard')
+        if ok and obj.DeviceName == DeviceName and obj.Position == Position then
             associated_path = "/redfish/v1/Chassis/1/PCIeDevices/" .. obj.NodeID
             return associated_path
         end

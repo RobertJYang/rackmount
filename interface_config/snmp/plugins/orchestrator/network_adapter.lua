@@ -143,8 +143,10 @@ function m.get_ocp_card_entire_status(pcie_device_paths, pcie_card_paths)
     local fatal_error = 0
     local ocp_device_count = 0
     local ocp_card_count = 0
+    local ok, ocp_device_obj, ocp_card_obj
     for _, v in pairs(pcie_device_paths) do
-        local ocp_device_obj = mdb.get_object(bus, v, "bmc.kepler.Systems.PCIeDevices.PCIeDevice")
+        ocp_device_obj = mdb.get_object(bus, v, "bmc.kepler.Systems.PCIeDevices.PCIeDevice")
+
         if string.find(ocp_device_obj.DeviceName, 'OCP') then
             ocp_device_count = ocp_device_count + 1
             local ras_obj = mdb.get_object(bus, v, "bmc.kepler.Systems.PCIeDevices.PCIeDevice.RAS")
@@ -152,8 +154,8 @@ function m.get_ocp_card_entire_status(pcie_device_paths, pcie_card_paths)
         end
     end
     for _, v in pairs(pcie_card_paths) do
-        local ocp_card_obj = mdb.get_object(bus, v, "bmc.kepler.Systems.PCIeDevices.PCIeCard")
-        if string.find(ocp_card_obj.DeviceName, 'OCP') then
+        ok, ocp_card_obj = pcall(mdb.get_object, bus, v, 'bmc.kepler.Systems.PCIeDevices.PCIeCard')
+        if ok and string.find(ocp_card_obj.DeviceName, 'OCP') then
             ocp_card_count = ocp_card_count + 1
             max_health = ocp_card_obj.Health > max_health and ocp_card_obj.Health or max_health
         end

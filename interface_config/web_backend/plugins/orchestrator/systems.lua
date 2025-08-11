@@ -113,10 +113,10 @@ local function get_pcie_card_list(members)
 end
 
 function m.get_smartNIC(members)
+    local ok, obj
     for _, path in ipairs(members) do
-        local obj = mdb.get_object(bus, path, 'bmc.kepler.Systems.PCIeDevices.PCIeCard')
-        if obj and obj.FunctionClass and (obj.FunctionClass == 5 or
-            obj.FunctionClass == 11) then
+        ok, obj = pcall(mdb.get_object, bus, path, 'bmc.kepler.Systems.PCIeDevices.PCIeCard')
+        if ok and obj.FunctionClass and (obj.FunctionClass == 5 or obj.FunctionClass == 11) then
                 return path
         end
     end
