@@ -1,6 +1,9 @@
 # Changelog
 All notable changes to this project will be documented in this file.
 ## [1.90.58] 2025-08-11
+支持NPU资源的BandWidth属性
+
+## [1.90.58] 2025-08-11
 修复接口属性为Null的问题，处理未配置bmc.kepler.System.PCIeDevices.PCIeCard（如NPU卡）但直接使用的场景
 
 ## [1.90.57] 2025-08-09
