@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.60] 2025-08-11
+修复创建逻辑盘默认参数校验问题
+
 ## [1.90.59] 2025-08-11
 EthIntfs资源支持StaticNameServers属性并统一动态模式下不可写DNS IP
 
