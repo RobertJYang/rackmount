@@ -349,7 +349,7 @@ local function get_extend_span_info(raid_type, array_obj, span, index)
     local allow_raid_level<const> = {'RAID10', 'RAID50', 'RAID60', 'RAID10(ADM)', 'RAID10Triple'}
     for _, level in pairs(allow_raid_level) do
         if raid_level == level then
-            span['ArrayID'] = index
+            span['ArrayID'] = array_obj.Id
             span['UsedSpaceMiB'] = array_obj.UsedSpaceMiB
             span['FreeSpaceMiB'] = array_obj.TotalFreeSpaceMiB
             span['FreeBlocksSpaceMiB'] = array_obj.FreeBlocksSpaceMiB
