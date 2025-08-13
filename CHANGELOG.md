@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.61] 2025-08-11
+修改风扇和泵下发调速校验的方式
+
 ## [1.90.60] 2025-08-11
 修复redfish接口逻辑盘信息中ArrayID不符合实际的问题
 
