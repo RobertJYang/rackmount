@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.62] 2025-08-14
+powerSupplyInfo的属性GetPowerSupplyProtocol新增canbus协议
+
 ## [1.90.61] 2025-08-11
 修改风扇和泵下发调速校验的方式
 
