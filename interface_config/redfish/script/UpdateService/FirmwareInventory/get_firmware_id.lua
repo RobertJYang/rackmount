@@ -30,6 +30,9 @@ local function search_id(id_table, firmware_type, id, board)
         if firmware_type == 'CPLD' and string.match(id_table[2], 'CPLD')  then
             return board.NodeId .. id_table[2]
         end
+        if firmware_type == 'Retimer' and string.match(id_table[2], 'Retimer')  then
+            return board.NodeId .. id_table[2]
+        end
         return board.NodeId .. firmware_type
     end
 end
@@ -58,7 +61,8 @@ local function get_firmwareid_via_uriid(id)
         'CPLD',
         'MCU',
         'SR',
-        'VRD'
+        'VRD',
+        'Retimer'
     }
 
     local firmware_type = ''

@@ -25,6 +25,10 @@ for _, path in pairs(ProcessingFlow[3].Destination.Members) do
     end
 end
 
+if string.match(id, 'RETIMER') then
+    return Uri.id
+end
+
 --为SR、CPLD、MUC、VRD
 for _, board in ipairs(Input) do
     --出现(和)会导致match函数匹配不到，加%转为普通字符

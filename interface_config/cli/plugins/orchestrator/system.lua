@@ -33,6 +33,16 @@ function m.get_all_firmware_info(infos)
     return res
 end
 
+function m.filter_retimer_path(members)
+    local list = {}
+    for _, path in pairs(members) do
+        if string.find(path, "Retimer") then
+            table.insert(list, path)
+        end
+    end
+    return list
+end
+
 function m.get_product_unique_id(unique_id, vendor_id)
     local id = nil
     -- 防止product_mgmt组件没有上树

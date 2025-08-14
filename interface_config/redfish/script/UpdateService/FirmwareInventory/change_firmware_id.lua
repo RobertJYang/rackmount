@@ -29,7 +29,8 @@ local firmware_types = {
     'CPLD',
     'MCU',
     'SR',
-    'VRD'
+    'VRD',
+    'RETIMER'
 }
 
 local firmware_type = ''
@@ -66,6 +67,11 @@ for _, board in ipairs(Input) do
         position = board.Id
         name = node_id .. firmware_type
         break
+    elseif firmware_type == 'RETIMER' and board.Type ~= 'BCU' and 
+      node_id ~= "" and string.match(id, '^' .. node_id) then
+        position = board.Id
+        name = id
+        break    
     elseif firmware_type ~= 'VRD' and node_id ~= "" and string.match(id, '^' .. node_id) then
         if firmware_type == 'SR' then
             name = node_id .. 'HWSR'
@@ -133,6 +139,13 @@ for _, path in pairs(ProcessingFlow[3].Destination.Members) do
     if idx1 and string.match(obj_id, 'EXU_CPLD' .. idx1 .. '_' .. position) then
         return obj_id
     end
+
+    -- 处理EXU上存在Retimer固件的场景
+    local _, _, idx1 = string.match(id, "EXU(%d+)EXPBOARD(%d+)RETIMER(%d+)")
+    if idx1 and string.match(obj_id, idx1 .. '_' .. position) then
+        return obj_id
+    end
+
     -- 处理无PSR固件场景:PSR与EXU同position时，避免将EXU误认为chassisBMCPSR
     if not idx and not idx1 and  string.match(path, firmware_type) and position == id_table[#id_table] and
         not (name == 'CHASSISBMCPSR' and id_table[2] ~= 'PSR') then
