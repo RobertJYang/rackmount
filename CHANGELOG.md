@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.70] 2025-08-22
+redfish接口支持精简日志收集功能
+
 ## [1.90.69] 2025-08-21
 产品导入数字证书应校验证书的有效性
 
