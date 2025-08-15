@@ -27,6 +27,9 @@ local function search_id(id_table, firmware_type, id, board)
             --BCU的VRD不需要类型
             return string.match(board.NodeId, '(CpuBoard%d+)') .. 'VRD'
         end
+        if firmware_type == 'CPLD' and id_table[2] == 'DPU' then
+            return board.NodeId .. id_table[1]
+        end
         if firmware_type == 'CPLD' and string.match(id_table[2], 'CPLD')  then
             return board.NodeId .. id_table[2]
         end

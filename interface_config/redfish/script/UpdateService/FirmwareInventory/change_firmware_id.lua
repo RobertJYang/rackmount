@@ -105,14 +105,19 @@ end
 
 local bcu_cpld_count = 0
 local exu_cpld_count = 0
+local dpu_cpld_count = 0
 for _, path in pairs(ProcessingFlow[3].Destination.Members) do
     local is_bcu_cpld = string.match(path, '/bmc/kepler/UpdateService/FirmwareInventory/BCU_CPLD%d_%d+')
     local is_exu_cpld = string.match(path, '/bmc/kepler/UpdateService/FirmwareInventory/EXU_CPLD%d_%d+')
+    local is_dpu_cpld = string.match(path, '/bmc/kepler/UpdateService/FirmwareInventory/CPLD%d_DPU_%d+')
     if is_bcu_cpld then
         bcu_cpld_count = bcu_cpld_count + 1
     end
     if is_exu_cpld then
         exu_cpld_count = exu_cpld_count + 1
+    end
+    if is_dpu_cpld then
+        dpu_cpld_count = dpu_cpld_count + 1
     end
 end
 
@@ -130,24 +135,34 @@ for _, path in pairs(ProcessingFlow[3].Destination.Members) do
         table.insert(id_table, w)
     end
 
+    local match_flag = false
     local _, _, idx = string.match(id, "BCU(%d+)CPUBOARD(%d+)CPLD(%d+)")
+    match_flag = match_flag or idx
     if idx and string.match(obj_id, 'BCU_CPLD' .. idx .. '_' .. position) then
         return obj_id
     end
 
     local _, _, idx1 = string.match(id, "EXU(%d+)EXPBOARD(%d+)CPLD(%d+)")
+    match_flag = match_flag or idx1
     if idx1 and string.match(obj_id, 'EXU_CPLD' .. idx1 .. '_' .. position) then
         return obj_id
     end
 
     -- 处理EXU上存在Retimer固件的场景
     local _, _, idx1 = string.match(id, "EXU(%d+)EXPBOARD(%d+)RETIMER(%d+)")
+    match_flag = match_flag or idx1
     if idx1 and string.match(obj_id, idx1 .. '_' .. position) then
         return obj_id
     end
 
+    local _, idx2 = string.match(id, "PCIECARD(%d+)CPLD(%d+)")
+    match_flag = match_flag or idx2
+    if idx2 and string.match(obj_id, 'CPLD' .. idx2 .. '_DPU') then
+        return obj_id
+    end
+
     -- 处理无PSR固件场景:PSR与EXU同position时，避免将EXU误认为chassisBMCPSR
-    if not idx and not idx1 and  string.match(path, firmware_type) and position == id_table[#id_table] and
+    if not match_flag and string.match(path, firmware_type) and position == id_table[#id_table] and
         not (name == 'CHASSISBMCPSR' and id_table[2] ~= 'PSR') then
         return obj_id
     end
