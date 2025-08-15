@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.64] 2025-08-15
+支持redfish接口NPUNum显示
+
 ## [1.90.63] 2025-08-14
 支持retimer版本信息显示
 
