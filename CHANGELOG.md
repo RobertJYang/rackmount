@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.69] 2025-08-21
+产品导入数字证书应校验证书的有效性
+
 ## [1.90.68] 2025-08-21
 修改redfish接口查询Managers信息
 
