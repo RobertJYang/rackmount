@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.67] 2025-08-20
+删除bios register静态文件
+
 ## [1.90.66] 2025-08-15
 DPU支持双CPLD适配
 
