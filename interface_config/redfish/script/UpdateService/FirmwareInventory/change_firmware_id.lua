@@ -10,8 +10,15 @@
 
 local id = string.upper(Uri.id)
 
-if string.match(id, '^CHASSISPSU%d+$') then
-    return 'EXU_' .. string.match(id, 'PSU%d+')
+-- 处理电源/电源砖场景
+local psu_idx = string.match(id, '^CHASSISPSU(%d+)$')
+if psu_idx then
+    for _, path in pairs(ProcessingFlow[3].Destination.Members) do
+        local obj_id = string.match(path, '/bmc/kepler/UpdateService/FirmwareInventory/(.*)')
+        if string.match(obj_id, "PSU" .. psu_idx .. "$") then
+            return obj_id
+        end
+    end
 end
 
 if string.match(id, 'LCNLINKBOARD%d') then
