@@ -15,6 +15,9 @@ local m = {}
 
 local PCIECARD_INTERFACE<const> = 'bmc.kepler.Systems.PCIeDevices.PCIeCard'
 local DPUCARD_INTERFACE<const> = 'bmc.kepler.Systems.DPUCard'
+local PCIE_ADDR_INFO_INTERFACE<const> = 'bmc.kepler.Systems.PcieAddrInfo'
+local PCIECARD_COMPONENT_TYPE<const> = 8
+local OCPCARD_COMPONENT_TYPE<const> = 83
 -- GetPath函数返回的无效路径
 local INVALID_PATH<const> = ''
 
@@ -175,6 +178,99 @@ function m.get_device_class(function_class)
     else
         return "Other"
     end
+end
+
+local function get_valid_slot(obj)
+    if not obj or not obj.SlotID or obj.SlotID == 0 or obj.SlotID == 255 then
+        return cjson.null
+    end
+    return obj.SlotID
+end
+
+local function get_valid_slot_label(obj)
+    local slot = get_valid_slot(obj)
+    if slot == cjson.null then
+        return cjson.null
+    end
+    return "Slot " .. slot
+end
+
+local function get_slot_links(chassis_id, pcie_addr_obj, pcie_cards, ocp_cards)
+    local uri_prefix = '/redfish/v1/Chassis/' .. chassis_id .. '/PCIeDevices/'
+    local members = {}, obj, ok
+    if pcie_addr_obj.ComponentType == PCIECARD_COMPONENT_TYPE then
+        if pcie_cards then
+            for _, v in ipairs(pcie_cards) do
+                ok, obj = pcall(mdb.get_object, bus, v, PCIECARD_INTERFACE)
+                if ok and pcie_addr_obj.SlotID == obj.SlotID then
+                    members[#members + 1] = {['@odata.id'] = uri_prefix .. (obj.NodeID or '')}
+                    return members
+                end
+            end
+        end
+    end
+
+    if pcie_addr_obj.ComponentType == OCPCARD_COMPONENT_TYPE then
+        if ocp_cards then
+            for _, v in ipairs(ocp_cards) do
+                ok, obj = pcall(mdb.get_object, bus, v, PCIECARD_INTERFACE)
+                if ok and pcie_addr_obj.SlotID == obj.SlotID then
+                    members[#members + 1] = {['@odata.id'] = uri_prefix .. (obj.NodeID or '')}
+                    return members
+                end
+            end
+        end
+    end
+
+    return nil
+end
+
+function m.get_slot_count(pcie_addr_infos)
+    local count = 0
+    if pcie_addr_infos then
+        local ok, obj
+        for _, v in ipairs(pcie_addr_infos) do
+            ok, obj = pcall(mdb.get_object, bus, v, PCIE_ADDR_INFO_INTERFACE)
+            if ok and (obj.ComponentType == PCIECARD_COMPONENT_TYPE or obj.ComponentType == OCPCARD_COMPONENT_TYPE) then
+                count = count + 1
+            end
+        end
+    end
+    return count
+end
+
+function m.get_slot_members(chassis_id, pcie_addr_infos, pcie_cards, ocp_cards)
+    local members = {}
+    if pcie_addr_infos then
+        local ok, obj, obj_tbl, pcie_links
+        for _, v in ipairs(pcie_addr_infos) do
+            ok, obj = pcall(mdb.get_object, bus, v, PCIE_ADDR_INFO_INTERFACE)
+            if ok and (obj.ComponentType == PCIECARD_COMPONENT_TYPE or obj.ComponentType == OCPCARD_COMPONENT_TYPE) then
+                obj_tbl = {
+                    ['PCIeType'] = obj.PCIeType,
+                    ['Lanes'] = obj.Lanes,
+                    ['SlotType'] = obj.SlotType,
+                    ['Location'] = {
+                        ['PartLocation'] = {
+                            ['ServiceLabel'] = get_valid_slot_label(obj),
+                            ['LocationOrdinalValue'] = get_valid_slot(obj),
+                            ['LocationType'] = "Slot"
+                        }
+                    }
+                }
+                ok, pcie_links = pcall(function()
+                    return get_slot_links(chassis_id, obj, pcie_cards, ocp_cards)
+                end)
+                if ok and pcie_links then
+                    obj_tbl['Links'] = {
+                        ['PCIeDevice'] = pcie_links
+                    }
+                end
+                members[#members + 1] = obj_tbl
+            end
+        end
+    end
+    return members
 end
 
 return m

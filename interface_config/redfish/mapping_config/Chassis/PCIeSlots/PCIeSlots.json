@@ -1,0 +1,73 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Chassis/:chassisid/PCIeSlots",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidChassisId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#PCIeSlots.PCIeSlots",
+                        "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/PCIeSlots",
+                        "@odata.type": "#PCIeSlots.v1_6_1.PCIeSlots",
+                        "Id": "${Uri/chassisid}",
+                        "Name": "PCIe Slot Information",
+                        "Slots": "${Statements/GetPCIeSlots()}"
+                    },
+                    "Statements": {
+                        "IsValidChassisId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_chassis_id(Uri.chassisid)"
+                                }
+                            ]
+                        },
+                        "GetPCIeSlots": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.pcie.get_slot_members(Uri.chassisid, ProcessingFlow[1].Destination.Members, ProcessingFlow[2].Destination.Members, ProcessingFlow[3].Destination.Members)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/${Uri/chassisid}/PCIeDevices/PcieAddrInfo",
+                            "Interface": "bmc.kepler.Systems.PcieAddrInfo",
+                            "Params": [1],
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/${Uri/chassisid}/PCIeDevices/PCIeCards",
+                            "Interface": "bmc.kepler.Systems.PCIeDevices.PCIeCard",
+                            "Params": [
+                                2
+                            ],
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/${Uri/chassisid}/PCIeDevices/OCPCards",
+                            "Params": [
+                                2
+                            ],
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}
