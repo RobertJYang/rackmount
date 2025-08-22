@@ -504,12 +504,8 @@
                             "Input": "${ProcessingFlow[2]/Destination/Members}",
                             "Steps": [
                                 {
-                                    "Type": "Expand",
-                                    "Formula": 1
-                                },
-                                {
-                                    "Type": "Script",
-                                    "Formula": "Systems/get_port_properties_with_nil.lua"
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.network_adapter.get_simple_portproperties(Input)"
                                 }
                             ]
                         },
@@ -741,6 +737,93 @@
             ]
         },
         {
+            "Uri": "/UI/Rest/System/NetworkAdapter/:adapterid/NetworkPorts/:portnum",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidAdapterId()}": true
+                    },
+                    "RspBody": "${Statements/GetPortProperties()}",
+                    "Statements": {
+                        "GetPortID": {
+                            "Input": [
+                                "${ProcessingFlow[2]/Destination/Members}",
+                                "${Uri/portnum}"
+                            ],
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.network_adapter.get_portid(Input[1], Input[2])"
+                                }
+                            ]
+                        },
+                        "GetPortProperties": {
+                            "Input": "${Statements/GetPortID()}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "${ProcessingFlow[1]/Destination/Path}/Ports/"
+                                },
+                                {
+                                    "Type": "Expand",
+                                    "Formula": 1
+                                },
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/get_single_port_properties_with_nil.lua"
+                                }
+                            ]
+                        },
+                        "IsValidAdapterId": {
+                            "Input": "${ProcessingFlow[1]/Destination/Path}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": false
+                                        },
+                                        {
+                                            "To": true
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.NetworkAdapter",
+                                {
+                                    "NodeId": "${Uri/adapterid}"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}/Ports",
+                            "Interface": "bmc.kepler.Systems.NetworkPort",
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
             "Uri": "/bmc/kepler/Systems/1/NetworkAdapters/:adapterid",
             "Interfaces": [
                 {
@@ -876,14 +959,6 @@
                     "Type": "GET",
                     "RspBody": {
                         "OpticalModule": "${Statements/GetOpticalModule()}",
-                        "BasicAttribute": {
-                            "PhysicalPortNumber": "${Statements/GetPhysicalPortNumber()}",
-                            "LinkStatus": "${ProcessingFlow[1]/Destination/LinkStatus}",
-                            "MediaType": "${Statements/GetMediaType()}",
-                            "InterfaceType": "${ProcessingFlow[1]/Destination/InterfaceType}",
-                            "Name": "${ProcessingFlow[1]/Destination/Name}",
-                            "FC_ID": "${ProcessingFlow[9]/Destination/FCId}"
-                        },
                         "NetworkAttribute": {
                             "FullDuplex": "${Statements/GetFullDuplex()}",
                             "BusInfo": "${ProcessingFlow[1]/Destination/BusInfo}",

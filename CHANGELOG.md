@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.73] 2025-08-22
+网络适配器获取时间优化
+
 ## [1.90.72] 2025-08-22
 支持查询PCIeSlots资源信息
 
