@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.72] 2025-08-22
+支持查询PCIeSlots资源信息
+
 ## [1.90.71] 2025-08-22
 修复电源砖PositionId显示错误；修复BMC Web泵显示顺序异常的问题
 
