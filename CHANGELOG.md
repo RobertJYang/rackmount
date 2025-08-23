@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.74] 2025-08-23
+支持查询光模块错误包数
+
 ## [1.90.73] 2025-08-22
 网络适配器获取时间优化
 

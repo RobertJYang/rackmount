@@ -148,6 +148,7 @@
                             },
                             "Health": "${Statements/GetHealth()}"
                         },
+                        "RXFCSErrors":"${Statements/GetRXFCSErrors()}",
                         "Manufacturer": "${ProcessingFlow[2]/Destination/Manufacturer}",
                         "PartNumber": "${ProcessingFlow[2]/Destination/PartNumber}",
                         "SerialNumber": "${ProcessingFlow[2]/Destination/SerialNumber}",
@@ -180,6 +181,24 @@
                         "SupportedDiagnosticService":"${Statements/GetDiagServiceType()}"
                     },
                     "Statements": {
+                        "GetRXFCSErrors": {
+                            "Input": ["${ProcessingFlow[10]/Destination/RXFCSErrors}", "${ProcessingFlow[12]/Destination/RXFCSErrors}"],
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if tonumber(Input[1]) and tonumber(Input[2]) then return tonumber(Input[1]) + tonumber(Input[2]) else return nil end"
+                                }
+                            ]
+                        },
+                        "GetRelatedPortID": {
+                            "Input": "${ProcessingFlow[2]/Destination/RelatedNetworkPorts}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return Input[2] or nil"
+                                }
+                            ]
+                        },
                         "GetDeviceType": {
                             "Input": "${ProcessingFlow[2]/Destination/MediumType}",
                             "Steps": [
@@ -514,7 +533,8 @@
                                 "ConnectorType": "ConnectorType",
                                 "RxLossState": "RxLossState",
                                 "TxFaultState": "TxFaultState",
-                                "TransmissionDistance": "TransmissionDistance"
+                                "TransmissionDistance": "TransmissionDistance",
+                                "RelatedNetworkPorts": "RelatedNetworkPorts"
                             }
                         },
                         {
@@ -592,6 +612,39 @@
                             "Interface": "bmc.kepler.Systems.OpticalModule.Diagnose",
                             "Destination": {
                                 "PRBSTestSupported": "PRBSTestSupported"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.NetworkPort.Metrics",
+                            "Destination": {
+                                "RXFCSErrors": "RXFCSErrors"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.NetworkPort",
+                                {
+                                    "PortID": "${Statements/GetRelatedPortID()}",
+                                    "NetworkAdapterId": "${Uri/networkadapterid}"
+                                },
+                                true
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[11]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.NetworkPort.Metrics",
+                            "Destination": {
+                                "RXFCSErrors": "RXFCSErrors"
                             }
                         }
                     ]
