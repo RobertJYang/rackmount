@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.75] 2025-08-23
+新增带有bmc复位原因的事件trap oid
+
 ## [1.90.74] 2025-08-23
 支持查询光模块错误包数
 
