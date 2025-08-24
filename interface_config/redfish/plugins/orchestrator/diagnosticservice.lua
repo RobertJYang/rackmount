@@ -64,4 +64,18 @@ function m.get_screenshot_createtime()
     return attributes
 end
 
+function m.get_npu_path(npu_id)
+    if not npu_id then
+        return ''
+    end
+    local npu_list = mdb.get_sub_objects(bus, '/bmc/kepler/Systems/1/Processors/NPU',
+        'bmc.kepler.Systems.Processor')
+    for path, obj in pairs(npu_list) do
+        if obj.Id == npu_id then
+            return path
+        end
+    end
+    return ''
+end
+
 return m
