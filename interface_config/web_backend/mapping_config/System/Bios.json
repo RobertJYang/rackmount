@@ -1,0 +1,80 @@
+{
+    "Resources": [
+        {
+            "Uri": "/UI/Rest/System/Bios/ExportFirmware",
+            "Interfaces":[
+                {
+                    "Type": "Post",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties":{
+                            "SystemId":{
+                                "Required": false,
+                                "Type": "integer"
+                            }
+                        }
+                    },
+                    "RspBody": {
+                        "TaskUrl": "${Statements/GetTaskUrl()}"
+                    },
+                    "Statements": {
+                        "IsSystemIdValid": {
+                            "Input": "${ReqBody/SystemId}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if not Input then return false else return utils.is_valid_system_id(Input) end"
+                                }
+                            ]
+                        },
+                        "GetTaskUrl": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if Statements/IsSystemIdValid() then return ProcessingFlow[1]/Destination/TaskId else return ProcessingFlow[2]/Destination/TaskId end"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/Systems/${ReqBody/SystemId}/Bios",
+                            "Interface": "bmc.kepler.Systems.Bios",
+                            "Name": "ExportFirmware",
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            },
+                            "PostTaskProcess": [
+                                {
+                                    "Type": "ChangeOwner",
+                                    "Params": [
+                                        "/tmp/bios.tar.gz"
+                                    ]
+                                }
+                            ]
+                        },
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/Systems/1/BiosUpgradeService",
+                            "Interface": "bmc.kepler.Systems.BiosUpgradeService",
+                            "Name": "ExportBiosFirmware",
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            },
+                            "PostTaskProcess": [
+                                {
+                                    "Type": "ChangeOwner",
+                                    "Params": [
+                                        "/tmp/bios.tar.gz"
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}
