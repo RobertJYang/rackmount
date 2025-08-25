@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.81] 2025-08-25
+新增 bios falsh导出web接口
+
 ## [1.90.80] 2025-08-25
 mib文件新增canbus协议类型
 
