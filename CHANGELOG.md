@@ -1,9 +1,12 @@
 # Changelog
 All notable changes to this project will be documented in this file.
-## [1.90.78] 2025-08-25
+## [1.90.80] 2025-08-25
+mib文件新增canbus协议类型
+
+## [1.90.79] 2025-08-25
 redfish接口迁移
 
-## [1.90.77] 2025-08-23
+## [1.90.78] 2025-08-23
 npu日志收集功能兼容性适配
 
 ## [1.90.77] 2025-08-23
