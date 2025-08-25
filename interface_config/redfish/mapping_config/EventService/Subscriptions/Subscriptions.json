@@ -15,7 +15,6 @@
                             },
                             "EventTypes": {
                                 "Type": "array",
-                                "Required": true,
                                 "Items": {
                                     "Type": "string",
                                     "Validator": [
@@ -31,7 +30,34 @@
                                             ]
                                         }
                                     ]
-                                }
+                                },
+                                "Validator": [
+                                    {
+                                        "Type": "Script",
+                                        "Formula": "if Input ~= nil and ReqBody.Protocol ~= 'Redfish' then local err = base_messages.PropertyUnknown('EventTypes') err.RelatedProperties = {'#/EventTypes'} error(err) end return true"
+                                    }
+                                ]
+                            },
+                            "EventFormatType": {
+                                "Type": "array",
+                                "Items": {
+                                    "Type": "string",
+                                    "Validator": [
+                                        {
+                                            "Type": "Enum",
+                                            "Formula": [
+                                                "Event"
+                                            ]
+                                        }
+                                    ]
+                                },
+                                "Validator": [
+                                    {
+                                        "Type": "Script",
+                                        "Formula": "if Input ~= nil and ReqBody.Protocol == 'Redfish' then local err = base_messages.PropertyUnknown('EventFormatType') err.RelatedProperties = {'#/EventFormatType'} error(err) end return true"
+                                    }
+                                ]
+                                        
                             },
                             "HttpHeaders": {
                                 "Type": "object",
@@ -39,6 +65,10 @@
                                     {
                                         "Type": "Script",
                                         "Formula": "EventService/check_subscriptions_httpheaders.lua"
+                                    },
+                                    {
+                                        "Type": "Script",
+                                        "Formula": "if Input ~= nil and ReqBody.Protocol ~= 'Redfish' then local err = base_messages.PropertyUnknown('HttpHeaders') err.RelatedProperties = {'#/HttpHeaders'} error(err) end return true"
                                     }
                                 ],
                                 "Sensitive": true
@@ -54,8 +84,43 @@
                                     {
                                         "Type": "Enum",
                                         "Formula": [
-                                            "Redfish"
+                                            "Redfish",
+                                            "SNMPv1",
+                                            "SNMPv2c",
+                                            "SNMPv3"
                                         ]
+                                    },
+                                    {
+                                        "Type": "Script",
+                                        "Formula": "if Input == 'Redfish' and not ReqBody.EventTypes then local err = base_messages.CreateFailedMissingReqProperties('EventTypes') err.RelatedProperties = {'#/EventTypes'} error(err) end return true"
+                                    },
+                                    {
+                                        "Type": "Script",
+                                        "Formula": "if Input ~= 'Redfish' and not ReqBody.EventFormatType then local err = base_messages.CreateFailedMissingReqProperties('EventFormatType') err.RelatedProperties = {'#/EventFormatType'} error(err) end return true"
+                                    },
+                                    {
+                                        "Type": "Script",
+                                        "Formula": "if Input ~= 'Redfish' and not ReqBody.SubscriptionType then local err = base_messages.CreateFailedMissingReqProperties('SubscriptionType') err.RelatedProperties = {'#/SubscriptionType'} error(err) end return true"
+                                    }
+                                ]
+                            },
+                            "SubscriptionType": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "RedfishEvent",
+                                            "SNMPTrap"
+                                        ]
+                                    },
+                                    {
+                                        "Type": "Script",
+                                        "Formula": "if Input == 'RedfishEvent' and ReqBody.Protocol ~= 'Redfish' then error(custom_messages.PropertyValueConflict('Protocol', 'SubscriptionType')) end return true"
+                                    },
+                                    {
+                                        "Type": "Script",
+                                        "Formula": "if Input and Input ~= 'RedfishEvent' and ReqBody.Protocol == 'Redfish' then error(custom_messages.PropertyValueConflict('Protocol', 'SubscriptionType')) end return true"
                                     }
                                 ]
                             },
@@ -63,7 +128,13 @@
                                 "Type": "array",
                                 "Items": {
                                     "Type": "string"
-                                }
+                                },
+                                "Validator": [
+                                    {
+                                        "Type": "Script",
+                                        "Formula": "if Input ~= nil and ReqBody.Protocol ~= 'Redfish' then local err = base_messages.PropertyUnknown('MessageIds') err.RelatedProperties = {'#/MessageIds'} error(err) end return true"
+                                    }
+                                ]
                             },
                             "OriginResources": {
                                 "Type": "array",
@@ -74,10 +145,22 @@
                                             "Type": "string"
                                         }
                                     }
-                                }
+                                },
+                                "Validator": [
+                                    {
+                                        "Type": "Script",
+                                        "Formula": "if Input ~= nil and ReqBody.Protocol ~= 'Redfish' then local err = base_messages.PropertyUnknown('OriginResources') err.RelatedProperties = {'#/OriginResources'} error(err) end return true"
+                                    }
+                                ]
                             },
                             "SendHeartbeat": {
-                                "Type": "boolean"
+                                "Type": "boolean",
+                                "Validator": [
+                                    {
+                                        "Type": "Script",
+                                        "Formula": "if Input ~= nil and ReqBody.Protocol ~= 'Redfish' then local err = base_messages.PropertyUnknown('SendHeartbeat') err.RelatedProperties = {'#/SendHeartbeat'} error(err) end return true"
+                                    }
+                                ]
                             },
                             "HeartbeatIntervalMinutes": {
                                 "Type": "integer",
@@ -88,6 +171,10 @@
                                             1,
                                             65535
                                         ]
+                                    },
+                                    {
+                                        "Type": "Script",
+                                        "Formula": "if Input ~= nil and ReqBody.Protocol ~= 'Redfish' then local err = base_messages.PropertyUnknown('HeartbeatIntervalMinutes') err.RelatedProperties = {'#/HeartbeatIntervalMinutes'} error(err) end return true"
                                     }
                                 ]
                             },
@@ -117,7 +204,13 @@
                                 },
                                 "minItems": 0,
                                 "maxItems": 32,
-                                "uniqueItems": true
+                                "uniqueItems": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Script",
+                                        "Formula": "if Input ~= nil and ReqBody.Protocol ~= 'Redfish' then local err = base_messages.PropertyUnknown('MetricReportDefinitions') err.RelatedProperties = {'#/MetricReportDefinitions'} error(err) end return true"
+                                    }
+                                ]
                             },
                             "DeliveryRetryPolicy": {
                                 "Type": "string",
@@ -130,8 +223,132 @@
                                             "SuspendRetries",
                                             "RetryForever"
                                         ]
+                                    },
+                                    {
+                                        "Type": "Script",
+                                        "Formula": "if Input ~= nil and ReqBody.Protocol ~= 'Redfish' then local err = base_messages.PropertyUnknown('DeliveryRetryPolicy') err.RelatedProperties = {'#/DeliveryRetryPolicy'} error(err) end return true"
                                     }
                                 ]
+                            },
+                            "Severities": {
+                                "Type": "array",
+                                "Items": {
+                                    "Type": "string",
+                                    "Validator": [
+                                        {
+                                            "Type": "Enum",
+                                            "Formula": [
+                                                "OK",
+                                                "Warning",
+                                                "Critical"
+                                            ]
+                                        }
+                                    ]
+                                },
+                                "Validator": [
+                                    {
+                                        "Type": "Script",
+                                        "Formula": "if Input ~= nil and ReqBody.Protocol == 'Redfish' then local err = base_messages.PropertyUnknown('Serverities') err.RelatedProperties = {'#/Serverities'} error(err) end return true"
+                                    }
+                                ]
+                            },
+                            "SNMP": {
+                                "Type": "object",
+                                "Validator": [
+                                    {
+                                        "Type": "Script",
+                                        "Formula": "if Input ~= nil and ReqBody.Protocol == 'Redfish' then local err = base_messages.PropertyUnknown('SNMP') err.RelatedProperties = {'#/SNMP'} error(err) end return true"
+                                    }
+                                ],
+                                "Properties": {
+                                    "AuthenticationProtocol": {
+                                        "Type": "string",
+                                        "Validator": [
+                                            {
+                                                "Type": "Enum",
+                                                "Formula": [
+                                                    "CommunityString",
+                                                    "HMAC_MD5",
+                                                    "HMAC_SHA96",
+                                                    "HMAC192_SHA256",
+                                                    "HMAC256_SHA384",
+                                                    "HMAC384_SHA512"
+                                                ]
+                                            }
+                                        ]
+                                    },
+                                    "EncryptionProtocol": {
+                                        "Type": "string",
+                                        "Validator": [
+                                            {
+                                                "Type": "Enum",
+                                                "Formula": [
+                                                    "CBC_DES",
+                                                    "CFB128_AES128",
+                                                    "CFB128_AES256"
+                                                ]
+                                            }
+                                        ]
+                                    },
+                                    "AuthenticationKey": {
+                                        "Type": "string",
+                                        "Sensitive": true
+                                    },
+                                    "EncryptionKey": {
+                                        "Type": "string",
+                                        "Sensitive": true
+                                    },
+                                    "TrapCommunity": {
+                                        "Type": "string",
+                                        "Sensitive": true
+                                    }
+                                }
+                            },
+                            "Oem": {
+                                "Type": "object",
+                                "Validator": [
+                                    {
+                                        "Type": "Script",
+                                        "Formula": "if Input ~= nil and ReqBody.Protocol == 'Redfish' then local err = base_messages.PropertyUnknown('Oem') err.RelatedProperties = {'#/Oem'} error(err) end return true"
+                                    }
+                                ],
+                                "Properties": {
+                                    "{{OemIdentifier}}": {
+                                        "Type": "object",
+                                        "Properties": {
+                                            "ServerIdentity": {
+                                                "Type": "string",
+                                                "Validator": [
+                                                    {
+                                                        "Type": "Enum",
+                                                        "Formula": [
+                                                            "BoardSN",
+                                                            "ProductAssetTag",
+                                                            "HostName"
+                                                        ]
+                                                    }
+                                                ]
+                                            },
+                                            "SNMP": {
+                                                "Type": "object",
+                                                "Properties": {
+                                                    "TrapMode": {
+                                                        "Type": "string",
+                                                        "Validator": [
+                                                            {
+                                                                "Type": "Enum",
+                                                                "Formula": [
+                                                                    "PreciseAlarm",
+                                                                    "OID"
+                                                                ]
+                                                            }
+                                                        ]
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         }
                     },
@@ -196,12 +413,8 @@
                             ]
                         },
                         "GetId": {
-                            "Input": "${ProcessingFlow[1]/Destination/Id}",
+                            "Input": "${Statements/GetSubresource()}",
                             "Steps": [
-                                {
-                                    "Type": "Prefix-Add",
-                                    "Formula": "/redfish/v1/EventService/Subscriptions/"
-                                },
                                 {
                                     "Type": "Expand",
                                     "Formula": "1"
@@ -214,6 +427,19 @@
                                             "To": {}
                                         }
                                     ]
+                                }
+                            ]
+                        },
+                        "GetSubresource": {
+                            "Input": [
+                                "${ReqBody/SubscriptionType}",
+                                "${ProcessingFlow[1]/Destination/Id}",
+                                "${ProcessingFlow[2]/Destination/Id}"
+                            ],
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "EventService/get_subscriptions_created_uri.lua"
                                 }
                             ]
                         },
@@ -272,6 +498,58 @@
                                 }
                             ]
                         },
+                        "GetAuthenticationProtocol": {
+                            "Input": "${ReqBody/SNMP/AuthenticationProtocol}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "HMAC_MD5",
+                                            "To": "MD5"
+                                        },
+                                        {
+                                            "Case": "HMAC_SHA96",
+                                            "To": "SHA"
+                                        },
+                                        {
+                                            "Case": "HMAC192_SHA256",
+                                            "To": "SHA256"
+                                        },
+                                        {
+                                            "Case": "HMAC256_SHA384",
+                                            "To": "SHA384"
+                                        },
+                                        {
+                                            "Case": "HMAC384_SHA512",
+                                            "To": "SHA512"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetEncryptionProtocol": {
+                            "Input": "${ReqBody/SNMP/EncryptionProtocol}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "CBC_DES",
+                                            "To": "DES"
+                                        },
+                                        {
+                                            "Case": "CFB128_AES128",
+                                            "To": "AES"
+                                        },
+                                        {
+                                            "Case": "CFB128_AES256",
+                                            "To": "AES256"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
                         "GetDestinationValues": {
                             "Input": [
                                 "${ReqBody/Destination}",
@@ -292,6 +570,28 @@
                                     "Formula": "EventService/get_subscriptions_values.lua"
                                 }
                             ]
+                        },
+                        "GetSnmpDestinationValues": {
+                            "Input": [
+                                "${ReqBody/Destination}",
+                                "${ReqBody/EventFormatType}",
+                                "${ReqBody/Context}",
+                                "${ReqBody/Protocol}",
+                                "${ReqBody/Severities}",
+                                "${Statements/GetAuthenticationProtocol()}",
+                                "${ReqBody/SNMP/TrapCommunity}",
+                                "${Statements/GetEncryptionProtocol()}",
+                                "${ReqBody/SNMP/AuthenticationKey}",
+                                "${ReqBody/SNMP/EncryptionKey}",
+                                "${ReqBody/Oem/{{OemIdentifier}}/SNMP/TrapMode}",
+                                "${ReqBody/Oem/{{OemIdentifier}}/ServerIdentity}"
+                            ],
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "EventService/get_snmp_subscriptions_values.lua"
+                                }
+                            ]
                         }
                     },
                     "ProcessingFlow": [
@@ -305,6 +605,24 @@
                             ],
                             "Destination": {
                                 "Id": "Id"
+                            },
+                            "CallIf": {
+                                "${ReqBody/Protocol}": "Redfish"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/EventService/Subscriptions/Snmp",
+                            "Interface": "bmc.kepler.EventService.Subscriptions.SnmpDestinations",
+                            "Name": "CreateDestination",
+                            "Params": [
+                                "${Statements/GetSnmpDestinationValues()}"
+                            ],
+                            "Destination": {
+                                "Id": "Id"
+                            },
+                            "CallIf": {
+                                "${ReqBody/SubscriptionType}": "SNMPTrap"
                             }
                         }
                     ]
@@ -321,6 +639,18 @@
                     },
                     "Statements": {
                         "GetCount": {
+                            "Input": [
+                                "${Statements/GetRedfishCount()}",
+                                "${Statements/GetSnmpCount()}"
+                            ],
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return Input[1] + Input[2]"
+                                }
+                            ]
+                        },
+                        "GetRedfishCount": {
                             "Input": "${ProcessingFlow[1]/Destination/Members}",
                             "Steps": [
                                 {
@@ -328,7 +658,27 @@
                                 }
                             ]
                         },
+                        "GetSnmpCount": {
+                            "Input": "${ProcessingFlow[2]/Destination/Members}",
+                            "Steps": [
+                                {
+                                    "Type": "Count"
+                                }
+                            ]
+                        },
                         "GetMembers": {
+                            "Input": [
+                                "${Statements/GetRedfishMembers()}",
+                                "${Statements/GetSnmpMembers()}"
+                            ],
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "EventService/get_subscriptions_members.lua"
+                                }
+                            ]
+                        },
+                        "GetRedfishMembers": {
                             "Input": "${ProcessingFlow[1]/Destination/Members}",
                             "Steps": [
                                 {
@@ -338,6 +688,23 @@
                                 {
                                     "Type": "Prefix-Add",
                                     "Formula": "/redfish/v1/"
+                                },
+                                {
+                                    "Type": "L-Pair",
+                                    "Formula": "@odata.id"
+                                }
+                            ]
+                        },
+                        "GetSnmpMembers": {
+                            "Input": "${ProcessingFlow[2]/Destination/Members}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Trim",
+                                    "Formula": "/bmc/kepler/EventService/Subscriptions/Snmp/"
+                                },
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/redfish/v1/EventService/Subscriptions/Snmp"
                                 },
                                 {
                                     "Type": "L-Pair",
@@ -354,6 +721,14 @@
                             "Destination": {
                                 "Members": "Members"
                             }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/EventService/Subscriptions/Snmp",
+                            "Interface": "bmc.kepler.EventService.Subscriptions.SnmpDestination",
+                            "Destination": {
+                                "Members": "Members"
+                            }
                         }
                     ]
                 }
@@ -365,8 +740,483 @@
                 {
                     "Type": "GET",
                     "ResourceExist": {
-                        "${Statements/IsValidDestination()}": true
+                        "${Statements/GetDestinationStatus()/Valid}": true
                     },
+                    "RspBody": "${Statements/GetRspBody()}",
+                    "Statements": {
+                        "GetDestinationStatus": {
+                            "Input": "${Uri/id}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/Expand/redfish/v1/EventService/Subscriptions/Verify/"
+                                },
+                                {
+                                    "Type": "Expand",
+                                    "Formula": "1"
+                                }
+                            ]
+                        },
+                        "GetRspBody": {
+                            "Input": "${Statements/GetExpand()}",
+                            "Steps": [
+                                {
+                                    "Type": "Expand",
+                                    "Formula": "1"
+                                }
+                            ]
+                        },
+                        "GetExpand": {
+                            "Input": "${Statements/GetDestinationStatus()/Type}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "Redfish",
+                                            "To": "${Statements/GetRedfishExpand()}"
+                                        },
+                                        {
+                                            "Case": "Snmp",
+                                            "To": "${Statements/GetSnmpExpand()}"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetRedfishExpand": {
+                            "Input": "${Statements/GetDestinationStatus()/Id}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/Expand/redfish/v1/EventService/Subscriptions/Redfish/"
+                                }
+                            ]
+                        },
+                        "GetSnmpExpand": {
+                            "Input": "${Statements/GetDestinationStatus()/Id}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/Expand/redfish/v1/EventService/Subscriptions/Snmp/"
+                                }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "Type": "PATCH",
+                    "ResourceExist": {
+                        "${Statements/GetDestinationStatus()/Valid}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "HttpHeaders": {
+                                "Type": "object",
+                                "Validator": [
+                                    {
+                                        "Type": "Script",
+                                        "Formula": "EventService/check_subscriptions_httpheaders.lua"
+                                    },
+                                    {
+                                        "Type": "Script",
+                                        "Formula": "if Input ~= nil and not tonumber(Uri.id) then local err = base_messages.PropertyUnknown('HttpHeaders') err.RelatedProperties = {'#/HttpHeaders'} error(err) end return true"
+                                    }
+                                ],
+                                "Sensitive": true
+                            },
+                            "Context": {
+                                "Type": "string"
+                            },
+                            "DeliveryRetryPolicy": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Script",
+                                        "Formula": "if Input ~= nil and not tonumber(Uri.id) then local err = base_messages.PropertyUnknown('DeliveryRetryPolicy') err.RelatedProperties = {'#/DeliveryRetryPolicy'} error(err) end return true"
+                                    }
+                                ]
+                            },
+                            "SNMP": {
+                                "Type": "object",
+                                "Validator": [
+                                    {
+                                        "Type": "Script",
+                                        "Formula": "if Input ~= nil and tonumber(Uri.id) then local err = base_messages.PropertyUnknown('SNMP') err.RelatedProperties = {'#/SNMP'} error(err) end return true"
+                                    }
+                                ],
+                                "Properties": {
+                                    "AuthenticationProtocol": {
+                                        "Type": "string",
+                                        "Validator": [
+                                            {
+                                                "Type": "Enum",
+                                                "Formula": [
+                                                    "CommunityString",
+                                                    "HMAC_MD5",
+                                                    "HMAC_SHA96",
+                                                    "HMAC192_SHA256",
+                                                    "HMAC256_SHA384",
+                                                    "HMAC384_SHA512"
+                                                ]
+                                            }
+                                        ]
+                                    },
+                                    "EncryptionProtocol": {
+                                        "Type": "string",
+                                        "Validator": [
+                                            {
+                                                "Type": "Enum",
+                                                "Formula": [
+                                                    "CBC_DES",
+                                                    "CFB128_AES128",
+                                                    "CFB128_AES256"
+                                                ]
+                                            }
+                                        ]
+                                    },
+                                    "AuthenticationKey": {
+                                        "Type": "string",
+                                        "Sensitive": true
+                                    },
+                                    "EncryptionKey": {
+                                        "Type": "string",
+                                        "Sensitive": true
+                                    },
+                                    "TrapCommunity": {
+                                        "Type": "string",
+                                        "Sensitive": true
+                                    }
+                                }
+                            },
+                            "Oem": {
+                                "Type": "object",
+                                "Validator": [
+                                    {
+                                        "Type": "Script",
+                                        "Formula": "if Input ~= nil and tonumber(Uri.id) then local err = base_messages.PropertyUnknown('Oem') err.RelatedProperties = {'#/Oem'} error(err) end return true"
+                                    }
+                                ],
+                                "Properties": {
+                                    "{{OemIdentifier}}": {
+                                        "Type": "object",
+                                        "Properties": {
+                                            "ServerIdentity": {
+                                                "Type": "string",
+                                                "Validator": [
+                                                    {
+                                                        "Type": "Enum",
+                                                        "Formula": [
+                                                            "BoardSN",
+                                                            "ProductAssetTag",
+                                                            "HostName"
+                                                        ]
+                                                    }
+                                                ]
+                                            },
+                                            "SNMP": {
+                                                "Type": "object",
+                                                "Properties": {
+                                                    "TrapMode": {
+                                                        "Type": "string",
+                                                        "Validator": [
+                                                            {
+                                                                "Type": "Enum",
+                                                                "Formula": [
+                                                                    "PreciseAlarm",
+                                                                    "OID"
+                                                                ]
+                                                            }
+                                                        ]
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "GetDestinationStatus": {
+                            "Input": "${Uri/id}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/Expand/redfish/v1/EventService/Subscriptions/Verify/"
+                                },
+                                {
+                                    "Type": "Expand",
+                                    "Formula": "1"
+                                }
+                            ]
+                        },
+                        "GetHttpHeaders": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return cjson.json_object_ordered_encode(ReqBody.HttpHeaders)"
+                                }
+                            ]
+                        },
+                        "GetAuthenticationProtocol": {
+                            "Input": "${ReqBody/SNMP/AuthenticationProtocol}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "HMAC_MD5",
+                                            "To": "MD5"
+                                        },
+                                        {
+                                            "Case": "HMAC_SHA96",
+                                            "To": "SHA"
+                                        },
+                                        {
+                                            "Case": "HMAC192_SHA256",
+                                            "To": "SHA256"
+                                        },
+                                        {
+                                            "Case": "HMAC256_SHA384",
+                                            "To": "SHA384"
+                                        },
+                                        {
+                                            "Case": "HMAC384_SHA512",
+                                            "To": "SHA512"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetEncryptionProtocol": {
+                            "Input": "${ReqBody/SNMP/EncryptionProtocol}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "CBC_DES",
+                                            "To": "DES"
+                                        },
+                                        {
+                                            "Case": "CFB128_AES128",
+                                            "To": "AES"
+                                        },
+                                        {
+                                            "Case": "CFB128_AES256",
+                                            "To": "AES256"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/EventService/Subscriptions/${Uri/id}",
+                            "Interface": "bmc.kepler.EventService.Subscriptions.Destination",
+                            "Source": {
+                                "Context": "${ReqBody/Context}"
+                            },
+                            "CallIf": {
+                                "${Statements/GetDestinationStatus()/Type}": "Redfish"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/EventService/Subscriptions/${Uri/id}",
+                            "Interface": "bmc.kepler.EventService.Subscriptions.Destination",
+                            "Name": "SetHttpHeaders",
+                            "Params": [
+                                "${Statements/GetHttpHeaders()}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/HttpHeaders}": "#WITH",
+                                "${Statements/GetDestinationStatus()/Type}": "Redfish"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/EventService/Subscriptions/${Uri/id}",
+                            "Interface": "bmc.kepler.EventService.Subscriptions.Destination",
+                            "Source": {
+                                "DeliveryRetryPolicy": "${ReqBody/DeliveryRetryPolicy}"
+                            },
+                            "CallIf": {
+                                "${ReqBody/DeliveryRetryPolicy}": "#WITH",
+                                "${Statements/GetDestinationStatus()/Type}": "Redfish"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/EventService/Subscriptions/Snmp/${Statements/GetDestinationStatus()/Id}",
+                            "Interface": "bmc.kepler.EventService.Subscriptions.SnmpDestination",
+                            "Source": {
+                                "Context": "${ReqBody/Context}",
+                                "AuthenticationProtocol": "${Statements/GetAuthenticationProtocol()}",
+                                "EncryptionProtocol": "${Statements/GetEncryptionProtocol()}",
+                                "ServerIdentity": "${ReqBody/Oem/{{OemIdentifier}}/ServerIdentity}",
+                                "TrapMode": "${ReqBody/Oem/{{OemIdentifier}}/SNMP/TrapMode}"
+                            },
+                            "CallIf": {
+                                "${Statements/GetDestinationStatus()/Type}": "Snmp"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/EventService/Subscriptions/Snmp/${Statements/GetDestinationStatus()/Id}",
+                            "Interface": "bmc.kepler.EventService.Subscriptions.SnmpDestination",
+                            "Name": "SetAuthenticationKey",
+                            "Params": [
+                                "${ReqBody/SNMP/AuthenticationKey}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/SNMP/AuthenticationKey}": "#WITH",
+                                "${Statements/GetDestinationStatus()/Type}": "Snmp"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/EventService/Subscriptions/Snmp/${Statements/GetDestinationStatus()/Id}",
+                            "Interface": "bmc.kepler.EventService.Subscriptions.SnmpDestination",
+                            "Name": "SetEncryptionKey",
+                            "Params": [
+                                "${ReqBody/SNMP/EncryptionKey}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/SNMP/EncryptionKey}": "#WITH",
+                                "${Statements/GetDestinationStatus()/Type}": "Snmp"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/EventService/Subscriptions/Snmp/${Statements/GetDestinationStatus()/Id}",
+                            "Interface": "bmc.kepler.EventService.Subscriptions.SnmpDestination",
+                            "Name": "SetCommunity",
+                            "Params": [
+                                "${ReqBody/SNMP/TrapCommunity}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/SNMP/TrapCommunity}": "#WITH",
+                                "${Statements/GetDestinationStatus()/Type}": "Snmp"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "DELETE",
+                    "ResourceExist": {
+                        "${Statements/GetDestinationStatus()/Valid}": true
+                    },
+                    "Statements": {
+                        "GetDestinationStatus": {
+                            "Input": "${Uri/id}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/Expand/redfish/v1/EventService/Subscriptions/Verify/"
+                                },
+                                {
+                                    "Type": "Expand",
+                                    "Formula": "1"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/EventService/Subscriptions/${Uri/id}",
+                            "Interface": "bmc.kepler.EventService.Subscriptions.Destination",
+                            "Name": "Delete",
+                            "CallIf": {
+                                "${Statements/GetDestinationStatus()/Type}": "Redfish"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/EventService/Subscriptions/Snmp/${Statements/GetDestinationStatus()/Id}",
+                            "Interface": "bmc.kepler.EventService.Subscriptions.SnmpDestination",
+                            "Name": "Delete",
+                            "CallIf": {
+                                "${Statements/GetDestinationStatus()/Type}": "Snmp"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/Expand/redfish/v1/EventService/Subscriptions/Verify/:id",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "Type": "${Statements/GetDestinationTypeAndId()[1]}",
+                        "Id": "${Statements/GetDestinationTypeAndId()[2]}",
+                        "Valid": "${Statements/IsValidDestination()}"
+                    },
+                    "Statements": {
+                        "GetDestinationTypeAndId": {
+                            "Input": "${Uri/id}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.subscription.get_destination_type_and_id(Input)"
+                                }
+                            ]
+                        },
+                        "IsValidDestination": {
+                            "Input": "${Statements/GetDestinationTypeAndId()[1]}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "Redfish",
+                                            "To": "${Statements/IsValidRefishDestination()}"
+                                        },
+                                        {
+                                            "Case": "Snmp",
+                                            "To": "${Statements/IsValidSnmpDestination()}"
+                                        },
+                                        {
+                                            "To": false
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "IsValidRefishDestination": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_path('/bmc/kepler/EventService/Subscriptions/' .. Uri.id)"
+                                }
+                            ]
+                        },
+                        "IsValidSnmpDestination": {
+                            "Input": "${Statements/GetDestinationTypeAndId()[2]}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_path('/bmc/kepler/EventService/Subscriptions/Snmp/' .. Input)"
+                                }
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/Expand/redfish/v1/EventService/Subscriptions/Redfish/:id",
+            "Interfaces": [
+                {
+                    "Type": "GET",
                     "RspBody": {
                         "@odata.context": "/redfish/v1/$metadata#EventDestination.EventDestination",
                         "@odata.id": "/redfish/v1/EventService/Subscriptions/${Uri/id}",
@@ -388,6 +1238,7 @@
                             "State": "${ProcessingFlow[1]/Destination/State}"
                         },
                         "DeliveryRetryPolicy": "${ProcessingFlow[1]/Destination/DeliveryRetryPolicy}",
+                        "SubscriptionType": "RedfishEvent",
                         "Actions": {
                             "#EventDestination.ResumeSubscription": {
                                 "target": "/redfish/v1/EventService/Subscriptions/${Uri/id}/Actions/EventDestination.ResumeSubscription",
@@ -400,14 +1251,6 @@
                         }
                     },
                     "Statements": {
-                        "IsValidDestination": {
-                            "Steps": [
-                                {
-                                    "Type": "Plugin",
-                                    "Formula": "utils.is_valid_path('/bmc/kepler/EventService/Subscriptions/' .. Uri.id)"
-                                }
-                            ]
-                        },
                         "GetOriginResources": {
                             "Steps": [
                                 {
@@ -476,107 +1319,168 @@
                             }
                         }
                     ]
-                },
+                }
+            ]
+        },
+        {
+            "Uri": "/Expand/redfish/v1/EventService/Subscriptions/Snmp/:id",
+            "Interfaces": [
                 {
-                    "Type": "PATCH",
-                    "ResourceExist": {
-                        "${Statements/IsValidDestination()}": true
-                    },
-                    "ReqBody": {
-                        "Type": "object",
-                        "Required": true,
-                        "Properties": {
-                            "HttpHeaders": {
-                                "Type": "object",
-                                "Validator": [
-                                    {
-                                        "Type": "Script",
-                                        "Formula": "EventService/check_subscriptions_httpheaders.lua"
-                                    }
-                                ],
-                                "Sensitive": true
-                            },
-                            "Context": {
-                                "Type": "string"
-                            },
-                            "DeliveryRetryPolicy": {
-                                "Type": "string"
+                    "Type": "GET",
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#EventDestination.EventDestination",
+                        "@odata.id": "/redfish/v1/EventService/Subscriptions/Snmp${Uri/id}",
+                        "@odata.type": "#EventDestination.v1_11_0.EventDestination",
+                        "Id": "Snmp${Uri/id}",
+                        "Name": "Snmp EventSubscription ${Uri/id}",
+                        "Destination": "${ProcessingFlow[1]/Destination/Destination}",
+                        "EventFormatType": "${ProcessingFlow[1]/Destination/EventFormatType}",
+                        "Protocol": "${ProcessingFlow[1]/Destination/Protocol}",
+                        "Context": "${ProcessingFlow[1]/Destination/Context}",
+                        "Status": {
+                            "State": "${ProcessingFlow[1]/Destination/State}"
+                        },
+                        "SubscriptionType": "SNMPTrap",
+                        "Severities": "${ProcessingFlow[1]/Destination/Severities}",
+                        "SNMP": {
+                            "AuthenticationProtocol": "${Statements/GetAuthenticationProtocol()}",
+                            "AuthenticationKey": "${Statements/GetSnmpv1v2cNil()}",
+                            "AuthenticationKeySet": "${Statements/GetAuthenticationKeySet()}",
+                            "EncryptionProtocol": "${Statements/GetV3EncryptionProtocol()}",
+                            "EncryptionKey": "${Statements/GetSnmpv1v2cNil()}",
+                            "EncryptionKeySet": "${Statements/GetEncryptionKeySet()}",
+                            "TrapCommunity": "${Statements/GetSnmpv3Nil()}"
+                        },
+                        "Oem": {
+                            "{{OemIdentifier}}": {
+                                "ServerIdentity": "${ProcessingFlow[1]/Destination/ServerIdentity}",
+                                "SNMP": {
+                                    "TrapMode": "${ProcessingFlow[1]/Destination/TrapMode}"
+                                }
                             }
                         }
                     },
                     "Statements": {
-                        "IsValidDestination": {
-                            "Steps": [
-                                {
-                                    "Type": "Plugin",
-                                    "Formula": "utils.is_valid_path('/bmc/kepler/EventService/Subscriptions/' .. Uri.id)"
-                                }
-                            ]
-                        },
-                        "GetHttpHeaders": {
+                        "GetV3EncryptionProtocol": {
+                            "Input": [
+                                "${ProcessingFlow[1]/Destination/Protocol}",
+                                "${Statements/GetEncryptionProtocol()}"
+                            ],
                             "Steps": [
                                 {
                                     "Type": "Script",
-                                    "Formula": "return cjson.json_object_ordered_encode(ReqBody.HttpHeaders)"
+                                    "Formula": "if Input[1] ~= 'SNMPv3' then return lua_nil end return Input[2]"
                                 }
                             ]
-                        }
-                    },
-                    "ProcessingFlow": [
-                        {
-                            "Type": "Property",
-                            "Path": "/bmc/kepler/EventService/Subscriptions/${Uri/id}",
-                            "Interface": "bmc.kepler.EventService.Subscriptions.Destination",
-                            "Source": {
-                                "Context": "${ReqBody/Context}"
-                            }
                         },
-                        {
-                            "Type": "Method",
-                            "Path": "/bmc/kepler/EventService/Subscriptions/${Uri/id}",
-                            "Interface": "bmc.kepler.EventService.Subscriptions.Destination",
-                            "Name": "SetHttpHeaders",
-                            "Params": [
-                                "${Statements/GetHttpHeaders()}"
-                            ],
-                            "CallIf": {
-                                "${ReqBody/HttpHeaders}": "#WITH"
-                            }
-                        },
-                        {
-                            "Type": "Property",
-                            "Path": "/bmc/kepler/EventService/Subscriptions/${Uri/id}",
-                            "Interface": "bmc.kepler.EventService.Subscriptions.Destination",
-                            "Source": {
-                                "DeliveryRetryPolicy": "${ReqBody/DeliveryRetryPolicy}"
-                            },
-                            "CallIf": {
-                                "${ReqBody/DeliveryRetryPolicy}": "#WITH"
-                            }
-                        }
-                    ]
-                },
-                {
-                    "Type": "DELETE",
-                    "ResourceExist": {
-                        "${Statements/IsValidDestination()}": true
-                    },
-                    "Statements": {
-                        "IsValidDestination": {
+                        "GetAuthenticationProtocol": {
+                            "Input": "${ProcessingFlow[1]/Destination/AuthenticationProtocol}",
                             "Steps": [
                                 {
-                                    "Type": "Plugin",
-                                    "Formula": "utils.is_valid_path('/bmc/kepler/EventService/Subscriptions/' .. Uri.id)"
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "MD5",
+                                            "To": "HMAC_MD5"
+                                        },
+                                        {
+                                            "Case": "SHA",
+                                            "To": "HMAC_SHA96"
+                                        },
+                                        {
+                                            "Case": "SHA256",
+                                            "To": "HMAC192_SHA256"
+                                        },
+                                        {
+                                            "Case": "SHA384",
+                                            "To": "HMAC256_SHA384"
+                                        },
+                                        {
+                                            "Case": "SHA512",
+                                            "To": "HMAC384_SHA512"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetEncryptionProtocol": {
+                            "Input": "${ProcessingFlow[1]/Destination/EncryptionProtocol}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "DES",
+                                            "To": "CBC_DES"
+                                        },
+                                        {
+                                            "Case": "AES",
+                                            "To": "CFB128_AES128"
+                                        },
+                                        {
+                                            "Case": "AES256",
+                                            "To": "CFB128_AES256"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetAuthenticationKeySet": {
+                            "Input": "${ProcessingFlow[1]/Destination/Protocol}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if Input ~= 'SNMPv3' then return lua_nil end return ProcessingFlow[1].Destination.AuthenticationKeySet"
+                                }
+                            ]
+                        },
+                        "GetEncryptionKeySet": {
+                            "Input": "${ProcessingFlow[1]/Destination/Protocol}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if Input ~= 'SNMPv3' then return lua_nil end return ProcessingFlow[1].Destination.EncryptionKeySet"
+                                }
+                            ]
+                        },
+                        "GetSnmpv3Nil": {
+                            "Input": "${ProcessingFlow[1]/Destination/Protocol}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if Input == 'SNMPv3' then return lua_nil end return null"
+                                }
+                            ]
+                        },
+                        "GetSnmpv1v2cNil": {
+                            "Input": "${ProcessingFlow[1]/Destination/Protocol}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if Input ~= 'SNMPv3' then return lua_nil end return null"
                                 }
                             ]
                         }
                     },
                     "ProcessingFlow": [
                         {
-                            "Type": "Method",
-                            "Path": "/bmc/kepler/EventService/Subscriptions/${Uri/id}",
-                            "Interface": "bmc.kepler.EventService.Subscriptions.Destination",
-                            "Name": "Delete"
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/EventService/Subscriptions/Snmp/${Uri/id}",
+                            "Interface": "bmc.kepler.EventService.Subscriptions.SnmpDestination",
+                            "Destination": {
+                                "Destination": "Destination",
+                                "EventFormatType": "EventFormatType",
+                                "Context": "Context",
+                                "Protocol": "Protocol",
+                                "State": "State",
+                                "Severities": "Severities",
+                                "AuthenticationProtocol": "AuthenticationProtocol",
+                                "EncryptionProtocol": "EncryptionProtocol",
+                                "AuthenticationKeySet": "AuthenticationKeySet",
+                                "EncryptionKeySet": "EncryptionKeySet",
+                                "ServerIdentity": "ServerIdentity",
+                                "TrapMode": "TrapMode"
+                            }
                         }
                     ]
                 }

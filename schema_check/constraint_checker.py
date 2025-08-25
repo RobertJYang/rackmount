@@ -39,7 +39,8 @@ class ConstraintChecker:
             '/redfish/v1/Managers/:managerid/SPService/SPRAIDCurrentConfigurations/:memberid',
             '/redfish/v1/Managers/:managerid/SPService/SPDriveErase/:memberid',
             '/redfish/v1/Managers/:managerid/SPService/SystemErase/:memberid',
-            '/redfish/v1/Managers/:managerid/SPService/SPResult/:memberid'
+            '/redfish/v1/Managers/:managerid/SPService/SPResult/:memberid',
+            '/redfish/v1/EventService/Subscriptions/:id'
         ]
 
     def check(self):
