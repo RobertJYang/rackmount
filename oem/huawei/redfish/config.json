@@ -1,5 +1,5 @@
 {
-    "Uri.Actions" : {
+    "Uri.Actions": {
         "Remove": [],
         "Copy": [
             {
@@ -13,11 +13,71 @@
             {
                 "Source": "mapping_config/AccountService/PrivilegeMap/Expand.json",
                 "Target": "mapping_config/AccountService/PrivilegeMap/Expand.json"
+            },
+            {
+                "Source": "mapping_config/Managers/FPCService/FPCService.json",
+                "Target": "mapping_config/Managers/FPCService/FPCService.json"
+            },
+            {
+                "Source": "mapping_config/Managers/FPCService/Memory/Memory.json",
+                "Target": "mapping_config/Managers/FPCService/Memory/Memory.json"
+            },
+            {
+                "Source": "mapping_config/DataAcquisitionService/DataAcquisitionService.json",
+                "Target": "mapping_config/DataAcquisitionService/DataAcquisitionService.json"
             }
         ],
         "Rename": []
     },
-    "Property.Actions" : [
+    "Property.Actions": [
+        {
+            "Target": "mapping_config/v1.json",
+            "Uri": "/redfish/v1",
+            "Method": "Get",
+            "Remove": [],
+            "Modify": {
+                "RspBody": {
+                    "Oem": {
+                        "{{OemIdentifier}}": {
+                            "DataAcquisitionService": "${Statements/GetOdataIdByStatus()}"
+                        }
+                    }
+                },
+                "Statements": {
+                    "GetOdataIdByStatus": {
+                        "Input": [
+                            "${ProcessingFlow[1]/Destination/Status}",
+                            "${ProcessingFlow[2]/Destination/HostType}"
+                        ],
+                        "Steps": [
+                            {
+                                "Type": "Script",
+                                "Formula": "get_odata_id.lua"
+                            }
+                        ]
+                    }
+                },
+                "ProcessingFlow": [
+                    {
+                        "Type": "Property",
+                        "Path": "/bmc/kepler/LicenseService/Features/DataAcquisition",
+                        "Interface": "bmc.kepler.LicenseService.Feature",
+                        "Destination": {
+                            "Status": "Status"
+                        }
+                    },
+                    {
+                        "Type": "Property",
+                        "Path": "/bmc/kepler/Managers/1/Multihost",
+                        "Interface": "bmc.kepler.Managers.Multihost",
+                        "Destination": {
+                            "HostType": "HostType"
+                        }
+                    }
+                ]
+            },
+            "Rename": {}
+        },
         {
             "Target": "mapping_config/Managers/Managers.json",
             "Uri": "/redfish/v1/Managers/:managerid",
@@ -27,102 +87,20 @@
             ],
             "Modify": {
                 "RspBody": {
-                    "Model": "iBMC3"
-                }
-            },
-            "Rename": {}
-        },
-        {
-            "Target": "mapping_config/Managers/NetworkProtocol/NetworkProtocol.json",
-            "Uri": "/redfish/v1/Managers/:managerid/NetworkProtocol",
-            "Method": "Get",
-            "Remove": [],
-            "Modify": {
-                "RspBody": {
-                    "RFB": {
-                        "ProtocolEnabled": "${ProcessingFlow[1]/Destination/VNCProtocolEnabled}",
-                        "Port": "${ProcessingFlow[1]/Destination/VNCPort}"
-                    },
+                    "Model": "iBMC3",
                     "Oem": {
                         "{{OemIdentifier}}": {
-                            "VNC": {
-                                "ProtocolEnabled": "${ProcessingFlow[1]/Destination/VNCProtocolEnabled}",
-                                "Port": "${ProcessingFlow[1]/Destination/VNCPort}"
+                            "FPCService": {
+                                "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/FPCService"
                             }
                         }
                     }
-                },
-                "ProcessingFlow": [
-                    {
-                        "Type": "Property",
-                        "Path": "/bmc/kepler/Managers/${Uri/managerid}/NetworkProtocol/VNC",
-                        "Interface": "bmc.kepler.Managers.NetworkProtocol.PortConfig",
-                        "Destination": {
-                            "Enabled": "VNCProtocolEnabled",
-                            "Port": "VNCPort"
-                        }
-                    }
-                ]
-            },
-            "Rename": {}
-        },
-        {
-            "Target": "mapping_config/Managers/NetworkProtocol/NetworkProtocol.json",
-            "Uri": "/redfish/v1/Managers/:managerid/NetworkProtocol",
-            "Method": "Patch",
-            "Remove": [],
-            "Modify": {
-                "ReqBody": {
-                    "Properties": {
-                        "Oem": {
-                            "Properties": {
-                                "{{OemIdentifier}}": {
-                                    "Properties": {
-                                        "VNC": {
-                                            "Type": "object",
-                                            "Properties": {
-                                                "ProtocolEnabled": {
-                                                    "Type": "boolean"
-                                                },
-                                                "Port": {
-                                                    "Type": "integer",
-                                                    "Validator": [
-                                                        {
-                                                            "Type": "Range",
-                                                            "Formula": [
-                                                                0,
-                                                                65535
-                                                            ]
-                                                        }
-                                                    ]
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                },
-                "ProcessingFlow": [
-                    {
-                        "Type": "Property",
-                        "Path": "/bmc/kepler/Managers/${Uri/managerid}/NetworkProtocol/VNC",
-                        "Interface": "bmc.kepler.Managers.NetworkProtocol.PortConfig",
-                        "Source": {
-                            "Enabled": "${ReqBody/Oem/{{OemIdentifier}}/VNC/ProtocolEnabled}",
-                            "Port": "${ReqBody/Oem/{{OemIdentifier}}/VNC/Port}"
-                        },
-                        "CallIf": {
-                            "${ReqBody/Oem/{{OemIdentifier}}/VNC}": "#WITH"
-                        }
-                    }
-                ]
+                }
             },
             "Rename": {}
         }
     ],
-    "GlobalVariable" : {
+    "GlobalVariable": {
         "OemIdentifier": "Huawei",
         "SoftwareName": "iBMC",
         "SmsName": "iBMA"
