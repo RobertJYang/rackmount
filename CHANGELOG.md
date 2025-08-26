@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.82] 2025-08-26
+新增电容告警描述 
+
 ## [1.90.81] 2025-08-25
 新增 bios falsh导出web接口
 
