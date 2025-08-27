@@ -11,9 +11,6 @@
 local id = string.lower(Uri.processorid)
 if string.match(id, 'gpu%d+') then
     return 'GPU' .. string.match(id, '%d+')
-elseif string.match(id, 'npu%d+') then
-    local id = tonumber(string.match(id, '%d+')) - 1
-    return string.format('NPU%d-%d', (id // 2) + 1, (id % 2) + 1)
 elseif string.match(Uri.processorid, '%d+') then
     return 'CPU' .. Uri.processorid
 end
