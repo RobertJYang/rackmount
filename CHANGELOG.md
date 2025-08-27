@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.83] 2025-08-27
+电源砖功耗不计入总功耗
+
 ## [1.90.82] 2025-08-26
 新增电容告警描述 
 
