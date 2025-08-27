@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.85] 2025-08-28
+NPU信息查询接口匹配规则适配多型号NPU
+
 ## [1.90.84] 2025-08-27
 安全子系统敏感信息排查
 
