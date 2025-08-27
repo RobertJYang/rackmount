@@ -58,7 +58,6 @@ function m.get_pwd(valid_path, path)
         return {-3, password}
     end
 
-    -- 不支持设置空密码
     if pw_len == 0 then
         return {-5, password}
     end

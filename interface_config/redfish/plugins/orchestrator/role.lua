@@ -226,7 +226,7 @@ function M.enable_assigned_privileges(privs_tab, priv)
     return assigned_setting
 end
 
--- 华为服务器定义权限
+-- 服务器定义权限
 function M.enable_oem_privileges(privs_tab, priv)
     local oem_setting = {PRIV_NAME_TO_ID[priv], false}
     for _, v in ipairs(privs_tab) do

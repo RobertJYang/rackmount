@@ -31,8 +31,8 @@ function m.get_user_domain(folder, user_domain)
 end
 
 -- @function 分割user_domain为域和folder 来自redfish 插件下 orchestrator/manager.lua文件的split_user_domain函数
--- @param user_domain  输入格式为CN=test,OU=testusers,DC=huawei,DC=com
--- @return 返回为CN=test,OU=testuser和huawei.com
+-- @param user_domain  输入格式为CN=test,OU=testusers,DC=company,DC=com
+-- @return 返回为CN=test,OU=testuser和company.com
 function m.split_user_domain(user_domain)
     if string.len(user_domain) == 0 then
         return {nil, nil}
@@ -50,7 +50,7 @@ function m.split_user_domain(user_domain)
         if string.sub(match, 1, 3) ~= 'DC=' then
             table.insert(rsp[1], match)
         else
-            table.insert(rsp[2], string.sub(match, 4)) -- 只需要下标4开始的字段，如上例拼成huawei.com
+            table.insert(rsp[2], string.sub(match, 4)) -- 只需要下标4开始的字段，如上例拼成company.com
         end
     end
     if #rsp[1] == 0 then
@@ -69,7 +69,7 @@ end
 -- @function 过滤输入不满足特定条件的元素
 -- @param Input  类型为数组，为需要过滤的输入
 -- @param condition  过滤条件
--- @return 返回为CN=test,OU=testuser和huawei.com
+-- @return 返回为CN=test,OU=testuser和company.com
 function m.filter_table(Input, condition)
     for i=#Input,1,-1 do
         if not (string.match(Input[i], condition)) then
