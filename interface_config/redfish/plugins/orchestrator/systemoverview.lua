@@ -90,7 +90,6 @@ local function get_drives_severity(health_code)
     return severity[health_code]
 end
 
--- type字段参照IPD Lite的iBMC IPMI接口说明附录
 function m.get_severity_by_type(objs, type)
     local health = 0
     for _, obj in ipairs(objs) do
@@ -118,7 +117,6 @@ local function get_drives_health(health_code)
     return health[health_code]
 end
 
--- type字段参照IPD Lite的iBMC IPMI接口说明附录
 function m.get_status_health_by_type(objs, type)
     local health = 0
     for _, obj in ipairs(objs) do
