@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.88] 2025-08-28
+snmp 新增告警
+
 ## [1.90.87] 2025-08-28
 新增TPSU系列告警描述 
 
