@@ -57,7 +57,7 @@ local function format_event_list(event_list)
     return res
 end
 
-local function insertinto_healthevent_list(index, healthEvent, event, major_v, minor_v)
+local function insertinto_healthevent_list(index, healthEvent, event, major_v, minor_v, str)
     healthEvent[index] = cjson.json_object_new_object()
     healthEvent[index].EventType = 'Alert'
     healthEvent[index].EntryType = 'Event'
@@ -75,7 +75,7 @@ local function insertinto_healthevent_list(index, healthEvent, event, major_v, m
         healthEvent[index].SystemId = event.SystemId
     end
 
-    healthEvent[index].MessageId = string.format('iBMCEvents.%s.%s.%s', major_v, minor_v, event.EventName)
+    healthEvent[index].MessageId = string.format('%sEvents.%s.%s.%s', str, major_v, minor_v, event.EventName)
     local ok, messgage_args = pcall(function ()
         return cjson.decode(event.MessageArgs)
     end)
@@ -107,7 +107,7 @@ function m.get_event_version(str, destination)
     return string.format(str, destination.MajorVersion, destination.MinorVersion, destination.AuxVersion)
 end
 
-function m.get_HealthEvent(processobj, eventsinfo)
+function m.get_HealthEvent(processobj, eventsinfo,str)
     local data_source = processobj.EventList
     local eventlist = format_event_list(data_source)
     local major_v = eventsinfo.MajorVersion
@@ -120,7 +120,7 @@ function m.get_HealthEvent(processobj, eventsinfo)
     end
 
     for i, _ in ipairs(eventlist) do
-        insertinto_healthevent_list(i, healthEvent, eventlist[i], major_v, minor_v)
+        insertinto_healthevent_list(i, healthEvent, eventlist[i], major_v, minor_v, str)
     end
 
     return healthEvent
