@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.91] 2025-08-28
+错误包数获取适配多种类型光模块
+
 ## [1.90.90] 2025-08-28
 MemPatrolScrubAlarmEnabled属性开关适配PrivilegeMap信息
 
