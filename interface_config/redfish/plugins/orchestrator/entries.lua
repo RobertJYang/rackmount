@@ -9,7 +9,7 @@
 -- See the Mulan PSL v2 for more details.
 
 local m = {}
-local EVENTT_REGISTRY_PREFIX = 'iBMCEvents'
+local EVENTT_REGISTRY_PREFIX = 'Events'
 local cjson = require 'cjson'
 
 function m.get_members(count, skip, top, source_type)
@@ -102,7 +102,7 @@ function m.get_severity(event)
     return severity
 end
 
-function m.get_message_id(event, major_version, minor_version)
+function m.get_message_id(s, event, major_ver, minor_ver)
     if not event then
         return
     end
@@ -115,7 +115,7 @@ function m.get_message_id(event, major_version, minor_version)
             state = v.MappingTable[1].Value
         end
     end
-    local message_id = string.format('%s.%s.%s.%s', EVENTT_REGISTRY_PREFIX, major_version, minor_version, eventname)
+    local message_id = string.format('%s%s.%s.%s.%s', s, EVENTT_REGISTRY_PREFIX, major_ver, minor_ver, eventname)
     return state == 'Asserted' and message_id or cjson.null
 end
 

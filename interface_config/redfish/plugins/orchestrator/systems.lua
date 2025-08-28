@@ -396,7 +396,7 @@ function m.get_hosting_role(chassisType, softwareType)
     return result
 end
 
-function m.get_HealthEvent(processObj, eventsInfo)
+function m.get_HealthEvent(str, processObj, eventsInfo)
     local data_source = processObj.EventList
     local major_v = eventsInfo.MajorVersion
     local minor_v = eventsInfo.MinorVersion
@@ -430,7 +430,7 @@ function m.get_HealthEvent(processObj, eventsInfo)
         healthEvent[i].Message = eventList[i].Description
         healthEvent[i].HandlingSuggestion = eventList[i].Suggestion
         healthEvent[i].EventId = eventList[i].EventCode
-        healthEvent[i].MessageId = string.format('iBMCEvents.%s.%s.%s', major_v, minor_v, eventList[i].EventName)
+        healthEvent[i].MessageId = string.format('%sEvents.%s.%s.%s', str, major_v, minor_v, eventList[i].EventName)
         local ok, messgage_args = pcall(function ()
             return cjson.decode(eventList[i].MessageArgs)
         end)
