@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.92] 2025-08-28
+支持DDR4内存动态重映射开关
+
 ## [1.90.91] 2025-08-28
 错误包数获取适配多种类型光模块
 
