@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.90] 2025-08-28
+MemPatrolScrubAlarmEnabled属性开关适配PrivilegeMap信息
+
 ## [1.90.89] 2025-08-28
 字段整改
 
