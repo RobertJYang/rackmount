@@ -588,20 +588,11 @@
                     },
                     "Statements": {
                         "GetRXFCSErrors": {
-                            "Input": ["${ProcessingFlow[10]/Destination/RXFCSErrors}", "${ProcessingFlow[12]/Destination/RXFCSErrors}"],
+                            "Input": "${ProcessingFlow[11]/Destination/RXFCSErrors}",
                             "Steps": [
                                 {
                                     "Type": "Script",
-                                    "Formula": "if tonumber(Input[1]) and tonumber(Input[2]) then return tonumber(Input[1]) + tonumber(Input[2]) else return nil end"
-                                }
-                            ]
-                        },
-                        "GetRelatedPortID": {
-                            "Input": "${ProcessingFlow[2]/Destination/RelatedNetworkPorts}",
-                            "Steps": [
-                                {
-                                    "Type": "Script",
-                                    "Formula": "return Input[2] or nil"
+                                    "Formula": "Chassis/NetworkAdapters/get_rxfcserrors.lua"
                                 }
                             ]
                         },
@@ -974,14 +965,6 @@
                             }
                         },
                         {
-                            "Type": "Property",
-                            "Path": "${ProcessingFlow[1]/Destination/Path}",
-                            "Interface": "bmc.kepler.Systems.NetworkPort.Metrics",
-                            "Destination": {
-                                "RXFCSErrors": "RXFCSErrors"
-                            }
-                        },
-                        {
                             "Type": "Method",
                             "Path": "/bmc/kepler/MdbService",
                             "Interface": "bmc.kepler.Mdb",
@@ -989,18 +972,28 @@
                             "Params": [
                                 "bmc.kepler.Systems.NetworkPort",
                                 {
-                                    "PortID": "${Statements/GetRelatedPortID()}",
+                                    "PortID": "${ProcessingFlow[2]/Destination/RelatedNetworkPorts[#INDEX]}",
                                     "NetworkAdapterId": "${Uri/networkadapterid}"
                                 },
                                 true
                             ],
                             "Destination": {
-                                "Path": "Path"
-                            }
+                                "Path": "Path[#INDEX]"
+                            },
+                            "Foreach": "${ProcessingFlow[2]/Destination/RelatedNetworkPorts}"
                         },
                         {
                             "Type": "Property",
-                            "Path": "${ProcessingFlow[11]/Destination/Path}",
+                            "Path": "${ProcessingFlow[10]/Destination/Path[#INDEX]}",
+                            "Interface": "bmc.kepler.Systems.NetworkPort.Metrics",
+                            "Destination": {
+                                "RXFCSErrors": "RXFCSErrors[#INDEX]"
+                            },
+                            "Foreach": "${ProcessingFlow[10]/Destination/Path}"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
                             "Interface": "bmc.kepler.Systems.NetworkPort.Metrics",
                             "Destination": {
                                 "RXFCSErrors": "RXFCSErrors"
