@@ -1,6 +1,9 @@
 # Changelog
 All notable changes to this project will be documented in this file.
 
+## [1.90.94] 2025-08-28
+EventDestination资源支持snmp trap上报
+
 ## [1.90.93] 2025-08-28
 社区敏感词排查
 

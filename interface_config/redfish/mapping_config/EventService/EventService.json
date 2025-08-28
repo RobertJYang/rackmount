@@ -67,6 +67,7 @@
                                 "ShieldSystemAlert": "${Statements/GetShieldSystemAlert()}",
                                 "AlertLanguage": "${ProcessingFlow[3]/Destination/AlertLanguage}",
                                 "ReportType": "${Statements/GetReportType()}",
+                                "SnmpReportType": "${Statements/GetSnmpReportType()}",
                                 "HeartbeatSupported": true
                             }
                         }
@@ -90,6 +91,20 @@
                         },
                         "GetReportType": {
                             "Input": "${ProcessingFlow[3]/Destination/ReportType}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "Event",
+                                            "To": "OemEvent"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetSnmpReportType": {
+                            "Input": "${ProcessingFlow[4]/Destination/ReportType}",
                             "Steps": [
                                 {
                                     "Type": "Switch",
@@ -131,6 +146,14 @@
                             "Interface": "bmc.kepler.EventService.Subscriptions.Redfish",
                             "Destination": {
                                 "AlertLanguage": "AlertLanguage",
+                                "EventType": "ReportType"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/EventService/Subscriptions/Snmp",
+                            "Interface": "bmc.kepler.EventService.Subscriptions.Snmp",
+                            "Destination": {
                                 "EventType": "ReportType"
                             }
                         }
@@ -214,6 +237,18 @@
                                                         ]
                                                     }
                                                 ]
+                                            },
+                                            "SnmpReportType": {
+                                                "Type": "string",
+                                                "Validator": [
+                                                    {
+                                                        "Type": "Enum",
+                                                        "Formula": [
+                                                            "OemEvent",
+                                                            "SEL"
+                                                        ]
+                                                    }
+                                                ]
                                             }
                                         }
                                     }
@@ -227,6 +262,20 @@
                                 {
                                     "Type": "Script",
                                     "Formula": "EventService/get_shield_resources.lua"
+                                }
+                            ]
+                        },
+                        "GetSnmpReportType": {
+                            "Input": "${ReqBody/Oem/{{OemIdentifier}}/SnmpReportType}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "OemEvent",
+                                            "To": "Event"
+                                        }
+                                    ]
                                 }
                             ]
                         }
@@ -270,6 +319,17 @@
                             },
                             "CallIf": {
                                 "${ReqBody/DeliveryRetryIntervalSeconds}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/EventService/Subscriptions/Snmp",
+                            "Interface": "bmc.kepler.EventService.Subscriptions.Snmp",
+                            "Source": {
+                                "EventType": "${Statements/GetSnmpReportType()}"
+                            },
+                            "CallIf": {
+                                "${ReqBody/Oem/{{OemIdentifier}}/SnmpReportType}": "#WITH"
                             }
                         }
                     ]
