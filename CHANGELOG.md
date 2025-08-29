@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.96] 2025-08-29
+新增BIOS版本发布日期
+
 ## [1.90.95] 2025-08-28
 修复SequenceNums为空时下发隔离请求不返回400的问题
 
