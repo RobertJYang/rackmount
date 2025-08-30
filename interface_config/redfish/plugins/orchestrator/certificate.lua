@@ -18,10 +18,13 @@ local vos = require 'utils.vos'
 -- 证书资源树路径
 local CERTS_MDB_PATH<const> = '/bmc/kepler/Managers/%d/Certificates'
 local CERT_MDB_PATH_FMT<const> = '/bmc/kepler/Managers/%d/Certificates/%d'
+local SSL_CERT_MDB_PATH_FMT<const> = '/bmc/kepler/Managers/%d/NetworkProtocol/HTTPS/Certificates/%d'
 local CERT_SERVICE_PATH<const> = '/bmc/kepler/CertificateService'
 local CERT_SERVICE_INTF<const> = 'bmc.kepler.CertificateService'
 local CERT_CSR<const> = '/data/trust/cert/server.csr'  -- SSL证书CSR生成导出固定路径
 local CSR_KEY_PAIR<const> = '/data/trust/cert/csr_key.pem'  -- CSR公私钥对
+local CA_ODATA_ID<const> = '^/redfish/v1/Managers/1/Certificates/(%d+)$'
+local SSL_ODATA_ID<const> = '^/redfish/v1/Managers/1/NetworkProtocol/HTTPS/Certificates/(%d+)$'
 
 local m = {}
 
@@ -55,7 +58,7 @@ function m.get_ssl_certificate_paths(cert_list)
     return paths
 end
 
---- 是否有效的证书id
+--- 是否有效的CA证书id
 ---@param id any
 ---@return boolean
 function m.is_valid_cert_path(manager_id, id)
@@ -72,6 +75,24 @@ function m.is_valid_cert_path(manager_id, id)
     local ok, rsp = pcall(mdb_service.is_valid_path, bus, path)
     if not ok or not rsp.Result then
         log:error('the id(%u) of cert is invalid', id_number)
+        return false
+    end
+    return true
+end
+
+--- 是否有效的SSL证书id
+---@param id any
+---@return boolean
+function m.is_valid_ssl_cert_path(manager_id, id)
+    local id_number = tonumber(id)
+    if not id_number then
+        log:error('the id(%s) of cert is invalid', id)
+        return false
+    end
+    local path = string.format(SSL_CERT_MDB_PATH_FMT, manager_id, id_number)
+    local ok, rsp = pcall(mdb_service.is_valid_path, bus, path)
+    if not ok or not rsp.Result then
+        log:error('the id(%u) of ssl cert is invalid', id_number)
         return false
     end
     return true
@@ -450,6 +471,42 @@ function m.get_certificate_csr()
     local content = csr_file:read('*a')
     csr_file:close()
     return content
+end
+
+function m.get_certificate_usage_type_and_id(certificate_uri, certificate_type, content)
+    local cert_odata_id = certificate_uri["@odata.id"]
+     local CERT_STR<const> = "-----BEGIN CERTIFICATE-----"
+    local cert_id = string.match(cert_odata_id, CA_ODATA_ID)
+    if cert_id then
+        if certificate_type ~= "PEM" and certificate_type ~= "PEMchain" then
+            error(base_messages.PropertyValueNotInList(certificate_type, "CA certificate type"))
+        end
+        local count = 0
+        for _ in string.gmatch(content, CERT_STR) do
+            count = count + 1
+        end
+        if (certificate_type == "PEM" and count ~= 1) or (certificate_type == "PEMchain" and count <= 1) then
+            error(base_messages.PropertyValueNotInList(count, "certificate count"))
+        end
+
+        if not m.is_valid_cert_path(1, cert_id) then
+            error(base_messages.ResourceMissingAtURI(cert_odata_id))
+        end
+        
+        return {UsageType = 0, Id = cert_id}
+    end
+
+    cert_id = string.match(cert_odata_id, SSL_ODATA_ID)
+    -- 导入SSL证书id只允许为1
+    if cert_id == "1" then
+        if not m.is_valid_ssl_cert_path(1, cert_id) then
+            error(base_messages.ResourceMissingAtURI(cert_odata_id))
+        end
+        return {UsageType = 1, Id = 1}
+    end
+
+    -- 非法URI
+    error(base_messages.ResourceMissingAtURI(cert_odata_id))
 end
 
 return m

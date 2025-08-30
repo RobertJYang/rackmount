@@ -8,7 +8,7 @@
                     "RspBody": {
                         "@odata.context": "/redfish/v1/$metadata#CertificateService.CertificateService",
                         "@odata.id": "/redfish/v1/CertificateService",
-                        "@odata.type": "#CertificateService.v1_0_0.CertificateService",
+                        "@odata.type": "#CertificateService.v1_1_0.CertificateService",
                         "Id": "CertificateService",
                         "Name": "Certificate Service",
                         "Oem": {
@@ -47,6 +47,10 @@
                             "#CertificateService.GenerateCSR": {
                                 "target": "/redfish/v1/CertificateService/Actions/CertificateService.GenerateCSR",
                                 "@Redfish.ActionInfo": "/redfish/v1/CertificateService/GenerateCSRActionInfo"
+                            },
+                            "#CertificateService.ReplaceCertificate": {
+                                "target": "/redfish/v1/CertificateService/Actions/CertificateService.ReplaceCertificate",
+                                "@Redfish.ActionInfo": "/redfish/v1/CertificateService/ReplaceCertificateActionInfo"
                             }
                         }
                     },
@@ -350,6 +354,49 @@
                             },
                             {
                                 "Name": "KeyPairAlgorithm",
+                                "Required": false,
+                                "DataType": "String"
+                            }
+                        ],
+                        "Oem": {}
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/CertificateService/ReplaceCertificateActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/CertificateService/ReplaceCertificateActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "ReplaceCertificateActionInfo",
+                        "Name": "Replace Certificate Action Info",
+                        "Parameters": [
+                            {
+                                "Name": "CertificateUri",
+                                "Required": true,
+                                "DataType": "Object"
+                            },
+                            {
+                                "Name": "CertificateType",
+                                "Required": true,
+                                "DataType": "String",
+                                "AllowableValues": [
+                                    "PEM",
+                                    "PEMchain",
+                                    "PKCS12"
+                                ]
+                            },
+                            {
+                                "Name": "CertificateString",
+                                "Required": true,
+                                "DataType": "String"
+                            },
+                            {
+                                "Name": "Password",
                                 "Required": false,
                                 "DataType": "String"
                             }
@@ -824,6 +871,130 @@
                             },
                             "CallIf": {
                                 "${Statements/CheckCertificateCollectionValid()}": true
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/CertificateService/Actions/CertificateService.ReplaceCertificate",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "CertificateUri": {
+                                "Type": "object",
+                                "properties": {
+                                    "@odata.id" : {
+                                        "Type": "string",
+                                        "Required": true
+                                    }
+                                }
+                            },
+                            "CertificateType": {
+                                "Type": "string",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "PEM",
+                                            "PEMchain",
+                                            "PKCS12"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "CertificateString": {
+                                "Type": "string",
+                                "Required": true
+                            },
+                            "Password": {
+                                "Type": "string",
+                                "Sensitive": true,
+                                "Required": false
+                            }
+                            
+                        }
+                    },
+                    "Statements": {
+                        "GetCertificateInfo": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.certificate.get_certificate_usage_type_and_id(ReqBody.CertificateUri, ReqBody.CertificateType, ReqBody.CertificateString)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/CertificateService",
+                            "Interface": "bmc.kepler.CertificateService",
+                            "Name": "ImportCertificate",
+                            "Params": [
+                                0,
+                                "text",
+                                "${ReqBody/CertificateString}",
+                                "${Statements/GetCertificateInfo()/Id}",
+                                false,
+                                "",
+                                {}
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            },
+                            "CallIf": {
+                                "${Statements/GetCertificateInfo()/UsageType}": 0
+                            }
+                        },
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/CertificateService",
+                            "Interface": "bmc.kepler.CertificateService",
+                            "Name": "ImportCertificate",
+                            "Params": [
+                                1,
+                                "text",
+                                "${ReqBody/CertificateString}",
+                                "${Statements/GetCertificateInfo()/Id}",
+                                true,
+                                "${ReqBody/Password}",
+                                {}
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            },
+                            "CallIf": {
+                                "${Statements/GetCertificateInfo()/UsageType}": 1,
+                                "${ReqBody/Password}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/CertificateService",
+                            "Interface": "bmc.kepler.CertificateService",
+                            "Name": "ImportCertificate",
+                            "Params": [
+                                1,
+                                "text",
+                                "${ReqBody/CertificateString}",
+                                "${Statements/GetCertificateInfo()/Id}",
+                                false,
+                                "",
+                                {}
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            },
+                            "CallIf": {
+                                "${Statements/GetCertificateInfo()/UsageType}": 1,
+                                "${ReqBody/Password}": "#WITHOUT"
                             }
                         }
                     ]
