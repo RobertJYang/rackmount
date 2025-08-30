@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.98] 2025-08-30
+修复Redfish接口创建会话响应体中的UserId应为number类型实际为string的问题
+
 ## [1.90.97] 2025-08-30
 支持Redfish替换证书标准命令
 
