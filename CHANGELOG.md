@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.97] 2025-08-30
+支持Redfish替换证书标准命令
+
 ## [1.90.96] 2025-08-29
 新增BIOS版本发布日期
 
