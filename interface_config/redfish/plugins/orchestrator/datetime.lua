@@ -12,9 +12,18 @@ local custom_msg = require 'messages.custom'
 local log = require 'mc.logging'
 local os = require 'os'
 local DATE_LENGTH <const> = 19
+local TIMESTAMP_LENGTH <const> = 5
 local m = {}
 
-function m.parse_date_to_timestamp(date)
+local function get_sec(timezone) 
+    local sign, hour, min = timezone:match("([+-])(%d%d)(%d%d)")
+    local sign_val = sign == "+" and 1 or -1
+    local hour_val = tonumber(hour)
+    local min_val = tonumber(min)
+    return sign_val * (hour_val * 3600 + min_val * 60)
+end
+
+function m.parse_date_to_timestamp(date, new_timezone)
     local year, month, day, hour, min, sec = date:match("^(%d%d%d%d)-(%d%d)-(%d%d)T(%d%d):(%d%d):(%d%d)$")
     local date_time_table = {
         year = tonumber(year),
@@ -28,12 +37,16 @@ function m.parse_date_to_timestamp(date)
     if not timestamp then
         log:error('Parse date[%s] to timestamp failed.', date)
     end
-    return tostring(timestamp)
+    local old_timezone = os.date("%z")
+    local sec_diffrence = get_sec(string.gsub(new_timezone, ":", "")) - get_sec(old_timezone)
+
+    return tostring(timestamp - sec_diffrence)
 end
 
 function m.get_timestamp(date_time)
     local date = string.sub(date_time, 1, DATE_LENGTH)
-    local timestamp = m.parse_date_to_timestamp(date)
+    local timezone = string.sub(date_time, #date_time - TIMESTAMP_LENGTH)
+    local timestamp = m.parse_date_to_timestamp(date, timezone)
     if timestamp == nil then
         error(custom_msg.InvalidValue(date, 'DateTime'))
     end
