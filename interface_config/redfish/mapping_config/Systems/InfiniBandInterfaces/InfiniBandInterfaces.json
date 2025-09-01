@@ -1,0 +1,274 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/InfiniBandInterfaces",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemsId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#Systems/Members/1/InfiniBandInterfaces/$entity",
+                        "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/InfiniBandInterfaces",
+                        "@odata.type": "#HwInfiniBandInterfaceCollection.HwInfiniBandInterfaceCollection",
+                        "Name": "InfiniBand Interface Collection",
+                        "Members@odata.count": "${Statements/getInfiniBandInterfacescount()}",
+                        "Members": "${Statements/getInfiniBandInterfaces()}"
+                    },
+                    "Statements": {
+                        "getInfiniBandInterfaces": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.networkadapter.get_adapter_ids_from_ib_port_paths(ProcessingFlow[1].Destination.NetworkAdaptersPorts)"
+                                },
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/redfish/v1/Systems/${Uri/systemid}/InfiniBandInterfaces/"
+                                },
+                                {
+                                    "Type": "L-Pair",
+                                    "Formula": "@odata.id"
+                                }
+                            ]
+                        },
+                        "getInfiniBandInterfacescount": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.networkadapter.get_adapter_count_from_ib_port_paths(ProcessingFlow[1].Destination.NetworkAdaptersPorts)"
+                                }
+                            ]
+                        },
+                        "IsValidSystemsId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/NetworkAdapters",
+                            "Interface": "bmc.kepler.Systems.NetworkPort",
+                            "Params": [
+                                3
+                            ],
+                            "Destination": {
+                                "Members": "NetworkAdaptersPorts"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/InfiniBandInterfaces/:infinibandinterfaceid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemsId()}": true,
+                        "${Statements/IsValidInfiniBandInterfaceId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#Systems/Members/1/InfiniBandInterfaces/Members/$entity",
+                        "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/InfiniBandInterfaces/${Statements/UriNodeId()}",
+                        "@odata.type": "#HwInfiniBandInterface.v1_0_0.HwInfiniBandInterface",
+                        "Id": "${Statements/UriNodeId()}",
+                        "Name": "${Statements/GetEthName()}",
+                        "LinkStatus": "${Statements/GetLinkStatus()}",
+                        "IPv4Addresses": "${Statements/IPv4Addresses()}",
+                        "IPv6Addresses": "${Statements/IPv6Addresses()}",
+                        "IPv6DefaultGateway": "${ProcessingFlow[2]/Destination/IPv6DefaultGateway}",
+                        "InterfaceType": "${ProcessingFlow[2]/Destination/FunctionType}",
+                        "RelatedPort": {
+                            "@odata.id": "${Statements/RelatedPort()}"
+                        }
+                    },
+                    "Statements": {
+                        "UriNodeId": {
+                            "Input": "${ProcessingFlow[2]/Destination}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/InfiniBandInterfaces/get_port_node_id.lua"
+                                }
+                            ]
+                        },
+                        "NetworkAdapterID": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/InfiniBandInterfaces/get_network_adapter_id.lua"
+                                }
+                            ]
+                        },
+                        "PortID": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/InfiniBandInterfaces/get_port_id.lua"
+                                }
+                            ]
+                        },
+                        "IPv4Address": {
+                            "Input": "${ProcessingFlow[1]/Destination/Path}",
+                            "Steps": [
+                                {
+                                    "Type": "Suffix-Add",
+                                    "Formula": "/IPv4Addresses"
+                                }
+                            ]
+                        },
+                        "IPv4Addresses": {
+                            "Input": "${ProcessingFlow[3]/Destination/IPv4Addresses}",
+                            "Steps": [
+                                {
+                                    "Type": "Expand",
+                                    "Formula": "1"
+                                }
+                            ]
+                        },
+                        "IPv6Address": {
+                            "Input": "${ProcessingFlow[1]/Destination/Path}",
+                            "Steps": [
+                                {
+                                    "Type": "Suffix-Add",
+                                    "Formula": "/IPv6Addresses"
+                                }
+                            ]
+                        },
+                        "IPv6Addresses": {
+                            "Input": "${ProcessingFlow[4]/Destination/IPv6Addresses}",
+                            "Steps": [
+                                {
+                                    "Type": "Expand",
+                                    "Formula": "1"
+                                }
+                            ]
+                        },
+                        "RelatedPort": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return '/redfish/v1/Chassis/' .. Uri.systemid .. '/NetworkAdapters/' .. ProcessingFlow[2].Destination.NetworkAdapterId .. '/NetworkPorts/' .. (ProcessingFlow[2].Destination.PortID + 1)"
+                                }
+                            ]
+                        },
+                        "IsValidSystemsId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "IsValidInfiniBandInterfaceId": {
+                            "Input": "${ProcessingFlow[1]/Destination/Path}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/InfiniBandInterfaces/is_valid_infiniband_interface_id.lua"
+                                }
+                            ]
+                        },
+                        "GetEthName": {
+                            "Input": "${ProcessingFlow[2]/Destination/Name}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": "System Ethernet Interface"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetLinkStatus": {
+                            "Input": [
+                                "${ProcessingFlow[2]/Destination/OSLinkStatus}",
+                                "${ProcessingFlow[2]/Destination/LinkStatus}"
+                            ],
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/InfiniBandInterfaces/get_port_link_status.lua"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.NetworkPort",
+                                {
+                                    "NetworkAdapterId": "${Statements/NetworkAdapterID()}",
+                                    "PortID": "${Statements/PortID()}"
+                                },
+                                true
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.NetworkPort",
+                            "Destination": {
+                                "NetworkAdapterId": "NetworkAdapterId",
+                                "PortID": "PortID",
+                                "PermanentMACAddress": "PermanentMACAddress",
+                                "MACAddress": "MACAddress",
+                                "OSLinkStatus": "OSLinkStatus",
+                                "SpeedMbps": "SpeedMbps",
+                                "AutoSpeedNegotiation": "AutoSpeedNegotiation",
+                                "FullDuplex": "FullDuplex",
+                                "FunctionType": "FunctionType",
+                                "BDF": "BDF",
+                                "AutoConnectOnBoot": "AutoConnectOnBoot",
+                                "IPv6DefaultGateway": "IPv6DefaultGateway",
+                                "Name": "Name",
+                                "Type": "Type"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "${Statements/IPv4Address()}",
+                            "Interface": "bmc.kepler.Systems.IPv4Address",
+                            "Params": [
+                                1
+                            ],
+                            "Destination": {
+                                "Members": "IPv4Addresses"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "${Statements/IPv6Address()}",
+                            "Interface": "bmc.kepler.Systems.IPv6Address",
+                            "Params": [
+                                1
+                            ],
+                            "Destination": {
+                                "Members": "IPv6Addresses"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

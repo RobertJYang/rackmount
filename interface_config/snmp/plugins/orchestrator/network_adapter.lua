@@ -169,4 +169,27 @@ function m.get_ocp_card_entire_status(pcie_device_paths, pcie_card_paths)
     return max_health + 1
 end
 
+function m.get_link_status(input)
+    local link_status = Input[1]
+    local mac = Input[2]
+    if mac == "00:00:00:00:00:00" then
+        return "Disable"
+    else
+        if link_status and (link_status == "Disconnected" or link_status == "Connected") then
+            return link_status
+        else
+            return "N/A"
+        end
+    end
+end
+
+function m.get_os_link_status(input)
+    local link_status = Input[1]
+    if link_status and (link_status == "LinkUp" or link_status == "LinkDown" or link_status == "NoLink") then
+        return link_status
+    else
+        return "N/A"
+    end
+end
+
 return m
