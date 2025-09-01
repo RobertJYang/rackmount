@@ -1,5 +1,7 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.100] 2025-08-29
+新增电源告警码字母改成大写，解决无法mock问题
 
 ## [1.90.100] 2025-09-01
 修改hostinterface的schema描述
