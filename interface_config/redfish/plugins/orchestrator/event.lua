@@ -107,7 +107,7 @@ function m.get_event_version(str, destination)
     return string.format(str, destination.MajorVersion, destination.MinorVersion, destination.AuxVersion)
 end
 
-function m.get_HealthEvent(processobj, eventsinfo,str)
+function m.get_HealthEvent(processobj, eventsinfo, str)
     local data_source = processobj.EventList
     local eventlist = format_event_list(data_source)
     local major_v = eventsinfo.MajorVersion

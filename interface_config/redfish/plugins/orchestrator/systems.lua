@@ -396,7 +396,7 @@ function m.get_hosting_role(chassisType, softwareType)
     return result
 end
 
-function m.get_HealthEvent(str, processObj, eventsInfo)
+function m.get_HealthEvent(processObj, eventsInfo, str)
     local data_source = processObj.EventList
     local major_v = eventsInfo.MajorVersion
     local minor_v = eventsInfo.MinorVersion
