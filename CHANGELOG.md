@@ -1,5 +1,7 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.100] 2025-08-29
+新增电源告警码字母改成大写，解决无法mock问题
 
 ## [1.90.99] 2025-08-29
 修改时间接口添加时区处理
