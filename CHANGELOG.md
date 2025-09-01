@@ -1,6 +1,9 @@
 # Changelog
 All notable changes to this project will be documented in this file.
 
+## [1.90.100] 2025-09-01
+修改hostinterface的schema描述
+
 ## [1.90.99] 2025-08-29
 修改时间接口添加时区处理
 
@@ -25,10 +28,8 @@ EventDestination资源支持snmp trap上报
 ## [1.90.92] 2025-08-28
 支持DDR4内存动态重映射开关
 
-
 ## [1.90.91] 2025-08-28
 错误包数获取适配多种类型光模块
-
 
 ## [1.90.90] 2025-08-28
 MemPatrolScrubAlarmEnabled属性开关适配PrivilegeMap信息
