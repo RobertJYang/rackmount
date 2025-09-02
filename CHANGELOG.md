@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.107] 2025-09-02
+修复redfish设置功率封顶值为边界之外的值响应不符合预期
+
 ## [1.90.106] 2025-08-29
 修复BIOS发布日期不符合redfish标准规范的问题
 
