@@ -53,4 +53,16 @@ function m.get_timestamp(date_time)
     return timestamp
 end
 
+function m.datetime_format_convert(name, date)
+    if name ~= 'Bios' then
+        return date
+    end
+    local month, day, year = string.match(date, '^(%d%d)/(%d%d)/(%d%d%d%d)$')
+    if not month or not day or not year then
+        return nil
+    else
+        return string.format('%d-%02d-%02d', year, month, day) .. 'T00:00:00Z'
+    end
+end
+
 return m
