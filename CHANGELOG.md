@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.108] 2025-09-02
+CPU物理、逻辑ID兼容适配
+
 ## [1.90.107] 2025-09-02
 修复redfish设置功率封顶值为边界之外的值响应不符合预期
 

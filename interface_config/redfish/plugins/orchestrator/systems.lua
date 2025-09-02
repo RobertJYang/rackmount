@@ -230,7 +230,7 @@ function m.get_processor_summary_info(members, power_state)
     local model = cjson.null
 
     for i, v in ipairs(members) do
-        if v.Presence == 1 and v.PhysicalId ~= 0 then
+        if v.Presence == 1 then
             health = health >= v.Health and health or v.Health
             count = count + 1
             if i == 1 then
@@ -255,7 +255,7 @@ end
 function m.get_cpu_total_cores(members)
     local total = 0
     for i, v in ipairs(members) do
-        if v.Presence == 1 and v.PhysicalId ~= 0 then
+        if v.Presence == 1 then
             total = total + v.TotalCores
         end
     end

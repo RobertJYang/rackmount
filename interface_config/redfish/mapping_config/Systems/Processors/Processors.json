@@ -1319,7 +1319,7 @@
                                 },
                                 {
                                     "Type": "Script",
-                                    "Formula": "local related_dimm_memorys = cjson.json_object_new_array() for i in pairs(Input) do if Input[i].Presence == 1 and Input[i].CpuId == tonumber(Uri.processorid) - 1 and not string.find(Input[i].MemoryDeviceType, 'HBM') then local position = Input[i].Position ~= '' and Input[i].Position or 'mainboard' local dimm_name = Input[i].DimmName related_dimm_memorys[#related_dimm_memorys + 1] = position .. dimm_name end end return related_dimm_memorys"
+                                    "Formula": "local related_dimm_memorys = cjson.json_object_new_array() for i in pairs(Input) do if Input[i].Presence == 1 and Input[i].CpuId == ProcessingFlow[5].Destination.LogicalId and not string.find(Input[i].MemoryDeviceType, 'HBM') then local position = Input[i].Position ~= '' and Input[i].Position or 'mainboard' local dimm_name = Input[i].DimmName related_dimm_memorys[#related_dimm_memorys + 1] = position .. dimm_name end end return related_dimm_memorys"
                                 },
                                 {
                                     "Type": "Prefix-Add",
@@ -1328,6 +1328,15 @@
                                 {
                                     "Type": "L-Pair",
                                     "Formula": "@odata.id"
+                                }
+                            ]
+                        },
+                        "GetPhysicalId": {
+                            "Input": "${Uri/processorid}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return tonumber(Input)"
                                 }
                             ]
                         }
@@ -1355,6 +1364,31 @@
                             "Interface": "bmc.kepler.Systems.Memory",
                             "Destination": {
                                 "Members": "Memorys"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.Processor.CPU",
+                                {
+                                    "PhysicalId": "${Statements/GetPhysicalId()}"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[4]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.Processor.CPU",
+                            "Destination": {
+                                "LogicalId": "LogicalId"
                             }
                         }
                     ]
@@ -1435,7 +1469,7 @@
                         "TotalCores": "${ProcessingFlow[4]/Destination/TotalCores}",
                         "TotalThreads": "${ProcessingFlow[4]/Destination/TotalThreads}",
                         "TotalEnabledCores": "${Statements/TotalEnabledCores()}",
-                        "Socket": "${Statements/Socket()}",
+                        "Socket": "${ProcessingFlow[4]/Destination/LogicalId}",
                         "Links": "${Statements/GetLinksInfo()}",
                         "SerialNumber": "${Statements/GetSerialNumber()}",
                         "PowerState": "${Statements/GetPowerState()}",
@@ -1716,15 +1750,6 @@
                                 }
                             ]
                         },
-                        "Socket": {
-                            "Input": "${ProcessingFlow[4]/Destination/PhysicalId}",
-                            "Steps": [
-                                {
-                                    "Type": "Script",
-                                    "Formula": "if Input and Input ~= 0 then return Input - 1 else return nil end"
-                                }
-                            ]
-                        },
                         "Health": {
                             "Input": "${ProcessingFlow[3]/Destination/Health}",
                             "Steps": [
@@ -1895,6 +1920,7 @@
                                 "TemperatureCelsius": "Temperature",
                                 "Characteristics": "Characteristics",
                                 "PhysicalId": "PhysicalId",
+                                "LogicalId": "LogicalId",
                                 "CurrentSpeedMHz": "CurrentSpeedMHz",
                                 "BaseSpeedMHz": "BaseSpeedMHz",
                                 "ProcessorID": "ProcessorID",
