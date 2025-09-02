@@ -31,7 +31,7 @@ local HTTP_OK = 200
         }
     }
 ]]
-local function ibma_error(ctx, err, set_name)
+local function bma_error(ctx, err, set_name)
     local message
     if err == nil or err.Response == nil then
         message = err == nil and 'err == nil' or 'err.Response == nil'
@@ -69,7 +69,7 @@ function m.set_base_config(input)
         log:operation(ctx:get_initiator(), 'web_backend', 'Set BMA Base config failed')
         return
     end
-    ibma_error(ctx, err, 'Base')
+    bma_error(ctx, err, 'Base')
 
     log:operation(ctx:get_initiator(), 'web_backend', 'Set BMA Base config successfully')
 end
@@ -91,7 +91,7 @@ function m.set_logs_config(input)
         log:operation(ctx:get_initiator(), 'web_backend', 'Set BMA Logs config failed')
         return
     end
-    ibma_error(ctx, err, 'Logs')
+    bma_error(ctx, err, 'Logs')
 
     log:operation(ctx:get_initiator(), 'web_backend', 'Set BMA Logs config successfully')
 end
@@ -113,7 +113,7 @@ function m.set_monitor_config(input)
         return
     end
 
-    ibma_error(ctx, err, 'Monitor')
+    bma_error(ctx, err, 'Monitor')
     log:operation(ctx:get_initiator(), 'web_backend', 'Set BMA Monitor config successfully')
 end
 

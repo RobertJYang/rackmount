@@ -8,7 +8,7 @@
 -- MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 -- See the Mulan PSL v2 for more details.
 
-local req_for_ibma = cjson.json_object_new_object()
+local req_for_bma = cjson.json_object_new_object()
 local data = cjson.json_object_new_object()
 for _, v in pairs(ReqBody.Members) do
     local monitor_id = v['Id']
@@ -20,9 +20,9 @@ for _, v in pairs(ReqBody.Members) do
         data[monitor_id]['TimerActionStatus'] = nil
     end
 end
-req_for_ibma.RequestMethod = 'PATCH'
-req_for_ibma.RequestUri = '/redfish/v1/Sms/1/Managers/iBMA/Monitors/Overview'
-req_for_ibma.RequestBody = cjson.json_object_ordered_encode(data)
-req_for_ibma['If-Match'] = Input
+req_for_bma.RequestMethod = 'PATCH'
+req_for_bma.RequestUri = '/redfish/v1/Sms/1/Managers/iBMA/Monitors/Overview'
+req_for_bma.RequestBody = cjson.json_object_ordered_encode(data)
+req_for_bma['If-Match'] = Input
 
-return cjson.json_object_ordered_encode(req_for_ibma)
+return cjson.json_object_ordered_encode(req_for_bma)
