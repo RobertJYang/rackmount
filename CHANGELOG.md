@@ -1,5 +1,9 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+
+## [1.90.105] 2025-09-02
+修复cli修改密码为空无回显问题
+
 ## [1.90.104] 2025-09-02
 支持数据采集数据导出
 
