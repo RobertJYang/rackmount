@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.103] 2025-09-02
+修复mib编译告警
+
 ## [1.90.102] 2025-09-01
 修复jobservice schema文件访问失败问题
 
