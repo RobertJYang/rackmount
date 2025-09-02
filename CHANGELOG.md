@@ -1,5 +1,7 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.106] 2025-08-29
+修复BIOS发布日期不符合redfish标准规范的问题
 
 ## [1.90.105] 2025-09-02
 修复cli修改密码为空无回显问题
