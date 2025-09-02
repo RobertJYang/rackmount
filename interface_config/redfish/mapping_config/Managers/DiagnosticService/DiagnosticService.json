@@ -81,6 +81,10 @@
                             "#DiagnosticService.StartCollectDrivesLog": {
                                 "target": "/redfish/v1/Managers/1/DiagnosticService/Actions/DiagnosticService.StartCollectDrivesLog",
                                 "@Redfish.ActionInfo": "/redfish/v1/Managers/1/DiagnosticService/StartCollectDrivesLogActionInfo"
+                            },
+                            "#DiagnosticService.ExportDiagnosticMetrics": {
+                                "target": "/redfish/v1/Managers/${Uri/managerid}/DiagnosticService/Actions/DiagnosticService.ExportDiagnosticMetrics",
+                                "@Redfish.ActionInfo": "/redfish/v1/Managers/${Uri/managerid}/DiagnosticService/ExportDiagnosticMetricsActionInfo"
                             }
                         }
                     },
@@ -650,6 +654,50 @@
                                 "DataType": "integer",
                                 "Required": true
                             },
+                            {
+                                "Name": "Type",
+                                "Required": true,
+                                "DataType": "String",
+                                "AllowableValues": [
+                                    "URI"
+                                ]
+                            },
+                            {
+                                "Name": "Content",
+                                "Required": true,
+                                "DataType": "String"
+                            }
+                        ],
+                        "Oem": {}
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/DiagnosticService/ExportDiagnosticMetricsActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/DiagnosticService/ExportDiagnosticMetricsActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_0.ActionInfo",
+                        "Id": "ExportDiagnosticMetricsActionInfo",
+                        "Name": "Export Diagnostic Metrics Action Info",
+                        "Parameters": [
                             {
                                 "Name": "Type",
                                 "Required": true,
@@ -1272,6 +1320,71 @@
                         ],
                         "Oem":{}
                     }
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/DiagnosticService/Actions/DiagnosticService.ExportDiagnosticMetrics",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "LockdownAllow": true,
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "Type": {
+                                "Type": "string",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Regex",
+                                        "Formula": "^(text|URI)$"
+                                    }
+                                ]
+                            },
+                            "Content": {
+                                "Type": "string",
+                                "Required": true,
+                                "Sensitive": true
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/Systems/1/DataAcquisitionService",
+                            "Interface": "bmc.kepler.Systems.DataAcquisitionService",
+                            "Name": "ExportHistoryData",
+                            "Params": [
+                                "${ReqBody/Content}"
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            },
+                            "PostTaskProcess": [
+                                {
+                                    "Type": "ChangeOwner",
+                                    "Params": [
+                                        "${ReqBody/Content}"
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
                 }
             ]
         }

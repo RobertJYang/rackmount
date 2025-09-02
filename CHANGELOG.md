@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.104] 2025-09-02
+支持数据采集数据导出
+
 ## [1.90.103] 2025-09-02
 修复mib编译告警
 
