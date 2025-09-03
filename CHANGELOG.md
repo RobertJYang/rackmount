@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.109] 2025-09-02
+修复redfish查询MCX623436AN-CDAB网卡ComponentUniqueID字段为空的问题
+
 ## [1.90.108] 2025-09-02
 CPU物理、逻辑ID兼容适配
 
