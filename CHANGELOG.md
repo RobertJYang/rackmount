@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.112] 2025-09-03
+修复redfish查询thermalsubsystem.v1_2_接口
+
 ## [1.90.111] 2025-09-03
 修改字段整改后ipmcget -d version命令回显未对齐问题
 
