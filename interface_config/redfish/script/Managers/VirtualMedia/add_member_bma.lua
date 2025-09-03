@@ -12,5 +12,5 @@ if not ProcessingFlow[5] or ProcessingFlow[5].Destination.State ~= 0 then
     return Input
 end
 
-Input[#Input + 1] = '/redfish/v1/Managers/' .. Uri.managerid .. '/VirtualMedia/iBMAUSBStick'
+Input[#Input + 1] = '/redfish/v1/Managers/' .. Uri.managerid .. '/VirtualMedia/{{SmsName}}USBStick'
 return Input
