@@ -9,6 +9,8 @@
 -- See the Mulan PSL v2 for more details.
 local m = {}
 local cjson = require 'cjson'
+local log = require 'mc.logging'
+local mc_ctx = require 'mc.context'
 
 function m.get_expand_parameters(is_clear_conf)
     local ret_paras = {}
@@ -22,16 +24,21 @@ end
 
 function m.get_upgrade_progress(progress)
     local res = cjson.json_object_new_array()
+    local UPDATE_SERVICE = "bmc.kepler.firmware_mgmt"
+    local UPDATE_SERVICE_PATH = "/bmc/kepler/UpdateService"
+    local UPDATE_SERVICE_INF = "bmc.kepler.UpdateService"
+    local _, progress_tbl = bus:call(UPDATE_SERVICE, UPDATE_SERVICE_PATH, UPDATE_SERVICE_INF,
+        'GetUpdateProgress', 'a{ss}', (mc_ctx.get_context() or mc_ctx.new()))
     local object
-    for _, value in pairs(progress) do
+    for _, value in pairs(progress_tbl) do
         object = cjson.json_object_new_object()
         object['TaskName'] = value.TaskName
         object['Percentage'] = value.Percentage
         object['TaskState'] = value.TaskState
-        object['ErrorCode'] = value.ErrorCode
+        object['ErrorCode'] = tonumber(value.ErrorCode)
         object['Component'] = value.Firmware
         object['FileName'] = value.FileName
-        object['EstimatedRemainingTime'] = value.EstimatedRemainingTime
+        object['EstimatedRemainingTime'] = tonumber(value.EstimatedRemainingTime)
         res[#res + 1] = object
     end
     return res
