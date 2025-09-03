@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.113] 2025-09-03
+GetUpdateProgress响应体修改适配
+
 ## [1.90.112] 2025-09-03
 修复redfish查询thermalsubsystem.v1_2_接口
 
