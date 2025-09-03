@@ -44,9 +44,36 @@ class AppConan(ConanBase):
             data = re.sub(r"\bopenUBMC\b", new_bmc, data)
             with open(ipmc_version, "w") as fp:
                 fp.write(data)
+    
+    def read_config(self):
+        config_path = os.path.join(self.build_folder, "interface_config/redfish/config.json")
+        with open(config_path, 'r') as file:
+            config = json.load(file)
+        # 获取SoftwareName和SmsName的值，如果没有配置则使用默认值
+        software_name = config.get('GlobalVariable', {}).get('SoftwareName', 'openUBMC')
+        sms_name = config.get('GlobalVariable', {}).get('SmsName', 'BMA')
+        return software_name, sms_name
+
+    def replace_strings_in_files(self, software_name, sms_name):
+        schemastore_path = os.path.join(self.build_folder,
+                                        "interface_config/redfish/static_resource/redfish/v1/schemastore/en")
+        for root, _, files in os.walk(schemastore_path):
+            for filename in files:
+                if filename.endswith('.json'):
+                    file_path = os.path.join(root, filename)
+                    with open(file_path, 'r') as file:
+                        content = file.read()
+                    # 批量字段替换
+                    content = content.replace('{{SoftwareName}}', software_name)
+                    content = content.replace('{{SmsName}}', sms_name)
+                    # 写回静态文件
+                    with open(file_path, 'w') as file:
+                        file.write(content)
 
     def package(self):
         self.custom_ipmc_version()
+        software_name, sms_name = self.read_config()
+        self.replace_strings_in_files(software_name, sms_name)
 
         super(AppConan, self).package()
         if os.path.isfile("permissions.ini"):
