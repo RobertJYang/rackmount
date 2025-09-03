@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.114] 2025-09-03
+bma的接口迁移
+
 ## [1.90.113] 2025-09-03
 GetUpdateProgress响应体修改适配
 
