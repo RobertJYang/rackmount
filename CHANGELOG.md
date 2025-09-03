@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.117] 2025-09-03
+修复web接口查询网卡ComponentUniqueID字段与redfish接口查询显示不一致问题
+
 ## [1.90.116] 2025-09-04
 NPU网口连接状态修改
 
