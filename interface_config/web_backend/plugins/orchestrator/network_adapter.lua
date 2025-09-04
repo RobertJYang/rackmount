@@ -20,6 +20,32 @@ local function get_media_type(MediumType)
     end
 end
 
+local function get_linkstatus(obj)
+    local os_link_status = obj.OSLinkStatus
+    local link_status = obj.LinkStatus
+    local name = obj.Name
+
+    if name and #name ~= 0 then
+        if os_link_status and #os_link_status ~= 0 then
+            return os_link_status
+        else
+            if link_status == "Disconnected" then
+                return "NoLink"
+            else
+                return null
+            end
+        end
+    else
+        if link_status == "Disconnected" then
+            return "Down"
+        elseif link_status == "Connected" then
+            return "Up"
+        else
+            return null
+        end
+    end
+end
+
 function m.get_simple_portproperties(paths)
     local port_properties = cjson.json_object_new_array()
     for _, path in pairs(paths) do
@@ -27,7 +53,7 @@ function m.get_simple_portproperties(paths)
         local ok, obj = pcall(mdb.get_object, bus, path, 'bmc.kepler.Systems.NetworkPort')
         if ok and obj then
             basic_attribute_info.PhysicalPortNumber = obj.PortID + 1
-            basic_attribute_info.LinkStatus = obj.LinkStatus
+            basic_attribute_info.LinkStatus = get_linkstatus(obj)
             basic_attribute_info.MediaType = get_media_type(obj.MediumType)
             basic_attribute_info.InterfaceType = obj.FunctionType
             basic_attribute_info.Name = obj.Name

@@ -193,5 +193,41 @@ function m.decode_table_data(response_data)
     end
     return data_table
 end
+    
+function m.get_adapter_count_from_ib_port_paths(port_paths)
+    if not port_paths then
+        return
+    end
+
+    local count = 0
+    for _, port_path in ipairs(port_paths) do
+        local port_obj = mdb.get_object(bus, port_path, 'bmc.kepler.Systems.NetworkPort')
+        if port_obj.NetDevFuncType == 32 then
+            count = count + 1
+        end
+    end
+    return count
+end
+
+function m.get_adapter_ids_from_ib_port_paths(port_paths)
+    if not port_paths then
+        return
+    end
+
+    local ids = {}
+    for _, port_path in ipairs(port_paths) do
+        local port_obj = mdb.get_object(bus, port_path, 'bmc.kepler.Systems.NetworkPort')
+        if port_obj.NetDevFuncType == 32 then
+            if port_obj.Type == BUSINESSPORT_CARD_TYPE_VIR or
+                port_obj.Type == BUSINESSPORT_CARD_TYPE_TEAM or
+                port_obj.Type == BUSINESSPORT_CARD_TYPE_BRIDGE then
+                ids[#ids + 1] = port_obj.NetworkAdapterId
+            else
+                ids[#ids + 1] = port_obj.NetworkAdapterId .. 'Port' .. (port_obj.PortID + 1)
+            end
+        end
+    end
+    return ids
+end
 
 return m
