@@ -55,17 +55,6 @@ function m.get_attributes(systemid)
     return cjson.json_object_ordered_decode(content)
 end
 
-function m.get_settings_object(systemid, customer)
-    local obj = cjson.json_object_new_object()
-    if customer == "Baidu" then
-        obj["@odata.id"] = "/redfish/v1/Systems/" .. systemid .. "/Bios/SD"
-    else
-        obj["@odata.id"] = "/redfish/v1/Systems/" .. systemid .. "/Bios/Settings"
-    end
-
-    return obj
-end
-
 function m.get_time()
     local path = '/bmc/kepler/Managers/Time_Bmc_000101'
     local interface = 'bmc.kepler.Managers.Time'
