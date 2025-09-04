@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.116] 2025-09-04
+NPU网口连接状态修改
+
 ## [1.90.115] 2025-09-04
 自定义Status字段描述整改
 
