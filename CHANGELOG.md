@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.121] 2025-09-05
+移除多余未使用oem字段
+
 ## [1.90.120] 2025-09-05
 串口对象Availability为2时不对外展示
 
