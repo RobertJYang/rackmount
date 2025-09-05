@@ -401,9 +401,9 @@ function m.get_controller_bbu_presence(bbu_path, storage_state)
     return storage_state == 0xff and 0xff or storage_state + 1
 end
 
-function m.get_controller_bbu_type(bbu_path, storage_type)
+function m.get_controller_bbu_type(bbu_path, storage_type, state)
     local is_exist = is_battery_exist(bbu_path)
-    if not is_exist then
+    if not is_exist or state == 0xff then
         return "N/A"
     end
     return storage_type
