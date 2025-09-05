@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.123] 2025-09-05
+系统锁定开启后禁止设置GMAC地址
+
 ## [1.90.122] 2025-09-05
 新增硬件度量失败告警
 
