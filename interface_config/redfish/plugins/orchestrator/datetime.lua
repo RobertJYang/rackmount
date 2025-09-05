@@ -53,9 +53,38 @@ function m.get_timestamp(date_time)
     return timestamp
 end
 
+function m.convert_datetime(date)
+    if type(date) == "number" then
+        return os.date("!%Y-%m-%dT%H:%M:%SZ", date)
+    end
+    if type(date) ~= "string" or date == "" then
+        return nil
+    end
+    local monthMap = {
+        Jan = "01", Feb = "02", Mar = "03", Apr = "04",
+        May = "05", Jun = "06", Jul = "07", Aug = "08",
+        Sep = "09", Oct = "10", Nov = "11", Dec = "12"
+    }
+    local hour, min, sec, month_str, day, year = date:match("(%d+):(%d+):(%d+) (%a+) (%d+) (%d+)")
+    local month = monthMap[month_str]
+    if not(hour and min and sec and month and day and year)then
+        return nil
+    end
+    time = os.date("!%Y-%m-%dT%H:%M:%SZ", os.time({
+        year = tonumber(year),
+        month = tonumber(month),
+        day = tonumber(day),
+        hour = tonumber(hour),
+        min = tonumber(min),
+        sec = tonumber(sec)
+    }))
+
+    return time
+end
+
 function m.datetime_format_convert(name, date)
     if name ~= 'Bios' then
-        return date
+        return m.convert_datetime(date) 
     end
     local month, day, year = string.match(date, '^(%d%d)/(%d%d)/(%d%d%d%d)$')
     if not month or not day or not year then

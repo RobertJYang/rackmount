@@ -1,5 +1,7 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.119] 2025-09-05
+修复FirmwareInventory下的ReleaseDate不满足date_time格式问题
 
 ## [1.90.118] 2025-09-04
 网口连接状态北向接口重构
