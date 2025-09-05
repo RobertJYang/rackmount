@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.120] 2025-09-05
+串口对象Availability为2时不对外展示
+
 ## [1.90.119] 2025-09-05
 修复FirmwareInventory下的ReleaseDate不满足date_time格式问题
 
