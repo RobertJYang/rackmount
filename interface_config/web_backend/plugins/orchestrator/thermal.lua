@@ -98,9 +98,9 @@ function m.mpc_is_supported()
     return true
 end
 
-function m.get_speed(front_speed, rear_speed, coefficient)
-    local front_rpm = front_speed * coefficient
-    local rear_rpm = rear_speed * coefficient
+function m.get_speed(front_speed, rear_speed)
+    local front_rpm = front_speed
+    local rear_rpm = rear_speed
     if front_rpm ~= 0 then
         return front_rpm
     elseif rear_rpm ~= 0 then
@@ -110,8 +110,8 @@ function m.get_speed(front_speed, rear_speed, coefficient)
 end
 
 function m.get_speed_ratio(obj_info)
-    local front_rpm = obj_info.FrontSpeed * obj_info.Coefficient
-    local rear_rpm = obj_info.RearSpeed * obj_info.Coefficient
+    local front_rpm = obj_info.FrontSpeed
+    local rear_rpm = obj_info.RearSpeed
     local front_max = obj_info.FrontMaxSpeed
     local rear_max = obj_info.RearMaxSpeed
     if front_rpm ~= 0 and front_max ~= 0 then
@@ -122,8 +122,8 @@ function m.get_speed_ratio(obj_info)
     return 0
 end
 
-function m.get_single_speed_ratio(speed, max_speed, coefficient)
-    local front_rpm = speed * coefficient
+function m.get_single_speed_ratio(speed, max_speed)
+    local front_rpm = speed
     local front_max = max_speed
     if front_rpm ~= 0 and front_max ~= 0 then
         return math.floor(front_rpm * 100 / front_max)
