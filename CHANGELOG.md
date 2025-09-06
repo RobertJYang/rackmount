@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.126] 2025-09-06
+优化计算风扇转速实现
+
 ## [1.90.125] 2025-09-05
 删除LinkBoardCollection多余index文件
 

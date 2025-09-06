@@ -316,13 +316,13 @@ local function get_fan_reading(sensor_name, fan_obj)
         if fan_obj.FrontPresence == 0 then
             return cjson.null
         else
-            return fan_obj.FrontSpeed * fan_obj.Coefficient
+            return fan_obj.FrontSpeed
         end
     elseif string.find(name, 'Rear') then
         if fan_obj.RearPresence == 0 then
             return cjson.null
         else
-            return fan_obj.RearSpeed * fan_obj.Coefficient
+            return fan_obj.RearSpeed
         end
     end
 end
@@ -368,13 +368,13 @@ local function get_speed_ratio(sensor_obj, thermal_fan_obj)
     local name = get_fan_name(sensor_obj.SensorIdentifier)
     if string.find(name, 'Front') then
         if thermal_fan_obj.FrontMaxSpeed > 0 then
-            return thermal_fan_obj.FrontSpeed * thermal_fan_obj.Coefficient * 100 // thermal_fan_obj.FrontMaxSpeed
+            return thermal_fan_obj.FrontSpeed * 100 // thermal_fan_obj.FrontMaxSpeed
         else
             return 0
         end
     elseif string.find(name, 'Rear') then
         if thermal_fan_obj.RearMaxSpeed > 0 then
-            return thermal_fan_obj.RearSpeed * thermal_fan_obj.Coefficient * 100 // thermal_fan_obj.RearMaxSpeed
+            return thermal_fan_obj.RearSpeed * 100 // thermal_fan_obj.RearMaxSpeed
         else
             return 0
         end
@@ -536,8 +536,8 @@ local function get_fan_info(fan_object, fan_rotor_pos)
     if presence == 0 then
         rsp['Reading'] = cjson.null
     else
-        rsp['Reading'] = fan_rotor_pos == ' Front' and fan_object.FrontSpeed * fan_object.Coefficient or
-            fan_object.RearSpeed * fan_object.Coefficient
+        rsp['Reading'] = fan_rotor_pos == ' Front' and fan_object.FrontSpeed or
+            fan_object.RearSpeed
     end
     -- 解决无风扇转速传感器或者传感器数据计算异常场景，无法拿到传感器相关信息，对外显示为null
     rsp['LowerThresholdNonCritical'] = cjson.null
@@ -556,8 +556,8 @@ local function get_fan_info(fan_object, fan_rotor_pos)
     fan_oem["{{OemIdentifier}}"] = cjson.json_object_new_object()
     fan_oem["{{OemIdentifier}}"].Position = fan_object.Position
     fan_oem["{{OemIdentifier}}"].SpeedRatio = fan_rotor_pos == ' Front' and
-        fan_object.FrontSpeed * fan_object.Coefficient * 100 // fan_object.FrontMaxSpeed or
-        fan_object.RearSpeed * fan_object.Coefficient * 100 // fan_object.RearMaxSpeed
+        fan_object.FrontSpeed * 100 // fan_object.FrontMaxSpeed or
+        fan_object.RearSpeed  * 100 // fan_object.RearMaxSpeed
     fan_oem["{{OemIdentifier}}"].SlotNumber = fan_object.Slot
     fan_oem["{{OemIdentifier}}"].SlotId = fan_object.Slot
     rsp['Oem'] = fan_oem

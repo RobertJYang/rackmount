@@ -32,10 +32,10 @@ function performance_collection.get_fans_info(fan_path_list)
     -- 所有风扇按照对称风扇进行id插入排序
     for _, fan_obj in pairs(thermal_fans) do
         if fan_obj.IsTwins == true then
-            fan_info_table[fan_obj.FanId * 2 - 1] = fan_obj.FrontSpeed * fan_obj.Coefficient
-            fan_info_table[fan_obj.FanId * 2] = fan_obj.RearSpeed * fan_obj.Coefficient
+            fan_info_table[fan_obj.FanId * 2 - 1] = fan_obj.FrontSpeed
+            fan_info_table[fan_obj.FanId * 2] = fan_obj.RearSpeed
         else
-            fan_info_table[fan_obj.FanId * 2] = fan_obj.RearSpeed * fan_obj.Coefficient
+            fan_info_table[fan_obj.FanId * 2] = fan_obj.RearSpeed
         end
         max_fan_id = fan_obj.FanId > max_fan_id and fan_obj.FanId or max_fan_id
     end

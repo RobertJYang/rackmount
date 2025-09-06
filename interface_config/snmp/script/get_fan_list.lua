@@ -42,7 +42,7 @@ table.sort(fans, function(a, b) return a.FanId < b.FanId end)
 for _, value in pairs(fans) do
     local speed_ratio
     if value.IsTwins then -- 对称风扇
-        speed_ratio = value.FrontSpeed * value.Coefficient * 100 // value.FrontMaxSpeed
+        speed_ratio = value.FrontSpeed * 100 // value.FrontMaxSpeed
         speed_ratio = speed_ratio > FAN_SPEED_RATIO_MAX and FAN_SPEED_RATIO_MAX or speed_ratio
         fan_list[#fan_list + 1] = {
             fanIndex = index,
@@ -55,7 +55,7 @@ for _, value in pairs(fans) do
             fanSpeedRatio = speed_ratio
         }
         index = index + 1
-        speed_ratio = value.RearSpeed * value.Coefficient * 100 // value.RearMaxSpeed
+        speed_ratio = value.RearSpeed * 100 // value.RearMaxSpeed
         speed_ratio = speed_ratio > FAN_SPEED_RATIO_MAX and FAN_SPEED_RATIO_MAX or speed_ratio
         fan_list[#fan_list + 1] = {
             fanIndex = index,
@@ -68,7 +68,7 @@ for _, value in pairs(fans) do
             fanSpeedRatio = speed_ratio
         }
     else
-        speed_ratio = value.RearSpeed * value.Coefficient * 100 // value.RearMaxSpeed
+        speed_ratio = value.RearSpeed * 100 // value.RearMaxSpeed
         speed_ratio = speed_ratio > FAN_SPEED_RATIO_MAX and FAN_SPEED_RATIO_MAX or speed_ratio
         fan_list[#fan_list + 1] = {
             fanIndex = index,
