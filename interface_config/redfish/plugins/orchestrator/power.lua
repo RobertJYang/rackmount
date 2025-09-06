@@ -439,7 +439,7 @@ function m.get_powersupply_redundancy(device_specication, expect_mode, expected_
     if expect_mode == "LoadBalancing" then
         redundancy[1]["RedundancyType"] = "Sharing"
         redundancy[1]["MaxSupportedInGroup"] = max_psu_num
-        redundancy[1]["MinNeededInGroup"] = 1
+        redundancy[1]["MinNeededInGroup"] = 2
         redundancy[1]["RedundancyGroup"] = cjson.json_object_new_array()
         redundancy[1]["RedundancyGroup"] = m.get_redundancy_group(max_psu_num)
         redundancy[1]["Status"] = cjson.json_object_new_object()
@@ -449,7 +449,7 @@ function m.get_powersupply_redundancy(device_specication, expect_mode, expected_
         redundancy[1] = cjson.json_object_new_object()
         redundancy[1]["RedundancyType"] = "Failover"
         redundancy[1]["MaxSupportedInGroup"] = max_psu_num
-        redundancy[1]["MinNeededInGroup"] = 1
+        redundancy[1]["MinNeededInGroup"] = 2
         redundancy[1]["RedundancyGroup"] = cjson.json_object_new_array()
         redundancy[1]["RedundancyGroup"] = m.get_redundancy_group(max_psu_num)
         redundancy[1]["Status"] = cjson.json_object_new_object()

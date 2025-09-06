@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.124] 2025-09-06
+修复PowerSubsystem资源下的PowerSupplyRedundancy对象的MinNeededInGroup错误
+
 ## [1.90.123] 2025-09-05
 系统锁定开启后禁止设置GMAC地址
 
