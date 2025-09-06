@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.227] 2025-10-23
+NPU连接状态不参与网口连接状态重构
+
 ## [1.90.226] 2025-10-22
 补齐Transceivers资源标准字段
 
