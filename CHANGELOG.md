@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.125] 2025-09-05
+删除LinkBoardCollection多余index文件
+
 ## [1.90.124] 2025-09-06
 修复PowerSubsystem资源下的PowerSupplyRedundancy对象的MinNeededInGroup错误
 
