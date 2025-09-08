@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.129] 2025-09-08
+互联网定制内容移动到其他仓
+
 ## [1.90.128] 2025-09-08
 redfish查询RAID卡，bdf属性改为十六进制且使用rootbdf
 
