@@ -157,6 +157,12 @@ function m.get_board_info(board_type)
             UID = unit_obj.UID
         })
     end
+
+    table.sort(ret_objs, function(a, b)
+        -- 提取Slot数字进行比较，确保按照ExpBoard1，ExpBoard2的顺序打印
+        return tonumber(a.Slot) < tonumber(b.Slot)
+    end)
+
     return ret_objs
 end
 
