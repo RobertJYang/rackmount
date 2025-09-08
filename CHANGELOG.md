@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.131] 2025-09-08
+修正对外接口版本号，顺序异常的问题 
+
 ## [1.90.130] 2025-09-08
 电源过温告警事件描述修改
 
