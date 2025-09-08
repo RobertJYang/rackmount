@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.130] 2025-09-08
+电源过温告警事件描述修改
+
 ## [1.90.129] 2025-09-08
 互联网定制内容移动到其他仓
 
