@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.127] 2025-09-05
+修复网页切换ocp的ncsi网口后无法显示当前网口指向问题
+
 ## [1.90.126] 2025-09-06
 优化计算风扇转速实现
 

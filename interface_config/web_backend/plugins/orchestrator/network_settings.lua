@@ -111,7 +111,7 @@ function m.get_network_port(net_mode, port_id, ports)
         end
         if value.Id == port_id then
             management_network_port.PortNumber = port_number
-            management_network_port.Type = value.Type
+            management_network_port.Type = type_switch_table.mdb_to_web[value.Type]
         end
         member.PortNumber = port_number
         member.LinkStatus = value.LinkStatus
