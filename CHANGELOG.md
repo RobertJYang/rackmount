@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.128] 2025-09-08
+redfish查询RAID卡，bdf属性改为十六进制且使用rootbdf
+
 ## [1.90.127] 2025-09-05
 修复网页切换ocp的ncsi网口后无法显示当前网口指向问题
 
