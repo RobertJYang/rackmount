@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.134] 2025-09-09
+修复设置DNS IP地址RelatedProperties绑定错误问题
+
 ## [1.90.133] 2025-09-09
 新增PowerSupplies资源
 
