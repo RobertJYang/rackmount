@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.135] 2025-09-09
+支持UIRest接口进行网口展示和设置适配
+
 ## [1.90.134] 2025-09-09
 修复设置DNS IP地址RelatedProperties绑定错误问题
 
