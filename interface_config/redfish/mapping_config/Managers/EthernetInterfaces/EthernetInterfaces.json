@@ -13,23 +13,15 @@
                         "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/EthernetInterfaces",
                         "@odata.type": "#EthernetInterfaceCollection.EthernetInterfaceCollection",
                         "Name": "Ethernet Network Interface Collection",
-                        "Members@odata.count": 1,
-                        "Members": "${Statements/GetEthernetInterfaces()}"
+                        "Members@odata.count": "${Statements/GetEthernetInterfaces()/count}",
+                        "Members": "${Statements/GetEthernetInterfaces()/odatas}"
                     },
                     "Statements": {
                         "GetEthernetInterfaces": {
                             "Steps": [
                                 {
-                                    "Type": "Script",
-                                    "Formula": "local ethid = string.gsub(ProcessingFlow[1].Destination.Mac, ':', '') return { ethid }"
-                                },
-                                {
-                                    "Type": "Prefix-Add",
-                                    "Formula": "/redfish/v1/Managers/${Uri/managerid}/EthernetInterfaces/"
-                                },
-                                {
-                                    "Type": "L-Pair",
-                                    "Formula": "@odata.id"
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.mutil_patch.get_odata(Uri.managerid)"
                                 }
                             ]
                         },
@@ -41,17 +33,7 @@
                                 }
                             ]
                         }
-                    },
-                    "ProcessingFlow": [
-                        {
-                            "Type": "Property",
-                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/EthernetInterfaces",
-                            "Interface": "bmc.kepler.Managers.EthernetInterfaces",
-                            "Destination": {
-                                "Mac": "Mac"
-                            }
-                        }
-                    ]
+                    }
                 }
             ]
         },
@@ -62,7 +44,7 @@
                     "Type": "GET",
                     "ResourceExist": {
                         "${Statements/IsValidManagersId()}": true,
-                        "${Statements/IsValidEthId()}": true
+                        "${Statements/PatchMac()/IsValidId}": true
                     },
                     "RspBody": {
                         "@odata.context": "/redfish/v1/$metadata#EthernetInterface.EthernetInterface",
@@ -78,7 +60,7 @@
                             "VLANEnable": "${ProcessingFlow[2]/Destination/VLANEnable}",
                             "VLANId": "${Statements/GetVLANId()}"
                         },
-                        "LinkStatus": "${Statements/GetLinkStatus()}",
+                        "LinkStatus": "${Statements/PatchMac()/LinkStatus}",
                         "IPv6Enabled": "${Statements/GetIpv6Enabled()}",
                         "DHCPv4": {
                             "DHCPEnabled": "${Statements/GetDHCPEnabled()}",
@@ -111,8 +93,8 @@
                                 "IPVersion": "${ProcessingFlow[2]/Destination/IPVersion}",
                                 "NetworkPortMode": "${ProcessingFlow[2]/Destination/NetMode}",
                                 "ManagementNetworkPort": {
-                                    "Type": "${ProcessingFlow[5]/Destination/Type}",
-                                    "PortNumber": "${ProcessingFlow[5]/Destination/DevicePortId}"
+                                    "Type": "${Statements/PatchMac()/MgmtType}",
+                                    "PortNumber": "${Statements/PatchMac()/MgmtPortNumber}"
                                 },
                                 "ManagementNetworkPort@Redfish.AllowableValues": "${Statements/EthLinkStatus()}",
                                 "AdaptivePort": "${Statements/EthAdaptivePort()}",
@@ -136,6 +118,14 @@
                         }
                     },
                     "Statements": {
+                        "PatchMac": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.mutil_patch.patch_eth_info(Uri.managerid, Uri.ethernetinterfaceid)"
+                                }
+                            ]
+                        },
                         "GetMac": {
                             "Input": "${Statements/GetLowerId()}",
                             "Steps": [
@@ -213,15 +203,11 @@
                             ]
                         },
                         "EthAdaptivePort": {
-                            "Input": "${ProcessingFlow[6]/Destination/Members}",
+                            "Input": "${Statements/PatchMac()/GroupId}",
                             "Steps": [
                                 {
-                                    "Type": "Expand",
-                                    "Formula": "1"
-                                },
-                                {
-                                    "Type": "Script",
-                                    "Formula": "for i in pairs(Input) do Input[i].LinkStatus = nil end return Input"
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.mutil_patch.get_adaptive_port(ProcessingFlow[6].Destination.Members, Input)"
                                 }
                             ]
                         },
@@ -369,7 +355,7 @@
                             ]
                         },
                         "GetSpeed": {
-                            "Input": "${ProcessingFlow[5]/Destination/NegotiatedSpeedMbps}",
+                            "Input": "${Statements/PatchMac()/NegotiatedSpeedMbps}",
                             "Steps": [
                                 {
                                     "Type": "Switch",
@@ -406,10 +392,10 @@
                         },
                         {
                             "Type": "Property",
-                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/EthernetInterfaces",
-                            "Interface": "bmc.kepler.Managers.EthernetInterfaces",
+                            "Path": "${Statements/PatchMac()/EthernetInterfaces/Path}",
+                            "Interface": "${Statements/PatchMac()/EthernetInterfaces/Interface}",
                             "Destination": {
-                                "VLANEnable": "VLANEnable",
+                                "${Statements/PatchMac()/EthernetInterfaces/VLANEnable}": "VLANEnable",
                                 "VLANId": "VLANId",
                                 "IpVersion": "IPVersion",
                                 "SLAACAddressList": "SLAACAddressList",
@@ -423,8 +409,8 @@
                         },
                         {
                             "Type": "Property",
-                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/EthernetInterfaces/Ipv4",
-                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.Ipv4",
+                            "Path": "${Statements/PatchMac()/Ipv4/Path}",
+                            "Interface": "${Statements/PatchMac()/Ipv4/Interface}",
                             "Destination": {
                                 "IpAddr": "Address",
                                 "SubnetMask": "SubnetMask",
@@ -436,23 +422,21 @@
                         },
                         {
                             "Type": "Property",
-                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/EthernetInterfaces/Ipv6",
-                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.Ipv6",
+                            "Path": "${Statements/PatchMac()/Ipv6/Path}",
+                            "Interface": "${Statements/PatchMac()/Ipv6/Interface}",
                             "Destination": {
-                                "IpAddr": "Address",
+                                "${Statements/PatchMac()/Ipv6/IpAddr}": "Address",
                                 "PrefixLength": "PrefixLength",
-                                "DefaultGateway": "IPv6DefaultGateway",
-                                "IpMode": "AddressOrigin"
+                                "${Statements/PatchMac()/Ipv6/DefaultGateway}": "IPv6DefaultGateway",
+                                "${Statements/PatchMac()/Ipv6/IpMode}": "AddressOrigin"
                             }
                         },
                         {
                             "Type": "Property",
-                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/EthernetInterfaces/${ProcessingFlow[2]/Destination/PortId}",
-                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.MgmtPort",
+                            "Path": "${Statements/PatchMac()/EthernetInterfaces/Path}",
+                            "Interface": "${Statements/PatchMac()/EthernetInterfaces/Interface}",
                             "Destination": {
-                                "Type": "Type",
-                                "DevicePortId": "DevicePortId",
-                                "NegotiatedSpeedMbps": "NegotiatedSpeedMbps"
+                                "Mac": "Mac"
                             }
                         },
                         {
@@ -465,8 +449,8 @@
                         },
                         {
                             "Type": "Property",
-                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/EthernetInterfaces/DNS",
-                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.DNS",
+                            "Path": "${Statements/PatchMac()/EthernetInterfacesDNS/Path}",
+                            "Interface": "${Statements/PatchMac()/EthernetInterfacesDNS/Interface}",
                             "Destination": {
                                 "PrimaryNameServer": "PrimaryNameServer",
                                 "BackupNameServer": "BackupNameServer",
@@ -509,18 +493,18 @@
                         },
                         {
                             "Type": "Property",
-                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/EthernetInterfaces/Ipv4",
-                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.Ipv4",
+                            "Path": "${Statements/PatchMac()/Ipv4/Path}",
+                            "Interface": "${Statements/PatchMac()/Ipv4/Interface}",
                             "Destination": {
                                 "IpMode": "IpMode"
                             }
                         },
                         {
                             "Type": "Property",
-                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/EthernetInterfaces/Ipv6",
-                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.Ipv6",
+                            "Path": "${Statements/PatchMac()/Ipv6/Path}",
+                            "Interface": "${Statements/PatchMac()/Ipv6/Interface}",
                             "Destination": {
-                                "IpMode": "IpMode"
+                                "${Statements/PatchMac()/Ipv6/IpMode}": "IpMode"
                             }
                         },
                         {
@@ -547,8 +531,8 @@
                         },
                         {
                             "Type": "Property",
-                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/EthernetInterfaces",
-                            "Interface": "bmc.kepler.Managers.EthernetInterfaces",
+                            "Path": "${Statements/PatchMac()/EthernetInterfaces/Path}",
+                            "Interface": "${Statements/PatchMac()/EthernetInterfaces/Interface}",
                             "Destination": {
                                 "IpVersion": "IpVersion"
                             }
@@ -559,7 +543,7 @@
                     "Type": "PATCH",
                     "ResourceExist": {
                         "${Statements/IsValidManagersId()}": true,
-                        "${Statements/IsValidEthId()}": true
+                        "${Statements/PatchMac()/IsValidId}": true
                     },
                     "ReqBody": {
                         "Type": "object",
@@ -833,6 +817,14 @@
                         }
                     },
                     "Statements": {
+                        "PatchMac": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.mutil_patch.patch_eth_info(Uri.managerid, Uri.ethernetinterfaceid)"
+                                }
+                            ]
+                        },
                         "GetMac": {
                             "Input": "${Uri/ethernetinterfaceid}",
                             "Steps": [
@@ -1270,13 +1262,13 @@
                     "ProcessingFlow": [
                         {
                             "Type": "Property",
-                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/EthernetInterfaces",
-                            "Interface": "bmc.kepler.Managers.EthernetInterfaces",
+                            "Path": "${Statements/PatchMac()/EthernetInterfaces/Path}",
+                            "Interface": "${Statements/PatchMac()/EthernetInterfaces/Interface}",
                             "Destination": {
                                 "NetMode": "NetMode",
                                 "PortId": "PortId",
                                 "VLANId": "VLANId",
-                                "VLANEnable": "VLANEnable",
+                                "${Statements/PatchMac()/EthernetInterfaces/VLANEnable}": "VLANEnable",
                                 "EthName": "EthName",
                                 "IpVersion": "IpVersion",
                                 "Mac": "Mac"
@@ -1285,8 +1277,8 @@
                         },
                         {
                             "Type": "Property",
-                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/EthernetInterfaces/Ipv4",
-                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.Ipv4",
+                            "Path": "${Statements/PatchMac()/Ipv4/Path}",
+                            "Interface": "${Statements/PatchMac()/Ipv4/Interface}",
                             "Destination": {
                                 "IpMode": "IpMode",
                                 "IpAddr": "IpAddr",
@@ -1296,19 +1288,19 @@
                         },
                         {
                             "Type": "Property",
-                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/EthernetInterfaces/Ipv6",
-                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.Ipv6",
+                            "Path": "${Statements/PatchMac()/Ipv6/Path}",
+                            "Interface": "${Statements/PatchMac()/Ipv6/Interface}",
                             "Destination": {
-                                "IpMode": "IpMode",
-                                "IpAddr": "IpAddr",
+                                "${Statements/PatchMac()/Ipv6/IpMode}": "IpMode",
+                                "${Statements/PatchMac()/Ipv6/IpAddr}": "IpAddr",
                                 "PrefixLength": "PrefixLength",
-                                "DefaultGateway": "DefaultGateway"
+                                "${Statements/PatchMac()/Ipv6/DefaultGateway}": "DefaultGateway"
                             }
                         },
                         {
                             "Type": "Property",
-                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/EthernetInterfaces/${ProcessingFlow[1]/Destination/PortId}",
-                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.MgmtPort",
+                            "Path": "${Statements/PatchMac()/EthernetInterfacesPortId/Path}",
+                            "Interface": "${Statements/PatchMac()/EthernetInterfacesPortId/Interface}",
                             "Destination": {
                                 "Type": "Type"
                             }
@@ -1323,8 +1315,8 @@
                         },
                         {
                             "Type": "Method",
-                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/EthernetInterfaces",
-                            "Interface": "bmc.kepler.Managers.EthernetInterfaces",
+                            "Path": "${Statements/PatchMac()/EthernetInterfaces/Path}",
+                            "Interface": "${Statements/PatchMac()/EthernetInterfaces/Interface}",
                             "Name": "SetNetworkConfig",
                             "Params": [
                                 "${ProcessingFlow[1]/Destination/NetMode}",
@@ -1339,8 +1331,8 @@
                         },
                         {
                             "Type": "Method",
-                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/EthernetInterfaces/Ipv4",
-                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.Ipv4",
+                            "Path": "${Statements/PatchMac()/Ipv4/Path}",
+                            "Interface": "${Statements/PatchMac()/Ipv4/Interface}",
                             "Name": "SetIpMaskGateway",
                             "Params": [
                                 "${Statements/IPv4Address()}",
@@ -1358,8 +1350,8 @@
                         },
                         {
                             "Type": "Property",
-                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/EthernetInterfaces/Ipv4",
-                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.Ipv4",
+                            "Path": "${Statements/PatchMac()/Ipv4/Path}",
+                            "Interface": "${Statements/PatchMac()/Ipv4/Interface}",
                             "Source": {
                                 "IpMode": "${ReqBody/IPv4Addresses[1]/AddressOrigin}"
                             },
@@ -1370,8 +1362,8 @@
                         },
                         {
                             "Type": "Method",
-                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/EthernetInterfaces/Ipv6",
-                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.Ipv6",
+                            "Path": "${Statements/PatchMac()/Ipv6/Path}",
+                            "Interface": "${Statements/PatchMac()/Ipv6/Interface}",
                             "Name": "SetIpv6PrefixGateway",
                             "Params": [
                                 "${Statements/IPv6Address()}",
@@ -1386,10 +1378,10 @@
                         },
                         {
                             "Type": "Property",
-                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/EthernetInterfaces/Ipv6",
-                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.Ipv6",
+                            "Path": "${Statements/PatchMac()/Ipv6/Path}",
+                            "Interface": "${Statements/PatchMac()/Ipv6/Interface}",
                             "Source": {
-                                "IpMode": "${ReqBody/IPv6Addresses[1]/AddressOrigin}"
+                                "${Statements/PatchMac()/Ipv6/IpMode}": "${ReqBody/IPv6Addresses[1]/AddressOrigin}"
                             },
                             "CallIf": {
                                 "${Statements/CheckIPv6ModeSetting()}": true,
@@ -1398,8 +1390,8 @@
                         },
                         {
                             "Type": "Method",
-                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/EthernetInterfaces/Ipv6",
-                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.Ipv6",
+                            "Path": "${Statements/PatchMac()/Ipv6/Path}",
+                            "Interface": "${Statements/PatchMac()/Ipv6/Interface}",
                             "Name": "SetIpv6PrefixGateway",
                             "Params": [
                                 "${Statements/IPv6StaticAddress()}",
@@ -1414,9 +1406,9 @@
                         },
                         {
                             "Type": "Method",
-                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/EthernetInterfaces/Ipv6",
-                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.Ipv6",
-                            "Name": "SetDefaultGateway",
+                            "Path": "${Statements/PatchMac()/Ipv6/Path}",
+                            "Interface": "${Statements/PatchMac()/Ipv6/Interface}",
+                            "Name": "${Statements/PatchMac()/Ipv6/SetDefaultGateway}",
                             "Params": [
                                 "${ReqBody/IPv6DefaultGateway}"
                             ],
@@ -1462,8 +1454,8 @@
                         },
                         {
                             "Type": "Method",
-                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/EthernetInterfaces",
-                            "Interface": "bmc.kepler.Managers.EthernetInterfaces",
+                            "Path": "${Statements/PatchMac()/EthernetInterfaces/Path}",
+                            "Interface": "${Statements/PatchMac()/EthernetInterfaces/Interface}",
                             "Name": "SetNetworkConfig",
                             "Params": [
                                 "${ProcessingFlow[1]/Destination/NetMode}",
@@ -1503,7 +1495,8 @@
                             "Path": "${ProcessingFlow[16]/Destination/Path[#INDEX]}",
                             "Interface": "bmc.kepler.Managers.EthernetInterfaces.MgmtPort",
                             "Source": {
-                                "AdaptiveFlag": "${ReqBody/Oem/{{OemIdentifier}}/AdaptivePort[#INDEX]/AdaptiveFlag}"
+                                "AdaptiveFlag": "${ReqBody/Oem/{{OemIdentifier}}/AdaptivePort[#INDEX]/AdaptiveFlag}",
+                                "CurrentGroupId": "${Statements/PatchMac()/GroupId}"
                             },
                             "Foreach": "${ReqBody/Oem/{{OemIdentifier}}/AdaptivePort}",
                             "CallIf": {
@@ -1512,8 +1505,8 @@
                         },
                         {
                             "Type": "Property",
-                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/EthernetInterfaces",
-                            "Interface": "bmc.kepler.Managers.EthernetInterfaces",
+                            "Path": "${Statements/PatchMac()/EthernetInterfaces/Path}",
+                            "Interface": "${Statements/PatchMac()/EthernetInterfaces/Interface}",
                             "Source": {
                                 "IpVersion": "${ReqBody/Oem/{{OemIdentifier}}/IPVersion}",
                                 "NetMode": "${ReqBody/Oem/{{OemIdentifier}}/NetworkPortMode}"
@@ -1521,8 +1514,8 @@
                         },
                         {
                             "Type": "Method",
-                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/EthernetInterfaces/DNS",
-                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.DNS",
+                            "Path": "${Statements/PatchMac()/EthernetInterfacesDNS/Path}",
+                            "Interface": "${Statements/PatchMac()/EthernetInterfacesDNS/Interface}",
                             "Name": "SetDNSAddressOrigin",
                             "Params": [
                                 "${ReqBody/Oem/{{OemIdentifier}}/DNSAddressOrigin}"
@@ -1533,8 +1526,8 @@
                         },
                         {
                             "Type": "Method",
-                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/EthernetInterfaces/DNS",
-                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.DNS",
+                            "Path": "${Statements/PatchMac()/EthernetInterfacesDNS/Path}",
+                            "Interface": "${Statements/PatchMac()/EthernetInterfacesDNS/Interface}",
                             "Name": "SetPrimaryNameServer",
                             "Params": [
                                 "${Statements/GetPrimaryNameServer()}"
@@ -1546,8 +1539,8 @@
                         },
                         {
                             "Type": "Method",
-                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/EthernetInterfaces/DNS",
-                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.DNS",
+                            "Path": "${Statements/PatchMac()/EthernetInterfacesDNS/Path}",
+                            "Interface": "${Statements/PatchMac()/EthernetInterfacesDNS/Interface}",
                             "Name": "SetBackupNameServer",
                             "Params": [
                                 "${Statements/GetBackupNameServer()}"
@@ -1559,8 +1552,8 @@
                         },
                         {
                             "Type": "Method",
-                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/EthernetInterfaces/DNS",
-                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.DNS",
+                            "Path": "${Statements/PatchMac()/EthernetInterfacesDNS/Path}",
+                            "Interface": "${Statements/PatchMac()/EthernetInterfacesDNS/Interface}",
                             "Name": "SetTertiaryNameServer",
                             "Params": [
                                 "${Statements/GetTertiaryNameServer()}"
@@ -1583,9 +1576,9 @@
                         },
                         {
                             "Type": "Method",
-                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/EthernetInterfaces/Ipv6",
-                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.Ipv6",
-                            "Name": "SetDefaultGateway",
+                            "Path": "${Statements/PatchMac()/Ipv6/Path}",
+                            "Interface": "${Statements/PatchMac()/Ipv6/Interface}",
+                            "Name": "${Statements/PatchMac()/Ipv6/SetDefaultGateway}",
                             "Params": [
                                 "${ReqBody/IPv6DefaultGateway}"
                             ],
@@ -1598,8 +1591,8 @@
                         },
                         {
                             "Type": "Property",
-                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/EthernetInterfaces/Ipv4",
-                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.Ipv4",
+                            "Path": "${Statements/PatchMac()/Ipv4/Path}",
+                            "Interface": "${Statements/PatchMac()/Ipv4/Interface}",
                             "Source": {
                                 "IpMode": "${Statements/SetDHCPEnabled()}"
                             },
@@ -1609,10 +1602,10 @@
                         },
                         {
                             "Type": "Property",
-                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/EthernetInterfaces/Ipv6",
-                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.Ipv6",
+                            "Path": "${Statements/PatchMac()/Ipv6/Path}",
+                            "Interface": "${Statements/PatchMac()/Ipv6/Interface}",
                             "Source": {
-                                "IpMode": "${Statements/SetOperatingMode()}"
+                                "${Statements/PatchMac()/Ipv6/IpMode}": "${Statements/SetOperatingMode()}"
                             },
                             "CallIf": {
                                 "${ReqBody/DHCPv6/OperatingMode}": "#WITH"
@@ -1620,16 +1613,16 @@
                         },
                         {
                             "Type": "Property",
-                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/EthernetInterfaces",
-                            "Interface": "bmc.kepler.Managers.EthernetInterfaces",
+                            "Path": "${Statements/PatchMac()/EthernetInterfaces/Path}",
+                            "Interface": "${Statements/PatchMac()/EthernetInterfaces/Interface}",
                             "Destination": {
                                 "IpVersion": "IpVersion"
                             }
                         },
                         {
                             "Type": "Property",
-                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/EthernetInterfaces",
-                            "Interface": "bmc.kepler.Managers.EthernetInterfaces",
+                            "Path": "${Statements/PatchMac()/EthernetInterfaces/Path}",
+                            "Interface": "${Statements/PatchMac()/EthernetInterfaces/Interface}",
                             "Source": {
                                 "IpVersion": "${Statements/SetIpv6Enabled()}"
                             },
@@ -1640,8 +1633,8 @@
                         },
                         {
                             "Type": "Property",
-                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/EthernetInterfaces/Ipv4",
-                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.Ipv4",
+                            "Path": "${Statements/PatchMac()/Ipv4/Path}",
+                            "Interface": "${Statements/PatchMac()/Ipv4/Interface}",
                             "Destination": {
                                 "IpMode": "IpMode"
                             }

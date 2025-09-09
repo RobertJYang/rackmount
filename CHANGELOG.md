@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.132] 2025-09-09
+为多网口需求配适redfish接口
+
 ## [1.90.131] 2025-09-08
 修正对外接口版本号，顺序异常的问题 
 
