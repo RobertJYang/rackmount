@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.138] 2025-09-09
+PowerSupplies资源Schema修改
+
 ## [1.90.137] 2025-09-09
 支持UIRest接口进行网口展示和设置适配
 
