@@ -1,6 +1,100 @@
 {
     "Resources": [
         {
+            "Uri": "/redfish/v1/Chassis/:chassisid/PowerSubsystem/PowerSupplies",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidChassisId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#PowerSupplies.PowerSupplies",
+                        "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/PowerSubsystem/PowerSupplies",
+                        "@odata.type": "#PowerSupply.v1_6_0.PowerSupply",
+                        "Id": "Power Supply",
+                        "Name": "Power Supply",
+                        "Members@odata.count": "${Statements/GetPowerSuppliesCount()}",
+                        "Members": "${Statements/GetPowerSupplies()}"
+                    },
+                    "Statements": {
+                        "IsValidChassisId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_chassis_id(Uri.chassisid)"
+                                }
+                            ]
+                        },
+                        "GetPowerSuppliesCount": {
+                            "Input": "${ProcessingFlow[1]/Destination/OnePowerMembers}",
+                            "Steps": [
+                                {
+                                    "Type": "Count"
+                                }
+                            ]
+                        },
+                        "GetPowerSupplies": {
+                            "Input": "${ProcessingFlow[1]/Destination/OnePowerMembers}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/Expand/OnePower"
+                                },
+                                {
+                                    "Type": "Expand",
+                                    "Formula": "1"
+                                },
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local res = {} for i in pairs(Input) do res[#res + 1] = Input[i].SlotNumber end table.sort(res) return res"
+                                },
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/redfish/v1/Chassis/:chassisid/PowerSubsystem/PowerSupplies/"
+                                },
+                                {
+                                    "Type": "L-Pair",
+                                    "Formula": "@odata.id"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/PowerMgmt",
+                            "Interface": "bmc.kepler.Systems.PowerMgmt.OnePower",
+                            "Destination": {
+                                "Members": "OnePowerMembers"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/Expand/OnePower/bmc/kepler/Systems/1/PowerMgmt/:onepowerid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "SlotNumber": "${ProcessingFlow[1]/Destination/SlotNumber}"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/PowerMgmt/${Uri/onepowerid}",
+                            "Interface": "bmc.kepler.Systems.PowerMgmt.OnePower",
+                            "Destination": {
+                                "SlotNumber": "SlotNumber"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
             "Uri": "/redfish/v1/Chassis/:chassisid/PowerSubsystem/PowerSupplies/:powersuppliesid",
             "Interfaces": [
                 {

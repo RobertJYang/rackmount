@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.133] 2025-09-09
+新增PowerSupplies资源
+
 ## [1.90.132] 2025-09-09
 为多网口需求配适redfish接口
 
