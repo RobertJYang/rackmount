@@ -20,6 +20,8 @@
                                 "IPv6Addresses": "${Statements/GetIPv6Addresses()}"
                             }
                         },
+                        "MultiEthernetInterfaceSupported": "${Statements/IsMultiEthernetInterfaceSupported()}",
+                        "EthernetInterfaceGroups": "${Statements/GetEthernetInterfaceGroups()}",
                         "DNS": {
                             "AddressMode": "${Statements/GetAddressMode()}",
                             "Domain": "${ProcessingFlow[4]/Destination/DomainName}",
@@ -66,11 +68,27 @@
                                 }
                             ]
                         },
+                        "IsMultiEthernetInterfaceSupported": {
+                             "Steps": [
+                                { 
+                                    "Type": "Plugin", 
+                                    "Formula": "orchestrator.network_settings.is_multi_ethernet_interface_supported(ProcessingFlow[9].Destination.group_list)" 
+                                } 
+                            ] 
+                        }, 
+                        "GetEthernetInterfaceGroups": {
+                            "Steps": [ 
+                                { 
+                                    "Type": "Plugin", 
+                                    "Formula": "orchestrator.network_settings.get_ethernet_interface_groups(ProcessingFlow[1].Destination, ProcessingFlow[2].Destination, ProcessingFlow[3].Destination, ProcessingFlow[8].Destination.Port, ProcessingFlow[10].Destination.group_list)"
+                                } 
+                            ] 
+                        },
                         "GetNetworkPort": {
                             "Steps": [
                                 {
                                     "Type": "Plugin",
-                                    "Formula": "orchestrator.network_settings.get_network_port(ProcessingFlow[1].Destination.NetMode, ProcessingFlow[1].Destination.PortId, ProcessingFlow[8].Destination.Port)"
+                                    "Formula": "orchestrator.network_settings.get_network_port(ProcessingFlow[1].Destination.NetMode, ProcessingFlow[1].Destination.PortId, ProcessingFlow[8].Destination.Port， ProcessingFlow[10].Destination.group_list)"
                                 }
                             ]
                         },
@@ -206,6 +224,14 @@
                             "Destination": {
                                 "MinVLANId": "MinVLANId",
                                 "MaxVLANId": "MaxVLANId"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Managers/1/EthernetInterfaces/EthGroup",
+                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.EthGroup",
+                            "Destination": {
+                                "Members": "group_list"
                             }
                         }
                     ]
@@ -387,8 +413,42 @@
                                             },
                                             "PortNumber": {
                                                 "Type": "integer"
+                                            },
+                                            "PortName": {
+                                                "Type": "string"
                                             }
                                         }
+                                    },
+                                    "ManagementNetworkPorts": { 
+                                        "Type": "array", 
+                                        "Items": { 
+                                            "Type": "object", 
+                                            "Properties": { 
+                                                "Type": { 
+                                                    "Type": "string"
+                                                }, 
+                                                "PortNumber": { 
+                                                    "Type": "integer" 
+                                                }, 
+                                                "PortName": {
+                                                     "Type": "string" 
+                                                } 
+                                            } 
+                                        } 
+                                    } 
+                                } 
+                            }, 
+                            "PermanentMACAddress": {
+                                 "Type": "string" 
+                            }, 
+                            "VLAN": {
+                                "Type": "object",
+                                "Properties": {
+                                    "Enabled": {
+                                        "Type": "boolean" 
+                                    }, 
+                                    "VLANId": {
+                                        "Type": "integer"
                                     }
                                 }
                             },
@@ -495,6 +555,22 @@
                         }
                     },
                     "Statements": {
+                        "PatchMac": {
+                            "Steps": [ 
+                                { 
+                                    "Type": "Plugin", 
+                                    "Formula": "orchestrator.multi_patch.patch_eth_info(ReqBody.PermanentMACAddress)" 
+                                } 
+                            ] 
+                        }, 
+                        "PatchNetworkPorts": { 
+                            "Steps": [
+                                { 
+                                    "Type": "Plugin", 
+                                    "Formula": "orchestrator.multi_patch.patch_network_ports(ReqBody.NetworkPort.ManagementNetworkPorts, ReqBody.NetworkPort.Mode)"
+                                } 
+                            ] 
+                        },
                         "IsDNSAddressModeStatic": {
                             "Input": "${ReqBody/DNS/AddressMode}",
                             "Steps": [
@@ -676,7 +752,7 @@
                             "Steps": [
                                 {
                                     "Type": "Plugin",
-                                    "Formula": "orchestrator.network_settings.set_network_config(ReqBody.NetworkPort, ReqBody.NcsiVLAN, ProcessingFlow[21].Destination)"
+                                    "Formula": "orchestrator.network_settings.set_network_config(ReqBody.NetworkPort, ReqBody.NcsiVLAN, ReqBody.VLAN, ProcessingFlow[21].Destination)"
                                 }
                             ]
                         },
@@ -906,16 +982,16 @@
                         },
                         {
                             "Type": "Property",
-                            "Path": "/bmc/kepler/Managers/1/EthernetInterfaces",
-                            "Interface": "bmc.kepler.Managers.EthernetInterfaces",
+                            "Path": "${Statements/PatchMac()/EthernetInterfaces/Path}",
+                            "Interface": "${Statements/PatchMac()/EthernetInterfaces/Interface}",
                             "Source": {
                                 "IpVersion": "${ReqBody/NetworkProtocols/ProtocolMode}"
                             }
                         },
                         {
                             "Type": "Property",
-                            "Path": "/bmc/kepler/Managers/1/EthernetInterfaces/Ipv4",
-                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.Ipv4",
+                            "Path": "${Statements/PatchMac()/Ipv4/Path}",
+                            "Interface": "${Statements/PatchMac()/Ipv4/Interface}",
                             "Source": {
                                 "IpMode": "${ReqBody/NetworkProtocols/IPv4Config/IPAddressMode}"
                             },
@@ -926,8 +1002,8 @@
                         },
                         {
                             "Type": "Method",
-                            "Path": "/bmc/kepler/Managers/1/EthernetInterfaces/Ipv4",
-                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.Ipv4",
+                            "Path": "${Statements/PatchMac()/Ipv4/Path}",
+                            "Interface": "${Statements/PatchMac()/Ipv4/Interface}",
                             "Name": "SetIpMaskGateway",
                             "Params": [
                                 "${Statements/IPAddress()}",
@@ -942,8 +1018,8 @@
                         },
                         {
                             "Type": "Property",
-                            "Path": "/bmc/kepler/Managers/1/EthernetInterfaces/Ipv6",
-                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.Ipv6",
+                            "Path": "${Statements/PatchMac()/Ipv6/Path}",
+                            "Interface": "${Statements/PatchMac()/Ipv6/Interface}",
                             "Source": {
                                 "IpMode": "${ReqBody/NetworkProtocols/IPv6Config/IPv6Addresses[1]/IPAddressMode}"
                             },
@@ -954,18 +1030,18 @@
                         },
                         {
                             "Type": "Property",
-                            "Path": "/bmc/kepler/Managers/1/EthernetInterfaces/Ipv6",
-                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.Ipv6",
+                            "Path": "${Statements/PatchMac()/Ipv6/Path}",
+                            "Interface": "${Statements/PatchMac()/Ipv6/Interface}",
                             "Destination": {
-                                "IpAddr": "IpAddr",
+                                "${Statements/PatchMac()/Ipv6/IpAddr}": "IpAddr",
                                 "PrefixLength": "PrefixLength",
-                                "DefaultGateway": "DefaultGateway"
+                                "${Statements/PatchMac()/Ipv6/DefaultGateway}": "DefaultGateway"
                             }
                         },
                         {
                             "Type": "Method",
-                            "Path": "/bmc/kepler/Managers/1/EthernetInterfaces/Ipv6",
-                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.Ipv6",
+                            "Path": "${Statements/PatchMac()/Ipv6/Path}",
+                            "Interface": "${Statements/PatchMac()/Ipv6/Interface}",
                             "Name": "SetIpv6PrefixGateway",
                             "Params": [
                                 "${Statements/IPv6IPAddress()}",
@@ -980,8 +1056,8 @@
                         },
                         {
                             "Type": "Method",
-                            "Path": "/bmc/kepler/Managers/1/EthernetInterfaces",
-                            "Interface": "bmc.kepler.Managers.EthernetInterfaces",
+                            "Path": "${Statements/PatchMac()/EthernetInterfaces/Path}",
+                            "Interface": "${Statements/PatchMac()/EthernetInterfaces/Interface}",
                             "Name": "SetVLANConfig",
                             "Params": [
                                 "${Statements/SetDedicatedVLAN()[1]}",
@@ -994,19 +1070,19 @@
                         },
                         {
                             "Type": "Property",
-                            "Path": "/bmc/kepler/Managers/1/EthernetInterfaces",
-                            "Interface": "bmc.kepler.Managers.EthernetInterfaces",
+                            "Path": "${Statements/PatchMac()/EthernetInterfaces/Path}",
+                            "Interface": "${Statements/PatchMac()/EthernetInterfaces/Interface}",
                             "Destination": {
                                 "NetMode": "NetMode",
-                                "PortId": "PortId",
-                                "VLANEnable": "VLANEnable",
+                                "${Statements/PatchMac()/EthernetInterfaces/PortId}": "PortId",
+                                "${Statements/PatchMac()/EthernetInterfaces/VLANEnable}": "VLANEnable",
                                 "VLANId": "VLANId"
                             }
                         },
                         {
                             "Type": "Method",
-                            "Path": "/bmc/kepler/Managers/1/EthernetInterfaces",
-                            "Interface": "bmc.kepler.Managers.EthernetInterfaces",
+                            "Path": "${Statements/PatchMac()/EthernetInterfaces/Path}",
+                            "Interface": "${Statements/PatchMac()/EthernetInterfaces/Interface}",
                             "Name": "SetNetworkConfig",
                             "Params": [
                                 "${Statements/SetNetworkConfig()[1]}",
@@ -1254,6 +1330,24 @@
                             "CallIf": {
                                 "${ReqBody/NetworkPort/Members/Dedicated}": "#WITH",
                                 "${Statements/IsDedicatedPortNull()}": true
+                            }
+                        }, 
+                        { 
+                            "Type": "Method", 
+                            "Path": "${Statements/PatchNetworkPorts()[#INDEX]/path}", 
+                            "Interface": "${Statements/PatchNetworkPorts()[#INDEX]/interface}", 
+                            "Name": "SetNetworkConfig", 
+                            "Params": [
+                                "${Statements/PatchNetworkPorts()[#INDEX]/NetworoConfig/mode}", 
+                                "${Statements/PatchNetworkPorts()[#INDEX]/NetworoConfig/portId}",
+                                "${Statements/PatchNetworkPorts()[#INDEX]/NetworoConfig/vlanEnable}", 
+                                "${Statements/PatchNetworkPorts()[#INDEX]/NetworoConfig/vlanId}" 
+                            ], 
+                            "Foreach": "${Statements/PatchNetworkPorts()}", 
+                            "CallIf": { 
+                                "${ReqBody/PermanentMACAddress}": "#WITHOUT", 
+                                "${ReqBody/NetworkPort/Mode}": "#WITH", 
+                                "${ReqBody/NetworkPort/ManagementNetworkPorts}": "#WITH"
                             }
                         }
                     ]
