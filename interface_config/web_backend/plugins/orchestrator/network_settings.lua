@@ -97,6 +97,14 @@ local function handler_network_port(ports, port_id, active_port_id, management_n
             management_network_port.PortName = "Eth" .. tostring(value.EthId) 
             table.insert(management_network_ports, management_network_port)   
         end 
+
+        if value.Type == 'Dedicated' then
+            if value.Silkscreen == 'Mgmt' then
+                member.PortName = 'Mgmt'
+            else 
+                member.PortName = 'Port' .. value.DevicePortId .. '(' .. value.Silkscreen .. ')'
+            end 
+        end 
         
         if value.Id == active_port_id then 
             local management_egroup_network_port = {} 
