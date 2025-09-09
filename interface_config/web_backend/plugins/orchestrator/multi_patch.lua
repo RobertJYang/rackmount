@@ -171,18 +171,23 @@ function m.patch_eth_info(mac_id)
     local mdb_path = "/bmc/kepler/Managers/1/EthernetInterfaces"
     local interface_name = "bmc.kepler.Managers.EthernetInterfaces"
     if mac_id == nil then
-        patch_mac_to_eth(mdb, bus, mdb_path, interface_name, mac_id)
+        mdb_setting.IsValidId = true
+        mdb_setting.GroupId = 0
+        mdb_setting.EthernetInterfaces.Path = mdb_path
+        mdb_setting.EthernetInterfaces.Interface = "bmc.kepler.Managers.EthernetInterfaces"
+        mdb_setting.Ipv4.Path = mdb_path .. "/Ipv4"
+        mdb_setting.Ipv4.Interface = "bmc.kepler.Managers.EthernetInterfaces.Ipv4"
+        mdb_setting.Ipv6.Path = mdb_path .. "/Ipv6"
+        mdb_setting.Ipv6.Interface = "bmc.kepler.Managers.EthernetInterfaces.Ipv6"
         return mdb_setting
     end
 
     -- 检查是否符合旧情况：符合Interfaces的Mac 
     if patch_mac_to_eth(mdb, bus, mdb_path, interface_name, mac_id) then
-        log:notice("[multi_patch] web json = %s", json.encode(mdb_setting))
         return mdb_setting
     end 
     -- 检查是否符合组信息挂载在EthGroup子目录下的情况
     if patch_mac_to_ethgroup(mdb, bus, mdb_path, "bmc.kepler.Managers.EthernetInterfaces.EthGroup", mac_id) then
-        log:notice("[multi_patch] web group json = %s", json.encode(mdb_setting))
         return mdb_setting
     end
     mdb_setting.IsValidId = false
