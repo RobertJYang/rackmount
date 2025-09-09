@@ -131,8 +131,7 @@ local status_map <const> = {
 
 local rebuild_state_switch <const> = {
     [0] = "DoneOrNotRebuilt",
-    [1] = "DoneOrNotRebuilt",
-    [2] = "Rebuilding"
+    [1] = "Rebuilding"
 }
 
 local patrol_state_switch <const> = {

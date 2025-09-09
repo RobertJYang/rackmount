@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.139] 2025-09-09
+修复重构状态硬盘RebuildState信息显示
+
 ## [1.90.138] 2025-09-09
 PowerSupplies资源Schema修改
 
