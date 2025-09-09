@@ -434,8 +434,35 @@ function m.get_location_indicator_state(firmware_status, predictive_failure, in_
     end
 end
 
-function m.get_span_name(Id)
-    return string.format('Span%s', (Id >= 0x8000) and (Id - 0x8000) or Id)
+local function get_volume_span_table(volume_paths)
+    local res = {}
+    for _,volume_path in pairs(volume_paths) do
+        local volume_obj = mdb.get_object(bus, volume_path, VOLUME_INTERFACE)
+        local cur_volume_id = volume_obj.Id
+        local ref_disk_array_list = {}
+        for _,v in pairs(volume_obj.RefDiskArrayList) do
+            table.insert(ref_disk_array_list, v)
+        end
+        local real_ref_disk_array_list = get_real_spans(ref_disk_array_list)
+
+        local item = {}
+        item["volume_id"] = cur_volume_id
+        item["disk_array"] = real_ref_disk_array_list
+        table.insert(res, item)
+    end
+    return res
+end
+
+function m.get_span_name(disk_array_id, volume_paths)
+    local volume_disk_array_table = get_volume_span_table(volume_paths)
+    for _, item in ipairs(volume_disk_array_table) do
+        local disk_array = item.disk_array
+        for i, cur_disk_array_id in pairs(disk_array) do
+            if disk_array_id == cur_disk_array_id then
+                return string.format("Span%s", i - 1)
+            end
+        end
+    end
 end
 
 function m.get_span_number(ref_disk_array_list)
