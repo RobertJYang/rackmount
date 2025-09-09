@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.136] 2025-09-09
+mib文件集合资源的主键添加取值范围
+
 ## [1.90.135] 2025-09-09
 支持UIRest接口进行网口展示和设置适配
 
