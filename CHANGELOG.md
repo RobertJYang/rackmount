@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.141] 2025-09-09
+修复单转子风扇传感器Name字段问题
+
 ## [1.90.140] 2025-09-09
 修复单网口场景修改ip失败问题
 

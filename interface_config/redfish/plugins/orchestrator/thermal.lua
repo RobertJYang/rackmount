@@ -297,7 +297,7 @@ local function get_fan_obj(sensor_name, thermal_fans)
 end
 
 local function get_fan_name(sensor_name)
-    local _, fan_index, isDouble = string.match(sensor_name, '(FAN)(%d+)[ _]([FR])[ _]')
+    local _, fan_index, isDouble = string.match(sensor_name, '(FAN)(%d+)[%s_]?([FR]?)[%s_]?')
     if isDouble == 'F' then
         return string.format('Fan%s%s', fan_index, ' Front')
     elseif isDouble == 'R' then
@@ -318,7 +318,7 @@ local function get_fan_reading(sensor_name, fan_obj)
         else
             return fan_obj.FrontSpeed
         end
-    elseif string.find(name, 'Rear') then
+    else
         if fan_obj.RearPresence == 0 then
             return cjson.null
         else
@@ -372,7 +372,7 @@ local function get_speed_ratio(sensor_obj, thermal_fan_obj)
         else
             return 0
         end
-    elseif string.find(name, 'Rear') then
+    else
         if thermal_fan_obj.RearMaxSpeed > 0 then
             return thermal_fan_obj.RearSpeed * 100 // thermal_fan_obj.RearMaxSpeed
         else
