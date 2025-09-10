@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.143] 2025-09-10
+电源版本信息格式优化
+
 ## [1.90.142] 2025-09-10
 修复mib文件中信息和电源告警信息不一致
 
