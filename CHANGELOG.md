@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.142] 2025-09-10
+修复mib文件中信息和电源告警信息不一致
+
 ## [1.90.141] 2025-09-09
 修复单转子风扇传感器Name字段问题
 
