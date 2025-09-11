@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.150] 2025-09-12
+修复电源状态属性查询为null
+
 ## [1.90.149] 2025-09-12
 mib文件集合资源的主键添加取值范围
 
