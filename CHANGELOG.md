@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.146] 2025-09-11
+电源版本信息格式优化
+
 ## [1.90.145] 2025-09-11
 修复MibBrowser与smidump工具编译mib文件问题
 
