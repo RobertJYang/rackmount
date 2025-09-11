@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.145] 2025-09-11
+修复MibBrowser与smidump工具编译mib文件问题
+
 ## [1.90.144] 2025-09-10
 支持基础安全能力
 
