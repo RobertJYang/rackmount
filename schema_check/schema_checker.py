@@ -90,8 +90,3 @@ class SchemaChecker:
         else:
             print('映射器配置检查失败, 构建终止')
             raise Exception("build failed, because errors are found in Data mapping files")
-
-
-if __name__ == "__main__":
-    wk = SchemaChecker()
-    wk.check()

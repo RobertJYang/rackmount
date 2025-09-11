@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.147] 2025-09-11
+cleancode整改
+
 ## [1.90.146] 2025-09-11
 电源版本信息格式优化
 
