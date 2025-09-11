@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.144] 2025-09-10
+支持基础安全能力
+
 ## [1.90.143] 2025-09-10
 电源版本信息格式优化
 
