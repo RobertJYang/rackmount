@@ -104,7 +104,9 @@ local function handler_network_port(ports, port_id, active_port_id, management_n
             else 
                 member.PortName = 'Port' .. value.DevicePortId .. '(' .. value.Silkscreen .. ')'
             end 
-        end 
+        else
+            member.PortName = 'Port' ..  tostring(value.DevicePortId) 
+        end
         
         if value.Id == active_port_id then 
             local management_egroup_network_port = {} 
@@ -115,8 +117,11 @@ local function handler_network_port(ports, port_id, active_port_id, management_n
         end 
         member.PortNumber = port_number 
         member.LinkStatus = value.LinkStatus 
-        member.AdaptiveFlag = value.AdaptiveFlag 
-        members[value.Type][#members[value.Type] + 1] = member   
+        member.AdaptiveFlag = value.AdaptiveFlag
+        local type = type_switch_table.mdb_to_web[value.Type]
+        if type then
+            members[type][#members[type] + 1] = member
+        end
     end
 end
 
@@ -186,15 +191,21 @@ local function process_network_port(value, port_id, management_network_ports, ne
             else 
                 member.PortName = 'Port' .. value.DevicePortId .. '(' .. value.Silkscreen .. ')'
             end 
+        else
+            member.PortName = 'Port' ..  tostring(value.DevicePortId) 
         end 
         management_network_port.PortNumber = port_number
         management_network_port.Type = value.Type
         management_network_port.PortName = "Eth" .. tostring(value.EthId)
         table.insert(management_network_ports, management_network_port)
         
-        member.PortNumber = port_number member.LinkStatus = value.LinkStatus
+        member.PortNumber = port_number 
+        member.LinkStatus = value.LinkStatus
         member.AdaptiveFlag = value.AdaptiveFlag
-        members[value.Type][#members[value.Type] + 1] = member
+        local type = type_switch_table.mdb_to_web[value.Type]
+        if type then
+            members[type][#members[type] + 1] = member
+        end
         table.insert(network_port_members, members)
     end
 end
@@ -276,19 +287,15 @@ function m.get_ethernet_interface_groups(eth_obj, ipv4_obj, ipv6_obj, ports, gro
     local ethernet_interface_groups = {}
     local management_interface_network_ports = {}
     local network_port_interface_members = {} 
-    for _, value in ipairs(ports) do
-        process_network_port(value, eth_obj.PortId, management_interface_network_ports, network_port_interface_members)
-    end
-
-    local ethernet_interface_group = get_ethernet_interface_group(eth_obj, ipv4_obj, ipv6_obj,
-    management_interface_network_ports, network_port_interface_members)
-    table.insert(ethernet_interface_groups, ethernet_interface_group)
+    local multi_ethernet_interface_supported = false
+  
     for _, group_path in ipairs(group_paths) do
         local ok, ethGroup_obj = pcall(mdb.get_object, bus, group_path, 
         'bmc.kepler.Managers.EthernetInterfaces.EthGroup')
         local management_network_ports = {}
         local network_port_members = {}
         if ok and ethGroup_obj.OutType == 2 then
+            multi_ethernet_interface_supported = true
             local active_port_id = ethGroup_obj.ActivePortId
             for _, value in ipairs(ports) do
                 process_network_port(value, active_port_id, management_network_ports, network_port_members)
@@ -299,7 +306,18 @@ function m.get_ethernet_interface_groups(eth_obj, ipv4_obj, ipv6_obj, ports, gro
         end
     end
 
-    return ethernet_interface_groups 
+    if multi_ethernet_interface_supported then
+        for _, value in ipairs(ports) do
+            process_network_port(value, eth_obj.PortId, management_interface_network_ports, 
+            network_port_interface_members)
+        end
+
+        local ethernet_interface_group = get_ethernet_interface_group(eth_obj, ipv4_obj, ipv6_obj,
+        management_interface_network_ports, network_port_interface_members)
+        table.insert(ethernet_interface_groups, ethernet_interface_group)
+    end
+
+    return ethernet_interface_groups
 end
 
 function m.set_dedicated_vlan(enabled, vlan_id)
