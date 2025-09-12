@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.148] 2025-09-11
+PowerSupplies资源Members下的chassisid未传参
+
 ## [1.90.147] 2025-09-11
 cleancode整改
 
