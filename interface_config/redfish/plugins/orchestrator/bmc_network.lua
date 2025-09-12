@@ -244,6 +244,10 @@ function m.check_dns_mode(is_name_servers, id)
 end
 
 function m.check_dns_addr_and_mode(name_servers_info, static_name_servers_info, is_name_servers, id)
+    -- 请求体未传入NameServers和StaticNameServers同时为空，不执行后续操作
+    if name_servers_info == nil and static_name_servers_info == nil then
+        return false
+    end
     if m.check_name_servers(name_servers_info, static_name_servers_info) == false then
         local err
         if is_name_servers then
