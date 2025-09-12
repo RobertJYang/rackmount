@@ -6,7 +6,7 @@ local m = {}
 local mdb_setting = {
     IsValidId = false,
     GroupId = 0,
-    LinkStatus = "LinkDown",
+    LinkStatus = "UnConnected",
     MgmtPortNumber = 255,
     MgmtType = cjson.null,
     NegotiatedSpeedMbps = 0,
@@ -66,7 +66,7 @@ end
 
 -- 获取最外围的LinkStatus
 local function set_link_state(mdb, bus, mdb_path, port_id)
-    mdb_setting.LinkStatus = "LinkDown"
+    mdb_setting.LinkStatus = "UnConnected"
     mdb_setting.MgmtPortNumber = 255
     mdb_setting.MgmtType = cjson.null
     mdb_setting.NegotiatedSpeedMbps = 0
@@ -76,7 +76,7 @@ local function set_link_state(mdb, bus, mdb_path, port_id)
     local link_obj = get_netinterface_object(mdb, bus,
         mdb_path .. "/" .. port_id, "bmc.kepler.Managers.EthernetInterfaces.MgmtPort")
     if link_obj ~= nil and link_obj.LinkStatus == "Connected" then
-        mdb_setting.LinkStatus = "LinkUp"
+        mdb_setting.LinkStatus = link_obj.LinkStatus
         mdb_setting.MgmtType = link_obj.Type
         mdb_setting.MgmtPortNumber = link_obj.DevicePortId
         mdb_setting.NegotiatedSpeedMbps = link_obj.NegotiatedSpeedMbps
@@ -176,7 +176,7 @@ function m.patch_eth_info(manager_id, eth_id)
     
     local m_path = "/bmc/kepler/Managers/" .. manager_id .. "/EthernetInterfaces"
 
-    log:notice("[PATCH MAC] mdb_path = %s, mac = %s", m_path, mac_id)
+    log:debug("[PATCH MAC] mdb_path = %s, mac = %s", m_path, mac_id)
 
     -- 检查是否符合组信息挂载在EthernetInterfaces下的情况
     if patch_mac_to_eth(mdb, bus, m_path, "bmc.kepler.Managers.EthernetInterfaces", mac_id) then
@@ -212,18 +212,18 @@ end
 
 function m.get_odata(manager_id)
     local odatas = {
-        count = 0,
-        odatas = {}
+        Count = 0,
+        Odatas = {}
     }
     local m_path = "/bmc/kepler/Managers/" .. manager_id .. "/EthernetInterfaces"
-    log:notice("[Get Manage Mac]")
+    log:debug("[Get Manage Mac]")
     local ethinterface_obj = get_netinterface_object(mdb, bus, m_path, "bmc.kepler.Managers.EthernetInterfaces")
     if ethinterface_obj ~= nil then
-        odatas.count = odatas.count + 1
+        odatas.Count = odatas.Count + 1
         local mac_str = string.gsub(ethinterface_obj.Mac, ':', '')
         local odata = {}
         odata["@odata.id"] = "/redfish/v1/Managers/1/EthernetInterfaces/" .. mac_str
-        table.insert(odatas.odatas, odata)
+        table.insert(odatas.Odatas, odata)
     end
 
     local ok, rsp = pcall(mdb_service.get_sub_paths, bus, m_path .. "/EthGroup",
@@ -240,11 +240,11 @@ function m.get_odata(manager_id)
         local ethgroup_obj = get_netinterface_object(mdb, bus, sub_path,
             "bmc.kepler.Managers.EthernetInterfaces.EthGroup")
         if ethgroup_obj ~= nil and ethgroup_obj.OutType == 2 then
-            odatas.count = odatas.count + 1
+            odatas.Count = odatas.Count + 1
             local mac_str = string.gsub(ethgroup_obj.Mac, ':', '')
             local odata = {}
             odata["@odata.id"] = "/redfish/v1/Managers/1/EthernetInterfaces/" .. mac_str
-            table.insert(odatas.odatas, odata)
+            table.insert(odatas.Odatas, odata)
         end
     end
 

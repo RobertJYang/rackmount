@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.158] 2025-09-13
+修复客户仓redfish接口报500的问题
+
 ## [1.90.157] 2025-09-13
 修复powerstatic snmp接口访问不通的问题
 
@@ -35,7 +38,6 @@ cleancode整改
 
 ## [1.90.146] 2025-09-11
 电源版本信息格式优化
-
 
 ## [1.90.145] 2025-09-11
 修复MibBrowser与smidump工具编译mib文件问题
