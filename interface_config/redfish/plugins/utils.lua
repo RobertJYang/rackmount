@@ -138,7 +138,7 @@ function m.get_status(health, state, is_oem)
 end
 
 function m.get_associated_resource(protocol, resource_id)
-    if protocol ~= 6 or resource_id == 0 then
+    if protocol ~= 6 then
         return null
     end
 

@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.151] 2025-09-12
+CPU物理、逻辑ID兼容适配
+
 ## [1.90.150] 2025-09-12
 修复电源状态属性查询为null
 
