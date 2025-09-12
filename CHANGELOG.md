@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.149] 2025-09-12
+mib文件集合资源的主键添加取值范围
+
 ## [1.90.148] 2025-09-11
 PowerSupplies资源Members下的chassisid未传参
 
