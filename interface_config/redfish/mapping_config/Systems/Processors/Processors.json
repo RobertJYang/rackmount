@@ -1057,7 +1057,7 @@
                                 },
                                 {
                                     "Type": "Script",
-                                    "Formula": "local pcie_devices = cjson.json_object_new_array() for i in pairs(Input) do if Input[i].LaneOwner + 1 == tonumber(Uri.processorid) then pcie_devices[#pcie_devices + 1] = Input[i] end end return pcie_devices"
+                                    "Formula": "local pcie_devices = cjson.json_object_new_array() for i in pairs(Input) do if (Input[i].LaneOwner == ProcessingFlow[5].Destination.LogicalId) or (Input[i].LaneOwner == 0xfd and ProcessingFlow[5].Destination.LogicalId <= 1) or (Input[i].LaneOwner == 0xfc and ProcessingFlow[5].Destination.LogicalId <= 3) then pcie_devices[#pcie_devices + 1] = Input[i] end end return pcie_devices"
                                 },
                                 {
                                     "Type": "Script",
@@ -1132,12 +1132,19 @@
                                 }
                             ]
                         },
-                        "GetPhysicalId": {
-                            "Input": "${Uri/processorid}",
+                        "GetSystemId": {
                             "Steps": [
                                 {
                                     "Type": "Script",
-                                    "Formula": "return tonumber(Input)"
+                                    "Formula": "return tonumber(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "GetProcesserName": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if string.match(Uri.processorid, '%d+') then return 'CPU' .. Uri.processorid end"
                                 }
                             ]
                         }
@@ -1173,9 +1180,10 @@
                             "Interface": "bmc.kepler.Mdb",
                             "Name": "GetPath",
                             "Params": [
-                                "bmc.kepler.Systems.Processor.CPU",
+                                "bmc.kepler.Systems.Processor",
                                 {
-                                    "PhysicalId": "${Statements/GetPhysicalId()}"
+                                    "SystemId": "${Statements/GetSystemId()}",
+                                    "Name": "${Statements/GetProcesserName()}"
                                 },
                                 false
                             ],
