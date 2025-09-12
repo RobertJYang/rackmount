@@ -1,5 +1,9 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+
+## [1.90.152] 2025-09-12
+修复设置功耗封顶权限问题
+
 ## [1.90.151] 2025-09-12
 CPU物理、逻辑ID兼容适配
 
@@ -17,6 +21,7 @@ cleancode整改
 
 ## [1.90.146] 2025-09-11
 电源版本信息格式优化
+
 
 ## [1.90.145] 2025-09-11
 修复MibBrowser与smidump工具编译mib文件问题

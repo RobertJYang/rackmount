@@ -55,7 +55,9 @@ function m.set_power_limit_value(limit_value, current_limit_enable)
         local err, _ = bus:pcall(MDB_SERVICE, MDB_PATH, MDB_INTERFACE, 'SetPowerLimitValue', 'a{ss}u',
         context.get_context() or context.new(), limit_value)
         if err then
-            err.params[2] = 'PowerControl/0/PowerLimit/LimitInWatts'
+            if err.name == "PropertyValueNotInList" then
+                err.params[2] = 'PowerControl/0/PowerLimit/LimitInWatts'
+            end
             err.RelatedProperties = { '#/PowerControl/0/PowerLimit/LimitInWatts' }
             error(err)
         end
