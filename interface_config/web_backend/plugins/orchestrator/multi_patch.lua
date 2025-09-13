@@ -138,7 +138,8 @@ local function patch_mac_to_ethgroup(mdb, bus, mdb_path, interface_name, mac_id)
                 mdb_setting.Ipv4.Interface = "bmc.kepler.Managers.EthernetInterfaces.EthGroup"
                 mdb_setting.Ipv6.Path = sub_path 
                 mdb_setting.Ipv6.Interface = "bmc.kepler.Managers.EthernetInterfaces.EthGroup"
-                mdb_setting.Ipv6.IpMode = "Ipv6Mode" mdb_setting.Ipv6.IpAddr = "Ipv6Addr"
+                mdb_setting.Ipv6.IpMode = "Ipv6Mode" 
+                mdb_setting.Ipv6.IpAddr = "Ipv6Addr"
                 mdb_setting.Ipv6.DefaultGateway = "Ipv6DefaultGateway"
                 mdb_setting.Ipv6.SetIpAddr = "SetIpv6Addr"
                 mdb_setting.Ipv6.SetDefaultGateway = "SetIpv6DefaultGateway"
