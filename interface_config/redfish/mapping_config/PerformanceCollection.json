@@ -36,6 +36,7 @@
                         "InletTemperatureCelsius": "${Statements/GetInletTemperatureCelsius()}",
                         "PartitionLists": "${Statements/GetPartitions()}",
                         "Processors": "${Statements/GetProcessors()}",
+                        "Systems": "${Statements/GetSystems()}",
                         "OpticalModule": "${Statements/GetOpticalModule()}"
                     },
                     "Statements": {
@@ -115,6 +116,18 @@
                                 {
                                     "Type": "Prefix-Add",
                                     "Formula": "/PerformanceCollection/Expand/DiskUsage/OnlyType"
+                                },
+                                {
+                                    "Type": "Expand"
+                                }
+                            ]
+                        },
+                        "GetSystems": {
+                            "Input": "${ProcessingFlow[1]/Destination/RecipientAddresses}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/PerformanceCollection/UsagePercent"
                                 },
                                 {
                                     "Type": "Expand"
@@ -695,6 +708,55 @@
                             "Interface": "bmc.kepler.Systems.OpticalModule.BiasCurrent",
                             "Destination": {
                                 "TXBiasCurrentMilliAmps": "TXBiasCurrentMilliAmps"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/PerformanceCollection/UsagePercent/bmc/kepler/Systems/:systemid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "@odata.id": "/redfish/v1/Systems/${Uri/systemid}",
+                        "CPUUsagePercent": "${Statements/GetCPUUsagePercent()}",
+                        "MemoryUsagePercent": "${Statements/GetMemoryUsagePercent()}"
+                    },
+                    "Statements": {
+                        "GetCPUUsagePercent": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local val = ProcessingFlow[1].Destination.BandwidthPercent if val >= 0 and val <= 100 then return val else return nil end"
+                                }
+                            ]
+                        },
+                        "GetMemoryUsagePercent": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local val = ProcessingFlow[2].Destination.BandwidthPercent if val >= 0 and val <= 100 then return val else return nil end"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/Processors/CPU",
+                            "Interface": "bmc.kepler.Systems.Processor.ProcessorMetrics",
+                            "Destination": {
+                                "BandwidthPercent": "BandwidthPercent"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/Memory",
+                            "Interface": "bmc.kepler.Systems.Memory.MemoryMetrics",
+                            "Destination": {
+                                "BandwidthPercent": "BandwidthPercent"
                             }
                         }
                     ]

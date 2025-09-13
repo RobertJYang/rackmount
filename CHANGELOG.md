@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.162] 2025-09-15
+PerformanceCollection资源汇聚接口新增内存、CPU使用率
+
 ## [1.90.161] 2025-09-15
 修复MetricReport资源odata.id字段显示问题
 
