@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.155] 2025-09-12
+修复redfish查询SP333网卡连接状态显示错误问题
+
 ## [1.90.154] 2025-09-13
 新增记录操作日志的web_rest接口
 
