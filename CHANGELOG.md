@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.159] 2025-09-13
+修复PATCH EthernetInterfaces传入空请求体时报错问题
+
 ## [1.90.158] 2025-09-13
 修复客户仓redfish接口报500的问题
 
