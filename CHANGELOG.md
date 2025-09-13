@@ -1,5 +1,7 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.153] 2025-09-12
+修复不同接口显示span不一致问题
 
 ## [1.90.152] 2025-09-12
 修复设置功耗封顶权限问题
