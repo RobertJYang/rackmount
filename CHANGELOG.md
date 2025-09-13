@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.157] 2025-09-13
+修复powerstatic snmp接口访问不通的问题
+
 ## [1.90.156] 2025-09-13
 修复web接口网口设置适配
 
