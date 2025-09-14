@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.169] 2025-09-16
+支持可观测功能裁剪后不显示前端页面
+
 ## [1.90.168] 2025-09-15
 变更Snmp trap上报EventFormatType类型
 
