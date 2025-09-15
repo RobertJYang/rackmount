@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.163] 2025-09-15
+cleancode整改
+
 ## [1.90.162] 2025-09-15
 PerformanceCollection资源汇聚接口新增内存、CPU使用率
 
