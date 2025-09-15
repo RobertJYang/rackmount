@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.161] 2025-09-15
+修复MetricReport资源odata.id字段显示问题
+
 ## [1.90.160] 2025-09-14
 修复安全子系统mib编译告警问题
 
