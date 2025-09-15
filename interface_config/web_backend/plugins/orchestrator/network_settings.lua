@@ -49,7 +49,7 @@ function m.get_ipv6_addresses(eth_obj, ipv6_obj)
         ipv6_addresses[#ipv6_addresses + 1] = {
             IPAddress = format_addr.addr,
             IPAddressMode = 'LinkLocal',
-            PrefixLength = format_addr.prefix
+            PrefixLength = tonumber(format_addr.prefix)
         }
     end
     local slaac_list = eth_obj.SLAACAddressList
@@ -58,7 +58,7 @@ function m.get_ipv6_addresses(eth_obj, ipv6_obj)
         ipv6_addresses[#ipv6_addresses + 1] = {
             IPAddress = format_slaac_addr.addr,
             IPAddressMode = 'SLAAC',
-            PrefixLength = format_slaac_addr.prefix
+            PrefixLength = tonumber(format_slaac_addr.prefix)
         }
     end
     return ipv6_addresses

@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.166] 2025-09-15
+修复webrest接口查询的newwork信息，PrefixLength的返回类型错误，为str，预期为number
+
 ## [1.90.165] 2025-09-15
 OperatingSpeedsMHz字段修改为OperatingSpeedMHz
 
