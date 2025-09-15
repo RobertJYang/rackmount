@@ -804,6 +804,23 @@
                                     "Formula": "orchestrator.fructrl.get_systemid(ReqBody.SystemId)"
                                 }
                             ]
+                        },
+                        "GetMultiHostTypeSupported": {
+                            "Input": "${ProcessingFlow[8]/Destination/HostType}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "Multihost",
+                                            "To": true
+                                        },
+                                        {
+                                            "To": false
+                                        }
+                                    ]
+                                }
+                            ]
                         }
                     },
                     "ProcessingFlow": [
@@ -858,8 +875,7 @@
                             "Interface":"bmc.kepler.Systems.FruCtrl",
                             "Foreach":"${Statements/GetFruPathList()}",
                             "Source":{
-                                "PanelPowerButtonEnabled": "${Statements/GetPanelPowerButtonEnabled()}",
-                                "PowerOnStrategy": "${ReqBody/PowerOnStrategy}"
+                                "PanelPowerButtonEnabled": "${Statements/GetPanelPowerButtonEnabled()}"
                             }
                         },
                         {
@@ -870,6 +886,36 @@
                             "Source": {
                                 "Mode": "${ReqBody/PowerRestoreDelay/Mode}",
                                 "Seconds": "${ReqBody/PowerRestoreDelay/Seconds}"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/Multihost",
+                            "Interface": "bmc.kepler.Managers.Multihost",
+                            "Destination": {
+                                "HostType": "HostType"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${Statements/GetFruPathList()[#INDEX]}",
+                            "Interface": "bmc.kepler.Systems.FruCtrl",
+                            "Source": {
+                                "PowerOnStrategy": "${ReqBody/PowerOnStrategy}"
+                            },
+                            "CallIf": {
+                                "${Statements/GetMultiHostTypeSupported()}": false
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Chassis/1/FruCtrl",
+                            "Interface": "bmc.kepler.Chassis.FruCtrl",
+                            "Source": {
+                                "PowerOnStrategy": "${ReqBody/PowerOnStrategy}"
+                            },
+                            "CallIf": {
+                                "${Statements/GetMultiHostTypeSupported()}": true
                             }
                         }
                     ]
