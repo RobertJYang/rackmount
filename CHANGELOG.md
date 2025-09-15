@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.167] 2025-09-15
+整改mib文件主键范围
+
 ## [1.90.166] 2025-09-15
 修复webrest接口查询的newwork信息，PrefixLength的返回类型错误，为str，预期为number
 
