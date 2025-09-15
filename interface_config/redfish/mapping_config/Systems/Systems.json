@@ -593,6 +593,23 @@
                                     ]
                                 }
                             ]
+                        },
+                        "GetMultiHostTypeSupported": {
+                            "Input": "${ProcessingFlow[26]/Destination/HostType}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "Multihost",
+                                            "To": true
+                                        },
+                                        {
+                                            "To": false
+                                        }
+                                    ]
+                                }
+                            ]
                         }
                     },
                     "ProcessingFlow": [
@@ -850,29 +867,6 @@
                         {
                             "Type": "Property",
                             "Path": "${ProcessingFlow[2]/Destination/FruCtrlList[1]}",
-                            "Interface": "bmc.kepler.Systems.FruCtrl",
-                            "Source": {
-                                "PowerOnStrategy": "${Statements/SetPowerRestorePolicy()}"
-                            },
-                            "CallIf": {
-                                "${ReqBody/PowerRestorePolicy}": "#WITH"
-                            }
-                        },
-                        {
-                            "Type": "Property",
-                            "Path": "${ProcessingFlow[2]/Destination/FruCtrlList[1]}",
-                            "Interface": "bmc.kepler.Systems.FruCtrl",
-                            "Source": {
-                                "PowerOnStrategy": "${Statements/PowerOnStrategy()}"
-                            },
-                            "CallIf": {
-                                "${ReqBody/Oem/{{OemIdentifier}}/PowerOnStrategy}": "#WITH",
-                                "${ReqBody/PowerRestorePolicy}": "#WITHOUT"
-                            }
-                        },
-                        {
-                            "Type": "Property",
-                            "Path": "${ProcessingFlow[2]/Destination/FruCtrlList[1]}",
                             "Interface": "bmc.kepler.Systems.ThermalTrip",
                             "Source": {
                                 "Action": "${Statements/GetPowerOnAfterCpuThermalTrip()}"
@@ -890,6 +884,64 @@
                             },
                             "CallIf": {
                                 "${ReqBody/Oem/{{OemIdentifier}}/DelaySecondsAfterCpuThermalTrip}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/Multihost",
+                            "Interface": "bmc.kepler.Managers.Multihost",
+                            "Destination": {
+                                "HostType": "HostType"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[2]/Destination/FruCtrlList[1]}",
+                            "Interface": "bmc.kepler.Systems.FruCtrl",
+                            "Source": {
+                                "PowerOnStrategy": "${Statements/SetPowerRestorePolicy()}"
+                            },
+                            "CallIf": {
+                                "${ReqBody/PowerRestorePolicy}": "#WITH",
+                                "${Statements/GetMultiHostTypeSupported()}": false
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[2]/Destination/FruCtrlList[1]}",
+                            "Interface": "bmc.kepler.Systems.FruCtrl",
+                            "Source": {
+                                "PowerOnStrategy": "${Statements/PowerOnStrategy()}"
+                            },
+                            "CallIf": {
+                                "${ReqBody/Oem/{{OemIdentifier}}/PowerOnStrategy}": "#WITH",
+                                "${ReqBody/PowerRestorePolicy}": "#WITHOUT",
+                                "${Statements/GetMultiHostTypeSupported()}": false
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Chassis/1/FruCtrl",
+                            "Interface": "bmc.kepler.Chassis.FruCtrl",
+                            "Source": {
+                                "PowerOnStrategy": "${Statements/SetPowerRestorePolicy()}"
+                            },
+                            "CallIf": {
+                                "${ReqBody/PowerRestorePolicy}": "#WITH",
+                                "${Statements/GetMultiHostTypeSupported()}": true
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Chassis/1/FruCtrl",
+                            "Interface": "bmc.kepler.Chassis.FruCtrl",
+                            "Source": {
+                                "PowerOnStrategy": "${Statements/PowerOnStrategy()}"
+                            },
+                            "CallIf": {
+                                "${ReqBody/Oem/{{OemIdentifier}}/PowerOnStrategy}": "#WITH",
+                                "${ReqBody/PowerRestorePolicy}": "#WITHOUT",
+                                "${Statements/GetMultiHostTypeSupported()}": true
                             }
                         }
                     ]
