@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.165] 2025-09-15
+OperatingSpeedsMHz字段修改为OperatingSpeedMHz
+
 ## [1.90.164] 2025-09-15
 通电开机策略统一进行设置,避免web显示通电开机策略获取异常
 
