@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.171] 2025-09-15
+接口配置优化
+
 ## [1.90.170] 2025-09-16
 mib文件集合资源的主键添加取值范围
 
