@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.170] 2025-09-16
+mib文件集合资源的主键添加取值范围
+
 ## [1.90.169] 2025-09-16
 支持可观测功能裁剪后不显示前端页面
 
