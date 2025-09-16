@@ -7,7 +7,11 @@
 
 local ret = cjson.json_object_new_object()
 ret['Destination'] = Input[1]
-ret['EventFormatType'] = Input[2] and cjson.json_object_ordered_encode(Input[2])
+
+if Input[2] ~= nil and Input[2] ~= null then
+    ret['EventFormatType'] = Input[2]
+end
+
 ret['Context'] = Input[3]
 ret['Protocol'] = Input[4]
 
