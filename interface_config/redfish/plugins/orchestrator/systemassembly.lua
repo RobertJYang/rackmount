@@ -78,23 +78,28 @@ local function is_valid_system_id(id)
     return rsp.Result
 end
 
+local function valid_system_id(v)
+    local err
+    if v.SystemId == nil then
+        err = base_messages.PropertyMissing('SystemId')
+        err.RelatedProperties = { '#/Systems', '#/SystemId' }
+        error(err)
+    end
+
+    if not is_valid_system_id(v.SystemId) then
+        err = custom_messages.ActionParameterValueInvalid(v.SystemId, 'SystemId')
+        err.RelatedProperties = { '#/Systems', '#/SystemId' }
+        error(err)
+    end
+end
+
 function m.get_req_bios_attributes(systems)
     local result = {}
     local data
     local err
 
     for _, v in ipairs(systems) do
-        if v.SystemId == nil then
-            err = base_messages.PropertyMissing('SystemId')
-            err.RelatedProperties = { '#/Systems', '#/SystemId' }
-            error(err)
-        end
-
-        if not is_valid_system_id(v.SystemId) then
-            err = custom_messages.ActionParameterValueInvalid(v.SystemId, 'SystemId')
-            err.RelatedProperties = { '#/Systems', '#/SystemId' }
-            error(err)
-        end
+        valid_system_id(v)
 
         data = cjson.json_object_new_object()
         if v.BiosSettings ~= nil and v.BiosSettings.Attributes ~= nil then
@@ -117,20 +122,9 @@ end
 
 function m.get_req_bootoptions(systems, req_prop)
     local result = {}
-    local err
 
     for _, v in ipairs(systems) do
-        if v.SystemId == nil then
-            err = base_messages.PropertyMissing('SystemId')
-            err.RelatedProperties = { '#/Systems', '#/SystemId' }
-            error(err)
-        end
-
-        if not is_valid_system_id(v.SystemId) then
-            err = custom_messages.ActionParameterValueInvalid(v.SystemId, 'SystemId')
-            err.RelatedProperties = { '#/Systems', '#/SystemId' }
-            error(err)
-        end
+        valid_system_id(v)
 
         if v.Boot ~= nil and v.Boot[req_prop] ~= nil then
             table.insert(result,
