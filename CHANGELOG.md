@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.179] 2025-09-17
+cleancode整改
+
 ## [1.90.178] 2025-09-17
 整改mib文件主键范围
 

@@ -39,11 +39,11 @@ local function get_odata_id(obj)
     end
 end
 
-function m.get_result(asset_list)
-    if not asset_list or #asset_list == 0 then
+function m.get_result(data_list)
+    if not data_list or #data_list == 0 then
         return {}
     end
-    local res = cjson.json_object_ordered_decode(asset_list)
+    local res = cjson.json_object_ordered_decode(data_list)
     local results = cjson.json_object_new_array()
     for i = 1, #res, 1 do
         local asset_item = cjson.json_object_new_object()
