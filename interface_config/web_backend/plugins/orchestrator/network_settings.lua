@@ -108,7 +108,7 @@ local function handler_network_port(ports, port_id, active_port_id, management_n
             member.PortName = 'Port' ..  tostring(value.DevicePortId)
         end
 
-        if value.Id == active_port_id then
+        if value.Id == active_port_id and active_port_id ~= port_id then
             local management_egroup_network_port = {}
             management_egroup_network_port.PortNumber = port_number
             management_egroup_network_port.Type = value.Type
@@ -219,7 +219,6 @@ local function get_ethernet_group(ethGroup_obj, management_network_ports, networ
     } 
     table.insert(IPv6Infos, IPv6Info)
     local ethernet_interface_group = {
-        PermanentMACAddress = ethGroup_obj.Mac,
         NetworkPort = {
             Mode = ethGroup_obj.NetMode,
             ManagementNetworkPorts = management_network_ports,
@@ -231,7 +230,8 @@ local function get_ethernet_group(ethGroup_obj, management_network_ports, networ
                 IPAddressMode = ethGroup_obj.IpMode,
                 IPAddress = ethGroup_obj.IpAddr,
                 SubnetMask = ethGroup_obj.SubnetMask,
-                Gateway = ethGroup_obj.DefaultGateway
+                Gateway = ethGroup_obj.DefaultGateway,
+                PermanentMACAddress = ethGroup_obj.Mac
             },
             IPv6Config = {
                 Gateway = ethGroup_obj.Ipv6DefaultGateway,
@@ -256,7 +256,7 @@ local function get_ethernet_interface_group(eth_obj, ipv4_obj, ipv6_obj,
     }
     table.insert(IPv6Infos, IPv6Info)
     local ethernet_interface_group = {
-        PermanentMACAddress = eth_obj.Mac,
+        
         NetworkPort = {
             Mode = eth_obj.NetMode,
             ManagementNetworkPorts = management_network_ports,
@@ -268,7 +268,8 @@ local function get_ethernet_interface_group(eth_obj, ipv4_obj, ipv6_obj,
                 IPAddressMode = ipv4_obj.IpMode,
                 IPAddress = ipv4_obj.IpAddr,
                 SubnetMask = ipv4_obj.SubnetMask,
-                Gateway = ipv4_obj.DefaultGateway
+                Gateway = ipv4_obj.DefaultGateway,
+                PPermanentMACAddress = eth_obj.Mac
             },
             IPv6Config = {
                 Gateway = ipv6_obj.DefaultGateway,
@@ -287,6 +288,7 @@ function m.get_ethernet_interface_groups(eth_obj, ipv4_obj, ipv6_obj, ports, gro
     local eth_groups = {}
     local interface_ports = {}
     local interface_members = {}
+    local active_port_id = 255
     local multi_ethernet_interface_supported = false
 
     for _, group_path in ipairs(group_paths) do
@@ -296,7 +298,7 @@ function m.get_ethernet_interface_groups(eth_obj, ipv4_obj, ipv6_obj, ports, gro
         local network_port_members = {}
         if ok and ethGroup_obj.OutType == 2 then
             multi_ethernet_interface_supported = true
-            local active_port_id = ethGroup_obj.ActivePortId
+            active_port_id = ethGroup_obj.ActivePortId
             for _, value in ipairs(ports) do
                 process_network_port(value, active_port_id, management_network_ports, network_port_members)
             end 
@@ -306,7 +308,7 @@ function m.get_ethernet_interface_groups(eth_obj, ipv4_obj, ipv6_obj, ports, gro
         end
     end
 
-    if multi_ethernet_interface_supported then
+    if multi_ethernet_interface_supported and active_port_id ~= eth_obj.PortId then
         for _, value in ipairs(ports) do
             process_network_port(value, eth_obj.PortId, interface_ports, interface_members)
         end
