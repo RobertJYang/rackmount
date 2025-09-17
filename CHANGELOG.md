@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.177] 2025-09-17
+web侧适配不同网口模式场景
+
 ## [1.90.176] 2025-09-17
 多网口web测cleancode清理
 
