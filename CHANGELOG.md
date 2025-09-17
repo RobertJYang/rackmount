@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.180] 2025-09-17
+mib文件集合资源的主键添加取值范围
+
 ## [1.90.179] 2025-09-17
 cleancode整改
 
