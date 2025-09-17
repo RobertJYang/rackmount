@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.174] 2025-09-17
+npu日志web收集兼容性适配
+
 ## [1.90.173] 2025-09-17
 优化OEM用户密码长度超出512时的提示信息
 

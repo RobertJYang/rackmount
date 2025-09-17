@@ -550,11 +550,11 @@
                         }
                     },
                     "Statements": {
-                        "GetNpuPosition": {
+                        "GetNpuPath": {
                             "Steps": [
                                 {
-                                    "Type": "Script",
-                                    "Formula": "local id = (ReqBody.NpuId - 1) // 2 + 1 return 'NpuBoard' .. id"
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.systemdiagnostic.get_npu_path(ReqBody.NpuId)"
                                 }
                             ]
                         },
@@ -567,41 +567,33 @@
                             ]
                         },
                         "IsValidNpuId": {
+                            "Input": "${Statements/GetNpuPath()}",
                             "Steps": [
                                 {
                                     "Type": "Script",
-                                    "Formula": "if ProcessingFlow[1].Destination.Path == '' then local err = custom_messages.InvalidValue(tostring(ReqBody.NpuId), 'NpuId') err.RelatedProperties = {'#/NpuId'} error(err) end return true"
+                                    "Formula": "if Input == '' then local err = custom_messages.InvalidValue(tostring(ReqBody.NpuId), 'NpuId') err.RelatedProperties = {'#/NpuId'} error(err) end return true"
+                                }
+                            ]
+                        },
+                        "GetNpuLogName": {
+                            "Input": "${Statements/GetNpuPath()}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.systemdiagnostic.get_npu_log_name(Input)"
                                 }
                             ]
                         }
                     },
                     "ProcessingFlow": [
                         {
-                            "Type": "Method",
-                            "Path": "/bmc/kepler/MdbService",
-                            "Interface": "bmc.kepler.Mdb",
-                            "Name": "GetPath",
-                            "Params": [
-                                "bmc.kepler.Systems.Processor",
-                                {
-                                    "Id": "${ReqBody/NpuId}",
-                                    "Position": "${Statements/GetNpuPosition()}"
-                                },
-                                false
-                            ],
-                            "Destination": {
-                                "Path": "Path"
-                            },
-                            "CallIf": "CheckUri"
-                        },
-                        {
                             "Type": "Task",
-                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Path": "${Statements/GetNpuPath()}",
                             "Interface": "bmc.kepler.Systems.Processor.NPU",
                             "Name": "DumpLog",
                             "Params": [
                                 "${Statements/GetLogType()}",
-                                "/tmp/npu.tar.gz"
+                                "${Statements/GetNpuLogName()}"
                             ],
                             "Destination": {
                                 "TaskId": "TaskId"
@@ -610,7 +602,7 @@
                                 {
                                     "Type": "ChangeOwner",
                                     "Params": [
-                                        "/tmp/npu.tar.gz"
+                                        "${Statements/GetNpuLogName()}"
                                     ]
                                 }
                             ]
@@ -655,19 +647,20 @@
                         }
                     },
                     "Statements": {
-                        "GetNpuPosition": {
+                        "GetNpuPath": {
                             "Steps": [
                                 {
-                                    "Type": "Script",
-                                    "Formula": "local id = (ReqBody.NpuId - 1) // 2 + 1 return 'NpuBoard' .. id"
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.systemdiagnostic.get_npu_path(ReqBody.NpuId)"
                                 }
                             ]
                         },
                         "IsValidNpuId": {
+                            "Input": "${Statements/GetNpuPath()}",
                             "Steps": [
                                 {
                                     "Type": "Script",
-                                    "Formula": "if ProcessingFlow[1].Destination.Path == '' then local err = custom_messages.InvalidValue(tostring(ReqBody.NpuId), 'NpuId') err.RelatedProperties = {'#/NpuId'} error(err) end return true"
+                                    "Formula": "if Input == '' then local err = custom_messages.InvalidValue(tostring(ReqBody.NpuId), 'NpuId') err.RelatedProperties = {'#/NpuId'} error(err) end return true"
                                 }
                             ]
                         },
@@ -684,35 +677,26 @@
                                     ]
                                 }
                             ]
+                        },
+                        "GetNpuDeviceLogName": {
+                            "Input": "${Statements/GetNpuPath()}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.systemdiagnostic.get_npu_device_log_name(Input)"
+                                }
+                            ]
                         }
                     },
                     "ProcessingFlow": [
                         {
-                            "Type": "Method",
-                            "Path": "/bmc/kepler/MdbService",
-                            "Interface": "bmc.kepler.Mdb",
-                            "Name": "GetPath",
-                            "Params": [
-                                "bmc.kepler.Systems.Processor",
-                                {
-                                    "Id": "${ReqBody/NpuId}",
-                                    "Position": "${Statements/GetNpuPosition()}"
-                                },
-                                false
-                            ],
-                            "Destination": {
-                                "Path": "Path"
-                            },
-                            "CallIf": "CheckUri"
-                        },
-                        {
                             "Type": "Task",
-                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Path": "${Statements/GetNpuPath()}",
                             "Interface": "bmc.kepler.Systems.Processor.NPU",
                             "Name": "DumpLog",
                             "Params": [
                                 "${Statements/GetLogType()}",
-                                "/tmp/npu_device_log.tar.gz"
+                                "${Statements/GetNpuDeviceLogName()}"
                             ],
                             "Destination": {
                                 "TaskId": "TaskId"
@@ -721,7 +705,7 @@
                                 {
                                     "Type": "ChangeOwner",
                                     "Params": [
-                                        "/tmp/npu_device_log.tar.gz"
+                                        "${Statements/GetNpuDeviceLogName()}"
                                     ]
                                 }
                             ]
