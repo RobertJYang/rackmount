@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.175] 2025-09-17
+修复安全下电超时时间参数范围校验失败但仍然可以开启下电超时功能的问题
+
 ## [1.90.174] 2025-09-17
 npu日志web收集兼容性适配
 
