@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.172] 2025-09-17
+修复部分redfish接口返回uri异常的问题
+
 ## [1.90.171] 2025-09-15
 接口配置优化
 
