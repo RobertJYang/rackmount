@@ -8,6 +8,7 @@
 -- MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 -- See the Mulan PSL v2 for more details.
 
+local log = require 'mc.logging'
 local vos = require 'utils.vos'
 local utils = require 'mc.utils'
 local utils_core = require 'utils.core'
@@ -68,6 +69,55 @@ function m.get_screenshot_createtime()
     attributes.Time2 = temp_attr[3]
     attributes.Time3 = temp_attr[4]
     return attributes
+end
+
+function m.get_npu_path(npu_id)
+    if not npu_id then
+        return ''
+    end
+    local npu_list = mdb.get_sub_objects(bus, '/bmc/kepler/Systems/1/Processors/NPU',
+        'bmc.kepler.Systems.Processor')
+    for path, obj in pairs(npu_list) do
+        if obj.Id == npu_id then
+            return path
+        end
+    end
+    return ''
+end
+
+local function get_npu_name(npu_obj_path)
+    local ok, npu_obj = pcall(function ()
+        return mdb.get_object(bus, npu_obj_path, 'bmc.kepler.Systems.Processor')
+    end)
+    if not ok then
+        log:debug('Get npu obj failed, ret = %s', npu_obj)
+        return nil
+    end
+    return npu_obj.Name
+end
+
+function m.get_npu_log_name(npu_obj_path)
+    local npu_name = get_npu_name(npu_obj_path)
+    if not npu_name then
+        return
+    end
+    if string.match(npu_name, '(%d+)%-(%d+)') then
+        return '/tmp/npu.tar.gz'
+    end
+    local log_name = '/tmp/' .. string.lower(npu_name) .. '_log.tar.gz'
+    return log_name
+end
+
+function m.get_npu_device_log_name(npu_obj_path)
+    local npu_name = get_npu_name(npu_obj_path)
+    if not npu_name then
+        return
+    end
+    if string.match(npu_name, '(%d+)%-(%d+)') then
+        return '/tmp/npu_device_log.tar.gz'
+    end
+    local log_name = '/tmp/' .. string.lower(npu_name) .. '_device_log.tar.gz'
+    return log_name
 end
 
 return m
