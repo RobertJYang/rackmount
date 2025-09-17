@@ -1,19 +1,18 @@
--- Copyright (c) 2024 Huawei Technologies Co., Ltd.
+-- Copyright (c) 2025 Huawei Technologies Co., Ltd.
 -- openUBMC is licensed under Mulan PSL v2.
--- You can use this software according to the terms and conditions of the Mulan PSL v2. 
--- You may obtain a copy of Mulan PSL v2 at: 
---         http://license.coscl.org.cn/MulanPSL2 
--- THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, 
--- EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, 
--- MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE. 
--- See the Mulan PSL v2 for more details. 
+-- You can use this software according to the terms and conditions of the Mulan PSL v2.
+-- You may obtain a copy of Mulan PSL v2 at: http://license.coscl.org.cn/MulanPSL2
+--
+-- THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
+-- EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
+-- MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+-- See the Mulan PSL v2 for more details.
 
 local mdb_service = require 'mc.mdb.mdb_service'
 local log = require 'mc.logging'
-local json = require 'cjson'
 
 local ETH_OBJ_PATH<const> = '/bmc/kepler/Managers/1/EthernetInterfaces'
-local ETH_OBJ_INTERFACE<const> = 'bmc.kepler.Managers.EthernetInterfaces' 
+local ETH_OBJ_INTERFACE<const> = 'bmc.kepler.Managers.EthernetInterfaces'
 local ETH_PORT_INTERFACE<const> = 'bmc.kepler.Managers.EthernetInterfaces.MgmtPort'
 
 local m = {}
@@ -84,24 +83,24 @@ local function get_mac_patched_ethgroup_object(mdb, bus, mdb_path, interface_nam
     if netinterface_object ~= nil and netinterface_object.OutType == 2 then
         local net_mac = netinterface_object.Mac
         if net_mac == mac_id then
-            return netinterface_object 
+            return netinterface_object
         end
-    end 
-    return nil 
-end 
+    end
+    return nil
+end
 
 -- 获取和当前mac地址匹配的资源树对象，若没有匹配上就返回nil 
 local function get_mac_patched_eth_object(mdb, bus, mdb_path, interface_name, mac_id)
     local netinterface_object = get_netinterface_object(mdb, bus, mdb_path, interface_name)
-    
+
     if netinterface_object ~= nil then
         local net_mac = netinterface_object.Mac
         log:notice("[multi_patch] netmac = %s, macid = %s", net_mac, mac_id)
         if net_mac == mac_id then
-            return netinterface_object 
+            return netinterface_object
         end
     end
-    
+
     return nil
 end
 
@@ -118,7 +117,7 @@ end
 
 local function patch_mac_to_ethgroup(mdb, bus, mdb_path, interface_name, mac_id)
     local ok, rsp = pcall(mdb_service.get_sub_paths, bus, mdb_path .. "/EthGroup", 1, {interface_name})
-    
+
     if not ok then
         log:debug('Incorrect parent path or interface, path = %s, interface = %s', mdb_path, interface_name)
         return false
@@ -166,7 +165,7 @@ local function patch_mac_to_eth(mdb, bus, mdb_path, interface_name, mac_id)
         return true
     end
     return false
-end 
+end
 
 function m.patch_eth_info(mac_id)
     local mdb_path = "/bmc/kepler/Managers/1/EthernetInterfaces"
@@ -186,13 +185,13 @@ function m.patch_eth_info(mac_id)
     -- 检查是否符合旧情况：符合Interfaces的Mac 
     if patch_mac_to_eth(mdb, bus, mdb_path, interface_name, mac_id) then
         return mdb_setting
-    end 
+    end
     -- 检查是否符合组信息挂载在EthGroup子目录下的情况
     if patch_mac_to_ethgroup(mdb, bus, mdb_path, "bmc.kepler.Managers.EthernetInterfaces.EthGroup", mac_id) then
         return mdb_setting
     end
     mdb_setting.IsValidId = false
-    return mdb_setting 
+    return mdb_setting
 end
 
 local function get_portid_by_type(port_id, port)
@@ -223,7 +222,7 @@ local function get_portid_by_type(port_id, port)
     end
     error(custom_messages.PortNotExist(type, device_port_id))
 end
-    
+
 local function set_network_config(port, mode, net_mode, port_id)
     if mode then
         net_mode = tostring(mode)
@@ -231,13 +230,13 @@ local function set_network_config(port, mode, net_mode, port_id)
     if port then
         port_id = get_portid_by_type(port_id, port)
     end
-    return {net_mode, port_id} 
+    return {net_mode, port_id}
 end
 
 local function handler_egroup_network_port(obj, network_port, mode, mdb_setting_array)
     local eth_group_mdb_setting = mdb_setting
     local ok, rsp = pcall(mdb_service.get_sub_paths, bus, ETH_OBJ_PATH .. "/EthGroup", 1, {ETH_PORT_INTERFACE})
-    
+
     if not ok then
         log:error('Invalid path, err(%s)', rsp)
     return false
@@ -256,8 +255,8 @@ local function handler_egroup_network_port(obj, network_port, mode, mdb_setting_
             eth_group_mdb_setting.NetworkConfig.vlan_id = ethgroup_object.VLANId
             table.insert(mdb_setting_array, eth_group_mdb_setting)
         end
-    end    
-end 
+    end
+end
 
 local function handler_network_ports(obj, net_interface_object, mode, network_port, mdb_setting_array)
     if obj.id == net_interface_object.PortId then
@@ -273,8 +272,8 @@ local function handler_network_ports(obj, net_interface_object, mode, network_po
         table.insert(mdb_setting_array, eth_interface_mdb_setting)
     else
         handler_egroup_network_port(obj, network_port, mode, mdb_setting_array)
-    end    
-end 
+    end
+end
 
 -- 此方法只修改多网口组端口数据 
 function m.patch_network_ports(network_ports, mode)
@@ -290,8 +289,8 @@ function m.patch_network_ports(network_ports, mode)
             end
         end
     end
-    
+
     return mdb_setting_array
 end
 
-return m   
+return m
