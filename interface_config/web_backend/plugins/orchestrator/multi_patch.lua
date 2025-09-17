@@ -14,6 +14,7 @@ local log = require 'mc.logging'
 local ETH_OBJ_PATH<const> = '/bmc/kepler/Managers/1/EthernetInterfaces'
 local ETH_OBJ_INTERFACE<const> = 'bmc.kepler.Managers.EthernetInterfaces'
 local ETH_PORT_INTERFACE<const> = 'bmc.kepler.Managers.EthernetInterfaces.MgmtPort'
+local ETH_GROUP_INTERFACE<const> = 'bmc.kepler.Managers.EthernetInterfaces.EthGroup'
 
 local m = {}
 local mdb_setting = {
@@ -194,98 +195,87 @@ function m.patch_eth_info(mac_id)
     return mdb_setting
 end
 
-local function get_portid_by_type(port_id, port)
-    local port_obj = mdb.get_sub_objects(bus, ETH_OBJ_PATH, ETH_PORT_INTERFACE)
-    local type = port.Type
-    local device_port_id = port.PortNumber
-    if type ~= nil then
-        local type_valid = false
-        for _, obj in pairs(port_obj) do
-            if type_switch_table.web_to_mdb[type] == obj.Type then
-                type_valid = true
-                break
+local function all_port_automatic(port_objs, mdb_setting_array, ethernet_object)
+    -- 先处理OriginalGroupId为0的网口对象
+    for _, port_o in pairs(port_objs) do
+        if port_o.OriginalGroupId == 0 and port_o.CurrentGroupId ~= 0 then
+            port_o.CurrentGroupId = 0
+        end
+    end
+    -- 再处理OriginalGroupId不为0的网口对象
+    for _, port_o in pairs(port_objs) do
+        if port_o.OriginalGroupId ~= 0 then
+            port_o.CurrentGroupId = 0
+        end
+    end
+
+    local set_network_config_para = {}
+    set_network_config_para.path = ETH_OBJ_PATH
+    set_network_config_para.interface = ETH_OBJ_INTERFACE
+    set_network_config_para.NetworoConfig = {}
+    set_network_config_para.NetworoConfig.mode = 'Automatic'
+    set_network_config_para.NetworoConfig.portId = ethernet_object.PortId
+    set_network_config_para.NetworoConfig.vlanEnable = ethernet_object.VLANEnable
+    set_network_config_para.NetworoConfig.vlanId = ethernet_object.VLANId
+
+    table.insert(mdb_setting_array, set_network_config_para)
+end
+
+local function switch_port_to_fixed(port_o, mdb_setting_array, ethernet_object, eth_group_objs)
+    -- 网口回到自己的网口组
+    port_o.CurrentGroupId = port_o.OriginalGroupId
+
+    local set_network_config_para = {}
+    set_network_config_para.NetworoConfig = {}
+    local group_obj = nil
+    if port_o.OriginalGroupId == 0 then
+        group_obj = ethernet_object
+        set_network_config_para.path = ETH_OBJ_PATH
+        set_network_config_para.interface = ETH_OBJ_INTERFACE
+        set_network_config_para.NetworoConfig.vlanEnable = group_obj.VLANEnable
+        log:notice("switch port to fixed, ethernet type, portid:%s", port_o.Id)
+    else
+        for _, eth_group_obj in pairs(eth_group_objs) do
+            if eth_group_obj.GroupId == port_o.OriginalGroupId then
+                group_obj = eth_group_obj
             end
         end
-        if not type_valid then
-            error(custom_messages.InvalidValue(type, "Type"))
+        if group_obj == nil then
+            return
         end
+        set_network_config_para.path = group_obj.path
+        set_network_config_para.interface = ETH_GROUP_INTERFACE
+        set_network_config_para.NetworoConfig.vlanEnable = group_obj.VLANEnabled
+        log:notice("switch port to fixed, eth group type, portid:%s", port_o.Id)
     end
 
-    if not type or not device_port_id then
-        return port_id
-    end
-    for _, obj in pairs(port_obj) do
-        if device_port_id == obj.DevicePortId and type_switch_table.web_to_mdb[type] == obj.Type then
-            port_id = obj.Id
-            return port_id
-        end
-    end
-    error(custom_messages.PortNotExist(type, device_port_id))
-end
+    set_network_config_para.NetworoConfig.mode = 'Fixed'
+    set_network_config_para.NetworoConfig.portId = port_o.Id
+    set_network_config_para.NetworoConfig.vlanId = group_obj.VLANId
 
-local function set_network_config(port, mode, net_mode, port_id)
-    if mode then
-        net_mode = tostring(mode)
-    end
-    if port then
-        port_id = get_portid_by_type(port_id, port)
-    end
-    return {net_mode, port_id}
-end
-
-local function handler_egroup_network_port(obj, network_port, mode, mdb_setting_array)
-    local eth_group_mdb_setting = mdb_setting
-    local ok, rsp = pcall(mdb_service.get_sub_paths, bus, ETH_OBJ_PATH .. "/EthGroup", 1, {ETH_PORT_INTERFACE})
-
-    if not ok then
-        log:error('Invalid path, err(%s)', rsp)
-    return false
-    end
-    for _, sub_path in pairs(rsp.SubPaths) do
-        local ethgroup_object = get_port_id_patched_eth_object(mdb, bus, sub_path,
-        "bmc.kepler.Managers.EthernetInterfaces.EthGroup", obj.id)
-        if ethgroup_object ~= nil then
-            eth_group_mdb_setting.EthernetInterfaces.Path = sub_path
-            eth_group_mdb_setting.EthernetInterfaces.Interface = ETH_PORT_INTERFACE
-            local network_config = set_network_config(network_port, mode, ethgroup_object.NetMode,
-            ethgroup_object.ActivePortId)
-            eth_group_mdb_setting.NetworkConfig.mode = network_config[1]
-            eth_group_mdb_setting.NetworkConfig.port_id = network_config[2]
-            eth_group_mdb_setting.NetworkConfig.vlan_enable = ethgroup_object.VLANEnabled
-            eth_group_mdb_setting.NetworkConfig.vlan_id = ethgroup_object.VLANId
-            table.insert(mdb_setting_array, eth_group_mdb_setting)
-        end
-    end
-end
-
-local function handler_network_ports(obj, net_interface_object, mode, network_port, mdb_setting_array)
-    if obj.id == net_interface_object.PortId then
-        local eth_interface_mdb_setting = mdb_setting
-        eth_interface_mdb_setting.EthernetInterfaces.Path = ETH_OBJ_PATH
-        eth_interface_mdb_setting.EthernetInterfaces.Interface = ETH_PORT_INTERFACE
-        local network_config = set_network_config(network_port, mode, net_interface_object.NetMode,
-        net_interface_object.PortId)
-        eth_interface_mdb_setting.NetworkConfig.mode = network_config[1]
-        eth_interface_mdb_setting.port_id = network_config[2]
-        eth_interface_mdb_setting.vlan_enable = net_interface_object.VLANEnable
-        eth_interface_mdb_setting.vlan_id = net_interface_object.VLANId
-        table.insert(mdb_setting_array, eth_interface_mdb_setting)
-    else
-        handler_egroup_network_port(obj, network_port, mode, mdb_setting_array)
-    end
+    table.insert(mdb_setting_array, set_network_config_para)
 end
 
 -- 此方法只修改多网口组端口数据 
-function m.patch_network_ports(network_ports, mode)
-    local port_obj = mdb.get_sub_objects(bus, ETH_OBJ_PATH, ETH_PORT_INTERFACE)
-    local net_interface_object = get_netinterface_object(mdb, bus, ETH_OBJ_PATH, ETH_PORT_INTERFACE)
+function m.patch_network_ports(network_ports, net_mode)
+    local port_objs = mdb.get_sub_objects(bus, ETH_OBJ_PATH, ETH_PORT_INTERFACE)
+    local ethernet_object = get_netinterface_object(mdb, bus, ETH_OBJ_PATH, ETH_OBJ_INTERFACE)
     local mdb_setting_array = {}
+
+    -- 自动模式，全部网口对象都归属到Group0
+    if net_mode == 'Automatic' then
+        all_port_automatic(port_objs, mdb_setting_array, ethernet_object)
+        return mdb_setting_array
+    end
+    local eth_group_objs = mdb.get_sub_objects(bus, ETH_OBJ_PATH .. "/EthGroup", ETH_GROUP_INTERFACE)
+
+    local type, device_port_id
     for _, network_port in pairs(network_ports) do
-        local type = network_port.Type
-        local device_port_id = network_port.PortNumber
-        for _, obj in pairs(port_obj) do
-            if device_port_id == obj.DevicePortId and tostring(type) == obj.Type then
-                handler_network_ports(obj, net_interface_object, mode, network_port, mdb_setting_array)
+        type = network_port.Type
+        device_port_id = network_port.PortNumber
+        for _, port_o in pairs(port_objs) do
+            if device_port_id == port_o.DevicePortId and tostring(type) == port_o.Type then
+                switch_port_to_fixed(port_o, mdb_setting_array, ethernet_object, eth_group_objs)
             end
         end
     end
