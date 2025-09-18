@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.182] 2025-09-18
+修复网卡Boardid redfish接口与web_backend接口不一致
+
 ## [1.90.181] 2025-09-17
 web接口新增syslog上报支持的日志类型属性
 
