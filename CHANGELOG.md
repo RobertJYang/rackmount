@@ -1,5 +1,9 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+
+## [1.90.185] 2025-09-18
+调整TPCM业务判断条件
+
 ## [1.90.184] 2025-09-18
 web侧适配不同网口模式场景
 
