@@ -11,8 +11,8 @@
 local utils = require 'mc.utils'
 
 local ETH_OBJ_PATH<const> = '/bmc/kepler/Managers/1/EthernetInterfaces'
-local ETH_OBJ_INTERFACE<const> = 'bmc.kepler.Managers.EthernetInterfaces'
 local ETH_PORT_INTERFACE<const> = 'bmc.kepler.Managers.EthernetInterfaces.MgmtPort'
+local ETH_GROUP_INTERFACE<const> = 'bmc.kepler.Managers.EthernetInterfaces.EthGroup'
 
 local m = {}
 
@@ -138,10 +138,9 @@ function m.get_network_port(net_mode, port_id, ports, group_paths)
         Aggregation = {},
         FlexIO = {}
     }
-    local active_port_id = 0
+    local active_port_id = 255
     for _, group_path in ipairs(group_paths) do
-        local ok, ethGroup_obj = pcall(mdb.get_object, bus, group_path,
-        'bmc.kepler.Managers.EthernetInterfaces.EthGroup')
+        local ok, ethGroup_obj = pcall(mdb.get_object, bus, group_path, ETH_GROUP_INTERFACE)
         if ok and ethGroup_obj.OutType == 2 then
             active_port_id = ethGroup_obj.ActivePortId
             break
@@ -162,8 +161,7 @@ end
 function m.is_multi_ethernet_interface_supported(group_paths)
     local multi_ethernet_interface_supported = false
     for _, group_path in ipairs(group_paths) do
-        local ok, ethGroup_obj = pcall(mdb.get_object, bus, group_path,
-        'bmc.kepler.Managers.EthernetInterfaces.EthGroup')
+        local ok, ethGroup_obj = pcall(mdb.get_object, bus, group_path, ETH_GROUP_INTERFACE)
         if ok and ethGroup_obj.OutType == 2 then
             multi_ethernet_interface_supported = true
         end
@@ -269,7 +267,7 @@ local function get_ethernet_interface_group(eth_obj, ipv4_obj, ipv6_obj,
                 IPAddress = ipv4_obj.IpAddr,
                 SubnetMask = ipv4_obj.SubnetMask,
                 Gateway = ipv4_obj.DefaultGateway,
-                PPermanentMACAddress = eth_obj.Mac
+                PermanentMACAddress = eth_obj.Mac
             },
             IPv6Config = {
                 Gateway = ipv6_obj.DefaultGateway,
@@ -288,17 +286,15 @@ function m.get_ethernet_interface_groups(eth_obj, ipv4_obj, ipv6_obj, ports, gro
     local eth_groups = {}
     local interface_ports = {}
     local interface_members = {}
-    local active_port_id = 255
     local multi_ethernet_interface_supported = false
 
     for _, group_path in ipairs(group_paths) do
-        local ok, ethGroup_obj = pcall(mdb.get_object, bus, group_path,
-        'bmc.kepler.Managers.EthernetInterfaces.EthGroup')
+        local ok, ethGroup_obj = pcall(mdb.get_object, bus, group_path, ETH_GROUP_INTERFACE)
         local management_network_ports = {}
         local network_port_members = {}
         if ok and ethGroup_obj.OutType == 2 then
             multi_ethernet_interface_supported = true
-            active_port_id = ethGroup_obj.ActivePortId
+            local active_port_id = ethGroup_obj.ActivePortId
             for _, value in ipairs(ports) do
                 process_network_port(value, active_port_id, management_network_ports, network_port_members)
             end 
@@ -308,7 +304,7 @@ function m.get_ethernet_interface_groups(eth_obj, ipv4_obj, ipv6_obj, ports, gro
         end
     end
 
-    if multi_ethernet_interface_supported and active_port_id ~= eth_obj.PortId then
+    if multi_ethernet_interface_supported then
         for _, value in ipairs(ports) do
             process_network_port(value, eth_obj.PortId, interface_ports, interface_members)
         end
