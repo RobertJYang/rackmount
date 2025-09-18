@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.186] 2025-09-18
+不支持功能redfish接口裁剪
+
 
 ## [1.90.185] 2025-09-18
 调整TPCM业务判断条件
