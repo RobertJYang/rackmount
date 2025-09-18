@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.183] 2025-09-18
+Redfish事件订阅资源版本升级至1.13.0
+
 ## [1.90.182] 2025-09-18
 修复网卡Boardid redfish接口与web_backend接口不一致
 
