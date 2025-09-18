@@ -21,6 +21,18 @@
             {
                 "Source": "mapping_config/DataAcquisitionService/DataAcquisitionService.json",
                 "Target": "mapping_config/DataAcquisitionService/DataAcquisitionService.json"
+            },
+            {
+                "Source": "mapping_config/Managers/SecurityService/DiceCert/DiceCert.json",
+                "Target": "mapping_config/Managers/SecurityService/DiceCert/DiceCert.json"
+            },
+            {
+                "Source": "mapping_config/Managers/SecurityService/TpcmService/TpcmService.json",
+                "Target": "mapping_config/Managers/SecurityService/TpcmService/TpcmService.json"
+            },
+            {
+                "Source": "mapping_config/Managers/EnterRecoveryModeActions.json",
+                "Target": "mapping_config/Managers/EnterRecoveryModeActions.json"
             }
         ],
         "Rename": []
@@ -88,12 +100,121 @@
                         "{{OemIdentifier}}": {
                             "FPCService": {
                                 "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/FPCService"
+                            },
+                            "LicenseService": {
+                                "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/LicenseService"
+                            }
+                        }
+                    },
+                    "Actions": {
+                        "Oem": {
+                            "{{OemIdentifier}}": {
+                                "#Manager.EnterRecoveryMode": {
+                                    "target": "/redfish/v1/Managers/${Uri/managerid}/Actions/Oem/{{OemIdentifier}}/Manager.EnterRecoveryMode",
+                                    "@Redfish.ActionInfo": "/redfish/v1/Managers/${Uri/managerid}/EnterRecoveryModeActionInfo"
+                                }
                             }
                         }
                     }
                 }
             },
             "Rename": {}
+        },
+        {
+            "Target": "mapping_config/SystemOverview.json",
+            "Uri": "/redfish/v1/SystemOverview",
+            "Method": "Get",
+            "Remove": [],
+            "Modify": {
+                "RspBody": {
+                    "Managers": [
+                        {
+                            "LicenseService": {
+                                "@odata.id": "/redfish/v1/Managers/1/LicenseService"
+                            }
+                        }
+                    ]
+                }
+            },
+            "Rename": {}
+        },
+        {
+            "Target": "mapping_config/Managers/SecurityService/SecurityService.json",
+            "Uri": "/redfish/v1/Managers/:managerid/SecurityService",
+            "Method": "Get",
+            "Remove": [],
+            "Modify": {
+                "RspBody": {
+                    "Links": {
+                        "DiceCert": {
+                            "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/SecurityService/DiceCert"
+                        },
+                        "TpcmService": {
+                            "@odata.id": "${Statements/GetTpcmService()}"
+                        }
+                    }
+                },
+                "Statements": {
+                    "GetTpcmSupported": {
+                        "Input": "${ProcessingFlow[1]/Destination/Presence}",
+                        "Steps": [
+                            {
+                                "Type": "Plugin",
+                                "Formula": "orchestrator.tpcm.get_tpcm_supported(Input)"
+                            }
+                        ]
+                    },
+                    "GetTpcmService": {
+                        "Input": "${Statements/GetTpcmSupported()}",
+                        "Steps": [
+                            {
+                                "Type": "Switch",
+                                "Formula": [
+                                    {
+                                        "Case": true,
+                                        "To": "/redfish/v1/Managers/${Uri/managerid}/SecurityService/TpcmService"
+                                    },
+                                    {
+                                        "Case": false,
+                                        "To": null
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                },
+                "ProcessingFlow": [
+                    {
+                        "Type": "Property",
+                        "Path": "/bmc/kepler/Managers/${Uri/managerid}/SOC/SecureCore",
+                        "Interface": "bmc.kepler.Managers.SOC.SecureCore.TPCM",
+                        "Destination": {
+                            "Presence": "Presence"
+                        }
+                    }
+                ]
+            },
+            "Rename": {}
+        },
+        {
+            "Target": "mapping_config/CertificateService/CertificateLocations/CertificateLocations.json",
+            "Uri": "/redfish/v1/CertificateService/CertificateLocations",
+            "Method": "Get",
+            "Remove": [],
+            "Modify": {
+                "RspBody": {
+                    "Links": {
+                        "DiceCert": {
+                            "@odata.id": "/redfish/v1/Managers/1/SecurityService/DiceCert"
+                        },
+                        "Certificates": [
+                            {
+                                "@odata.id": "/redfish/v1/Managers/1/SecurityService/DiceCert"
+                            }
+                        ]
+                    }
+                }
+            }
         }
     ],
     "GlobalVariable": {
