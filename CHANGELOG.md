@@ -4,6 +4,9 @@ All notable changes to this project will be documented in this file.
 不支持功能redfish接口裁剪
 
 
+## [1.90.186] 2025-09-18
+web网口设置/查询逻辑适配
+
 ## [1.90.185] 2025-09-18
 调整TPCM业务判断条件
 

@@ -86,16 +86,37 @@ local type_switch_table = {
     }
 }
 
-local function handler_network_port(ports, port_id, active_port_id, management_network_port, management_network_ports, 
+local function get_net_mode(ether_props, group_props)
+    local activie_group_num = 0
+    local net_mode = 'Fixed'
+    local manager_ports = {}
+    if ether_props.Status then
+        activie_group_num = activie_group_num + 1
+        net_mode = ether_props.NetMode
+        manager_ports[ether_props.PortId] = true
+    end
+    for _, group_prop in pairs(group_props) do
+        net_mode = group_prop.NetMode
+        activie_group_num = activie_group_num + 1
+        manager_ports[group_prop.ActivePortId] = true
+    end
+    if activie_group_num > 1 then
+        return 'Fixed', manager_ports
+    end
+
+    return net_mode, manager_ports
+end
+
+local function handler_network_port(ports, port_id, manager_ports, management_network_port, management_network_ports, 
     members)
+    local port_number, member
     for _, value in ipairs(ports) do
-        local port_number = value.DevicePortId
-        local member = {}
-        if value.Id == port_id then 
+        port_number = value.DevicePortId
+        member = {}
+        if value.Id == port_id then
             management_network_port.PortNumber = port_number
             management_network_port.Type = value.Type
             management_network_port.PortName = "Eth" .. tostring(value.EthId)
-            table.insert(management_network_ports, management_network_port)
         end
 
         if value.Type == 'Dedicated' then
@@ -108,13 +129,14 @@ local function handler_network_port(ports, port_id, active_port_id, management_n
             member.PortName = 'Port' ..  tostring(value.DevicePortId)
         end
 
-        if value.Id == active_port_id and active_port_id ~= port_id then
-            local management_egroup_network_port = {}
-            management_egroup_network_port.PortNumber = port_number
-            management_egroup_network_port.Type = value.Type
-            management_egroup_network_port.PortName = "Eth" .. tostring(value.EthId)
-            table.insert(management_network_ports, management_egroup_network_port)
+        if manager_ports[value.Id] then
+            local working_port = {}
+            working_port.PortNumber = port_number
+            working_port.Type = value.Type
+            working_port.PortName = "Eth" .. tostring(value.EthId)
+            table.insert(management_network_ports, working_port)
         end
+
         member.PortNumber = port_number
         member.LinkStatus = value.LinkStatus
         member.AdaptiveFlag = value.AdaptiveFlag
@@ -125,7 +147,23 @@ local function handler_network_port(ports, port_id, active_port_id, management_n
     end
 end
 
-function m.get_network_port(net_mode, port_id, ports, group_paths) 
+local function get_group_props(group_paths)
+    local ok, eth_group_obj
+    local group_props = {}
+    for _, group_path in ipairs(group_paths) do 
+        ok, eth_group_obj = pcall(mdb.get_object, bus, group_path,  'bmc.kepler.Managers.EthernetInterfaces.EthGroup') 
+        if ok and eth_group_obj.OutType == 2 and eth_group_obj.Status then
+            group_props[eth_group_obj.GroupId] = {
+                ['ActiveEthId'] = eth_group_obj.ActiveEthId,
+                ['ActivePortId'] = eth_group_obj.ActivePortId,
+                ['NetMode'] = eth_group_obj.NetMode
+            }
+        end
+    end
+    return group_props
+end
+
+function m.get_network_port(ether_props, port_id, ports, group_paths)
     local network_port = {}
     local management_network_port = {}
     local management_network_ports = {}
@@ -138,15 +176,10 @@ function m.get_network_port(net_mode, port_id, ports, group_paths)
         Aggregation = {},
         FlexIO = {}
     }
-    local active_port_id = 255
-    for _, group_path in ipairs(group_paths) do
-        local ok, ethGroup_obj = pcall(mdb.get_object, bus, group_path, ETH_GROUP_INTERFACE)
-        if ok and ethGroup_obj.OutType == 2 then
-            active_port_id = ethGroup_obj.ActivePortId
-            break
-        end
-    end
-    handler_network_port(ports, port_id, active_port_id, management_network_port, management_network_ports, members)
+    local group_props = get_group_props(group_paths)
+    local net_mode, manager_ports = get_net_mode(ether_props, group_props)
+
+    handler_network_port(ports, port_id, manager_ports, management_network_port, management_network_ports, members)
 
     network_port = {
         Mode = net_mode,
