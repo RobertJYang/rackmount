@@ -65,7 +65,7 @@ function m.convert_datetime(date)
         May = "05", Jun = "06", Jul = "07", Aug = "08",
         Sep = "09", Oct = "10", Nov = "11", Dec = "12"
     }
-    local hour, min, sec, month_str, day, year = date:match("(%d+):(%d+):(%d+) (%a+) (%d+) (%d+)")
+    local hour, min, sec, month_str, day, year = date:match("(%d+):(%d+):(%d+)%s+(%a+)%s+(%d+)%s+(%d+)")
     local month = monthMap[month_str]
     if not(hour and min and sec and month and day and year)then
         return nil
