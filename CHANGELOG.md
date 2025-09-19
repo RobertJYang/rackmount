@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.188] 2025-09-19
+修复FirmwareInventory下的ReleaseDate为null的情况
+
 ## [1.90.187] 2025-09-19
 web网口设置/查询逻辑适配
 
