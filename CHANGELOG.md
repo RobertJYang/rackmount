@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.191] 2025-09-19
+修复TPCM业务判断条件
+
 ## [1.90.189] 2025-09-19
 优化查询Fru接口性能
 
