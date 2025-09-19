@@ -1063,7 +1063,7 @@
                             "MinLimitInWatts": "${ProcessingFlow[2]/Destination/MinPowerLimitInWatts}",
                             "LimitState": "${Statements/GetLimitState()}",
                             "PowerLimitExceptionSupported": "${ProcessingFlow[2]/Destination/PowerLimitExceptionSupported}",
-                            "LimitException": "${ProcessingFlow[2]/Destination/LimitException}",
+                            "LimitException": "${Statements/GetLimitException()}",
                             "PowerCappingSupported": "${ProcessingFlow[2]/Destination/PowerCappingSupported}",
                             "PowerLimitMode": "${Statements/GetPowerLimitMode()}"
                         },
@@ -1148,6 +1148,14 @@
                                             "To": "Off"
                                         }
                                     ]
+                                }
+                            ]
+                        },
+                        "GetLimitException": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return (ProcessingFlow[2].Destination.PowerLimitExceptionLogEvent and ProcessingFlow[2].Destination.LimitException == 'NoAction') and 'LogEventOnly' or ProcessingFlow[2].Destination.LimitException"
                                 }
                             ]
                         },
@@ -1288,6 +1296,7 @@
                             "Destination": {
                                 "PowerLimitValue": "LimitInWatts",
                                 "PowerLimitException": "LimitException",
+                                "PowerLimitExceptionLogEvent": "PowerLimitExceptionLogEvent",
                                 "MinPowerLimitInWatts": "MinPowerLimitInWatts",
                                 "MaxPowerLimitInWatts": "MaxPowerLimitInWatts",
                                 "PowerLimitExceptionSupported": "PowerLimitExceptionSupported",
@@ -1399,7 +1408,8 @@
                                                 "Formula": [
                                                     "HardPowerOff",
                                                     "NoAction",
-                                                    "Reset"
+                                                    "Reset",
+                                                    "LogEventOnly"
                                                 ]
                                             }
                                         ]
@@ -1475,11 +1485,15 @@
                             }
                         },
                         {
-                            "Type": "Property",
+                            "Type": "Method",
                             "Path": "/bmc/kepler/Systems/1/PowerStrategy",
                             "Interface": "bmc.kepler.Systems.PowerStrategy",
-                            "Source": {
-                                "PowerLimitException": "${ReqBody/PowerLimit/LimitException}"
+                            "Name": "SetPowerLimitException",
+                            "Params": [
+                                "${ReqBody/PowerLimit/LimitException}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/PowerLimit/LimitException}": "#WITH"
                             }
                         },
                         {

@@ -189,8 +189,11 @@
                     },
                     "Statements": {
                         "GetpowerCappingFailureAction": {
-                            "Input": "${ProcessingFlow[1]/Destination/PowerLimitException}",
                             "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return (ProcessingFlow[1].Destination.PowerLimitExceptionLogEvent and ProcessingFlow[1].Destination.LimitException == 'NoAction') and 'LogEventOnly' or ProcessingFlow[1].Destination.LimitException"
+                                },
                                 {
                                     "Type": "Switch",
                                     "Formula": [
@@ -205,6 +208,10 @@
                                         {
                                             "Case": "Reset",
                                             "To": 3
+                                        },
+                                        {
+                                            "Case": "LogEventOnly",
+                                            "To": 4
                                         }
                                     ]
                                 }
@@ -217,7 +224,8 @@
                             "Path": "/bmc/kepler/Systems/1/PowerStrategy",
                             "Interface": "bmc.kepler.Systems.PowerStrategy",
                             "Destination": {
-                                "PowerLimitException": "PowerLimitException"
+                                "PowerLimitException": "LimitException",
+                                "PowerLimitExceptionLogEvent": "PowerLimitExceptionLogEvent"
                             }
                         }
                     ]
@@ -238,7 +246,8 @@
                                         "Formula": [
                                             1,
                                             2,
-                                            3
+                                            3,
+                                            4
                                         ]
                                     }
                                 ]
@@ -263,6 +272,10 @@
                                         {
                                             "Case": 3,
                                             "To": "Reset"
+                                        },
+                                        {
+                                            "Case": 4,
+                                            "To": "LogEventOnly"
                                         }
                                     ]
                                 }
@@ -271,11 +284,15 @@
                     },
                     "ProcessingFlow": [
                         {
-                            "Type": "Property",
+                            "Type": "Method",
                             "Path": "/bmc/kepler/Systems/1/PowerStrategy",
                             "Interface": "bmc.kepler.Systems.PowerStrategy",
-                            "Source": {
-                                "PowerLimitException": "${Statements/GetpowerCappingFailureAction()}"
+                            "Name": "SetPowerLimitException",
+                            "Params": [
+                                "${Statements/GetpowerCappingFailureAction()}"
+                            ],
+                            "CallIf": {
+                                "${Statements/GetpowerCappingFailureAction()}": "#WITH"
                             }
                         }
                     ]

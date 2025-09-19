@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.192] 2025-09-19
+web、redfish、snmp支持功率封顶动作设置为LogEventOnly
+
 ## [1.90.191] 2025-09-19
 修复TPCM业务判断条件
 
