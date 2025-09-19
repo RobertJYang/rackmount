@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.189] 2025-09-19
+优化查询Fru接口性能
+
 ## [1.90.188] 2025-09-19
 修复FirmwareInventory下的ReleaseDate为null的情况
 
