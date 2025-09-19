@@ -9,10 +9,11 @@
 -- See the Mulan PSL v2 for more details.
 local m = {}
 local log = require 'mc.logging'
-local mdb_access = require 'route_mapper.mdb_access'
+local context = require 'mc.context'
 
 local TPCM_MICROCOMPONENT_PATH <const> = '/bmc/kepler/tpcm/MicroComponent'
-local MICROCOMPONENT_INTF <const> = 'bmc.kepler.MicroComponent'
+local MDB_SERVICE_PATH <const> = '/bmc/kepler/MdbService'
+local MDB_INTF <const> = 'bmc.kepler.Mdb'
 local COMPONENT_MDB_INTF <const> = 'bmc.kepler.Systems.TPCM.Component'
 local MEASURED_MDB_INTF <const> = 'bmc.kepler.Managers.TPCM.Measured'
 local FRUCTRL_MDB_INTF <const> = 'bmc.kepler.Systems.FruCtrl'
@@ -108,16 +109,22 @@ function m.get_tpcm_supported(tcm_precense)
         return false
     end
 
-    -- TCM在位场景，则需要检查TPCM是否支持
-    local ok, obj = pcall(function()
-        return mdb_access.get_object(bus, TPCM_MICROCOMPONENT_PATH, MICROCOMPONENT_INTF)
-    end)
+    local ok, obj = pcall(mdb.get_object, bus, MDB_SERVICE_PATH, MDB_INTF)
     if not ok then
-        log:info('Invalid Path, err: %s', obj)
+        log:info('Invalid Mdb Path, err: %s', obj)
         return false
     end
 
-    return true
+    -- TCM在位场景，则需要检查TPCM是否支持
+    local ret, valid = pcall(function()
+        return obj:IsValidPath(context.get_context(), TPCM_MICROCOMPONENT_PATH)
+    end)
+    if not ret then
+        log:info('Invalid Mdb Method, err: %s', valid)
+        return false
+    end
+
+    return valid.Result
 end
 
 return m
