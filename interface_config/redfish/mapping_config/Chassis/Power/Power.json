@@ -219,7 +219,8 @@
                                                             "Formula": [
                                                                 "NoAction",
                                                                 "HardPowerOff",
-                                                                "Reset"
+                                                                "Reset",
+                                                                "LogEventOnly"
                                                             ]
                                                         }
                                                     ]
@@ -400,8 +401,7 @@
                             "Source": {
                                 "DeepSleep": "${ReqBody/PowerControl[1]/Oem/{{OemIdentifier}}/DeepSleep}",
                                 "PowerLimitWhenSteady": "${ReqBody/PowerControl[1]/Oem/{{OemIdentifier}}/PowerMetricsExtended/PowerLimitWhenSteady}",
-                                "PresetLimitInWatts": "${ReqBody/PowerControl[1]/Oem/{{OemIdentifier}}/PresetLimitInWatts}",
-                                "PowerLimitException": "${ReqBody/PowerControl[1]/PowerLimit/LimitException}"
+                                "PresetLimitInWatts": "${ReqBody/PowerControl[1]/Oem/{{OemIdentifier}}/PresetLimitInWatts}"
                             }
                         },
                         {
@@ -492,6 +492,18 @@
                                 "Redundancy/0/Mode",
                                 "Redundancy/0/RedundancySet"
                             ]
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/1/PowerStrategy",
+                            "Interface": "bmc.kepler.Systems.PowerStrategy",
+                            "Name": "SetPowerLimitException",
+                            "Params": [
+                                "${ReqBody/PowerControl[1]/PowerLimit/LimitException}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/PowerControl[1]/PowerLimit/LimitException}": "#WITH"
+                            }
                         }
                     ]
                 }
@@ -517,7 +529,7 @@
                         },
                         "PowerLimit": {
                             "LimitInWatts": "${Statements/GetLimitInWatts()}",
-                            "LimitException": "${ProcessingFlow[2]/Destination/LimitException}"
+                            "LimitException": "${Statements/GetLimitException()}"
                         },
                         "Oem": {
                             "{{OemIdentifier}}": {
@@ -686,6 +698,14 @@
                                     ]
                                 }
                             ]
+                        },
+                        "GetLimitException": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return (ProcessingFlow[2].Destination.PowerLimitExceptionLogEvent and ProcessingFlow[2].Destination.LimitException == 'NoAction') and 'LogEventOnly' or ProcessingFlow[2].Destination.LimitException"
+                                }
+                            ]
                         }
                     },
                     "ProcessingFlow": [
@@ -712,6 +732,7 @@
                                 "PowerLimitValue": "LimitInWatts",
                                 "PowerLimitEnabled": "PowerLimitEnabled",
                                 "PowerLimitException": "LimitException",
+                                "PowerLimitExceptionLogEvent": "PowerLimitExceptionLogEvent",
                                 "PowerWorkingMode": "PowerWorkingMode",
                                 "ExpectedActivePSU": "ExpectedActivePSU",
                                 "WorkModeConfigurable": "WorkModeConfigurable",
