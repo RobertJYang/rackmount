@@ -32,13 +32,20 @@ function m.get_upgrade_progress(progress)
     local object
     for _, value in pairs(progress_tbl) do
         object = cjson.json_object_new_object()
-        object['TaskName'] = value.TaskName
-        object['Percentage'] = value.Percentage
-        object['TaskState'] = value.TaskState
-        object['ErrorCode'] = tonumber(value.ErrorCode)
-        object['Component'] = value.Firmware
-        object['FileName'] = value.FileName
-        object['EstimatedRemainingTime'] = tonumber(value.EstimatedRemainingTime)
+        -- 升级任务名
+        object['TaskName'] = value.TaskName or value[1]
+        -- 升级固件描述
+        object['Component'] = value.Firmware or value[2]
+        -- 升级包名称
+        object['FileName'] = value.FileName or value[4]
+        -- 升级进度
+        object['Percentage'] = value.Percentage or value[5]
+        -- 升级状态
+        object['TaskState'] = value.TaskState or value[6]
+        -- 升级任务错误码
+        object['ErrorCode'] = tonumber(value.ErrorCode or value[7])
+        -- 固件预计升级的剩余时间
+        object['EstimatedRemainingTime'] = value.EstimatedRemainingTime and tonumber(value.EstimatedRemainingTime)
         res[#res + 1] = object
     end
     return res
