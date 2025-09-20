@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.197] 2025-09-20
+snmp支持功率封顶动作设置为LogEventOnly与文档保持一致
+
 ## [1.90.196] 2025-09-20
 修复升级时升级进度卡在0的问题
 
