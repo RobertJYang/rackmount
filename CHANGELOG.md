@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.200] 2025-09-22
+redfish资产清单接口支持区别systemid
+
 ## [1.90.199] 2025-09-22
 /redfish/v1/PerformanceCollection接口风扇、电源相关资源汇聚
 
