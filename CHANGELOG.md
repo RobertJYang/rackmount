@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.194] 2025-09-20
+支持redfish接口获取RAID卡的信息
+
 ## [1.90.193] 2025-09-20
 支持redfish接口获取RAID卡的信息
 
