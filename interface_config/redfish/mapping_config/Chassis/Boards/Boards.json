@@ -125,7 +125,7 @@
                         "MultiLogic": "${Statements/GetMultiLogic()}",
                         "PCBVersion": "${Statements/GetPCBVersion()}",
                         "MCUVersion": "${Statements/GetMCUVersion()}",
-                        "BoardName": "${Statements/GetBoardName()}",
+                        "BoardName": "${Statements/GetBoardNameExtend()}",
                         "BoardId": "${Statements/GetBoardId()}",
                         "ManufactureDate": "${ProcessingFlow[6]/Destination/MfgDate}",
                         "AssociatedResource": "${Statements/GetAssociatedResource()}",
@@ -255,6 +255,10 @@
                                         {
                                             "Case": "PeuBoard",
                                             "To": "PeuBoard"
+                                        },
+                                        {
+                                            "Case": "PCIeCard",
+                                            "To": "PCIeCard"
                                         },
                                         {
                                             "To": null
@@ -473,6 +477,31 @@
                                 }
                             ]
                         },
+                        "GetBoardNameExtend": {
+                            "Input": "${ProcessingFlow[2]/Destination/BoardType}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "PCIeCard",
+                                            "To": "${Statements/GetPCIeBoardName()}"
+                                        },
+                                        {
+                                            "To": "${Statements/GetBoardName()}"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetPCIeBoardName": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.get_valid_string_property(ProcessingFlow[6].Destination.BoardProductName)"
+                                }
+                            ]
+                        },
                         "GetBoardName": {
                             "Steps": [
                                 {
@@ -552,6 +581,47 @@
                                         {
                                             "Case": "BoardPCIeCard",
                                             "To": "${ProcessingFlow[10]/Destination/AssociatedResource}"
+                                        },
+                                        {
+                                            "Case": "PCIeCard",
+                                            "To": "${Statements/GetResource()}"
+                                        },
+                                        {
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetResource": {
+                            "Input": "${ProcessingFlow[17]/Destination/SocketID}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": "CPU1"
+                                        },
+                                        {
+                                            "Case": 1,
+                                            "To": "CPU2"
+                                        },
+                                        {
+                                            "Case": 2,
+                                            "To": "CPU3"
+                                        },
+                                        {
+                                            "Case": 3,
+                                            "To": "CPU4"
+                                        },
+                                        {
+                                            "Case": 254,
+                                            "To": "PCH"
+                                        },
+                                        {
+                                            "Case": 255,
+                                            "To": "PCIeSwitch"
                                         },
                                         {
                                             "To": null
@@ -705,7 +775,8 @@
                             "Interface": "bmc.kepler.Systems.FruData.Board",
                             "Destination": {
                                 "MfgDate": "MfgDate",
-                                "BoardSerialNumber": "BoardSerialNumber"
+                                "BoardSerialNumber": "BoardSerialNumber",
+                                "BoardProductName": "BoardProductName"
                             }
                         },
                         {
@@ -800,6 +871,30 @@
                             "Interface": "bmc.kepler.Systems.Board.M2",
                             "Destination": {
                                 "M2SlotPresence": "M2SlotPresence"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.PCIeDevices.PCIeDevice",
+                                {
+                                    "DeviceName": "${ProcessingFlow[2]/Destination/DeviceName}"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[16]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.Board.M2",
+                            "Destination": {
+                                "SocketID": "SocketID"
                             }
                         }
                     ]
