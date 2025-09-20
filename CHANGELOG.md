@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.198] 2025-09-20
+修复psuinfo cli接口显示问题
+
 ## [1.90.197] 2025-09-20
 snmp支持功率封顶动作设置为LogEventOnly与文档保持一致
 
