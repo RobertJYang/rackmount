@@ -7,9 +7,13 @@
                 "PowerControl/HeatKcal",
                 "PowerControl/PowerMetrics",
                 "PowerSupplies/PowerOutputWatts",
+                "PowerSupplies/PowerInputWatts",
                 "PowerHistoryData",
                 "Fans/Reading",
+                "Fans/SpeedRatio",
+                "FanTotalPowerWatts",
                 "InletTemperatureCelsius",
+                "Temperatures/ReadingCelsius",
                 "PartitionLists/UsagePercent",
                 "PartitionLists/UsedCapacityGB",
                 "PartitionLists/TotalCapacityGB",
@@ -33,7 +37,9 @@
                         "PowerSupplies": "${Statements/GetPowerSupplies()}",
                         "PowerHistoryData": "${Statements/GetPowerHistoryData()}",
                         "Fans": "${Statements/GetFans()}",
+                        "FanTotalPowerWatts": "${Statements/GetFanTotalPowerWatts()}",
                         "InletTemperatureCelsius": "${Statements/GetInletTemperatureCelsius()}",
+                        "Temperatures": "${Statements/GetThermalSensor()}",
                         "PartitionLists": "${Statements/GetPartitions()}",
                         "Processors": "${Statements/GetProcessors()}",
                         "Systems": "${Statements/GetSystems()}",
@@ -102,11 +108,41 @@
                                 }
                             ]
                         },
+                        "GetFanTotalPowerWatts": {
+                            "Input": [
+                                "${ProcessingFlow[10]/Destination/FanTotalPowerWatts}",
+                                "${ProcessingFlow[11]/Destination/EstimatedTotalPowerWatts}"
+                            ],
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return Input[1] ~= 0 and Input[1] or Input[2]"
+                                },
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
                         "GetInletTemperatureCelsius": {
                             "Steps": [
                                 {
                                     "Type": "Script",
                                     "Formula": "return math.floor(ProcessingFlow[6].Destination.ReadingDisplay * 100) / 100"
+                                }
+                            ]
+                        },
+                        "GetThermalSensor": {
+                            "Input": "${ProcessingFlow[12]/Destination/SensorList}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.performance_collection.get_thermal_sensor(Input)"
                                 }
                             ]
                         },
@@ -267,6 +303,32 @@
                             "Destination": {
                                 "Members": "ThermalFansList"
                             }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/EnergyMetric",
+                            "Interface": "bmc.kepler.Systems.EnergyMetric",
+                            "Destination": {
+                                "FanTotalPowerWatts": "FanTotalPowerWatts"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/Thermal/Fans",
+                            "Interface": "bmc.kepler.Systems.Fans",
+                            "Destination": {
+                                "EstimatedTotalPowerWatts": "EstimatedTotalPowerWatts"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Chassis/1/Sensors",
+                            "Interface": "bmc.kepler.Chassis.Sensors",
+                            "Name": "GetThresholdSensorList",
+                            "Params": [],
+                            "Destination": {
+                                "SensorList": "SensorList"
+                            }
                         }
                     ]
                 }
@@ -347,7 +409,8 @@
                     "Type": "GET",
                     "RspBody": {
                         "@odata.id": "${Statements/GetOdataid()}",
-                        "PowerOutputWatts": "${ProcessingFlow[2]/Destination/PowerOutputWatts}"
+                        "PowerOutputWatts": "${ProcessingFlow[2]/Destination/PowerOutputWatts}",
+                        "PowerInputWatts": "${ProcessingFlow[2]/Destination/PowerInputWatts}"
                     },
                     "Statements": {
                         "GetOdataid": {
@@ -373,7 +436,8 @@
                             "Path": "/bmc/kepler/Systems/${Uri/systemid}/PowerMgmt/${Uri/id}",
                             "Interface": "bmc.kepler.Systems.PowerMgmt.OnePower.Metrics",
                             "Destination": {
-                                "OutputPowerWatts": "PowerOutputWatts"
+                                "OutputPowerWatts": "PowerOutputWatts",
+                                "InputPowerWatts": "PowerInputWatts"
                             }
                         }
                     ]
