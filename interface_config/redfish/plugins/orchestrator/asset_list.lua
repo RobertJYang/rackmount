@@ -12,7 +12,6 @@ local log = require 'mc.logging'
 local mdb_service = require 'mc.mdb.mdb_service'
 
 local ODATA_ID <const> = "@odata.id"
-local SYSTEM_ID<const> = 1
 local OPTICALMODULE_INTERFACE <const> = "bmc.kepler.Systems.OpticalModule"
 local NETWORKADAPTER_INTERFACE <const> = "bmc.kepler.Systems.NetworkAdapter"
 
@@ -38,8 +37,9 @@ local URL_MAP = {
     ['PCIe RAID Card']    = '/redfish/v1/Systems/%s/Storages/%s'
 }
 
-local function get_system_id()
-    return SYSTEM_ID
+local function get_system_id(path)
+    local system_id = string.match(path, "/bmc/kepler/Systems/(%d+)")
+    return system_id
 end
 
 local function get_filter(data)
@@ -71,23 +71,23 @@ end
 
 local function get_cpu_odata_id(obj, url_pattern)
     local id = string.match(obj.AssetName, '%d+')
-    return string.format(url_pattern, get_system_id(), tostring(id))
+    return string.format(url_pattern, get_system_id(obj.path), tostring(id))
 end
 
 local function get_npu_odata_id(obj, url_pattern)
     local npuid, dieid = string.match(obj.AssetName, '(%d+)-(%d+)')
     --例如npu的name格式为NPU6-1,代表NPU11
     local id = (npuid - 1) * 2 + dieid
-    return string.format(url_pattern, get_system_id(), 'Npu' .. tostring(id))
+    return string.format(url_pattern, get_system_id(obj.path), 'Npu' .. tostring(id))
 end
 
 local function get_gpu_odata_id(obj, url_pattern)
     local id = string.match(obj.AssetName, '%d+')
-    return string.format(url_pattern, get_system_id(), 'Gpu' .. tostring(id))
+    return string.format(url_pattern, get_system_id(obj.path), 'Gpu' .. tostring(id))
 end
 
 local function get_memory_odata_id(obj, url_pattern)
-    return string.format(url_pattern, get_system_id(), obj.AssetName)
+    return string.format(url_pattern, get_system_id(obj.path), obj.AssetName)
 end
 
 local function get_disk_odata_id(obj, url_pattern)
@@ -117,7 +117,7 @@ local function get_network_adapter_odata_id(obj, url_pattern)
 end
 
 local function get_raidcard_odata_id(obj, url_pattern)
-    return string.format(url_pattern, get_system_id(), 'RAIDStorage' .. obj.Slot)
+    return string.format(url_pattern, get_system_id(obj.path), 'RAIDStorage' .. obj.Slot)
 end
 
 local CB_MAP = {
