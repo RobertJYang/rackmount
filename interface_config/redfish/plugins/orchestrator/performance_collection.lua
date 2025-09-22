@@ -83,7 +83,7 @@ function performance_collection.get_thermal_sensor(sensor_list)
     local temperature_sensor_num = 0
     for _, obj in pairs(sensor_list) do
         -- 温度传感器
-        if obj.SensorType == SENSOR_TYPE_TEMPERATURE and string.find(obj.SensorName, "Outlet") then
+        if obj.SensorType == SENSOR_TYPE_TEMPERATURE and obj.SensorIdentifier == "Outlet Temp" then
             res[#res + 1] = get_temperatures(obj, temperature_sensor_num)
             temperature_sensor_num = temperature_sensor_num + 1
         end
