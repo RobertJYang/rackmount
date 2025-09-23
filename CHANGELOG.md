@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.202] 2025-09-23
+/redfish/v1/PerformanceCollection接口网口相关资源汇聚
+
 ## [1.90.201] 2025-09-22
 /redfish/v1/PerformanceCollection接口风扇、电源相关资源汇聚
 

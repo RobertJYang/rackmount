@@ -107,6 +107,24 @@ function m.get_adapter_ids_from_port_paths(port_paths, objs, system_id)
     return ids
 end
 
+function m.get_network_ports(system_id)
+    local depth = 3 -- 查找网口模块子路径深度
+    local path = string.format('/bmc/kepler/Systems/%s/NetworkAdapters', system_id)
+    local network_ports = mdb_service.get_sub_paths(bus, path, depth, 
+        {'bmc.kepler.Systems.NetworkPort.Metrics'}).SubPaths
+    local port_path
+    local res = {}
+    for _, network_ports_path in ipairs(network_ports) do
+        res[#res + 1] = network_ports_path
+    end
+
+    return res
+end
+
+function m.stoi_rxfcerrors(input)
+    return tonumber(input)
+end
+
 function m.get_optical_modules(system_id)
     local depth = 4 -- 查找光模块子路径深度
     local path = string.format('/bmc/kepler/Systems/%s/NetworkAdapters', system_id)
