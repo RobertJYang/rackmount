@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.204] 2025-09-24
+修复GPU FimwareVersion问题
+
 ## [1.90.203] 2025-09-24
 npu排序规则适配多种npu命名
 
