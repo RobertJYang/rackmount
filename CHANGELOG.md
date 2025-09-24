@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.210] 2025-09-24
+修复在RAID组热备盘的条件下,查询热备盘信息,出现回显是nil错误现象
+
 ## [1.90.209] 2025-09-26
 回退/redfish/v1/PerformanceCollection接口网口相关资源汇聚
 
