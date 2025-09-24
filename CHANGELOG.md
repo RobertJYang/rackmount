@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.205] 2025-09-24
+网卡资源归属，CPU物理ID兼容适配
+
 ## [1.90.204] 2025-09-24
 修复GPU FimwareVersion问题
 
