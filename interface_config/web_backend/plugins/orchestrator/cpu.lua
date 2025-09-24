@@ -87,4 +87,21 @@ function m.get_associate_resource_by_socket_and_sys(sys_tab, pcie_socket_id, cpu
     end
 end
 
+function m.get_pcie_socket_id(objectid, pcie_paths)
+    local pos = objectid[4]
+
+    for _, v in ipairs(pcie_paths) do
+        if pos == mdb.get_object(bus, v, 'bmc.kepler.Object.Properties').ObjectIdentifier[4] then
+            return mdb.get_object(bus, v, 'bmc.kepler.Systems.PCIeDevices.PCIeDevice')['SocketID']
+        end
+    end
+
+    return nil
+end
+
+function m.get_associate_resource_by_socket_and_sys_network_adapter(system_id, socketid, cpu_list)
+    local sys_tab = {system_id}
+    return m.get_associate_resource_by_socket_and_sys(sys_tab, socketid, cpu_list)
+end
+
 return m

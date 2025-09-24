@@ -27,7 +27,7 @@ if ProcessingFlow[3].Destination.ChipModel ~= 'NPU' then
     rspbody.AdapterId = ProcessingFlow[3].Destination.AdapterId
     rspbody.ChipModel = string.match(chip_model, "Hi182%d") or chip_model
     rspbody.PcieSlotId = Input[6]
-    rspbody.AssociatedResource = ProcessingFlow[3].Destination.AssociatedResource
+    rspbody.AssociatedResource = Input[9]
     local component_unique_id = ProcessingFlow[3].Destination.ComponentUniqueID
     if component_unique_id == nil or component_unique_id == '' or component_unique_id == 'N/A' then
         component_unique_id = null

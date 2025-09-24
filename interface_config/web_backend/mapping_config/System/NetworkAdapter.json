@@ -474,7 +474,8 @@
                                 "${Statements/GetPortProperties()}",
                                 "${Statements/GetPcieSlotNumber()}",
                                 "${Statements/GetBusInfo()}",
-                                "${Statements/GetSerialNumber()}"
+                                "${Statements/GetSerialNumber()}",
+                                "${Statements/AssociatedResource()}"
                             ],
                             "Steps": [
                                 {
@@ -625,6 +626,23 @@
                                     ]
                                 }
                             ]
+                        },
+                        "GetSocketId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.cpu.get_pcie_socket_id(ProcessingFlow[6].Destination.ObjectIdentifier, ProcessingFlow[7].Destination.Members)"
+                                }
+                            ]
+                        },
+                        "AssociatedResource": {
+                            "Input": "${Statements/GetSocketId()}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.cpu.get_associate_resource_by_socket_and_sys_network_adapter(ProcessingFlow[3].Destination.SystemID, Input, ProcessingFlow[5].Destination.CpuList)"
+                                }
+                            ]
                         }
                     },
                     "ProcessingFlow": [
@@ -679,7 +697,8 @@
                                 "ParentCardSlotId": "ParentCardSlotId",
                                 "BandwidthThresholdPercent": "BandwidthThresholdPercent",
                                 "NetDevFuncCapabilities": "NetDevFuncCapabilities",
-                                "SerialNumber": "SerialNumber"
+                                "SerialNumber": "SerialNumber",
+                                "SystemID": "SystemID"
                             }
                         },
                         {
@@ -688,6 +707,36 @@
                             "Interface": "bmc.kepler.Managers.Multihost",
                             "Destination": {
                                 "HostType": "HostType"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/",
+                            "Interface": "bmc.kepler.Systems.Processor.CPU",
+                            "Params": [
+                                4
+                            ],
+                            "Destination": {
+                                "Members": "CpuList"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Object.Properties",
+                            "Destination": {
+                                "ObjectIdentifier": "ObjectIdentifier"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/",
+                            "Interface": "bmc.kepler.Systems.PCIeDevices.PCIeDevice",
+                            "Params": [
+                                4
+                            ],
+                            "Destination": {
+                                "Members": "Members"
                             }
                         }
                     ]
