@@ -10,9 +10,9 @@
 
 local arr = Input
 table.sort(arr, function(a, b)
-    return (10 * (tonumber(string.match(a.Name, 'NPU(%d+)-%d+')) or 0) +
-            (tonumber(string.match(a.Name, 'NPU%d+-(%d+)'))) or 0) <
-        (10 * (tonumber(string.match(b.Name, 'NPU(%d+)')) or 0) +
-            (tonumber(string.match(b.Name, 'NPU%d+-(%d+)')) or 0))
+    return (10 * (tonumber(string.match(a.Name, 'NPU(%d+)') or 0)) +
+            (tonumber(string.match(a.Name, 'NPU%d+-(%d+)') or 0))) <
+        (10 * (tonumber(string.match(b.Name, 'NPU(%d+)') or 0)) +
+            (tonumber(string.match(b.Name, 'NPU%d+-(%d+)') or 0)))
 end)
 return arr
