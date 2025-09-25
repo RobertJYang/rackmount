@@ -90,9 +90,10 @@ local function switch_null(input)
     return input
 end
 
+local NET_DEV_FUNC_TYPE_FC<const> = 2
 local fc_id = cjson.null
 local speed_bps = cjson.null
-if ProcessingFlow[6].Destination.FCId ~= '' then
+if ProcessingFlow[5].NetDevFuncCapabilities == NET_DEV_FUNC_TYPE_FC then
     fc_id = ProcessingFlow[6].Destination.FCId
     speed_bps = ProcessingFlow[6].Destination.SpeedGbps
 end

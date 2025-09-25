@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.208] 2025-09-25
+修复redfish接口未查询到卡信息的问题
+
 ## [1.90.207] 2025-09-25
 修复无常规配置权限用户设置raid卡一致性校验功能，状态码返回200问题
 
