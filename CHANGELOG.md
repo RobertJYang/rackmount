@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.206] 2025-09-24
+修复iBMA存在时snmp查询节点netcardProperty返回信息缺失问题
+
 ## [1.90.205] 2025-09-24
 网卡资源归属，CPU物理ID兼容适配
 
