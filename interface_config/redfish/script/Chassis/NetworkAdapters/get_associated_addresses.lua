@@ -13,7 +13,8 @@ local NET_DEV_FUNC_TYPE_FC = 2
 local function is_valid_mac(mac)
     return mac ~= '00:00:00:00:00:00' and mac ~= 'N/A'
 end
-if ProcessingFlow[2].Destination.NetDevFuncType == NET_DEV_FUNC_TYPE_FC then
+local NET_DEV_FUNC_TYPE_FC<const> = 2
+if ProcessingFlow[5].Destination.NetDevFuncCapabilities & NET_DEV_FUNC_TYPE_FC ~= 0 then
     if is_valid_mac(ProcessingFlow[6].Destination.WWNN) then
         table.insert(addresses, ProcessingFlow[6].Destination.WWNN)
     end
