@@ -161,20 +161,28 @@ local boot_priority_switch <const> = {
 local function get_spare_for_logicalDrives()
     local SpareforLogicalDrives = cjson.json_object_new_array()
     local HotspareType = ProcessingFlow[2].Destination.HotspareType
+    local name = ProcessingFlow[2].Destination.Name
     local RefControllerId = ProcessingFlow[2].Destination.RefControllerId
-    local RefVolumeList = ProcessingFlow[2].Destination.RefVolumeList
-    if HotspareType == 0 or HotspareType == 1 then
-        return SpareforLogicalDrives
-    else
-        for _, item in ipairs(RefVolumeList) do
-            SpareforLogicalDrives[#SpareforLogicalDrives + 1] = {
-                ["@odata.id"] =
-                    "/redfish/v1/Systems/1/Storages/RAIDStorage" .. RefControllerId ..
-                    "/Volumes/LogicalDrive" .. item
-            }
-        end
+    local tmp_drive
+    if HotspareType ~= 2 and HotspareType ~= 3 then
         return SpareforLogicalDrives
     end
+    for _, item in ipairs(volume_list) do
+        if item.RefControllerId ~= RefControllerId then
+            goto continue
+        end
+        for _, v in ipairs(item.HotSpareDriveList) do
+            if v == name then
+                tmp_drive = cjson.json_object_new_object()
+                tmp_drive["@odata.id"] = "/redfish/v1/Systems/1/Storages/RAIDStorage" .. RefControllerId ..
+                    "/Volumes/LogicalDrive" .. item.Id
+                SpareforLogicalDrives[#SpareforLogicalDrives + 1] = tmp_drive
+                goto continue
+            end
+        end
+        ::continue::
+    end
+    return SpareforLogicalDrives
 end
 
 local function get_health()
