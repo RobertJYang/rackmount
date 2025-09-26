@@ -190,14 +190,14 @@ local function all_port_automatic(port_objs, mdb_setting_array, ethernet_object)
     table.insert(mdb_setting_array, set_network_config_para)
 end
 
-local function switch_port_to_fixed(port_o, mdb_setting_array, ethernet_object, eth_group_objs)
+local function switch_port_to_fixed(port_o, mdb_setting_array, ethernet_object, eth_group_objs, target_groupid)
     -- 网口回到自己的网口组
-    port_o.CurrentGroupId = port_o.OriginalGroupId
+    port_o.CurrentGroupId = target_groupid
 
     local set_network_config_para = {}
     set_network_config_para.NetworoConfig = {}
     local group_obj = nil
-    if port_o.OriginalGroupId == 0 then
+    if port_o.CurrentGroupId == 0 then
         group_obj = ethernet_object
         set_network_config_para.path = ETH_OBJ_PATH
         set_network_config_para.interface = ETH_OBJ_INTERFACE
@@ -225,28 +225,123 @@ local function switch_port_to_fixed(port_o, mdb_setting_array, ethernet_object, 
     table.insert(mdb_setting_array, set_network_config_para)
 end
 
+local function get_table_size(t)
+    local count = 0
+    for _ in pairs(t) do
+        count = count + 1
+    end
+    return count
+end
+
+-- 固定模式，只选择一个网口
+local function fixed_mode_with_one_port(mgmt_ports, patch_ports, mdb_setting_array, ethernet_object)
+    if get_table_size(patch_ports) ~= 1 then
+        return false
+    end
+
+    local patch_port
+    for _, port in pairs(patch_ports) do
+        patch_port = port
+    end
+
+    local port_id
+    -- 先处理OriginalGroupId为0的网口对象
+    for _, port_o in pairs(mgmt_ports) do
+        if port_o.OriginalGroupId == 0 and port_o.CurrentGroupId ~= 0 then
+            port_o.CurrentGroupId = 0
+        end
+    end
+    -- 再处理OriginalGroupId不为0的网口对象
+    for _, port_o in pairs(mgmt_ports) do
+        if port_o.OriginalGroupId ~= 0 then
+            port_o.CurrentGroupId = 0
+        end
+        if port_o.Type == patch_port.Type and port_o.DevicePortId == patch_port.PortNumber then
+            port_id = port_o.Id
+        end
+    end
+
+    local set_network_config_para = {}
+    set_network_config_para.path = ETH_OBJ_PATH
+    set_network_config_para.interface = ETH_OBJ_INTERFACE
+    set_network_config_para.NetworoConfig = {}
+    set_network_config_para.NetworoConfig.mode = 'Fixed'
+    set_network_config_para.NetworoConfig.portId = port_id
+    set_network_config_para.NetworoConfig.vlanEnable = ethernet_object.VLANEnable
+    set_network_config_para.NetworoConfig.vlanId = ethernet_object.VLANId
+
+    table.insert(mdb_setting_array, set_network_config_para)
+    return true
+end
+
+-- 固定模式，选择所有网口
+local function fixed_mode_with_all_port(mgmt_ports, patch_ports, mdb_setting_array, ethernet_object, eth_group_objs)
+    local type, device_port_id
+    for _, network_port in pairs(patch_ports) do
+        type = network_port.Type
+        device_port_id = network_port.PortNumber
+        for _, port_o in pairs(mgmt_ports) do
+            if device_port_id == port_o.DevicePortId and tostring(type) == port_o.Type then
+                switch_port_to_fixed(port_o, mdb_setting_array, ethernet_object, eth_group_objs, port_o.OriginalGroupId)
+            end
+        end
+    end
+
+    return true
+end
+
+-- 固定模式，三网口场景选择两个网口
+local function fixed_mode_with_two_port(mgmt_ports, patch_ports, mdb_setting_array, ethernet_object, eth_group_objs)
+    local has_ncsi_port = false
+    for _, network_port in pairs(patch_ports) do
+        if network_port.Type ~= 'Dedicated' then
+            has_ncsi_port = true
+        end
+    end
+
+    -- 如果有NCSI口，则每个网口切换到自己的网口组
+    if has_ncsi_port then
+        return fixed_mode_with_all_port(mgmt_ports, patch_ports, mdb_setting_array, ethernet_object, eth_group_objs)
+    end
+
+    -- 如果没有NCSI口，配置专用口1到group0上，另一个专用口配置到自己的group
+    local type, device_port_id
+    for _, network_port in pairs(patch_ports) do
+        type = network_port.Type
+        device_port_id = network_port.PortNumber
+        for _, port_o in pairs(mgmt_ports) do
+            if device_port_id == port_o.DevicePortId and tostring(type) == port_o.Type then
+                switch_port_to_fixed(port_o, mdb_setting_array, ethernet_object, eth_group_objs,
+                    device_port_id == 1 and 0 or port_o.OriginalGroupId)
+            end
+        end
+    end
+
+    return true
+end
+
 -- 此方法只修改多网口组端口数据 
 function m.patch_network_ports(network_ports, net_mode)
     local port_objs = mdb.get_sub_objects(bus, ETH_OBJ_PATH, ETH_PORT_INTERFACE)
     local ethernet_object = get_netinterface_object(ETH_OBJ_PATH, ETH_OBJ_INTERFACE)
     local mdb_setting_array = {}
-
-    -- 自动模式，全部网口对象都归属到Group0
-    if net_mode == 'Automatic' then
-        all_port_automatic(port_objs, mdb_setting_array, ethernet_object)
-        return mdb_setting_array
-    end
-    local eth_group_objs = mdb.get_sub_objects(bus, ETH_OBJ_PATH .. "/EthGroup", ETH_GROUP_INTERFACE)
-
-    local type, device_port_id
-    for _, network_port in pairs(network_ports) do
-        type = network_port.Type
-        device_port_id = network_port.PortNumber
-        for _, port_o in pairs(port_objs) do
-            if device_port_id == port_o.DevicePortId and tostring(type) == port_o.Type then
-                switch_port_to_fixed(port_o, mdb_setting_array, ethernet_object, eth_group_objs)
-            end
+    local ok, err = pcall(function ()
+        -- 自动模式，全部网口对象都归属到Group0
+        if net_mode == 'Automatic' then
+            all_port_automatic(port_objs, mdb_setting_array, ethernet_object)
+            return mdb_setting_array
         end
+        local eth_group_objs = mdb.get_sub_objects(bus, ETH_OBJ_PATH .. "/EthGroup", ETH_GROUP_INTERFACE)
+
+        if fixed_mode_with_one_port(port_objs, network_ports, mdb_setting_array, ethernet_object) then
+            return mdb_setting_array
+        end
+
+        fixed_mode_with_two_port(port_objs, network_ports, mdb_setting_array, ethernet_object, eth_group_objs)
+    end)
+
+    if not ok then
+        log:error("patch network ports failed, err:%s", err)
     end
 
     return mdb_setting_array
