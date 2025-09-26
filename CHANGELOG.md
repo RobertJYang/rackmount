@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.209] 2025-09-26
+回退/redfish/v1/PerformanceCollection接口网口相关资源汇聚
+
 ## [1.90.208] 2025-09-25
 修复redfish接口未查询到卡信息的问题
 
