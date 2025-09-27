@@ -40,6 +40,19 @@ local function convert_activated_metrics_to_array(data)
     return ret
 end
 
+local function get_supported_sampling_rate(supported_sampling_rate)
+    local ret = cjson.json_object_new_array()
+    if not supported_sampling_rate then
+        log:error("Get supported sampling rate failed")
+        return ret
+    end
+
+    for i = 1, #supported_sampling_rate do
+        ret[#ret + 1] = supported_sampling_rate[i]
+    end
+    return ret
+end
+
 local function get_supported_metrics(supported_metrics)
     local ret = cjson.json_object_new_array()
     if not supported_metrics then
@@ -53,9 +66,10 @@ local function get_supported_metrics(supported_metrics)
     return ret
 end
 
-function m.convert_traces_config_to_object(config)
+function m.convert_traces_config_to_object(config, supported_sampling_rate)
     local result = cjson.json_object_new_object()
     result.SamplingRate = tonumber(config.SamplingRate)
+    result.SupportedSamplingRate = get_supported_sampling_rate(supported_sampling_rate)
     result.SamplingPolicy = config.SamplingPolicy
     result.SamplingLevel = config.SamplingLevel
     result.ExportIntervalSeconds = tonumber(config.ExportIntervalSeconds)
@@ -109,7 +123,19 @@ end
 
 function m.convert_traces_config_to_string(config)
     local result = {}
+
+    local obj = mdb.get_object(bus, '/bmc/kepler/ObservabilityService/Traces',
+        'bmc.kepler.ObservabilityService.Traces')
+    if not obj then
+        log:error("Get traces obj failed")
+        return result
+    end
+
     result.SamplingRate = tostring(config.SamplingRate) or ''
+    if config.SamplingRate and not utils.array_contains(obj.SupportedSamplingRate, config.SamplingRate) then
+        error(base_messages.PropertyValueNotInList(config.SamplingRate, "Traces/SamplingRate"))
+    end
+
     result.SamplingPolicy = config.SamplingPolicy
     result.SamplingLevel = config.SamplingLevel
     result.ExportIntervalSeconds = tostring(config.ExportIntervalSeconds) or ''
