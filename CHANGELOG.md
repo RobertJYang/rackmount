@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.213] 2025-09-27
+支持可观测接口返回当前版本支持的跟踪采样率取值
+
 ## [1.90.212] 2025-09-26
 多网口web支持网口切换逻辑适配
 
