@@ -135,7 +135,13 @@ function m.check_port(path, type, port_number)
     return true
 end
 
-function m.check_vlan_setting(vlan, origin_vlan)
+function m.check_vlan_setting(set_vlan_supported, vlan, origin_vlan)
+    if not set_vlan_supported then
+        local err = base_messages.ActionParameterNotSupported('VLAN', '')
+        err.RelatedProperties = {'#/VLAN'}
+        error(err)
+    end
+
     if vlan.VLANEnable == true then
         if vlan.VLANId == nil and origin_vlan.VLANId == nil then
             local err = base_messages.PropertyMissing('VLAN/VLANId')

@@ -35,7 +35,8 @@ local mdb_setting = {
     EthernetInterfacesDNS = {
         Path = "",
         Interface = ""
-    }
+    },
+    SetVLANSupported = false
 }
 
 local function get_netinterface_object(mdb, bus, mdb_path, interface_name)
@@ -180,6 +181,7 @@ function m.patch_eth_info(manager_id, eth_id)
 
     -- 检查是否符合组信息挂载在EthernetInterfaces下的情况
     if patch_mac_to_eth(mdb, bus, m_path, "bmc.kepler.Managers.EthernetInterfaces", mac_id) then
+        mdb_setting.SetVLANSupported = true
         return mdb_setting
     end
 
