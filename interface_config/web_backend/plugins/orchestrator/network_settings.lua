@@ -268,17 +268,26 @@ local function get_ethernet_group(ethGroup_obj, management_network_ports, networ
                 Gateway = ethGroup_obj.Ipv6DefaultGateway,
                 IPv6Addresses = IPv6Infos
             }
-        },
-        VLAN = {
-            Enabled = ethGroup_obj.VLANEnabled,
-            VLANId = ethGroup_obj.VLANId
         }
     }
     return ethernet_interface_group
 end
 
+local function get_vlan_type(eth_obj, ports)
+    local port_id = eth_obj.PortId
+    for _, value in ipairs(ports) do
+        if port_id == value.Id then
+            if value.Type == "Dedicated" then
+                return "DedicatedVLAN"
+            else
+                return "NcsiVLAN"
+            end
+        end
+    end
+end
+
 local function get_ethernet_interface_group(eth_obj, ipv4_obj, ipv6_obj, 
-    management_network_ports, network_port_members)
+    management_network_ports, network_port_members, vlan_type)
     local IPv6Infos = {}
     local IPv6Info = {
         IPAddressMode = ipv6_obj.IpMode,
@@ -287,7 +296,6 @@ local function get_ethernet_interface_group(eth_obj, ipv4_obj, ipv6_obj,
     }
     table.insert(IPv6Infos, IPv6Info)
     local ethernet_interface_group = {
-        
         NetworkPort = {
             Mode = eth_obj.NetMode,
             ManagementNetworkPorts = management_network_ports,
@@ -306,27 +314,25 @@ local function get_ethernet_interface_group(eth_obj, ipv4_obj, ipv6_obj,
                 Gateway = ipv6_obj.DefaultGateway,
                 IPv6Addresses = IPv6Infos
             }
-        },
-        VLAN = {
-            Enabled = eth_obj.VLANEnabled,
-            VLANId = eth_obj.VLANId
         }
     }
+    if vlan_type and vlan_type ~= "" then
+        ethernet_interface_group[vlan_type] = {
+            Enabled = eth_obj.VLANEnable,
+            VLANId = eth_obj.VLANId
+        }
+    end
+
     return ethernet_interface_group
 end
 
-function m.get_ethernet_interface_groups(eth_obj, ipv4_obj, ipv6_obj, ports, group_paths)
-    local eth_groups = {}
-    local interface_ports = {}
-    local interface_members = {}
-    local multi_ethernet_interface_supported = false
-
-    for _, group_path in ipairs(group_paths) do
-        local ok, ethGroup_obj = pcall(mdb.get_object, bus, group_path, ETH_GROUP_INTERFACE)
-        local management_network_ports = {}
-        local network_port_members = {}
-        if ok and ethGroup_obj.OutType == 2 then
-            multi_ethernet_interface_supported = true
+local function insert_eth_group(group_path, ports, is_multi_net, eth_groups)
+    local ok, ethGroup_obj = pcall(mdb.get_object, bus, group_path, ETH_GROUP_INTERFACE)
+    local management_network_ports = {}
+    local network_port_members = {}
+    if ok and ethGroup_obj.OutType == 2 then
+        is_multi_net = true
+        if ethGroup_obj.Status then
             local active_port_id = ethGroup_obj.ActivePortId
             for _, value in ipairs(ports) do
                 process_network_port(value, active_port_id, management_network_ports, network_port_members)
@@ -337,13 +343,27 @@ function m.get_ethernet_interface_groups(eth_obj, ipv4_obj, ipv6_obj, ports, gro
         end
     end
 
-    if multi_ethernet_interface_supported then
+    return is_multi_net
+end
+
+function m.get_ethernet_interface_groups(eth_obj, ipv4_obj, ipv6_obj, ports, group_paths)
+    local eth_groups = {}
+    local interface_ports = {}
+    local interface_members = {}
+    local is_multi_net = false
+    local vlan_type = get_vlan_type(eth_obj, ports)
+
+    for _, group_path in ipairs(group_paths) do
+        is_multi_net = insert_eth_group(group_path, ports, is_multi_net, eth_groups)
+    end
+
+    if is_multi_net then
         for _, value in ipairs(ports) do
             process_network_port(value, eth_obj.PortId, interface_ports, interface_members)
         end
 
         local ethernet_interface_group = get_ethernet_interface_group(eth_obj, ipv4_obj, ipv6_obj,
-        interface_ports, interface_members)
+        interface_ports, interface_members, vlan_type)
         table.insert(eth_groups, ethernet_interface_group)
     end
 
@@ -428,7 +448,7 @@ local function get_portid_by_type(port_id, port)
     error(custom_messages.PortNotExist(type, device_port_id))
 end
 
-function m.set_network_config(network_port, ncsi_VLAN, egroup_VLAN, eth_obj)
+function m.set_network_config(network_port, ncsi_VLAN, eth_obj)
     local mode = eth_obj.NetMode
     local port_id = eth_obj.PortId
     local vlan_enable = eth_obj.VLANEnable
@@ -441,24 +461,6 @@ function m.set_network_config(network_port, ncsi_VLAN, egroup_VLAN, eth_obj)
             port_id = get_portid_by_type(port_id, network_port.ManagementNetworkPort)
         end
     end
-    if egroup_VLAN then
-        if egroup_VLAN.VLANId then
-            vlan_id = egroup_VLAN.VLANId
-        end
-        if egroup_VLAN.Enabled ~= nil then
-            vlan_enable = egroup_VLAN.Enabled
-        else
-            vlan_enable = true
-        end
-        -- vlan关闭时，id设置为0
-        if not vlan_enable then
-            vlan_id = 0
-        end
-        if egroup_VLAN.Enabled == true and egroup_VLAN.VLANId == nil then
-            error(base_messages.PropertyMissing("VLANId"))
-        end
-    end
-
     if ncsi_VLAN then
         if ncsi_VLAN.VLANId then
             vlan_id = ncsi_VLAN.VLANId
