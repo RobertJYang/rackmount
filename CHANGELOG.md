@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.216] 2025-09-29
+支持可观测功能北向接口裁剪
+
 ## [1.90.215] 2025-09-27
 支持redfish接口多网口vlan适配
 
