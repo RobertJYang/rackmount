@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.217] 2025-09-29
+删除仓库级别的Issue模板 -- .gitcode 目录，不影响源码，使用组织级别模板
+
 ## [1.90.216] 2025-09-29
 支持可观测功能北向接口裁剪
 
