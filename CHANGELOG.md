@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.218] 2025-10-09
+对易变属性(Time)做IgnoreEtags标记
+
 ## [1.90.217] 2025-09-29
 删除仓库级别的Issue模板 -- .gitcode 目录，不影响源码，使用组织级别模板
 
