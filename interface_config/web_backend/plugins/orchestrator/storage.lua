@@ -702,7 +702,8 @@ function m.get_controller_drives(drive_list, controller_id, crypto_erase_support
     for _, path in ipairs(drive_list) do
         local drive = mdb.get_object(bus, path, 'bmc.kepler.Systems.Storage.Drive')
         if drive ~= nil and drive.Presence == 1 and drive.RefControllerId == controller_id and
-            next(drive.RefVolumeList) == nil and drive.HotspareType ~= 2  and drive.HotspareType ~= 3 then
+            next(drive.RefVolumeList) == nil and drive.HotspareType ~= 2  and drive.HotspareType ~= 3 and
+            drive.RefDiskArrayId == 65535 then
             --2为局部热备状态
             if res == nil then
                 res = cjson.json_object_new_array()

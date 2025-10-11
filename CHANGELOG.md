@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.220] 2025-10-11
+修复同一drive对象在controller和volume下同时显示问题
+
 ## [1.90.219] 2025-10-10
 支持Redfish接口展示NTP组密钥导入状态
 
