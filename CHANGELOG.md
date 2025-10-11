@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.219] 2025-10-10
+支持Redfish接口展示NTP组密钥导入状态
+
 ## [1.90.218] 2025-10-09
 对易变属性(Time)做IgnoreEtags标记
 
