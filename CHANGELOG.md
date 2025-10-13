@@ -1,5 +1,9 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.221] 2025-10-13
+修复修改ldap group属性当指定自定义角色时修改失败问题
+修复cli查询用户显示自定义角色错误问题
+
 ## [1.90.220] 2025-10-11
 修复同一drive对象在controller和volume下同时显示问题
 
