@@ -17,6 +17,18 @@ local role_table = {
     ['Custom Role 2'] = 6,
     ['Custom Role 3'] = 7,
     ['Custom Role 4'] = 8,
+    ['Custom Role 5'] = 9,
+    ['Custom Role 6'] = 10,
+    ['Custom Role 7'] = 11,
+    ['Custom Role 8'] = 12,
+    ['Custom Role 9'] = 13,
+    ['Custom Role 10'] = 14,
+    ['Custom Role 11'] = 15,
+    ['Custom Role 12'] = 16,
+    ['Custom Role 13'] = 17,
+    ['Custom Role 14'] = 18,
+    ['Custom Role 15'] = 19,
+    ['Custom Role 16'] = 20,
     [''] = 2 -- 新增组未带角色，默认为普通角色
 }
 

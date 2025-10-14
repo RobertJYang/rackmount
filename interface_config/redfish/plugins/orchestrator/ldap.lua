@@ -216,6 +216,29 @@ local role_id_map = {
     [20] = 'CustomRole16'
 }
 
+local group_role_id_map = {
+    [0] = 'No Access',
+    [2] = 'Common User',
+    [3] = 'Operator',
+    [4] = 'Administrator',
+    [5] = 'Custom Role 1',
+    [6] = 'Custom Role 2',
+    [7] = 'Custom Role 3',
+    [8] = 'Custom Role 4',
+    [9]  = 'Custom Role 5',
+    [10] = 'Custom Role 6',
+    [11] = 'Custom Role 7',
+    [12] = 'Custom Role 8',
+    [13] = 'Custom Role 9',
+    [14] = 'Custom Role 10',
+    [15] = 'Custom Role 11',
+    [16] = 'Custom Role 12',
+    [17] = 'Custom Role 13',
+    [18] = 'Custom Role 14',
+    [19] = 'Custom Role 15',
+    [20] = 'Custom Role 16'
+}
+
 local REMOTE_GROUP_INFT<const> = 'bmc.kepler.AccountService.RemoteGroup'
 
 function m.get_ldap_remote_groups(controller_id)
@@ -301,6 +324,11 @@ function m.get_remote_group_opr(cur_groups, remote_role_mapping)
         end
     end
     return op_type
+end
+
+function m.get_remote_group_role_by_id(role_id)
+    local role = group_role_id_map[role_id]
+    return role or group_role_id_map[0]
 end
 
 return m
