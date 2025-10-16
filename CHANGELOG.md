@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.222] 2025-10-16
+新增安全协处理器心跳丢失告警
+
 ## [1.90.221] 2025-10-13
 修复修改ldap group属性当指定自定义角色时修改失败问题
 修复cli查询用户显示自定义角色错误问题
