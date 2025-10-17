@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.223] 2025-10-17
+新增告警snmp trap适配
+
 ## [1.90.222] 2025-10-16
 新增安全协处理器心跳丢失告警
 
