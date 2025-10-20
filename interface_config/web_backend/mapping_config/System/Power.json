@@ -1154,8 +1154,17 @@
                         "GetLimitException": {
                             "Steps": [
                                 {
-                                    "Type": "Script",
-                                    "Formula": "return (ProcessingFlow[2].Destination.PowerLimitExceptionLogEvent and ProcessingFlow[2].Destination.LimitException == 'NoAction') and 'LogEventOnly' or ProcessingFlow[2].Destination.LimitException"
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.power.get_power_limit_fail_action()"
+                                },
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": null,
+                                            "To": "${ProcessingFlow[2]/Destination/LimitException}"
+                                        }
+                                    ]
                                 }
                             ]
                         },
@@ -1457,6 +1466,15 @@
                                     "Formula": "if Input == '' then error(custom_messages.PropertyModificationNotSupported('PowerLimitMode')) else return true end"
                                 }
                             ]
+                        },
+                        "SetPowerLimitException": {
+                            "Input": "${ReqBody/PowerLimit/LimitException}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.power.set_power_limit_fail_action(Input)"
+                                }
+                            ]
                         }
                     },
                     "ProcessingFlow": [
@@ -1485,15 +1503,15 @@
                             }
                         },
                         {
-                            "Type": "Method",
+                            "Type": "Property",
                             "Path": "/bmc/kepler/Systems/1/PowerStrategy",
                             "Interface": "bmc.kepler.Systems.PowerStrategy",
-                            "Name": "SetPowerLimitException",
-                            "Params": [
-                                "${ReqBody/PowerLimit/LimitException}"
-                            ],
+                            "Source": {
+                                "PowerLimitException": "${ReqBody/PowerLimit/LimitException}"
+                            },
                             "CallIf": {
-                                "${ReqBody/PowerLimit/LimitException}": "#WITH"
+                                "${ReqBody/PowerLimit/LimitException}": "#WITH",
+                                "${Statements/SetPowerLimitException()}": false
                             }
                         },
                         {
