@@ -188,11 +188,34 @@
                         "powerCappingFailureAction": "${Statements/GetpowerCappingFailureAction()}"
                     },
                     "Statements": {
+                        "GetpowerCappingFailureActionNonstandard":{
+                            "Input": "${ProcessingFlow[1]/Destination/LimitException}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "NoAction",
+                                            "To": "LogEventOnly"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
                         "GetpowerCappingFailureAction": {
                             "Steps": [
                                 {
-                                    "Type": "Script",
-                                    "Formula": "return (ProcessingFlow[1].Destination.PowerLimitExceptionLogEvent and ProcessingFlow[1].Destination.LimitException == 'NoAction') and 'LogEventOnly' or ProcessingFlow[1].Destination.LimitException"
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.power.get_power_limit_fail_action()"
+                                },
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": null,
+                                            "To": "${Statements/GetpowerCappingFailureActionNonstandard()}"
+                                        }
+                                    ]
                                 },
                                 {
                                     "Type": "Switch",
@@ -255,6 +278,32 @@
                         }
                     },
                     "Statements": {
+                        "GetpowerCappingFailureActionNonstandard": {
+                            "Input": "${ReqBody/powerCappingFailureAction}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 1,
+                                            "To": "NoAction"
+                                        },
+                                        {
+                                            "Case": 2,
+                                            "To": "HardPowerOff"
+                                        },
+                                        {
+                                            "Case": 3,
+                                            "To": "Reset"
+                                        },
+                                        {
+                                            "Case": 4,
+                                            "To": "LogEventOnly"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
                         "GetpowerCappingFailureAction": {
                             "Input": "${ReqBody/powerCappingFailureAction}",
                             "Steps": [
@@ -280,19 +329,28 @@
                                     ]
                                 }
                             ]
+                        },
+                        "SetPowerLimitException": {
+                            "Input": "${Statements/GetpowerCappingFailureAction()}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.power.set_power_limit_fail_action(Input)"
+                                }
+                            ]
                         }
                     },
                     "ProcessingFlow": [
                         {
-                            "Type": "Method",
+                            "Type": "Property",
                             "Path": "/bmc/kepler/Systems/1/PowerStrategy",
                             "Interface": "bmc.kepler.Systems.PowerStrategy",
-                            "Name": "SetPowerLimitException",
-                            "Params": [
-                                "${Statements/GetpowerCappingFailureAction()}"
-                            ],
+                            "Source": {
+                                "PowerLimitException": "${Statements/GetpowerCappingFailureActionNonstandard()}"
+                            },
                             "CallIf": {
-                                "${Statements/GetpowerCappingFailureAction()}": "#WITH"
+                                "${Statements/GetpowerCappingFailureAction()}": "#WITH",
+                                "${Statements/SetPowerLimitException()}": false
                             }
                         }
                     ]

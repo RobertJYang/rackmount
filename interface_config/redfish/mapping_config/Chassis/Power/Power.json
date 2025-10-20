@@ -391,6 +391,15 @@
                                     "Formula": "orchestrator.power.get_activePSU_by_redundancy_set(Uri.chassisid, ProcessingFlow[7].Destination.Paths, ReqBody.Redundancy[1].Mode, ReqBody.Redundancy[1].RedundancySet)"
                                 }
                             ]
+                        },
+                        "SetPowerLimitException": {
+                            "Input": "${ReqBody/PowerControl[1]/PowerLimit/LimitException}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.power.set_power_limit_fail_action(Input)"
+                                }
+                            ]
                         }
                     },
                     "ProcessingFlow": [
@@ -494,15 +503,15 @@
                             ]
                         },
                         {
-                            "Type": "Method",
+                            "Type": "Property",
                             "Path": "/bmc/kepler/Systems/1/PowerStrategy",
                             "Interface": "bmc.kepler.Systems.PowerStrategy",
-                            "Name": "SetPowerLimitException",
-                            "Params": [
-                                "${ReqBody/PowerControl[1]/PowerLimit/LimitException}"
-                            ],
+                            "Source": {
+                                "PowerLimitException": "${ReqBody/PowerControl[1]/PowerLimit/LimitException}"
+                            },
                             "CallIf": {
-                                "${ReqBody/PowerControl[1]/PowerLimit/LimitException}": "#WITH"
+                                "${ReqBody/PowerControl[1]/PowerLimit/LimitException}": "#WITH",
+                                "${Statements/SetPowerLimitException()}": false
                             }
                         }
                     ]
@@ -702,8 +711,17 @@
                         "GetLimitException": {
                             "Steps": [
                                 {
-                                    "Type": "Script",
-                                    "Formula": "return (ProcessingFlow[2].Destination.PowerLimitExceptionLogEvent and ProcessingFlow[2].Destination.LimitException == 'NoAction') and 'LogEventOnly' or ProcessingFlow[2].Destination.LimitException"
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.power.get_power_limit_fail_action()"
+                                },
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": null,
+                                            "To": "${ProcessingFlow[2]/Destination/LimitException}"
+                                        }
+                                    ]
                                 }
                             ]
                         }

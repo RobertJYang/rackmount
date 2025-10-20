@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.224] 2025-10-20
+功耗封顶失败动作适配
+
 ## [1.90.223] 2025-10-17
 新增告警snmp trap适配
 

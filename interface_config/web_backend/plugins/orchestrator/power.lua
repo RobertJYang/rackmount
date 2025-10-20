@@ -10,6 +10,7 @@
 local mdb_service = require 'mc.mdb.mdb_service'
 local cjson = require 'cjson'
 local log = require 'mc.logging'
+local context = require 'mc.context'
 
 local m = {}
 
@@ -346,6 +347,39 @@ function m.get_energy_saving_mode(input)
         table.insert(res, temp_data)
     end
     return res
+end
+
+function m.set_power_limit_fail_action(fail_action)
+    local MDB_SERVICE = 'bmc.kepler.power_strategy'
+    local MDB_PATH = '/bmc/kepler/Systems/1/PowerStrategy'
+    local MDB_INTERFACE = 'bmc.kepler.Systems.PowerStrategy'
+    local err, _ = bus:pcall(MDB_SERVICE, MDB_PATH, MDB_INTERFACE, 'SetPowerLimitException', 'a{ss}s',
+    context.get_context() or context.new(), fail_action)
+    if err and err.name == "org.freedesktop.DBus.Error.UnknownMethod" then
+        if fail_action == "LogEventOnly" then
+            error(base_messages.PropertyValueNotInList("LogEventOnly", "PowerLimitException"))
+        end
+        return false
+    end
+    if err then
+        error(err)
+    end
+    return true
+end
+
+function m.get_power_limit_fail_action()
+    local MDB_SERVICE = 'bmc.kepler.power_strategy'
+    local MDB_PATH = '/bmc/kepler/Systems/1/PowerStrategy'
+    local MDB_INTERFACE = 'bmc.kepler.Systems.PowerStrategy'
+    local err, fail_action = bus:pcall(MDB_SERVICE, MDB_PATH, MDB_INTERFACE, 'GetPowerLimitException', 'a{ss}',
+    context.get_context() or context.new())
+    if err and err.name == "org.freedesktop.DBus.Error.UnknownMethod" then
+        return nil
+    end
+    if err then
+        error(err)
+    end
+    return fail_action
 end
 
 return m
