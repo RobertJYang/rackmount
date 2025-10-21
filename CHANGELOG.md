@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.225] 2025-10-21
+新增控制NPU HBM Row sparing和CPU MEM Row sparing开关
+
 ## [1.90.224] 2025-10-20
 功耗封顶失败动作适配
 
