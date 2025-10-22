@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.226] 2025-10-22
+补齐Transceivers资源标准字段
+
 ## [1.90.225] 2025-10-21
 新增控制NPU HBM Row sparing和CPU MEM Row sparing开关
 
