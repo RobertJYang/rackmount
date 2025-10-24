@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.229] 2025-10-25
+支持redfish接口获取和设置veth驱动激活状态
+
 ## [1.90.228] 2025-10-24
 获取NPU卡NPU芯片信息
 
