@@ -9,7 +9,10 @@
 -- See the Mulan PSL v2 for more details.
 
 local id = string.lower(Uri.processorid)
-if string.match(id, 'gpu%d+') then
+local slot, info = string.match(id, 'npu(%d)-(%d)')
+if slot and info then
+    return '/Expand/NpuCardNpu/redfish/v1/Systems/' .. Uri.systemid .. '/Processors/' .. Uri.processorid
+elseif string.match(id, 'gpu%d+') then
     return '/Expand/Gpu/redfish/v1/Systems/' .. Uri.systemid .. '/Processors/' .. Uri.processorid
 elseif string.match(id, 'npu%d+') then
     return '/Expand/Npu/redfish/v1/Systems/' .. Uri.systemid .. '/Processors/' .. Uri.processorid

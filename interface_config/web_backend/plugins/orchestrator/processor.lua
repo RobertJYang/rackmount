@@ -17,6 +17,10 @@ local PROCESSOR_CPU_METRICS_MDB_INTF <const> = "bmc.kepler.Systems.Processor.Pro
 local MEM_PATHS <const> = "/bmc/kepler/Systems/%s/Memory"
 local MEM_MDB_INTF <const> = "bmc.kepler.Systems.Memory"
 local mdb_service = require 'mc.mdb.mdb_service'
+local PCIECARD_INTERFACE<const> = 'bmc.kepler.Systems.PCIeDevices.PCIeCard'
+local PROPERTY_INTERFACE<const> = 'bmc.kepler.Object.Properties'
+-- GetPath函数返回的无效路径
+local INVALID_PATH<const> = ''
 
 -- multihost获取在位处理器的个数
 function m.get_presence_count(input)
@@ -161,6 +165,34 @@ function m.get_processor_thresholdpercent(input)
         data.BandwidthThresholdPercent = obj.BandwidthThresholdPercent
         data.SystemId = systemId
         table.insert(res, data)
+    end
+    return res
+end
+
+-- 根据npu对象查找同级position的pcie卡对象
+local function get_pcie_card(npu_path)
+    local npu_obj = mdb.get_object(bus, npu_path, PROPERTY_INTERFACE)
+    local npu_position = npu_obj.ObjectIdentifier[4]
+    local pcie_card_path = "/bmc/kepler/Systems/1/PCIeDevices/PCIeCards"
+    local pcie_cards = mdb.get_sub_objects(bus, pcie_card_path, PROPERTY_INTERFACE)
+    local target_pcie_card
+    local ok
+    for card_path, card in pairs(pcie_cards) do
+        if card.ObjectIdentifier[4] == npu_position then
+            ok, target_pcie_card = pcall(mdb.get_object, bus, card_path, PCIECARD_INTERFACE)
+            if ok then
+                return target_pcie_card
+            end
+        end
+    end
+end
+
+function m.filter_npu_list(npu_path_list)
+    local res = {}
+    for _, npu_path in pairs(npu_path_list) do
+        if not get_pcie_card(npu_path) then
+            table.insert(res, npu_path)
+        end
     end
     return res
 end

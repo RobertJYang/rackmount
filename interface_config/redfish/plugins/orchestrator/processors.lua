@@ -13,6 +13,9 @@ local MEM_MDB_INTF <const> = "bmc.kepler.Systems.Memory"
 local log = require 'mc.logging'
 local BIT_ECC_DEFAULT <const> = '{"AggregateTotalCount": 0, "Count": 0, "Info": null}'
 local BIT_ISOLATED_DEFAULT <const> ='{"Count": 0, "Info": null}'
+local PCIECARD_INTERFACE<const> = 'bmc.kepler.Systems.PCIeDevices.PCIeCard'
+local PROPERTY_INTERFACE<const> = 'bmc.kepler.Object.Properties'
+local INVALID_PATH<const> = ''
 
 function m.format_identification(processor_id, processor_id_str)
     if processor_id_str then
@@ -32,7 +35,25 @@ function m.format_identification(processor_id, processor_id_str)
     return identification
 end
 
-function m.get_device_physical_id(cpu_paths)
+-- 根据npu对象路径判断其是否为NPUCard
+local function get_pcie_card(npu_path, systemid)
+    local npu_obj = mdb.get_object(bus, npu_path, PROPERTY_INTERFACE)
+    local npu_position = npu_obj.ObjectIdentifier[4]
+    local pcie_card_path = "/bmc/kepler/Systems/" .. systemid .. "/PCIeDevices/PCIeCards"
+    local pcie_cards = mdb.get_sub_objects(bus, pcie_card_path, PROPERTY_INTERFACE)
+    local target_pcie_card
+    local ok
+    for card_path, card in pairs(pcie_cards) do 
+        if card.ObjectIdentifier[4] == npu_position then
+            ok, target_pcie_card = pcall(mdb.get_object, bus, card_path, PCIECARD_INTERFACE)
+            if ok then 
+                return target_pcie_card
+            end
+        end
+    end
+end
+
+function m.get_device_physical_id(cpu_paths, systemid)
     local ids = {}
     for _, path in ipairs(cpu_paths) do
         if string.match(path, "CPU") then
@@ -43,7 +64,12 @@ function m.get_device_physical_id(cpu_paths)
             table.insert(ids, 'Gpu' .. obj.Slot)
         elseif string.match(path, "NPU") then
             local obj = mdb.get_object(bus, path, 'bmc.kepler.Systems.Processor')
-            table.insert(ids, 'Npu' .. obj.Id)
+            local ok, res = pcall(get_pcie_card, path, systemid)
+            if ok and res then
+                table.insert(ids, 'NPU' .. (obj.Id + 1)//2 .. '-' .. ((obj.Id + 1) % 2 + 1))
+            else
+                table.insert(ids, 'Npu' .. obj.Id)
+            end
         end
     end
     return ids
@@ -118,6 +144,23 @@ function m.get_npu_ecc(ecc_info, info_type)
         return cjson.json_object_ordered_decode(BIT_ECC_DEFAULT)
     end
     return cjson.json_object_ordered_decode(BIT_ISOLATED_DEFAULT)
+end
+
+function m.get_pcie_npu_device_locator(npu_path, systemid)
+    local pcie_card = get_pcie_card(npu_path, systemid)
+    if not pcie_card then
+        return cjson.null
+    end
+    return 'PCIe Card ' .. pcie_card.SlotID .. ' (NPU)'
+end
+
+function m.get_pcie_npu_position(npu_path, systemid)
+    local pcie_card = get_pcie_card(npu_path, systemid)
+    if not pcie_card then
+        return cjson.null
+    end
+    local container_slot = string.match(pcie_card.Position, '%d+')
+    return 'PCIe Riser' .. container_slot
 end
 
 return m
