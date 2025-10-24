@@ -9,7 +9,10 @@
 -- See the Mulan PSL v2 for more details.
 
 local id = string.lower(Uri.processorid)
-if string.match(id, 'gpu%d+') then
+local slot, info = string.match(id, 'npu(%d)-(%d)')
+if slot and info then
+    return 'Npu' .. slot .. '-' .. info
+elseif string.match(id, 'gpu%d+') then
     return 'GPU' .. string.match(id, '%d+')
 elseif string.match(id, 'npu%d+') then
     local id = tonumber(string.match(id, '%d+')) - 1
