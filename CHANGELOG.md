@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.230] 2025-10-25
+修复TpcmService Schema错误
+
 ## [1.90.229] 2025-10-25
 支持redfish接口获取和设置veth驱动激活状态
 
