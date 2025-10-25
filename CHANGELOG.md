@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.234] 2025-10-29
+新增开关控制NPU HBM内存巡检不可纠正错误告警策略
+
 ## [1.90.233] 2025-10-25
 【修改描述】bmc.kepler.Systems.Storage.Controller接口中新增SetMaintainPDFailHistoryState方法
 
