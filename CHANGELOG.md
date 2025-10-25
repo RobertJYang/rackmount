@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.233] 2025-10-25
+【修改描述】bmc.kepler.Systems.Storage.Controller接口中新增SetMaintainPDFailHistoryState方法
+
 ## [1.90.232] 2025-10-25
 /UI/Rest/GenericInfo接口支持双主机标识
 
