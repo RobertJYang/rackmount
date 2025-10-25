@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.232] 2025-10-25
+/UI/Rest/GenericInfo接口支持双主机标识
+
 ## [1.90.231] 2025-10-25
 支持webrest接口展示NTP组密钥导入状态
 
