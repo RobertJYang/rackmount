@@ -367,4 +367,138 @@ function m.get_min_pcie_type(pcie_type1, pcie_type2)
     end
 end
 
+-- 将ISO 8601持续时间格式字符串转换为秒数
+function m.iso8601_duration_to_seconds(duration_str)
+    -- 初始化各部分为0
+    local date_part = {years = 0, months = 0, days = 0}
+    local time_part = {hours = 0, minutes = 0, seconds = 0}
+
+    -- 1. 分离日期和时间部分
+    local date_str, time_str = duration_str:match("^P([^T]*)T?(.*)$")
+    if not date_str then
+        date_str = duration_str:sub(2)
+        time_str = ''
+    end
+
+    -- 2. 解析日期部分（年、月、日）
+    for unit, value in date_str:gmatch("(%d+)([YMD])") do
+        unit = tonumber(unit)
+        if value == "Y" then
+            date_part.years = unit
+        elseif value == "M" then
+            date_part.months = unit
+        elseif value == "D" then
+            date_part.days = unit
+        end
+    end
+
+    -- 3. 解析时间部分（小时、分钟、秒）
+    if time_str and time_str ~= '' then
+        for key, value in time_str:gmatch("(%d+)([HMS])") do
+            local num = tonumber(key)
+            if value == "H" then
+                time_part.hours = num
+            elseif value == "M" then
+                time_part.minutes = num
+            elseif value == "S" then
+                time_part.seconds = num
+            end
+        end
+    end
+
+    -- 4. 计算总秒数（使用近似值）
+    -- 日期部分转换
+    local date_seconds = date_part.years * 365 * 24 * 60 * 60  -- 年
+    date_seconds = date_seconds + date_part.months * 30 * 24 * 60 * 60  -- 月
+    date_seconds = date_seconds + date_part.days * 24 * 60 * 60        -- 日
+
+    -- 时间部分转换
+    local time_seconds = time_part.hours * 60 * 60      -- 小时
+    time_seconds = time_seconds + time_part.minutes * 60  -- 分钟
+    time_seconds = time_seconds + time_part.seconds       -- 秒
+
+    local total_seconds = date_seconds + time_seconds
+    -- 最大允许设置8小时，换算秒数为28800秒
+    if total_seconds > 28800 then
+        local err = custom_messages.PropertyValueOutOfRange(duration_str, 'EjectTimeout')
+        err.RelatedProperties = {'#/EjectTimeout'}
+        error(err)
+    end
+    return total_seconds
+end
+
+-- 将秒数转换为ISO 8601持续时间格式字符串
+function m.seconds_to_iso8601_duration(seconds)
+    if type(seconds) ~= "number" or seconds < 0 then
+        return 'null'
+    end
+
+    -- 分解各个时间单位
+    local remaining = seconds
+
+    -- 计算年（假设1年=365天）
+    local years = math.floor(remaining / (365 * 24 * 60 * 60))
+    remaining = remaining % (365 * 24 * 60 * 60)
+
+    -- 计算月（假设1月=30天）
+    local months = math.floor(remaining / (30 * 24 * 60 * 60))
+    remaining = remaining % (30 * 24 * 60 * 60)
+
+    -- 计算天
+    local days = math.floor(remaining / (24 * 60 * 60))
+    remaining = remaining % (24 * 60 * 60)
+
+    -- 计算小时
+    local hours = math.floor(remaining / (60 * 60))
+    remaining = remaining % (60 * 60)
+
+    -- 计算分钟
+    local minutes = math.floor(remaining / 60)
+    remaining = remaining % 60
+
+    -- 剩余的秒数
+    local secs = remaining
+
+    -- 构建ISO 8601持续时间字符串
+    local parts = {}
+
+    -- 日期部分（年、月、日）
+    if years > 0 then
+        table.insert(parts, years .. "Y")
+    end
+    if months > 0 then
+        table.insert(parts, months .. "M")
+    end
+    if days > 0 then
+        table.insert(parts, days .. "D")
+    end
+
+    -- 时间部分（小时、分钟、秒）
+    local time_parts = {}
+    if hours > 0 then
+        table.insert(time_parts, hours .. "H")
+    end
+    if minutes > 0 then
+        table.insert(time_parts, minutes .. "M")
+    end
+    if secs > 0 or (#time_parts == 0 and #parts > 0) then
+        table.insert(time_parts, secs .. "S")
+    end
+
+    -- 如果有时间部分，添加T分隔符
+    if #time_parts > 0 then
+        table.insert(parts, "T")
+        for _, part in ipairs(time_parts) do
+            table.insert(parts, part)
+        end
+    end
+    -- 如果没有部分，表示0秒
+    if #parts == 0 then
+        return "PT0S"
+    end
+
+    -- 组合所有部分
+    return "P" .. table.concat(parts)
+end
+
 return m

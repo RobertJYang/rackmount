@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.235] 2025-10-29
+【修改描述】支持systems下virtualmedia资源
+
 ## [1.90.234] 2025-10-29
 新增开关控制NPU HBM内存巡检不可纠正错误告警策略
 

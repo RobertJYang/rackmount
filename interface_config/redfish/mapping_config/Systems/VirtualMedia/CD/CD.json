@@ -1,0 +1,140 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/VirtualMedia/CD",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#VirtualMedia.VirtualMedia",
+                        "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/VirtualMedia/CD",
+                        "@odata.type": "#VirtualMedia.v1_6_4.VirtualMedia",
+                        "Id": "CD",
+                        "Name": "VirtualMedia",
+                        "EjectPolicy": "${ProcessingFlow[1]/Destination/EjectPolicy}",
+                        "EjectTimeout": "${Statements/ConvertToISO8601()}",
+                        "UserName": "${ProcessingFlow[1]/Destination/UserName}",
+                        "Password": "null"
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "ConvertToISO8601": {
+                            "Input": "${ProcessingFlow[1]/Destination/EjectTimeout}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.seconds_to_iso8601_duration(Input)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/VirtualMedia/CD",
+                            "Interface": "bmc.kepler.Systems.VirtualMedia.CD",
+                            "Destination": {
+                                "EjectPolicy": "EjectPolicy",
+                                "EjectTimeoutSeconds": "EjectTimeout",
+                                "UserName": "UserName"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "EjectPolicy": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "Persistent",
+                                            "OnPowerOff",
+                                            "Timed"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "EjectTimeout": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Regex",
+                                        "Formula": "^P(\\d+D)?(T(\\d+H)?(\\d+M)?(\\d+(.\\d+)?S)?)?$"
+                                    }
+                                ]
+                            },
+                            "UserName": {
+                                "Type": "string"
+                            },
+                            "Password": {
+                                "Type": "string"
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "ConvertToSeconds": {
+                            "Input": "${ReqBody/EjectTimeout}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.iso8601_duration_to_seconds(Input)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/VirtualMedia/CD",
+                            "Interface": "bmc.kepler.Systems.VirtualMedia.CD",
+                            "Source": {
+                                "EjectPolicy": "${ReqBody/EjectPolicy}",
+                                "EjectTimeoutSeconds": "${Statements/ConvertToSeconds()}",
+                                "UserName": "${ReqBody/UserName}"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/VirtualMedia/CD",
+                            "Interface": "bmc.kepler.Systems.VirtualMedia.CD",
+                            "Name": "SetPassword",
+                            "Params": [
+                                "${ReqBody/Password}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/Password}": "#WITH"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}
