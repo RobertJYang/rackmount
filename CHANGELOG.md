@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.239] - 2025-10-31
+bmc.kepler.Systems.AirCoolingConfig下新增SpeedDeviationThresholdPercent属性
+
 ## [1.90.238] 2025-10-30
 双主机场景支持KVM/VMM
 
