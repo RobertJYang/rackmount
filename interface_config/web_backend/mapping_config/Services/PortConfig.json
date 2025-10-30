@@ -47,7 +47,7 @@
                             "Steps": [
                                 {
                                     "Type": "Plugin",
-                                    "Formula": "orchestrator.services.get_port_config(ProcessingFlow[4].Destination.KVMIPEnabled, ProcessingFlow[4].Destination.KVMIPPort, nil)"
+                                    "Formula": "orchestrator.kvm.get_graphical_console(ProcessingFlow[12].Destination.SystemIds)"
                                 }
                             ]
                         },
@@ -55,7 +55,7 @@
                             "Steps": [
                                 {
                                     "Type": "Plugin",
-                                    "Formula": "orchestrator.services.get_port_config(ProcessingFlow[5].Destination.VirtualMediaEnabled, ProcessingFlow[5].Destination.VirtualMediaPort, nil)"
+                                    "Formula": "orchestrator.vmm.get_virtual_media_config(ProcessingFlow[12].Destination.SystemIds)"
                                 }
                             ]
                         },
@@ -207,6 +207,14 @@
                             "Destination": {
                                 "Enabled": "RMCPPlusEnabled"
                             }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/SOC/Env",
+                            "Interface": "bmc.kepler.Managers.SOC.Env",
+                            "Destination": {
+                                "SystemIds": "SystemIds"
+                            }
                         }
                     ]
                 },
@@ -277,42 +285,54 @@
                                 }
                             },
                             "KVM": {
-                                "Type": "object",
-                                "Properties": {
-                                    "Enabled": {
-                                        "Type": "boolean"
-                                    },
-                                    "Port": {
-                                        "Type": "integer",
-                                        "Validator": [
-                                            {
-                                                "Type": "Range",
-                                                "Formula": [
-                                                    1,
-                                                    65535
-                                                ]
-                                            }
-                                        ]
+                                "Type": "array",
+                                "Items": {
+                                    "Type": "object",
+                                    "Properties": {
+                                        "SystemId": {
+                                            "Type": "integer"
+                                        },
+                                        "Enabled": {
+                                            "Type": "boolean"
+                                        },
+                                        "Port": {
+                                            "Type": "integer",
+                                            "Validator": [
+                                                {
+                                                    "Type": "Range",
+                                                    "Formula": [
+                                                        1,
+                                                        65535
+                                                    ]
+                                                }
+                                            ]
+                                        }
                                     }
                                 }
                             },
                             "VMM": {
-                                "Type": "object",
-                                "Properties": {
-                                    "Enabled": {
-                                        "Type": "boolean"
-                                    },
-                                    "Port": {
-                                        "Type": "integer",
-                                        "Validator": [
-                                            {
-                                                "Type": "Range",
-                                                "Formula": [
-                                                    1,
-                                                    65535
-                                                ]
-                                            }
-                                        ]
+                                "Type": "array",
+                                "Items": {
+                                    "Type": "object",
+                                    "Properties": {
+                                        "SystemId": {
+                                            "Type": "integer"
+                                        },
+                                        "Enabled": {
+                                            "Type": "boolean"
+                                        },
+                                        "Port": {
+                                            "Type": "integer",
+                                            "Validator": [
+                                                {
+                                                    "Type": "Range",
+                                                    "Formula": [
+                                                        1,
+                                                        65535
+                                                    ]
+                                                }
+                                            ]
+                                        }
                                     }
                                 }
                             },
@@ -438,6 +458,26 @@
                             }
                         }
                     },
+                    "Statements": {
+                        "GetVirtualMediaConfig": {
+                            "Input": "${ReqBody/VMM}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.vmm.parse_virtual_media_config(Input)"
+                                }
+                            ]
+                        },
+                        "GetGraphicalConsole": {
+                            "Input": "${ReqBody/KVM}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.kvm.parse_graphical_console(Input)"
+                                }
+                            ]
+                        }
+                    },
                     "ProcessingFlow": [
                         {
                             "Type": "Property",
@@ -473,30 +513,6 @@
                             },
                             "CallIf": {
                                 "${ReqBody/SNMPAgent}": "#WITH"
-                            }
-                        },
-                        {
-                            "Type": "Property",
-                            "Path": "/bmc/kepler/Managers/1/NetworkProtocol/KVMIP",
-                            "Interface": "bmc.kepler.Managers.NetworkProtocol.PortConfig",
-                            "Source": {
-                                "Enabled": "${ReqBody/KVM/Enabled}",
-                                "Port": "${ReqBody/KVM/Port}"
-                            },
-                            "CallIf": {
-                                "${ReqBody/KVM}": "#WITH"
-                            }
-                        },
-                        {
-                            "Type": "Property",
-                            "Path": "/bmc/kepler/Managers/1/NetworkProtocol/VirtualMedia",
-                            "Interface": "bmc.kepler.Managers.NetworkProtocol.PortConfig",
-                            "Source": {
-                                "Enabled": "${ReqBody/VMM/Enabled}",
-                                "Port": "${ReqBody/VMM/Port}"
-                            },
-                            "CallIf": {
-                                "${ReqBody/VMM}": "#WITH"
                             }
                         },
                         {
@@ -605,6 +621,54 @@
                             "CallIf": {
                                 "${ReqBody/IPMILANRMCP/Port}": "#WITH",
                                 "${ReqBody/IPMILANRMCP/SparePort}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/NetworkProtocol/KVMIP/1",
+                            "Interface": "bmc.kepler.Managers.NetworkProtocol.PortConfig",
+                            "Source": {
+                                "Port": "${Statements/GetGraphicalConsole()/1/Port}",
+                                "Enabled": "${Statements/GetGraphicalConsole()/1/Enabled}"
+                            },
+                            "CallIf": {
+                                "${Statements/GetGraphicalConsole()/1}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/NetworkProtocol/KVMIP/2",
+                            "Interface": "bmc.kepler.Managers.NetworkProtocol.PortConfig",
+                            "Source": {
+                                "Port": "${Statements/GetGraphicalConsole()/2/Port}",
+                                "Enabled": "${Statements/GetGraphicalConsole()/2/Enabled}"
+                            },
+                            "CallIf": {
+                                "${Statements/GetGraphicalConsole()/2}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/NetworkProtocol/VirtualMedia/1",
+                            "Interface": "bmc.kepler.Managers.NetworkProtocol.PortConfig",
+                            "Source": {
+                                "Port": "${Statements/GetVirtualMediaConfig()/1/Port}",
+                                "Enabled": "${Statements/GetVirtualMediaConfig()/1/Enabled}"
+                            },
+                            "CallIf": {
+                                "${Statements/GetVirtualMediaConfig()/1}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/NetworkProtocol/VirtualMedia/2",
+                            "Interface": "bmc.kepler.Managers.NetworkProtocol.PortConfig",
+                            "Source": {
+                                "Port": "${Statements/GetVirtualMediaConfig()/2/Port}",
+                                "Enabled": "${Statements/GetVirtualMediaConfig()/2/Enabled}"
+                            },
+                            "CallIf": {
+                                "${Statements/GetVirtualMediaConfig()/2}": "#WITH"
                             }
                         }
                     ]

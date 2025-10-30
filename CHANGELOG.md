@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.238] 2025-10-30
+双主机场景支持KVM/VMM
+
 ## [1.90.237] 2025-10-30
 【修改描述】修复通过ipmcget -d v查询版本信息时候不对齐的问题
 

@@ -9,9 +9,18 @@
                         "EncryptionConfigurable": false,
                         "EncryptionEnabled": true,
                         "MaximumNumberOfSessions": 1,
-                        "Enabled": "${ProcessingFlow[1]/Destination/Enabled}",
-                        "Port": "${ProcessingFlow[1]/Destination/Port}",
-                        "NumberOfActiveSessions": "${ProcessingFlow[2]/Destination/ConnectNum}"
+                        "NumberOfActiveSessions": "${ProcessingFlow[2]/Destination/ConnectNum}",
+                        "VirtualMediaConfig": "${Statements/GetVirtualMediaConfig()}"
+                    },
+                    "Statements": {
+                        "GetVirtualMediaConfig": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.vmm.get_virtual_media_config(ProcessingFlow[3].Destination.SystemIds)"
+                                }
+                            ]
+                        }
                     },
                     "ProcessingFlow": [
                         {
@@ -30,6 +39,14 @@
                             "Destination": {
                                 "ConnectNum": "ConnectNum"
                             }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/SOC/Env",
+                            "Interface": "bmc.kepler.Managers.SOC.Env",
+                            "Destination": {
+                                "SystemIds": "SystemIds"
+                            }
                         }
                     ]
                 },
@@ -39,39 +56,68 @@
                         "Type": "object",
                         "Required": true,
                         "Properties": {
-                            "Enabled": {
-                                "Type": "boolean"
-                            },
-                            "Port": {
-                                "Type": "integer",
-                                "Validator": [
-                                    {
-                                        "Type": "Range",
-                                        "Formula": [
-                                            1,
-                                            65535
-                                        ]
+                            "VirtualMediaConfig": {
+                                "Type": "array",
+                                "Items": {
+                                    "Type": "object",
+                                    "Properties": {
+                                        "SystemId": {
+                                            "Type": "integer"
+                                        },
+                                        "Enabled": {
+                                            "Type": "boolean"
+                                        },
+                                        "Port": {
+                                            "Type": "integer",
+                                            "Validator": [
+                                                {
+                                                    "Type": "Range",
+                                                    "Formula": [
+                                                        1,
+                                                        65535
+                                                    ]
+                                                }
+                                            ]
+                                        }
                                     }
-                                ]
+                                }
                             }
+                        }
+                    },
+                    "Statements": {
+                        "GetVirtualMediaConfig": {
+                            "Input": "${ReqBody/VirtualMediaConfig}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.vmm.parse_virtual_media_config(Input)"
+                                }
+                            ]
                         }
                     },
                     "ProcessingFlow": [
                         {
                             "Type": "Property",
-                            "Path": "/bmc/kepler/Managers/1/NetworkProtocol/VirtualMedia",
+                            "Path": "/bmc/kepler/Managers/1/NetworkProtocol/VirtualMedia/1",
                             "Interface": "bmc.kepler.Managers.NetworkProtocol.PortConfig",
                             "Source": {
-                                "Enabled": "${ReqBody/Enabled}",
-                                "Port": "${ReqBody/Port}"
+                                "Port": "${Statements/GetVirtualMediaConfig()/1/Port}",
+                                "Enabled": "${Statements/GetVirtualMediaConfig()/1/Enabled}"
+                            },
+                            "CallIf": {
+                                "${Statements/GetVirtualMediaConfig()/1}": "#WITH"
                             }
                         },
                         {
                             "Type": "Property",
-                            "Path": "/bmc/kepler/Systems/1",
-                            "Interface": "bmc.kepler.Systems.SystemLockDown",
-                            "Destination": {
-                                "SystemLockDownStatus": "SystemLockDownStatus"
+                            "Path": "/bmc/kepler/Managers/1/NetworkProtocol/VirtualMedia/2",
+                            "Interface": "bmc.kepler.Managers.NetworkProtocol.PortConfig",
+                            "Source": {
+                                "Port": "${Statements/GetVirtualMediaConfig()/2/Port}",
+                                "Enabled": "${Statements/GetVirtualMediaConfig()/2/Enabled}"
+                            },
+                            "CallIf": {
+                                "${Statements/GetVirtualMediaConfig()/2}": "#WITH"
                             }
                         }
                     ]

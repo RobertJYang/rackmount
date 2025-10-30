@@ -13,15 +13,15 @@
                         "AutoOSLockEnabled": "${ProcessingFlow[1]/Destination/AutoOSLockEnabled}",
                         "LocalKvmEnabled": "${ProcessingFlow[1]/Destination/LocalKvmEnabled}",
                         "AutoCloseLocalDisplay": "${ProcessingFlow[1]/Destination/LocalKvmAutoDisable}",
-                        "Port": "${ProcessingFlow[3]/Destination/Port}",
                         "SessionTimeoutMinutes": "${Statements/GetSessionTimeoutMinutes()}",
                         "EncryptionConfigurable": false,
                         "VisibleJavaKvm": "${Statements/GetVisibleJavaKvm()}",
                         "EncryptionEnabled": true,
-                        "Enabled": "${ProcessingFlow[3]/Destination/Enabled}",
                         "PersistentUSBConnectionEnabled": "${ProcessingFlow[1]/Destination/PersistentUSBConnectionEnabled}",
                         "NumberOfActiveSessions": "${Statements/GetKVMSessionCount()}",
-                        "DisableKeyboardDuringBiosStartup": "${ProcessingFlow[1]/Destination/DisableKeyboardDuringBiosStartup}"
+                        "DisableKeyboardDuringBiosStartup": "${ProcessingFlow[1]/Destination/DisableKeyboardDuringBiosStartup}",
+                        "GraphicalConsole": "${Statements/GetGraphicalConsole()}",
+                        "ActivatedSystemId": "${ProcessingFlow[6]/Destination/SystemId}"
                     },
                     "Statements": {
                         "GetKVMSessionCount": {
@@ -91,6 +91,23 @@
                                     "Formula": "orchestrator.kvm.check_jar_file_exist()"
                                 }
                             ]
+                        },
+                        "GetGraphicalConsole": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.kvm.get_graphical_console(ProcessingFlow[5].Destination.SystemIds)"
+                                }
+                            ]
+                        },
+                        "IsMultiSystems": {
+                            "Input": "${ProcessingFlow[5]/Destination/SystemIds}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return #Input >= 2"
+                                }
+                            ]
                         }
                     },
                     "ProcessingFlow": [
@@ -134,6 +151,26 @@
                             "Destination": {
                                 "Members": "SessionPaths"
                             }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/SOC/Env",
+                            "Interface": "bmc.kepler.Managers.SOC.Env",
+                            "Destination": {
+                                "SystemIds": "SystemIds"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/1/SOC/Env",
+                            "Interface": "bmc.kepler.Managers.SOC.GraphicDisplay",
+                            "Name": "GetSystemId",
+                            "Destination": {
+                                "SystemId": "SystemId"
+                            },
+                            "CallIf": {
+                                "${Statements/IsMultiSystems()}": true
+                            }
                         }
                     ]
                 },
@@ -144,21 +181,6 @@
                         "Type": "object",
                         "Required": true,
                         "Properties": {
-                            "Enabled": {
-                                "Type": "boolean"
-                            },
-                            "Port": {
-                                "Type": "integer",
-                                "Validator": [
-                                    {
-                                        "Type": "Range",
-                                        "Formula": [
-                                            1,
-                                            65535
-                                        ]
-                                    }
-                                ]
-                            },
                             "SessionTimeoutMinutes": {
                                 "Type": "integer",
                                 "Validator": [
@@ -206,6 +228,32 @@
                             },
                             "DisableKeyboardDuringBiosStartup": {
                                 "Type": "boolean"
+                            },
+                            "GraphicalConsole": {
+                                "Type": "array",
+                                "Items": {
+                                    "Type": "object",
+                                    "Properties": {
+                                        "SystemId": {
+                                            "Type": "integer"
+                                        },
+                                        "Enabled": {
+                                            "Type": "boolean"
+                                        },
+                                        "Port": {
+                                            "Type": "integer",
+                                            "Validator": [
+                                                {
+                                                    "Type": "Range",
+                                                    "Formula": [
+                                                        1,
+                                                        65535
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    }
+                                }
                             }
                         }
                     },
@@ -216,6 +264,15 @@
                                 {
                                     "Type": "Script",
                                     "Formula": "return Input * 60"
+                                }
+                            ]
+                        },
+                        "GetGraphicalConsole": {
+                            "Input": "${ReqBody/GraphicalConsole}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.kvm.parse_graphical_console(Input)"
                                 }
                             ]
                         }
@@ -230,15 +287,6 @@
                             },
                             "CallIf": {
                                 "${ReqBody/SessionTimeoutMinutes}": "#WITH"
-                            }
-                        },
-                        {
-                            "Type": "Property",
-                            "Path": "/bmc/kepler/Managers/1/NetworkProtocol/KVMIP",
-                            "Interface": "bmc.kepler.Managers.NetworkProtocol.PortConfig",
-                            "Source": {
-                                "Port": "${ReqBody/Port}",
-                                "Enabled": "${ReqBody/Enabled}"
                             }
                         },
                         {
@@ -261,6 +309,30 @@
                                 "AutoOSLockType": "${ReqBody/AutoOSLockType}",
                                 "AutoOSLockKey": "${ReqBody/AutoOSLockKey}",
                                 "DisableKeyboardDuringBiosStartup": "${ReqBody/DisableKeyboardDuringBiosStartup}"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/NetworkProtocol/KVMIP/1",
+                            "Interface": "bmc.kepler.Managers.NetworkProtocol.PortConfig",
+                            "Source": {
+                                "Port": "${Statements/GetGraphicalConsole()/1/Port}",
+                                "Enabled": "${Statements/GetGraphicalConsole()/1/Enabled}"
+                            },
+                            "CallIf": {
+                                "${Statements/GetGraphicalConsole()/1}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/NetworkProtocol/KVMIP/2",
+                            "Interface": "bmc.kepler.Managers.NetworkProtocol.PortConfig",
+                            "Source": {
+                                "Port": "${Statements/GetGraphicalConsole()/2/Port}",
+                                "Enabled": "${Statements/GetGraphicalConsole()/2/Enabled}"
+                            },
+                            "CallIf": {
+                                "${Statements/GetGraphicalConsole()/2}": "#WITH"
                             }
                         }
                     ]
