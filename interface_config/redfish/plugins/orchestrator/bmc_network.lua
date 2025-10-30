@@ -135,13 +135,7 @@ function m.check_port(path, type, port_number)
     return true
 end
 
-function m.check_vlan_setting(set_vlan_supported, vlan, origin_vlan)
-    if not set_vlan_supported then
-        local err = base_messages.ActionParameterNotSupported('VLAN', '')
-        err.RelatedProperties = {'#/VLAN'}
-        error(err)
-    end
-
+function m.check_vlan_setting(vlan, origin_vlan)
     if vlan.VLANEnable == true then
         if vlan.VLANId == nil and origin_vlan.VLANId == nil then
             local err = base_messages.PropertyMissing('VLAN/VLANId')
@@ -270,6 +264,18 @@ function m.check_dns_addr_and_mode(name_servers_info, static_name_servers_info, 
         is_name_servers = true
     end
     return m.check_dns_mode(is_name_servers, id)
+end
+
+function m.get_netmode()
+    local ethernet = mdb.get_object(bus, '/bmc/kepler/Managers/1/EthernetInterfaces',
+            'bmc.kepler.Managers.EthernetInterfaces')
+    return ethernet.NetMode
+end
+
+function m.get_portid()
+    local ethernet = mdb.get_object(bus, '/bmc/kepler/Managers/1/EthernetInterfaces',
+            'bmc.kepler.Managers.EthernetInterfaces')
+    return ethernet.PortId
 end
 
 return m

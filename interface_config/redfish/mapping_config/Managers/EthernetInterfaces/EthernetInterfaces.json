@@ -85,7 +85,7 @@
                         "FQDN": "${Statements/GetFQDN()}",
                         "SpeedMbps": "${Statements/GetSpeed()}",
                         "VLAN": {
-                            "VLANEnable": "${ProcessingFlow[2]/Destination/VLANEnable}",
+                            "VLANEnable": "${ProcessingFlow[16]/Destination/VLANEnable}",
                             "VLANId": "${Statements/GetVLANId()}"
                         },
                         "LinkStatus": "${Statements/GetLinkStatus()}",
@@ -281,7 +281,7 @@
                             ]
                         },
                         "GetVLANId": {
-                            "Input": "${ProcessingFlow[2]/Destination/VLANEnable}",
+                            "Input": "${ProcessingFlow[16]/Destination/VLANEnable}",
                             "Steps": [
                                 {
                                     "Type": "Switch",
@@ -291,7 +291,7 @@
                                             "To": 0
                                         },
                                         {
-                                            "To": "${ProcessingFlow[2]/Destination/VLANId}"
+                                            "To": "${ProcessingFlow[16]/Destination/VLANId}"
                                         }
                                     ]
                                 }
@@ -423,8 +423,6 @@
                             "Path": "${Statements/PatchMac()/EthernetInterfaces/Path}",
                             "Interface": "${Statements/PatchMac()/EthernetInterfaces/Interface}",
                             "Destination": {
-                                "${Statements/PatchMac()/EthernetInterfaces/VLANEnable}": "VLANEnable",
-                                "VLANId": "VLANId",
                                 "IpVersion": "IPVersion",
                                 "SLAACAddressList": "SLAACAddressList",
                                 "LinkLocalAddress": "LinkLocalAddress",
@@ -563,6 +561,15 @@
                             "Interface": "${Statements/PatchMac()/EthernetInterfaces/Interface}",
                             "Destination": {
                                 "IpVersion": "IpVersion"
+                            }
+                        },
+                        {	
+                            "Type": "Property",	
+                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/EthernetInterfaces",	
+                            "Interface": "bmc.kepler.Managers.EthernetInterfaces",	
+                            "Destination": {	
+                                "VLANEnable": "VLANEnable",	
+                                "VLANId": "VLANId"
                             }
                         }
                     ]
@@ -903,11 +910,10 @@
                             ]
                         },
                         "CheckVLANSetting": {
-                            "Input": "${Statements/PatchMac()/SetVLANSupported}",
                             "Steps": [
                                 {
                                     "Type": "Plugin",
-                                    "Formula": "orchestrator.bmc_network.check_vlan_setting(Input, ReqBody.VLAN, ReqBodyOriginal.VLAN)"
+                                    "Formula": "orchestrator.bmc_network.check_vlan_setting(ReqBody.VLAN, ReqBodyOriginal.VLAN)"
                                 }
                             ]
                         },
@@ -1296,6 +1302,22 @@
                                     ]
                                 }
                             ]
+                        },
+                        "GetNetMode": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.bmc_network.get_netmode()"
+                                }
+                            ]
+                        },
+                        "GetPortId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.bmc_network.get_portid()"
+                                }
+                            ]
                         }
                     },
                     "ProcessingFlow": [
@@ -1354,12 +1376,12 @@
                         },
                         {
                             "Type": "Method",
-                            "Path": "${Statements/PatchMac()/EthernetInterfaces/Path}",
-                            "Interface": "${Statements/PatchMac()/EthernetInterfaces/Interface}",
+                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/EthernetInterfaces",	
+                            "Interface": "bmc.kepler.Managers.EthernetInterfaces",	
                             "Name": "SetNetworkConfig",
                             "Params": [
-                                "${ProcessingFlow[1]/Destination/NetMode}",
-                                "${ProcessingFlow[1]/Destination/PortId}",
+                                "${Statements/GetNetMode()}",
+                                "${Statements/GetPortId()}",
                                 "${Statements/VLANEnable()}",
                                 "${Statements/VLANId()}"
                             ],

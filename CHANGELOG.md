@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.236] 2025-10-30
+【修改描述】修改redfish多网口vlan信息
+
 ## [1.90.235] 2025-10-29
 【修改描述】支持systems下virtualmedia资源
 
