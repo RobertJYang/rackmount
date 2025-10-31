@@ -549,15 +549,7 @@
                             "Steps": [ 
                                 { 
                                     "Type": "Plugin", 
-                                    "Formula": "orchestrator.multi_patch.patch_eth_info(ReqBody.PermanentMACAddress)" 
-                                } 
-                            ] 
-                        }, 
-                        "PatchNetworkPorts": { 
-                            "Steps": [
-                                { 
-                                    "Type": "Plugin", 
-                                    "Formula": "orchestrator.multi_patch.patch_network_ports(ReqBody.NetworkPort.ManagementNetworkPorts, ReqBody.NetworkPort.Mode)"
+                                    "Formula": "orchestrator.multi_patch.patch_eth_info(ReqBody.PermanentMACAddress, ReqBody.NetworkPort)" 
                                 } 
                             ] 
                         },
@@ -729,12 +721,11 @@
                                 }
                             ]
                         },
-                        "CheckNcsiVLAN": {
-                            "Input": "${ReqBody/NetworkPort}",
+                        "CheckNetworkConfig": {
                             "Steps": [
                                 {
-                                    "Type": "Script",
-                                    "Formula": "if ReqBody.NetworkPort ~= nil or ReqBody.NcsiVLAN ~= nil then return true end return false"
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.network_settings.check_network_config(ReqBody.NcsiVLAN, ReqBody.NetworkPort)"
                                 }
                             ]
                         },
@@ -1081,7 +1072,7 @@
                                 "${Statements/SetNetworkConfig()[4]}"
                             ],
                             "CallIf": {
-                                "${Statements/CheckNcsiVLAN()}": true
+                                "${Statements/CheckNetworkConfig()}": true
                             }
                         },
                         {
@@ -1323,20 +1314,15 @@
                             }
                         }, 
                         { 
-                            "Type": "Method", 
-                            "Path": "${Statements/PatchNetworkPorts()[#INDEX]/path}", 
-                            "Interface": "${Statements/PatchNetworkPorts()[#INDEX]/interface}", 
-                            "Name": "SetNetworkConfig", 
-                            "Params": [
-                                "${Statements/PatchNetworkPorts()[#INDEX]/NetworoConfig/mode}", 
-                                "${Statements/PatchNetworkPorts()[#INDEX]/NetworoConfig/portId}",
-                                "${Statements/PatchNetworkPorts()[#INDEX]/NetworoConfig/vlanEnable}", 
-                                "${Statements/PatchNetworkPorts()[#INDEX]/NetworoConfig/vlanId}" 
-                            ], 
-                            "Foreach": "${Statements/PatchNetworkPorts()}", 
+                            "Type": "Property", 
+                            "Path": "${Statements/PatchMac()/PortPaths[#INDEX]}", 
+                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.MgmtPort", 
+                            "Source": {
+                                "CurrentGroupId": "${Statements/PatchMac()/GroupId}"
+                            },
+                            "Foreach": "${Statements/PatchMac()/PortPaths}", 
                             "CallIf": { 
-                                "${ReqBody/PermanentMACAddress}": "#WITHOUT", 
-                                "${ReqBody/NetworkPort/Mode}": "#WITH", 
+                                "${ReqBody/PermanentMACAddress}": "#WITH",
                                 "${ReqBody/NetworkPort/ManagementNetworkPorts}": "#WITH"
                             }
                         }
