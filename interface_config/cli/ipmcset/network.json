@@ -50,7 +50,7 @@
                 {
                     "Type": "Patch",
                     "Description": "Set gateway",
-                    "Usage": "ipmcset -d gateway -v <gateway>",
+                    "Usage": "ipmcset -d gateway -v <gateway> [groupid]",
                     "ReqBody": {
                         "Type": "object",
                         "Required": true,
@@ -58,12 +58,15 @@
                             "gateway": {
                                 "Type": "string",
                                 "Required": true
+                            },
+                            "group_id": {
+                                "Type": "integer",
+                                "Required": false
                             }
                         }
                     },
                     "RspBody": {
-                        "IsIpv4Address": "${Statements/IsIpv4Address()}",
-                        "SetGatewayResult": "${Statements/SetGatewayResult()}"
+                        "IsIpv4Address": "${Statements/IsIpv4Address()}"
                     },
                     "Statements": {
                         "IsIpv4Address": {
@@ -74,37 +77,24 @@
                                 }
                             ]
                         },
-                        "SetGatewayResult": {
-                            "Input": "${ProcessingFlow[1]/Destination/Result}",
-                            "Steps": [
-                                {
-                                    "Type": "Switch",
-                                    "Formula": [
-                                        {
-                                            "Case": true,
-                                            "To": "successfully"
-                                        },
-                                        {
-                                            "Case": false,
-                                            "To": "failed"
-                                        }
-                                    ]
-                                }
-                            ]
+                        "PatchGroupID": {
+                            "Steps": [ 
+                                { 
+                                    "Type": "Plugin", 
+                                    "Formula": "orchestrator.multi_patch.patch_eth_info(ReqBody.group_id)" 
+                                } 
+                            ] 
                         }
                     },
                     "ProcessingFlow": [
                         {
                             "Type": "Method",
-                            "Path": "/bmc/kepler/Managers/1/EthernetInterfaces/Ipv4",
-                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.Ipv4",
-                            "Name": "SetDefaultGateway",
+                            "Path": "${Statements/PatchGroupID()/Ipv4/Path}",
+                            "Interface": "${Statements/PatchGroupID()/Ipv4/Interface}",
+                            "Name": "${Statements/PatchGroupID()/Ipv4/SetDefaultGateway}",
                             "Params": [
                                 "${ReqBody/gateway}"
                             ],
-                            "Destination": {
-                                "Result": "Result"
-                            },
                             "CallIf": {
                                 "${Statements/IsIpv4Address()}": 0
                             }
@@ -123,7 +113,7 @@
                 {
                     "Type": "Patch",
                     "Description": "Set ipv6 gateway",
-                    "Usage": "ipmcset -d gateway6 -v <gateway>",
+                    "Usage": "ipmcset -d gateway6 -v <gateway> [groupid]",
                     "ReqBody": {
                         "Type": "object",
                         "Required": true,
@@ -131,38 +121,30 @@
                             "gateway": {
                                 "Type": "string",
                                 "Required": true
+                            },
+                            "group_id": {
+                                "Type": "integer",
+                                "Required": false
                             }
                         }
                     },
-                    "RspBody": {
-                        "SetGatewayResult": "${Statements/SetGatewayResult()}"
-                    },
+                    "RspBody": {},
                     "Statements": {
-                        "SetGatewayResult": {
-                            "Input": "${ProcessingFlow[1]/Destination/Result}",
-                            "Steps": [
-                                {
-                                    "Type": "Switch",
-                                    "Formula": [
-                                        {
-                                            "Case": true,
-                                            "To": "successfully"
-                                        },
-                                        {
-                                            "Case": false,
-                                            "To": "failed"
-                                        }
-                                    ]
-                                }
-                            ]
+                        "PatchGroupID": {
+                            "Steps": [ 
+                                { 
+                                    "Type": "Plugin", 
+                                    "Formula": "orchestrator.multi_patch.patch_eth_info(ReqBody.group_id)" 
+                                } 
+                            ] 
                         }
                     },
                     "ProcessingFlow": [
                         {
                             "Type": "Method",
-                            "Path": "/bmc/kepler/Managers/1/EthernetInterfaces/Ipv6",
-                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.Ipv6",
-                            "Name": "SetDefaultGateway",
+                            "Path": "${Statements/PatchGroupID()/Ipv6/Path}",
+                            "Interface": "${Statements/PatchGroupID()/Ipv6/Interface}",
+                            "Name": "${Statements/PatchGroupID()/Ipv6/SetDefaultGateway}",
                             "Params": [
                                 "${ReqBody/gateway}"
                             ],
@@ -184,7 +166,7 @@
                 {
                     "Type": "Patch",
                     "Description": "Set ip address",
-                    "Usage": "ipmcset -d ipaddr -v <ipaddr> <mask> [gateway]",
+                    "Usage": "ipmcset -d ipaddr -v <ipaddr> <mask> [gateway] [groupid]",
                     "ReqBody": {
                         "Type": "object",
                         "Required": true,
@@ -218,6 +200,10 @@
                                         "Formula": "^(?:[0-9]{1,3}\\.){3}[0-9]{1,3}$"
                                     }
                                 ]
+                            },
+                            "group_id": {
+                                "Type": "integer",
+                                "Required": false
                             }
                         }
                     },
@@ -238,21 +224,29 @@
                                     ]
                                 }
                             ]
+                        },
+                        "PatchGroupID": {
+                            "Steps": [ 
+                                { 
+                                    "Type": "Plugin", 
+                                    "Formula": "orchestrator.multi_patch.patch_eth_info(ReqBody.group_id)" 
+                                } 
+                            ] 
                         }
                     },
                     "ProcessingFlow": [
                         {
                             "Type": "Property",
-                            "Path": "/bmc/kepler/Managers/1/EthernetInterfaces/Ipv4",
-                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.Ipv4",
+                            "Path": "${Statements/PatchGroupID()/Ipv4/Path}",
+                            "Interface": "${Statements/PatchGroupID()/Ipv4/Interface}",
                             "Destination": {
                                 "DefaultGateway": "DefaultGateway"
                             }
                         },
                         {
                             "Type": "Method",
-                            "Path": "/bmc/kepler/Managers/1/EthernetInterfaces/Ipv4",
-                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.Ipv4",
+                            "Path": "${Statements/PatchGroupID()/Ipv4/Path}",
+                            "Interface": "${Statements/PatchGroupID()/Ipv4/Interface}",
                             "Name": "SetIpMaskGateway",
                             "Params": [
                                 "${ReqBody/ipaddr}",
@@ -265,8 +259,8 @@
                         },
                         {
                             "Type": "Method",
-                            "Path": "/bmc/kepler/Managers/1/EthernetInterfaces/Ipv4",
-                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.Ipv4",
+                            "Path": "${Statements/PatchGroupID()/Ipv4/Path}",
+                            "Interface": "${Statements/PatchGroupID()/Ipv4/Interface}",
                             "Name": "SetIpMaskGateway",
                             "Params": [
                                 "${ReqBody/ipaddr}",
@@ -291,7 +285,7 @@
                 {
                     "Type": "Patch",
                     "Description": "Set ipv6 address",
-                    "Usage": "ipmcset -d ipaddr6 -v <ipaddr6/prefixlen(0~128)> [gateway6]",
+                    "Usage": "ipmcset -d ipaddr6 -v <ipaddr6/prefixlen(0~128)> [gateway6] [groupid]",
                     "ReqBody": {
                         "Type": "object",
                         "Required": true,
@@ -302,6 +296,10 @@
                             },
                             "value2": {
                                 "Type": "string",
+                                "Required": false
+                            },
+                            "group_id": {
+                                "Type": "integer",
                                 "Required": false
                             }
                         }
@@ -357,21 +355,29 @@
                                     ]
                                 }
                             ]
+                        },
+                        "PatchGroupID": {
+                            "Steps": [ 
+                                { 
+                                    "Type": "Plugin", 
+                                    "Formula": "orchestrator.multi_patch.patch_eth_info(ReqBody.group_id)" 
+                                } 
+                            ] 
                         }
                     },
                     "ProcessingFlow": [
                         {
                             "Type": "Property",
-                            "Path": "/bmc/kepler/Managers/1/EthernetInterfaces/Ipv6",
-                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.Ipv6",
+                            "Path": "${Statements/PatchGroupID()/Ipv6/Path}",
+                            "Interface": "${Statements/PatchGroupID()/Ipv6/Interface}",
                             "Destination": {
-                                "DefaultGateway": "DefaultGateway"
+                                "${Statements/PatchGroupID()/Ipv6/SetDefaultGateway}": "DefaultGateway"
                             }
                         },
                         {
                             "Type": "Method",
-                            "Path": "/bmc/kepler/Managers/1/EthernetInterfaces/Ipv6",
-                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.Ipv6",
+                            "Path": "${Statements/PatchGroupID()/Ipv6/Path}",
+                            "Interface": "${Statements/PatchGroupID()/Ipv6/Interface}",
                             "Name": "SetIpv6PrefixGateway",
                             "Params": [
                                 "${Statements/Ipaddr6()}",
@@ -386,8 +392,8 @@
                         },
                         {
                             "Type": "Method",
-                            "Path": "/bmc/kepler/Managers/1/EthernetInterfaces/Ipv6",
-                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.Ipv6",
+                            "Path": "${Statements/PatchGroupID()/Ipv6/Path}",
+                            "Interface": "${Statements/PatchGroupID()/Ipv6/Interface}",
                             "Name": "SetIpv6PrefixGateway",
                             "Params": [
                                 "${Statements/Ipaddr6()}",
@@ -414,7 +420,7 @@
                 {
                     "Type": "Patch",
                     "Description": "Set ip mode",
-                    "Usage": "ipmcset -d ipmode -v <dhcp|static>",
+                    "Usage": "ipmcset -d ipmode -v <dhcp|static> [groupid]",
                     "ReqBody": {
                         "Type": "object",
                         "Required": true,
@@ -431,6 +437,10 @@
                                         ]
                                     }
                                 ]
+                            },
+                            "group_id": {
+                                "Type": "integer",
+                                "Required": false
                             }
                         }
                     },
@@ -455,13 +465,21 @@
                                     ]
                                 }
                             ]
+                        },
+                        "PatchGroupID": {
+                            "Steps": [ 
+                                { 
+                                    "Type": "Plugin", 
+                                    "Formula": "orchestrator.multi_patch.patch_eth_info(ReqBody.group_id)" 
+                                } 
+                            ] 
                         }
                     },
                     "ProcessingFlow": [
                         {
                             "Type": "Property",
-                            "Path": "/bmc/kepler/Managers/1/EthernetInterfaces/Ipv4",
-                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.Ipv4",
+                            "Path": "${Statements/PatchGroupID()/Ipv4/Path}",
+                            "Interface": "${Statements/PatchGroupID()/Ipv4/Interface}",
                             "Source": {
                                 "IpMode": "${Statements/ipmode()}"
                             }
@@ -480,7 +498,7 @@
                 {
                     "Type": "Patch",
                     "Description": "Set ip version",
-                    "Usage": "ipmcset -d ipversion -v <ipversion>",
+                    "Usage": "ipmcset -d ipversion -v <ipversion> [groupid]",
                     "ReqBody": {
                         "Type": "object",
                         "Required": true,
@@ -499,6 +517,10 @@
                                     }
                                 ],
                                 "Description": "\n\t0    IPv4\n\t1    IPv6\n\t2    IPv4AndIPv6"
+                            },
+                            "group_id": {
+                                "Type": "integer",
+                                "Required": false
                             }
                         }
                     },
@@ -527,22 +549,21 @@
                                     ]
                                 }
                             ]
+                        },
+                        "PatchGroupID": {
+                            "Steps": [ 
+                                { 
+                                    "Type": "Plugin", 
+                                    "Formula": "orchestrator.multi_patch.patch_eth_info(ReqBody.group_id)" 
+                                } 
+                            ] 
                         }
                     },
                     "ProcessingFlow": [
                         {
-                            "Type": "List",
-                            "Path": "/bmc/kepler/Managers",
-                            "Interface": "bmc.kepler.Managers.EthernetInterfaces",
-                            "Params": [2],
-                            "Destination": {
-                                "Members": "ethernet_list"
-                            }
-                        },
-                        {
                             "Type": "Property",
-                            "Path": "${ProcessingFlow[1]/Destination/ethernet_list[1]}",
-                            "Interface": "bmc.kepler.Managers.EthernetInterfaces",
+                            "Path": "${Statements/PatchGroupID()/EthernetInterfaces/Path}",
+                            "Interface": "${Statements/PatchGroupID()/EthernetInterfaces/Interface}",
                             "Source": {
                                 "IpVersion": "${Statements/IpVersion()}"
                             }
@@ -561,7 +582,7 @@
                 {
                     "Type": "Patch",
                     "Description": "Set ipv6 mode",
-                    "Usage": "ipmcset -d ipmode6 -v <dhcp|static>",
+                    "Usage": "ipmcset -d ipmode6 -v <dhcp|static> [groupid]",
                     "ReqBody": {
                         "Type": "object",
                         "Required": true,
@@ -578,6 +599,10 @@
                                         ]
                                     }
                                 ]
+                            },
+                            "group_id": {
+                                "Type": "integer",
+                                "Required": false
                             }
                         }
                     },
@@ -602,15 +627,23 @@
                                     ]
                                 }
                             ]
+                        },
+                        "PatchGroupID": {
+                            "Steps": [ 
+                                { 
+                                    "Type": "Plugin", 
+                                    "Formula": "orchestrator.multi_patch.patch_eth_info(ReqBody.group_id)" 
+                                } 
+                            ] 
                         }
                     },
                     "ProcessingFlow": [
                         {
                             "Type": "Property",
-                            "Path": "/bmc/kepler/Managers/1/EthernetInterfaces/Ipv6",
-                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.Ipv6",
+                            "Path": "${Statements/PatchGroupID()/Ipv6/Path}",
+                            "Interface": "${Statements/PatchGroupID()/Ipv6/Interface}",
                             "Source": {
-                                "IpMode": "${Statements/ipmode()}"
+                                "${Statements/PatchGroupID()/Ipv6/IpMode}": "${Statements/ipmode()}"
                             }
                         }
                     ],
@@ -627,7 +660,7 @@
                 {
                     "Type": "Patch",
                     "Description": "Set net mode",
-                    "Usage": "ipmcset -d netmode -v <option>",
+                    "Usage": "ipmcset -d netmode -v <option> [groupid]",
                     "ReqBody": {
                         "Type": "object",
                         "Required": true,
@@ -645,6 +678,10 @@
                                         ]
                                     }
                                 ]
+                            },
+                            "group_id": {
+                                "Type": "integer",
+                                "Required": false
                             }
                         }
                     },
@@ -669,13 +706,21 @@
                                     ]
                                 }
                             ]
+                        },
+                        "PatchGroupID": {
+                            "Steps": [ 
+                                { 
+                                    "Type": "Plugin", 
+                                    "Formula": "orchestrator.multi_patch.patch_eth_info(ReqBody.group_id)" 
+                                } 
+                            ] 
                         }
                     },
                     "ProcessingFlow": [
                         {
                             "Type": "Property",
-                            "Path": "/bmc/kepler/Managers/1/EthernetInterfaces",
-                            "Interface": "bmc.kepler.Managers.EthernetInterfaces",
+                            "Path": "${Statements/PatchGroupID()/EthernetInterfaces/Path}",
+                            "Interface": "${Statements/PatchGroupID()/EthernetInterfaces/Interface}",
                             "Source": {
                                 "NetMode": "${Statements/option_str()}"
                             }
@@ -772,7 +817,7 @@
             "Interfaces": [
                 {
                     "Type": "Patch",
-                    "Usage": "ipmcset -d activeport -v <option> [portid]",
+                    "Usage": "ipmcset -d activeport -v <option> [portid] [groupid]",
                     "Description": "Set EthGroup active port",
                     "ReqBody": {
                         "Type": "object",
@@ -783,6 +828,10 @@
                                 "Required": false
                             },
                             "port_num": {
+                                "Type": "integer",
+                                "Required": false
+                            },
+                            "group_id": {
                                 "Type": "integer",
                                 "Required": false
                             }
@@ -837,6 +886,14 @@
                                     ]
                                 }
                             ]
+                        },
+                        "PatchGroupID": {
+                            "Steps": [ 
+                                { 
+                                    "Type": "Plugin", 
+                                    "Formula": "orchestrator.multi_patch.patch_eth_info(ReqBody.group_id)" 
+                                }
+                            ]
                         }
                     },
                     "ProcessingFlow": [
@@ -850,18 +907,18 @@
                         },
                         {
                             "Type": "Property",
-                            "Path": "/bmc/kepler/Managers/1/EthernetInterfaces",
-                            "Interface": "bmc.kepler.Managers.EthernetInterfaces",
+                            "Path": "${Statements/PatchGroupID()/EthernetInterfaces/Path}",
+                            "Interface": "${Statements/PatchGroupID()/EthernetInterfaces/Interface}",
                             "Destination": {
-                                "VLANEnable": "VLANEnable",
+                                "${Statements/PatchGroupID()/EthernetInterfaces/VLANEnable}": "VLANEnable",
                                 "VLANId": "VLANId",
                                 "NetMode": "NetMode"
                             }
                         },
                         {
                             "Type": "Method",
-                            "Path": "/bmc/kepler/Managers/1/EthernetInterfaces",
-                            "Interface": "bmc.kepler.Managers.EthernetInterfaces",
+                            "Path": "${Statements/PatchGroupID()/EthernetInterfaces/Path}",
+                            "Interface": "${Statements/PatchGroupID()/EthernetInterfaces/Interface}",
                             "Name": "SetNetworkConfig",
                             "Params": [
                                 "${ProcessingFlow[2]/Destination/NetMode}",

@@ -1,15 +1,58 @@
 {%
+    -- 输出SLAAC地址
+    local function get_slaac_ipv6_info(addr_list)
+        for i = 1, #addr_list do
+            echo(string.format("IPv6 Address %-2d           :  %s\n", i + 1, addr_list[i]))
+        end
+    end
 
-    local net_mode = 'Unknown'
-    if NetMode == 'Automatic' then
-        net_mode = 'Adaptive'
-    elseif NetMode == 'Fixed' then
-        net_mode = 'Manual'
+    local function get_net_mode(net_mode)
+        if net_mode == 'Automatic' then
+            return 'Adaptive'
+        end
+
+        if net_mode == 'Fixed' then
+            return 'Manual'
+        end
+
+        return 'Unknown'
+    end
+
+    local function printEthGroupsData(i, eth_group)
+        local eth_group_id = i + 1
+        echo(string.format('EthGroup ID               :  %d\n', eth_group_id))
+        echo(string.format('LAN Channel Number        :  %d\n', eth_group.Channel))
+        echo(string.format('Net Mode                  :  %s\n', get_net_mode(eth_group.NetMode)))
+        echo(string.format('Net Type                  :  %s\n', eth_group.ActivePort.Type))
+
+        local ethName = "Eth" .. tostring(eth_group.ActiveEthId)
+        if eth_group.ActivePort.Type == 'Dedicated' then  
+            echo('Active Port               :  ' .. ethName .. '\n')
+        end
+        if eth_group.ActivePort.Type ~= 'Dedicated' then      
+            echo('Net Port                  :  ' .. eth_group.ActivePort.DevicePortId .. '\n')
+        end
+        echo(string.format('IP Version                :  %s\n', eth_group.IpVersion))
+        echo('IPv4 Information\n')
+        echo(string.format('IP Mode                   :  %s\n', eth_group.IpMode))
+        echo(string.format('IP Address                :  %s\n', eth_group.IpAddr))
+        echo(string.format('Subnet Mask               :  %s\n', eth_group.SubnetMask))
+        echo(string.format('Default Gateway           :  %s\n', eth_group.DefaultGateway))
+        echo(string.format('Backup IP Address         :  %s (%s)\n', eth_group.BackupIpAddr, "Deactivated"))
+        echo(string.format('Backup Subnet Mask        :  %s (%s)\n', eth_group.BackupSubnetMask, "Deactivated"))
+        echo(string.format('MAC Address               :  %s\n', eth_group.Mac))
+        echo('IPv6 Information\n')
+        echo(string.format('IPv6 Mode                 :  %s\n', eth_group.Ipv6Mode))
+        echo(string.format('IPv6 Address 1            :  %s\n', eth_group.Ipv6Addr))
+        echo(string.format('Default Gateway IPv6      :  %s\n', eth_group.Ipv6DefaultGateway))
+        echo(string.format('Link-Local Address        :  %s\n', eth_group.LinkLocalAddress))
+        get_slaac_ipv6_info(eth_group.SLAACAddressList)
+        echo('\n')
     end
 
     if ActivePort.Type == 'Unknown' then
         echo("EthGroup ID               :  1\n")
-        echo(string.format('NetMode                   :  %s\n', net_mode))
+        echo(string.format('NetMode                   :  %s\n', get_net_mode(NetMode)))
         echo("Net Type                  :  Unknown\n")
         echo("Net Port                  :  Unknown\n")
         echo("Get activeport failed\n")
@@ -21,28 +64,13 @@
         if type(IpAddrIpv6) == 'string' and string.len(IpAddrIpv6) > 0 then
             Ipv6_addr = IpAddrIpv6 .. '/' .. PrefixLength
         end
-        -- 输出SLAAC地址
-        local function get_slaac_ipv6_info(addr_list)
-            for i = 1, #addr_list do
-                echo(string.format("IPv6 Address %-2d           :  %s\n", i + 1, addr_list[i]))
-            end
-        end
-    
-        local ncsi_vlan_state = 'disabled'
-        if NCSIVLANEnable == true then
-            ncsi_vlan_state = 'enabled'
-        end
-    
-        local dedicated_vlan_state = 'disabled'
-        if DedicatedVLANEnable == true then
-            dedicated_vlan_state = 'enabled'
-        end
         local backup_ip_state = 'Deactivated'
         if BackupIpActivated == true then
             backup_ip_state = 'Activated'
         end
         echo('EthGroup ID               :  1\n')
-        echo(string.format('Net Mode                  :  %s\n', net_mode))
+        echo(string.format('LAN Channel Number        :  %d\n', Channel))
+        echo(string.format('Net Mode                  :  %s\n', get_net_mode(NetMode)))
         echo(string.format('Net Type                  :  %s\n', ActivePort.Type))
         if ActivePort.Type == 'Dedicated' then  
             echo('Active Port               :  ' .. EthName .. '\n')
@@ -65,14 +93,21 @@
         echo(string.format('Default Gateway IPv6      :  %s\n', DefaultGatewayIpv6))
         echo(string.format('Link-Local Address        :  %s\n', LinkLocalAddress))
         get_slaac_ipv6_info(SLAACAddressList)
+        echo('\n')
+
+        for i, ethGroup in ipairs(EthernetInterfaceGroups) do
+            printEthGroupsData(i, ethGroup)
+        end
+
         echo('VLAN Information\n')
-        echo(string.format('NCSI Port VLAN State      :  %s\n', ncsi_vlan_state))
+        echo(string.format('NCSI Port VLAN State      :  %s\n', NCSIVLANEnable == true and 'enabled' or 'disabled'))
         if NCSIVLANEnable == true then    
             echo('NCSI Port VLAN ID         :  ' .. NCSIVLANId .. '\n')
         end
-        echo(string.format('Dedicated Port VLAN State :  %s\n', dedicated_vlan_state))
+        echo(string.format('Dedicated Port VLAN State :  %s\n', DedicatedVLANEnable == true and 'enabled' or 'disabled'))
         if DedicatedVLANEnable == true then 
             echo('Dedicated Port VLAN ID    :  ' .. DedicatedVLANId .. '\n')
         end
+        
     end
 %}

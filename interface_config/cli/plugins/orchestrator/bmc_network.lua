@@ -9,6 +9,11 @@
 -- See the Mulan PSL v2 for more details.
 
 local m = {}
+
+local ETH_OBJ_PATH<const> = '/bmc/kepler/Managers/1/EthernetInterfaces'
+local ETH_PORT_INTERFACE<const> = 'bmc.kepler.Managers.EthernetInterfaces.MgmtPort'
+local ETH_GROUP_INTERFACE<const> = 'bmc.kepler.Managers.EthernetInterfaces.EthGroup'
+
 -- 0-专用/1-LOM/2-pcie,目前只支持专用网口、pcie
 local port_type_table = {
     Dedicated = 0,
@@ -16,6 +21,27 @@ local port_type_table = {
     ExternalPCIe = 2,
     Ocp = 5,
     Ocp2 = 6
+}
+
+local type_switch_table = {
+    mdb_to_web = {
+        Lom = 'LOM',
+        Dedicated = 'Dedicated',
+        ExternalPCIe = 'ExternalPCIe',
+        Ocp = 'OCP',
+        Ocp2 = 'OCP2',
+        Aggregation = 'Aggregation',
+        FlexIO = 'FlexIO'
+    },
+    web_to_mdb = {
+        LOM = 'Lom',
+        Dedicated = 'Dedicated',
+        ExternalPCIe = 'ExternalPCIe',
+        OCP = 'Ocp',
+        OCP2 = 'Ocp2',
+        Aggregation = 'Aggregation',
+        FlexIO = 'FlexIO'
+    }
 }
 
 function m.check_active_port_param_valid(port_type, port_num, port_paths)
@@ -169,6 +195,77 @@ function m.get_maint_ip_info(group_paths)
         end
     end
     return {IpAddr = 'nil', SubnetMask = 'nil'}
+end
+
+local function get_vlan_type(port_id, ports)
+    for _, value in ipairs(ports) do
+        if port_id == value.Id then
+            if value.Type == "Dedicated" then
+                return "DedicatedVLAN"
+            else
+                return "NcsiVLAN"
+            end
+        end
+    end
+end
+
+local function get_ethernet_group(ethGroup_obj, ports)
+    local active_port_id = ethGroup_obj.ActivePortId
+    local port_path = ETH_OBJ_PATH .. "/" .. active_port_id
+    local ok, port_obj = pcall(mdb.get_object, bus, port_path, ETH_PORT_INTERFACE)
+    if not ok then
+       return
+    end
+    local vlan_type = get_vlan_type(active_port_id, ports)
+    local ethernet_group = {
+        GroupId = ethGroup_obj.GroupId,
+        Channel = ethGroup_obj.Channel,
+        NetMode = ethGroup_obj.NetMode,
+        ActivePort = {
+            Type = port_obj.Type,
+            DevicePortId = port_obj.DevicePortId
+        },
+
+        IpVersion = ethGroup_obj.IpVersion,
+        IpMode = ethGroup_obj.IpMode,
+        IpAddr = ethGroup_obj.IpAddr,
+        SubnetMask = ethGroup_obj.SubnetMask,
+        DefaultGateway = ethGroup_obj.DefaultGateway,
+        BackupIpAddr = ethGroup_obj.BackupIpAddr,
+        BackupSubnetMask = ethGroup_obj.BackupSubnetMask,
+        Mac = ethGroup_obj.Mac,
+
+        Ipv6Mode = ethGroup_obj.Ipv6Mode,
+        Ipv6Addr = ethGroup_obj.Ipv6Addr,
+        Ipv6DefaultGateway = ethGroup_obj.Ipv6DefaultGateway,
+
+        LinkLocalAddress = ethGroup_obj.LinkLocalAddress,
+        SLAACAddressList = ethGroup_obj.SLAACAddressList,
+
+        VLANType = vlan_type,
+        VLANEnabledEnabled = ethGroup_obj.VLANEnabled,
+        VLANId = ethGroup_obj.VLANId
+    }
+
+    return ethernet_group
+end
+
+function m.get_ethernet_interface_groups(ports, group_paths)
+    local eth_groups = {}
+
+    for _, group_path in ipairs(group_paths) do
+        local ok, ethGroup_obj = pcall(mdb.get_object, bus, group_path, ETH_GROUP_INTERFACE)
+        if ok and ethGroup_obj.OutType == 2 and ethGroup_obj.Status then
+            local ethernet_group = get_ethernet_group(ethGroup_obj, ports)
+            table.insert(eth_groups, ethernet_group)
+        end
+
+    end
+    table.sort(eth_groups, function(a, b)
+        return a.GroupId < b.GroupId
+    end)
+
+    return eth_groups
 end
 
 return m
