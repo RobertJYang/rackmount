@@ -1,5 +1,13 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.241] - 2025-11-1
+支持HBM内存故障预测功能使能
+
+## [1.90.240] 2025-10-31
+新增/UI/Rest/TrustedComputing/VirtualMachines接口获取所有虚拟机配置及启动度量信息
+新增/UI/Rest/TrustedComputing/VirtualMachines/:VMId设置单个虚拟机启动度量配置
+新增/UI/Rest/TrustedComputing/TPCM/SetStandardDigest批量设置设置虚拟机启动度量基准值 
+
 ## [1.90.239] - 2025-10-31
 bmc.kepler.Systems.AirCoolingConfig下新增SpeedDeviationThresholdPercent属性
 

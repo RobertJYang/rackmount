@@ -1,0 +1,125 @@
+{
+    "Resources": [
+        {
+            "Uri": "/UI/Rest/TrustedComputing/TPCM/SetStandardDigest",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ResourceExist": {
+                        "${ProcessingFlow[1]/Destination/Presence}": true,
+                        "${ProcessingFlow[2]/Destination/Valid}": true,
+                        "${ProcessingFlow[3]/Destination/vTPCMSupported}": true
+                    },
+                    "Reauth": "${ReqBody/ReauthKey}",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "HostingSystemId": {
+                                "Type": "integer",
+                                "Required": true
+                            },
+                            "VMIds": {
+                                "Required": true,
+                                "Type": "array",
+                                "minItems": 1,
+                                "uniqueItems": true,
+                                "Items": {
+                                    "Type": "string"
+                                }
+                            },
+                            "MeasuredObject": {
+                                "Required": true,
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "Bios",
+                                            "Shim",
+                                            "Grub",
+                                            "Grub.Cfg",
+                                            "Kernel",
+                                            "Initrd"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "StandardDigest": {
+                                "Required": true,
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Regex",
+                                        "Formula": "^[0-9a-fA-F]{64}$"
+                                    }
+                                ]
+                            },
+                            "ReauthKey": {
+                                "Required": true,
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Length",
+                                        "Formula": [
+                                            1,
+                                            128
+                                        ]
+                                    }
+                                ]
+                            }
+
+                        }
+                    },
+                    "Statements": {},
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/SOC/SecureCore",
+                            "Interface": "bmc.kepler.Managers.SOC.SecureCore.TPCM",
+                            "Destination": {
+                                "Presence": "Presence"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "IsValidPath",
+                            "Params": [
+                                "/bmc/kepler/tpcm/MicroComponent"
+                            ],
+                            "Destination": {
+                                "Valid": "Valid"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/TPCM/Config",
+                            "Interface": "bmc.kepler.Managers.TPCM.Config",
+                            "Destination": {
+                                "vTPCMSupported": "vTPCMSupported"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/1/TPCM/Config",
+                            "Interface": "bmc.kepler.Managers.TPCM.Config",
+                            "Name": "SetStandardDigest",
+                            "Params": [
+                                "${ReqBody/HostingSystemId}",
+                                "${ReqBody/VMIds}",
+                                "${ReqBody/MeasuredObject}",
+                                "${ReqBody/StandardDigest}"
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }
+
+    ]
+}
