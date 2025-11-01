@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.243] 2025-11-1
+cli/snmp接口适配多网口对象
+
 ## [1.90.242] 2025-11-1
 web接口适配多网口对象
 

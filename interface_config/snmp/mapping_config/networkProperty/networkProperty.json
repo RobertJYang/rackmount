@@ -74,18 +74,28 @@
                 {
                     "Type": "GET",
                     "RspBody": {
-                        "Sequence": "${Statements/GetNetworkProperty()}"
+                        "GetNetworkPropertyList": "${Statements/GetNetworkPropertyList()}"
                     },
                     "Statements": {
-                        "GetNetworkProperty": {
+                        "GetNetworkPropertyList": {
                             "Steps": [
                                 {
                                     "Type": "Plugin",
-                                    "Formula": "orchestrator.bmc_network.get_network_rsp()"
+                                    "Formula": "orchestrator.bmc_network.get_network_rsp(ProcessingFlow[1].Destination.group_list)"
                                 }
                             ]
                         }
-                    }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Managers/1/EthernetInterfaces/EthGroup",
+                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.EthGroup",
+                            "Destination": {
+                                "Members": "group_list"
+                            }
+                        }
+                    ]
                 },
                 {
                     "Type": "PATCH",
@@ -180,6 +190,14 @@
                         }
                     },
                     "Statements": {
+                        "PatchEthNum": {
+                            "Steps": [ 
+                                { 
+                                    "Type": "Plugin", 
+                                    "Formula": "orchestrator.multi_patch.patch_eth_info(ReqBody.ethNum, ReqBody.ethIPv4Enable, ReqBody.ethHostPort, ReqBody.ethMode)" 
+                                } 
+                            ] 
+                        },
                         "GetIpSource": {
                             "Input": "${ReqBody/ethIPSource}",
                             "Steps": [
@@ -259,19 +277,19 @@
                     "ProcessingFlow": [
                         {
                             "Type": "Property",
-                            "Path": "/bmc/kepler/Managers/1/EthernetInterfaces",
-                            "Interface": "bmc.kepler.Managers.EthernetInterfaces",
+                            "Path": "${Statements/PatchEthNum()/EthernetInterfaces/Path}",
+                            "Interface": "${Statements/PatchEthNum()/EthernetInterfaces/Interface}",
                             "Destination": {
                                 "NetMode": "NetMode",
-                                "PortId": "PortId",
-                                "VLANEnable": "VLANEnable",
+                                "${Statements/PatchEthNum()/EthernetInterfaces/PortId}": "PortId",
+                                "${Statements/PatchEthNum()/EthernetInterfaces/VLANEnable}": "VLANEnable",
                                 "VLANId": "VLANId"
                             }
                         },
                         {
                             "Type": "Method",
-                            "Path": "/bmc/kepler/Managers/1/EthernetInterfaces/Ipv4",
-                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.Ipv4",
+                            "Path": "${Statements/PatchEthNum()/Ipv4/Path}",
+                            "Interface": "${Statements/PatchEthNum()/Ipv4/Interface}",
                             "Name": "SetIpMaskGateway",
                             "Params": [
                                 "${ReqBody/ethIPAddress}",
@@ -284,8 +302,8 @@
                         },
                         {
                             "Type": "Method",
-                            "Path": "/bmc/kepler/Managers/1/EthernetInterfaces/Ipv4",
-                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.Ipv4",
+                            "Path": "${Statements/PatchEthNum()/Ipv4/Path}",
+                            "Interface": "${Statements/PatchEthNum()/Ipv4/Interface}",
                             "Name": "SetIpMaskGateway",
                             "Params": [
                                 "null",
@@ -298,8 +316,8 @@
                         },
                         {
                             "Type": "Method",
-                            "Path": "/bmc/kepler/Managers/1/EthernetInterfaces/Ipv4",
-                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.Ipv4",
+                            "Path": "${Statements/PatchEthNum()/Ipv4/Path}",
+                            "Interface": "${Statements/PatchEthNum()/Ipv4/Interface}",
                             "Name": "SetIpMaskGateway",
                             "Params": [
                                 "null",
@@ -312,8 +330,8 @@
                         },
                         {
                             "Type": "Property",
-                            "Path": "/bmc/kepler/Managers/1/EthernetInterfaces/Ipv4",
-                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.Ipv4",
+                            "Path": "${Statements/PatchEthNum()/Ipv4/Path}",
+                            "Interface": "${Statements/PatchEthNum()/Ipv4/Interface}",
                             "Source": {
                                 "IpMode": "${Statements/GetIpSource()}"
                             },
@@ -323,18 +341,18 @@
                         },
                         {
                             "Type": "Method",
-                            "Path": "/bmc/kepler/Managers/1/EthernetInterfaces",
-                            "Interface": "bmc.kepler.Managers.EthernetInterfaces",
+                            "Path": "${Statements/PatchEthNum()/EthernetInterfaces/Path}",
+                            "Interface": "${Statements/PatchEthNum()/EthernetInterfaces/Interface}",
                             "Name": "SetNetworkConfig",
                             "Params": [
-                                "${Statements/GetNetMode()/NetMode}",
-                                "${Statements/GetNetMode()/PortId}",
-                                "${Statements/GetNetMode()/VLANEnable}",
-                                "${Statements/GetNetMode()/VLANId}"
+                                "${Statements/PatchEthNum()/EthernetInterfaces/EthModeNetMode}",
+                                "${Statements/PatchEthNum()/EthernetInterfaces/EthModePortId}",
+                                "${Statements/PatchEthNum()/EthernetInterfaces/EthModeVLANEnable}",
+                                "${Statements/PatchEthNum()/EthernetInterfaces/EthModeVLANId}"
                             ],
                             "CallIf": {
                                 "${ReqBody/ethMode}": "#WITH",
-                                "${Statements/GetNetMode()/SetFlag}": true
+                                "${Statements/PatchEthNum()/EthernetInterfaces/SetFlag}": true
                             }
                         },
                         {
@@ -354,8 +372,8 @@
                         },
                         {
                             "Type": "Method",
-                            "Path": "/bmc/kepler/Managers/1/EthernetInterfaces/Ipv4",
-                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.Ipv4",
+                            "Path": "${Statements/PatchEthNum()/Ipv4/Path}",
+                            "Interface": "${Statements/PatchEthNum()/Ipv4/Interface}",
                             "Name": "SetIpMaskGateway",
                             "Params": [
                                 "${Statements/GetIPv4Info()/IpAddr}",
@@ -368,10 +386,10 @@
                         },
                         {
                             "Type": "Property",
-                            "Path": "/bmc/kepler/Managers/1/EthernetInterfaces",
-                            "Interface": "bmc.kepler.Managers.EthernetInterfaces",
+                            "Path": "${Statements/PatchEthNum()/EthernetInterfaces/Path}",
+                            "Interface": "${Statements/PatchEthNum()/EthernetInterfaces/Interface}",
                             "Source": {
-                                "IpVersion": "${Statements/GetIpVersion()}"
+                                "IpVersion": "${Statements/PatchEthNum()/EthernetInterfaces/IpVersion}"
                             },
                             "CallIf": {
                                 "${ReqBody/ethIPv4Enable}": "#WITH"
@@ -379,12 +397,12 @@
                         },
                         {
                             "Type": "Method",
-                            "Path": "/bmc/kepler/Managers/1/EthernetInterfaces",
-                            "Interface": "bmc.kepler.Managers.EthernetInterfaces",
+                            "Path": "${Statements/PatchEthNum()/EthernetInterfaces/Path}",
+                            "Interface": "${Statements/PatchEthNum()/EthernetInterfaces/Interface}",
                             "Name": "SetNetworkConfig",
                             "Params": [
                                 "${ProcessingFlow[1]/Destination/NetMode}",
-                                "${Statements/GetPortIdByHostPort()}",
+                                "${Statements/PatchEthNum()/EthernetInterfaces/HostPortPortId}",
                                 "${ProcessingFlow[1]/Destination/VLANEnable}",
                                 "${ProcessingFlow[1]/Destination/VLANId}"
                             ],

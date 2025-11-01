@@ -16,6 +16,8 @@ local ETHERNET_PATH<const> = '/bmc/kepler/Managers/1/EthernetInterfaces'
 local ETHERNET_INTERFACE<const> = 'bmc.kepler.Managers.EthernetInterfaces'
 local MGMT_PORT_INTERFACE<const> =
     'bmc.kepler.Managers.EthernetInterfaces.MgmtPort'
+local ETH_PORT_INTERFACE<const> = 'bmc.kepler.Managers.EthernetInterfaces.MgmtPort'
+local ETH_GROUP_INTERFACE<const> = 'bmc.kepler.Managers.EthernetInterfaces.EthGroup'
 local DEDICATED_TYPE<const> = 'Dedicated'
 
 -- 获取NCSI网口端口号
@@ -30,7 +32,87 @@ local function get_eth_host_port()
     return active_port.DevicePortId + 1 -- 返回时需加1，snmp回显时会减掉1
 end
 
-function m.get_network_rsp()
+local function get_ethernet_group_info(i, ethGroup_obj)
+    local active_port_id = ethGroup_obj.ActivePortId
+    local port_path = ETHERNET_PATH .. "/" .. active_port_id
+    local ok, port_obj = pcall(mdb.get_object, bus, port_path, ETH_PORT_INTERFACE)
+    if not ok then
+       return
+    end
+
+    local eth_group_mode = 0
+    local eth_group_mode_table = {LOM = 2, Dedicated = 1, ExternalPCIe = 4}
+    if ethGroup_obj.NetMode == 'Automatic' then
+        eth_group_mode = 3
+    else
+        if eth_group_mode_table[port_obj.Type] ~= nil then
+            eth_group_mode = eth_group_mode_table[port_obj.Type]
+        end
+    end
+    local vlan_id = ''
+    if not ethGroup_obj.VLANEnabled then
+        vlan_id = 'off'
+    else
+        vlan_id = tostring(ethGroup_obj.VLANId)
+    end
+    local eth_group_info = string.format('%s,%s,%s', ethGroup_obj.IpAddr, ethGroup_obj.SubnetMask,
+                                   ethGroup_obj.DefaultGateway)
+    local ipv4_enable = ethGroup_obj.IpVersion == 'IPv6' and 1 or 2
+    local ethGroup_host_port = 0
+    if port_obj.Type == DEDICATED_TYPE then
+        ethGroup_host_port = 2
+    else
+        ethGroup_host_port = port_obj.DevicePortId + 1 -- 返回时需加1，snmp回显时会减掉1
+    end
+
+    local ethernet_group_info = {
+        ethNum = i,
+        ethIPAddress = ethGroup_obj.IpAddr,
+        ethNetmask = ethGroup_obj.SubnetMask,
+        ethDefaultGateway = ethGroup_obj.DefaultGateway,
+        ethIPSource = ethGroup_obj.IpMode == 'Static' and 1 or 2,
+        ethMACAddress = ethGroup_obj.Mac,
+        ethType = port_obj.Type == DEDICATED_TYPE and 1 or 2, -- 1表示mgmt，2表示share
+        ethHostPort = ethGroup_host_port,
+        ethEnable = 2,
+        ethMode = eth_group_mode,
+        vlanID = vlan_id,
+        ethInfo = eth_group_info,
+        ethIPv4Enable = ipv4_enable
+    }
+    ethernet_group_info['@Instance'] = {ethernet_group_info.ethNum + 1}
+    return ethernet_group_info
+end
+
+local function insert_eth_group_info(info, group_paths)
+    local networkInfos = {info}
+    local ethGroupInfos = {}
+    local ethGroup_objs = {}
+    for _, group_path in ipairs(group_paths) do
+        local ok, ethGroup_obj = pcall(mdb.get_object, bus, group_path, ETH_GROUP_INTERFACE)
+        if ok and ethGroup_obj.OutType == 2 and ethGroup_obj.Status then
+            table.insert(ethGroup_objs, ethGroup_obj)
+        end
+    end
+
+    if ethGroup_objs ~= nil then
+        table.sort(ethGroup_objs, function(a, b)
+            return a.GroupId < b.GroupId
+        end)
+        for i, ethGroup_obj in ipairs(ethGroup_objs) do
+        local ethernet_group_info = get_ethernet_group_info(i, ethGroup_obj)
+            table.insert(ethGroupInfos, ethernet_group_info)
+        end
+    end
+
+    for _, ethGroupInfo in ipairs(ethGroupInfos) do
+        table.insert(networkInfos, ethGroupInfo)
+    end
+
+    return networkInfos
+end
+
+function m.get_network_rsp(group_paths)
     local ipv4_obj = mdb.get_object(bus, IPV4_PATH, IPV4_INTERFACE)
     local ipv4_addr = ipv4_obj.IpAddr
     local submask = ipv4_obj.SubnetMask
@@ -75,7 +157,7 @@ function m.get_network_rsp()
     }
     info['@Instance'] = {info.ethNum + 1}
 
-    return {info}
+    return insert_eth_group_info(info, group_paths)
 end
 
 local function get_port_id_by_type(type)
