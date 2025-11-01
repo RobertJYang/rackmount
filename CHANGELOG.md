@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.244] 2025-11-1
+支持设置查询场景化节能模式、支持查询节能状态
+
 ## [1.90.243] 2025-11-1
 cli/snmp接口适配多网口对象
 
