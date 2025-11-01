@@ -89,58 +89,73 @@ local type_switch_table = {
 local function get_net_mode(ether_props, group_props)
     local activie_group_num = 0
     local net_mode = 'Fixed'
-    local manager_ports = {}
     if ether_props.Status then
         activie_group_num = activie_group_num + 1
         net_mode = ether_props.NetMode
-        manager_ports[ether_props.PortId] = true
     end
     for _, group_prop in pairs(group_props) do
         net_mode = group_prop.NetMode
         activie_group_num = activie_group_num + 1
-        manager_ports[group_prop.ActivePortId] = true
     end
     if activie_group_num > 1 then
-        return 'Fixed', manager_ports
+        return 'Fixed'
     end
 
-    return net_mode, manager_ports
+    return net_mode
 end
 
-local function handler_network_port(ports, port_id, manager_ports, management_network_port, management_network_ports, 
-    members)
+local function handler_network_port(ports, port_id, management_network_port, members)
     local port_number, member
-    for _, value in ipairs(ports) do
-        port_number = value.DevicePortId
+    for _, port_o in ipairs(ports) do
+        port_number = port_o.DevicePortId
         member = {}
-        if value.Id == port_id then
+        if port_o.Id == port_id then
             management_network_port.PortNumber = port_number
-            management_network_port.Type = value.Type
-            management_network_port.PortName = "Eth" .. tostring(value.EthId)
+            management_network_port.Type = port_o.Type
+            management_network_port.PortName = "Eth" .. tostring(port_o.EthId)
         end
 
-        if value.Type == 'Dedicated' then
-            if value.Silkscreen == 'Mgmt' then
-                member.PortName = 'Mgmt'
+        if port_o.Type == 'Dedicated' then
+            if string.match(port_o.Silkscreen, 'Mgmt') then
+                member.PortName = string.gsub(string.gsub(port_o.Silkscreen, "^%s+", ""), "%s+$", "")
             else
-                member.PortName = 'Port' .. value.DevicePortId .. '(' .. value.Silkscreen .. ')'
+                member.PortName = 'Port' .. port_o.DevicePortId .. '(' .. port_o.Silkscreen .. ')'
             end
         else
-            member.PortName = 'Port' ..  tostring(value.DevicePortId)
-        end
-
-        if manager_ports[value.Id] then
-            local working_port = {}
-            working_port.PortNumber = port_number
-            working_port.Type = value.Type
-            working_port.PortName = "Eth" .. tostring(value.EthId)
-            table.insert(management_network_ports, working_port)
+            member.PortName = 'Port' ..  tostring(port_o.DevicePortId)
         end
 
         member.PortNumber = port_number
-        member.LinkStatus = value.LinkStatus
-        member.AdaptiveFlag = value.AdaptiveFlag
-        local type = type_switch_table.mdb_to_web[value.Type]
+        member.LinkStatus = port_o.LinkStatus
+        member.AdaptiveFlag = port_o.AdaptiveFlag
+        local type = type_switch_table.mdb_to_web[port_o.Type]
+        if type then
+            members[type][#members[type] + 1] = member
+        end
+    end
+end
+
+local function process_members(port_obj, group_id, members)
+    -- 此处members返回当前网口组的对象
+    local port_number, member
+    local port_o = mdb.get_object(bus, ETH_OBJ_PATH .. '/' .. port_obj.Id, ETH_PORT_INTERFACE)
+    local current_group_id = port_o.CurrentGroupId
+    if group_id == current_group_id then
+        port_number = port_o.DevicePortId
+        member = {}
+        if port_o.Type == 'Dedicated' then
+            if string.match(port_o.Silkscreen, 'Mgmt') then
+                member.PortName = string.gsub(string.gsub(port_o.Silkscreen, "^%s+", ""), "%s+$", "")
+            else
+                member.PortName = 'Port' .. port_o.DevicePortId .. '(' .. port_o.Silkscreen .. ')'
+            end
+        else
+            member.PortName = 'Port' ..  tostring(port_o.DevicePortId)
+        end
+        member.PortNumber = port_number
+        member.LinkStatus = port_o.LinkStatus
+        member.AdaptiveFlag = port_o.AdaptiveFlag
+        local type = type_switch_table.mdb_to_web[port_o.Type]
         if type then
             members[type][#members[type] + 1] = member
         end
@@ -166,7 +181,6 @@ end
 function m.get_network_port(ether_props, port_id, ports, group_paths)
     local network_port = {}
     local management_network_port = {}
-    local management_network_ports = {}
     local members = {
         LOM = {},
         Dedicated = {},
@@ -177,14 +191,11 @@ function m.get_network_port(ether_props, port_id, ports, group_paths)
         FlexIO = {}
     }
     local group_props = get_group_props(group_paths)
-    local net_mode, manager_ports = get_net_mode(ether_props, group_props)
-
-    handler_network_port(ports, port_id, manager_ports, management_network_port, management_network_ports, members)
-
+    local net_mode = get_net_mode(ether_props, group_props)
+    handler_network_port(ports, port_id, management_network_port, members)
     network_port = {
         Mode = net_mode,
         ManagementNetworkPort = management_network_port,
-        ManagementNetworkPorts = management_network_ports,
         Members = members
     }
 
@@ -202,58 +213,29 @@ function m.is_multi_ethernet_interface_supported(group_paths)
     return multi_ethernet_interface_supported
 end
 
-local function process_network_port(value, port_id, management_network_ports, network_port_members)
-    if value.Id == port_id then
-        local port_number = value.DevicePortId
-        local management_network_port = {}
-        local member = {}
-        local members = {
-            LOM = {},
-            Dedicated = {},
-            ExternalPCIe = {},
-            OCP = {},
-            OCP2 = {},
-            Aggregation = {},
-            FlexIO = {}
-        }
-        if value.Type == 'Dedicated' then
-            if value.Silkscreen == 'Mgmt' then
-                member.PortName = 'Mgmt'
-            else
-                member.PortName = 'Port' .. value.DevicePortId .. '(' .. value.Silkscreen .. ')'
-            end
-        else
-            member.PortName = 'Port' ..  tostring(value.DevicePortId)
-        end
+local function process_network_port(port_obj, port_id, management_network_port)
+    if port_obj.Id == port_id then
+        local port_number = port_obj.DevicePortId
         management_network_port.PortNumber = port_number
-        management_network_port.Type = value.Type
-        management_network_port.PortName = "Eth" .. tostring(value.EthId)
-        table.insert(management_network_ports, management_network_port)
-
-        member.PortNumber = port_number 
-        member.LinkStatus = value.LinkStatus
-        member.AdaptiveFlag = value.AdaptiveFlag
-        local type = type_switch_table.mdb_to_web[value.Type]
-        if type then
-            members[type][#members[type] + 1] = member
-        end
-        table.insert(network_port_members, members)
+        management_network_port.Type = port_obj.Type
+        management_network_port.PortName = port_obj.Silkscreen
     end
 end
 
-local function get_ethernet_group(ethGroup_obj, management_network_ports, network_port_members)
-    local IPv6Infos = {}
-    local IPv6Info = {
-        IPAddressMode = ethGroup_obj.Ipv6Mode,
-        IPAddress = ethGroup_obj.Ipv6Addr,
+local function get_ethernet_group(ethGroup_obj, management_network_port, management_network_ports, members)
+    local ipv6_info = {
+        IpMode = ethGroup_obj.Ipv6Mode,
+        IpAddr = ethGroup_obj.Ipv6Addr,
         PrefixLength = ethGroup_obj.PrefixLength
-    } 
-    table.insert(IPv6Infos, IPv6Info)
-    local ethernet_interface_group = {
+    }
+    local ipv6_infos = m.get_ipv6_addresses(ethGroup_obj, ipv6_info)
+    local ethernet_group = {
+        GroupId = ethGroup_obj.GroupId,
         NetworkPort = {
             Mode = ethGroup_obj.NetMode,
+            ManagementNetworkPort = management_network_port,
             ManagementNetworkPorts = management_network_ports,
-            Members = network_port_members
+            Members = members
         },
         NetworkProtocols = {
             ProtocolMode = ethGroup_obj.IpVersion,
@@ -266,40 +248,27 @@ local function get_ethernet_group(ethGroup_obj, management_network_ports, networ
             },
             IPv6Config = {
                 Gateway = ethGroup_obj.Ipv6DefaultGateway,
-                IPv6Addresses = IPv6Infos
+                IPv6Addresses = ipv6_infos
             }
         }
     }
-    return ethernet_interface_group
+    return ethernet_group
 end
 
-local function get_vlan_type(eth_obj, ports)
-    local port_id = eth_obj.PortId
-    for _, value in ipairs(ports) do
-        if port_id == value.Id then
-            if value.Type == "Dedicated" then
-                return "DedicatedVLAN"
-            else
-                return "NcsiVLAN"
-            end
-        end
-    end
-end
-
-local function get_ethernet_interface_group(eth_obj, ipv4_obj, ipv6_obj, 
-    management_network_ports, network_port_members, vlan_type)
-    local IPv6Infos = {}
-    local IPv6Info = {
-        IPAddressMode = ipv6_obj.IpMode,
-        IPAddress = ipv6_obj.IpAddr,
+local function get_ethernet_interface_group(eth_obj, ipv4_obj, ipv6_obj, management_network_port, 
+    management_network_ports, members)
+    local ipv6_info = {
+        IpMode = ipv6_obj.IpMode,
+        IpAddr = ipv6_obj.IpAddr,
         PrefixLength = ipv6_obj.PrefixLength
     }
-    table.insert(IPv6Infos, IPv6Info)
+    local ipv6_infos = m.get_ipv6_addresses(eth_obj, ipv6_info)
     local ethernet_interface_group = {
         NetworkPort = {
             Mode = eth_obj.NetMode,
+            ManagementNetworkPort = management_network_port,
             ManagementNetworkPorts = management_network_ports,
-            Members = network_port_members
+            Members = members
         },
         NetworkProtocols = {
             ProtocolMode = eth_obj.IpVersion,
@@ -312,62 +281,136 @@ local function get_ethernet_interface_group(eth_obj, ipv4_obj, ipv6_obj,
             },
             IPv6Config = {
                 Gateway = ipv6_obj.DefaultGateway,
-                IPv6Addresses = IPv6Infos
+                IPv6Addresses = ipv6_infos
             }
         }
     }
-    if vlan_type and vlan_type ~= "" then
-        ethernet_interface_group[vlan_type] = {
-            Enabled = eth_obj.VLANEnable,
-            VLANId = eth_obj.VLANId
-        }
-    end
 
     return ethernet_interface_group
 end
 
-local function insert_eth_group(group_path, ports, is_multi_net, eth_groups)
-    local ok, ethGroup_obj = pcall(mdb.get_object, bus, group_path, ETH_GROUP_INTERFACE)
-    local management_network_ports = {}
-    local network_port_members = {}
-    if ok and ethGroup_obj.OutType == 2 then
-        is_multi_net = true
-        if ethGroup_obj.Status then
-            local active_port_id = ethGroup_obj.ActivePortId
-            for _, value in ipairs(ports) do
-                process_network_port(value, active_port_id, management_network_ports, network_port_members)
-            end 
-            local ethernet_group = get_ethernet_group(ethGroup_obj, management_network_ports,
-            network_port_members)
-            table.insert(eth_groups, ethernet_group)
+local function process_network_ports(group_id, port_obj, management_network_ports)
+    -- 处理匹配GroupId且连接正常的端口
+    local port_obj = mdb.get_object(bus, ETH_OBJ_PATH .. '/' .. port_obj.Id, ETH_PORT_INTERFACE)
+    
+    if port_obj.CurrentGroupId == group_id and port_obj.LinkStatus == "Connected" then
+        local management_network_port = {
+            PortNumber = port_obj.DevicePortId,
+            Type = port_obj.Type,
+            PortName = port_obj.Silkscreen
+        }
+        table.insert(management_network_ports, management_network_port)
+    end
+end
+
+local function process_eth_group(ethGroup_obj, ports)
+    local management_network_port = {} -- 显示网口组当前使能对象
+    local management_network_ports = {} -- 显示网口组所有对象
+    local group_id = ethGroup_obj.GroupId
+    local members = {
+        LOM = {},
+        Dedicated = {},
+        ExternalPCIe = {},
+        OCP = {},
+        OCP2 = {},
+        Aggregation = {},
+        FlexIO = {}
+    }
+  
+    for _, port_obj in ipairs(ports) do
+        process_network_port(port_obj, ethGroup_obj.ActivePortId, management_network_port)
+        process_members(port_obj, group_id, members)
+        process_network_ports(group_id, port_obj, management_network_ports)
+    end
+    
+    local ethernet_group = get_ethernet_group(ethGroup_obj, management_network_port, 
+    management_network_ports, members)
+    return ethernet_group
+end
+
+local function handler_eth_groups(eth_groups, eth_net_groups)
+    table.sort(eth_net_groups, function(a, b)
+        return a.GroupId < b.GroupId
+    end)
+    for _, group in ipairs(eth_net_groups) do
+        group.GroupId = nil
+        if group.NetworkPort.ManagementNetworkPort and next(group.NetworkPort.ManagementNetworkPort) == nil then
+            group.NetworkPort.ManagementNetworkPort = nil
         end
+        if group.NetworkPort.ManagementNetworkPorts and #group.NetworkPort.ManagementNetworkPorts == 0 then
+            group.NetworkPort.ManagementNetworkPorts = nil
+        end
+        table.insert(eth_groups, group)
+    end
+end
+
+local function process_eth_interface_group(eth_obj, ports, ipv4_obj, ipv6_obj, eth_groups)
+    local management_network_port = {} -- 显示网口组当前使能对象
+    local management_network_ports = {} -- 显示网口组所有对象
+    local port_o = mdb.get_object(bus, ETH_OBJ_PATH .. '/' .. eth_obj.PortId, ETH_PORT_INTERFACE)
+    local group_id = port_o.CurrentGroupId
+    local members = {
+        LOM = {},
+        Dedicated = {},
+        ExternalPCIe = {},
+        OCP = {},
+        OCP2 = {},
+        Aggregation = {},
+        FlexIO = {}
+    }
+    
+    for _, port_obj in ipairs(ports) do
+        process_network_port(port_obj, eth_obj.PortId, management_network_port)
+        process_members(port_obj, group_id, members)
+        process_network_ports(group_id, port_obj, management_network_ports)
     end
 
-    return is_multi_net
+    local ethernet_interface_group = get_ethernet_interface_group(eth_obj, ipv4_obj, ipv6_obj, management_network_port,
+    management_network_ports, members)
+    table.insert(eth_groups, ethernet_interface_group)
 end
 
 function m.get_ethernet_interface_groups(eth_obj, ipv4_obj, ipv6_obj, ports, group_paths)
     local eth_groups = {}
-    local interface_ports = {}
-    local interface_members = {}
-    local is_multi_net = false
-    local vlan_type = get_vlan_type(eth_obj, ports)
-
+    local eth_net_groups = {}
+    local multi_ethernet_interface_supported = false
+    local valid_eth_groups = {} 
     for _, group_path in ipairs(group_paths) do
-        is_multi_net = insert_eth_group(group_path, ports, is_multi_net, eth_groups)
+        local ok, ethGroup_obj = pcall(mdb.get_object, bus, group_path, ETH_GROUP_INTERFACE)
+        if ok and ethGroup_obj.OutType == 2 then
+            multi_ethernet_interface_supported = true
+            table.insert(valid_eth_groups, ethGroup_obj)
+        end
     end
 
-    if is_multi_net then
-        for _, value in ipairs(ports) do
-            process_network_port(value, eth_obj.PortId, interface_ports, interface_members)
+    if multi_ethernet_interface_supported then
+        -- 添加interface网口组 
+        process_eth_interface_group(eth_obj, ports, ipv4_obj, ipv6_obj, eth_groups)
+        -- 添加其他网口组
+        for _, ethGroup_obj in ipairs(valid_eth_groups) do
+            local ethernet_group = process_eth_group(ethGroup_obj, ports)
+            table.insert(eth_net_groups, ethernet_group)
         end
-
-        local ethernet_interface_group = get_ethernet_interface_group(eth_obj, ipv4_obj, ipv6_obj,
-        interface_ports, interface_members, vlan_type)
-        table.insert(eth_groups, ethernet_interface_group)
+        handler_eth_groups(eth_groups, eth_net_groups)
     end
 
     return eth_groups
+end
+
+function m.check_network_config(ncsi_vlan, network_port)
+    -- 设置ncsi_vlan
+    if ncsi_vlan ~= nil then
+        return true
+    end
+    -- 设置网口固定模式
+    if network_port.ManagementNetworkPort ~= nil and network_port.Mode ~= nil then
+        return true
+    end
+    -- 设置网口自动模式
+    if network_port.Members ~= nil and network_port.Mode ~= nil then
+        return true
+    end
+    return false
 end
 
 function m.set_dedicated_vlan(enabled, vlan_id)

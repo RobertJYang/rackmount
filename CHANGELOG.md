@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.242] 2025-11-1
+web接口适配多网口对象
+
 ## [1.90.241] - 2025-11-1
 支持HBM内存故障预测功能使能
 
