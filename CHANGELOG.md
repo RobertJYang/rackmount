@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.246] 2025-11-3
+cli多外出网口适配备份ip
+
 ## [1.90.245] 2025-11-3
 修复NPU板和NPU卡SN问题
 
