@@ -53,14 +53,16 @@ function m.get_ipv6_addresses(eth_obj, ipv6_obj)
         }
     end
     local slaac_list = eth_obj.SLAACAddressList
-    for _, value in ipairs(slaac_list) do
-        local format_slaac_addr = split_ipv6_address(value)
-        ipv6_addresses[#ipv6_addresses + 1] = {
-            IPAddress = format_slaac_addr.addr,
-            IPAddressMode = 'SLAAC',
-            PrefixLength = tonumber(format_slaac_addr.prefix)
-        }
-    end
+    if slaac_list then
+        for _, value in ipairs(slaac_list) do
+            local format_slaac_addr = split_ipv6_address(value)
+            ipv6_addresses[#ipv6_addresses + 1] = {
+                IPAddress = format_slaac_addr.addr,
+                IPAddressMode = 'SLAAC',
+                PrefixLength = tonumber(format_slaac_addr.prefix)
+            }
+        end
+    end 
     return ipv6_addresses
 end
 
@@ -293,7 +295,7 @@ local function process_network_ports(group_id, port_obj, management_network_port
     -- 处理匹配GroupId且连接正常的端口
     local port_obj = mdb.get_object(bus, ETH_OBJ_PATH .. '/' .. port_obj.Id, ETH_PORT_INTERFACE)
     
-    if port_obj.CurrentGroupId == group_id and port_obj.LinkStatus == "Connected" then
+    if port_obj.CurrentGroupId == group_id then
         local management_network_port = {
             PortNumber = port_obj.DevicePortId,
             Type = port_obj.Type,
