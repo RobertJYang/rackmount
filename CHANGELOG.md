@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.249] 2025-11-4
+/redfish/v1/Managers/:managerid/NetworkProtocol接口适配双主机
+
 ## [1.90.248] 2025-11-4
 多网口场景功能适配 group不存在场景
 
