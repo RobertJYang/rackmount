@@ -124,6 +124,7 @@
                                     "Type": "${Statements/PatchMac()/MgmtType}",
                                     "PortNumber": "${Statements/PatchMac()/MgmtPortNumber}"
                                 },
+                                "ManagementNetworkPortMembers": "${Statements/ManagementNetworkPortMembers()}",
                                 "ManagementNetworkPort@Redfish.AllowableValues": "${Statements/EthLinkStatus()}",
                                 "AdaptivePort": "${Statements/EthAdaptivePort()}",
                                 "DNSAddressOrigin": "${Statements/GetDNSAddressOrigin()}",
@@ -150,7 +151,7 @@
                             "Steps": [
                                 {
                                     "Type": "Plugin",
-                                    "Formula": "orchestrator.mutil_patch.patch_eth_info(Uri.managerid, Uri.ethernetinterfaceid)"
+                                    "Formula": "orchestrator.mutil_patch.patch_eth_info(Uri.managerid, Uri.ethernetinterfaceid, {})"
                                 }
                             ]
                         },
@@ -231,11 +232,24 @@
                             ]
                         },
                         "EthAdaptivePort": {
+                            "Input": "${ProcessingFlow[6]/Destination/Members}",
+                            "Steps": [
+                                {
+                                    "Type": "Expand",
+                                    "Formula": "1"
+                                },
+                                {
+                                    "Type": "Script",
+                                    "Formula": "for i in pairs(Input) do Input[i].LinkStatus = nil end return Input"
+                                }
+                            ]
+                        },
+                        "ManagementNetworkPortMembers": {
                             "Input": "${Statements/PatchMac()/GroupId}",
                             "Steps": [
                                 {
                                     "Type": "Plugin",
-                                    "Formula": "orchestrator.mutil_patch.get_adaptive_port(ProcessingFlow[6].Destination.Members, Input)"
+                                    "Formula": "orchestrator.mutil_patch.get_network_port_members(ProcessingFlow[6].Destination.Members, Input)"
                                 }
                             ]
                         },
@@ -817,6 +831,35 @@
                                                     }
                                                 }
                                             },
+                                            "ManagementNetworkPortMembers": {
+                                                "Type": "array",
+                                                "Items": {
+                                                    "Type": "object",
+                                                    "Properties": {
+                                                        "Type": {
+                                                            "Type": "string",
+                                                            "Required": true,
+                                                            "Validator": [
+                                                                {
+                                                                    "Type": "Enum",
+                                                                    "Formula": [
+                                                                        "Dedicated",
+                                                                        "Aggregation",
+                                                                        "LOM",
+                                                                        "ExternalPCIe",
+                                                                        "LOM2",
+                                                                        "OCP"
+                                                                    ]
+                                                                }
+                                                            ]
+                                                        },
+                                                        "PortNumber": {
+                                                            "Type": "integer",
+                                                            "Required": true
+                                                        }
+                                                    }
+                                                }
+                                            },
                                             "AdaptivePort": {
                                                 "Type": "array",
                                                 "Items": {
@@ -857,8 +900,12 @@
                         "PatchMac": {
                             "Steps": [
                                 {
+                                    "Type": "Script",
+                                    "Formula": "local oem = ReqBody.Oem or {} local entifier = oem.{{OemIdentifier}} or {} local members = entifier.ManagementNetworkPortMembers return members or {}"
+                                },
+                                {
                                     "Type": "Plugin",
-                                    "Formula": "orchestrator.mutil_patch.patch_eth_info(Uri.managerid, Uri.ethernetinterfaceid)"
+                                    "Formula": "orchestrator.mutil_patch.patch_eth_info(Uri.managerid, Uri.ethernetinterfaceid, Input)"
                                 }
                             ]
                         },
@@ -1556,8 +1603,7 @@
                             "Path": "${ProcessingFlow[16]/Destination/Path[#INDEX]}",
                             "Interface": "bmc.kepler.Managers.EthernetInterfaces.MgmtPort",
                             "Source": {
-                                "AdaptiveFlag": "${ReqBody/Oem/{{OemIdentifier}}/AdaptivePort[#INDEX]/AdaptiveFlag}",
-                                "CurrentGroupId": "${Statements/PatchMac()/GroupId}"
+                                "AdaptiveFlag": "${ReqBody/Oem/{{OemIdentifier}}/AdaptivePort[#INDEX]/AdaptiveFlag}"
                             },
                             "Foreach": "${ReqBody/Oem/{{OemIdentifier}}/AdaptivePort}",
                             "CallIf": {
@@ -1741,6 +1787,18 @@
                             "CallIf": {
                                 "${ReqBody/DHCPv4/UseNTPServers}": "#WITH",
                                 "${Statements/CheckUseNTPServers()}": true
+                            }
+                        },
+                        { 
+                            "Type": "Property", 
+                            "Path": "${Statements/PatchMac()/PortPaths[#INDEX]}", 
+                            "Interface": "bmc.kepler.Managers.EthernetInterfaces.MgmtPort", 
+                            "Source": {
+                                "CurrentGroupId": "${Statements/PatchMac()/GroupId}"
+                            },
+                            "Foreach": "${Statements/PatchMac()/PortPaths}", 
+                            "CallIf": {
+                                "${ReqBody/Oem/{{OemIdentifier}}/ManagementNetworkPortMembers}": "#WITH"
                             }
                         }
                     ]

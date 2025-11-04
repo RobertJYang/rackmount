@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.251] 2025-11-4
+多网口redfish适配网络配置
+
 ## [1.90.250] 2025-11-4
 Redfish移除设置PowerMode的IsPowerModeSupported校验，由后台组件校验并记录操作日志
 
