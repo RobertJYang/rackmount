@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.247] 2025-11-3
+支持设置场景化节能模式在不支持的场景抛错
+
 ## [1.90.246] 2025-11-3
 cli多外出网口适配备份ip
 

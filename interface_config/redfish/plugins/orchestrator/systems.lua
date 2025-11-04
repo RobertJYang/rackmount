@@ -11,6 +11,8 @@
 local cjson = require 'cjson'
 local utils = require 'mc.utils'
 local log = require 'mc.logging'
+local ENERGY_SAVING_SCENE_PATH <const> = '/bmc/kepler/Chassis/1/EnergySavingScene'
+local ENERGY_SAVING_SCENE_INTERFACE <const> = 'bmc.kepler.Chassis.EnergySavingScene'
 
 local m = {}
 
@@ -814,6 +816,16 @@ function m.count_to_severity(counts)
     else
         return 'Informational'
     end
+end
+
+function m.is_power_mode_supported()
+    local ok, obj = pcall(mdb.get_object, bus, ENERGY_SAVING_SCENE_PATH, ENERGY_SAVING_SCENE_INTERFACE)
+    if ok and obj.IsPowerModeSupported then
+        return true
+    end
+    local err = custom_messages.PropertyModificationNotSupported('PowerMode')
+    err.RelatedProperties = {'#/PowerMode'}
+    error(err)
 end
 
 return m
