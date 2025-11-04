@@ -44,7 +44,7 @@ function m.get_ipv6_addresses(eth_obj, ipv6_obj)
         PrefixLength = pre_fix
     }
     local link_local = eth_obj.LinkLocalAddress
-    if #link_local ~= 0 then
+    if link_local and #link_local ~= 0 then
         local format_addr = split_ipv6_address(link_local)
         ipv6_addresses[#ipv6_addresses + 1] = {
             IPAddress = format_addr.addr,

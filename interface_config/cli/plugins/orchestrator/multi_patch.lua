@@ -19,7 +19,7 @@ local m = {}
 
 local function create_base_setting()
     local setting = {
-        GroupIdValid = false,
+        IsGroupIdValid = false,
         EthernetInterfaces = {
             Path = "",
             Interface = "",
@@ -103,14 +103,14 @@ function m.patch_eth_info(group_id)
         mdb_setting.Ipv4.Interface = ETH_OBJ_INTERFACE ..".Ipv4"
         mdb_setting.Ipv6.Path = ETH_OBJ_PATH .. "/Ipv6"
         mdb_setting.Ipv6.Interface = ETH_OBJ_INTERFACE ..".Ipv6"
-        mdb_setting.GroupIdValid = true
+        mdb_setting.IsGroupIdValid = true
         return mdb_setting
     end
 
     -- 符合EthGroup的group_id 
     local eth_group_setting = create_base_setting()
     if patch_group_id_to_ethgroup(group_id, eth_group_setting) then
-        eth_group_setting.GroupIdValid = true
+        eth_group_setting.IsGroupIdValid = true
         return eth_group_setting
     end
 
