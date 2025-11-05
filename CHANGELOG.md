@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.250] 2025-11-4
+Redfish移除设置PowerMode的IsPowerModeSupported校验，由后台组件校验并记录操作日志
+
 ## [1.90.249] 2025-11-4
 /redfish/v1/Managers/:managerid/NetworkProtocol接口适配双主机
 
