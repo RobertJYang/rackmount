@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.252] 2025-11-4
+多网口接口回显适配
+
 ## [1.90.251] 2025-11-4
 多网口redfish适配网络配置
 

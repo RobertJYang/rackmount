@@ -193,7 +193,7 @@ local function get_ports_path(members, mdb_setting)
             end
         end
         if not is_valid_member then
-            local member_string = member.Type .. member.PortNumber
+            local member_string = "Type: " .. member.Type .. " PortNumber: " .. member.PortNumber
             error(base_messages.PropertyValueNotInList(member_string, 'ManagementNetworkPortMembers'))
         end
     end

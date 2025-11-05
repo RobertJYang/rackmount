@@ -23,27 +23,6 @@ local port_type_table = {
     Ocp2 = 6
 }
 
-local type_switch_table = {
-    mdb_to_web = {
-        Lom = 'LOM',
-        Dedicated = 'Dedicated',
-        ExternalPCIe = 'ExternalPCIe',
-        Ocp = 'OCP',
-        Ocp2 = 'OCP2',
-        Aggregation = 'Aggregation',
-        FlexIO = 'FlexIO'
-    },
-    web_to_mdb = {
-        LOM = 'Lom',
-        Dedicated = 'Dedicated',
-        ExternalPCIe = 'ExternalPCIe',
-        OCP = 'Ocp',
-        OCP2 = 'Ocp2',
-        Aggregation = 'Aggregation',
-        FlexIO = 'FlexIO'
-    }
-}
-
 function m.check_active_port_param_valid(port_type, port_num, port_paths)
     if not port_type and not port_num then
         return false
@@ -237,6 +216,7 @@ local function get_ethernet_group(ethGroup_obj, ports)
 
         Ipv6Mode = ethGroup_obj.Ipv6Mode,
         Ipv6Addr = ethGroup_obj.Ipv6Addr,
+        Ipv6PrefixLength = ethGroup_obj.PrefixLength,
         Ipv6DefaultGateway = ethGroup_obj.Ipv6DefaultGateway,
 
         LinkLocalAddress = ethGroup_obj.LinkLocalAddress,
