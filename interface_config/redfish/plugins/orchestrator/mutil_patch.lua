@@ -1,42 +1,51 @@
 local mdb_service = require 'mc.mdb.mdb_service'
 local log = require 'mc.logging'
 
+local ETH_OBJ_PATH<const> = '/bmc/kepler/Managers/1/EthernetInterfaces'
+local ETH_OBJ_INTERFACE<const> = 'bmc.kepler.Managers.EthernetInterfaces'
+local ETH_PORT_INTERFACE<const> = 'bmc.kepler.Managers.EthernetInterfaces.MgmtPort'
+local ETH_GROUP_INTERFACE<const> = 'bmc.kepler.Managers.EthernetInterfaces.EthGroup'
+
 local m = {}
 
-local mdb_setting = {
-    IsValidId = false,
-    GroupId = 0,
-    LinkStatus = "UnConnected",
-    MgmtPortNumber = 255,
-    MgmtType = cjson.null,
-    NegotiatedSpeedMbps = 0,
-    EthernetInterfaces = {
-        Path = "",
-        Interface = ""
-    },
-    Ipv4 = {
-        Path = "",
-        Interface = ""
-    },
-    Ipv6 = {
-        Path = "",
-        Interface = "",
-        IpMode = "IpMode",
-        IpAddr = "IpAddr",
-        DefaultGateway = "DefaultGateway",
-        SetIpAddr = "SetIpAddr",
-        SetDefaultGateway = "SetDefaultGateway"
-    },
-    EthernetInterfacesPortId = {
-        Path = "",
-        Interface = "",
-        PortNumber = 255
-    },
-    EthernetInterfacesDNS = {
-        Path = "",
-        Interface = ""
+local function create_base_setting()
+    local setting = {
+        IsValidId = false,
+        GroupId = 0,
+        LinkStatus = "UnConnected",
+        MgmtPortNumber = 255,
+        MgmtType = cjson.null,
+        NegotiatedSpeedMbps = 0,
+        EthernetInterfaces = {
+            Path = "",
+            Interface = ""
+        },
+        Ipv4 = {
+            Path = "",
+            Interface = ""
+        },
+        Ipv6 = {
+            Path = "",
+            Interface = "",
+            IpMode = "IpMode",
+            IpAddr = "IpAddr",
+            DefaultGateway = "DefaultGateway",
+            SetIpAddr = "SetIpAddr",
+            SetDefaultGateway = "SetDefaultGateway"
+        },
+        EthernetInterfacesPortId = {
+            Path = "",
+            Interface = "",
+            PortNumber = 255
+        },
+        EthernetInterfacesDNS = {
+            Path = "",
+            Interface = ""
+        },
+        PortPaths = {}
     }
-}
+    return setting
+end
 
 local function get_netinterface_object(mdb, bus, mdb_path, interface_name)
     local ok, netinterface_object = pcall(function()
@@ -65,7 +74,7 @@ local function get_mac_patched_eth_object(mdb, bus, mdb_path, interface_name, ma
 end
 
 -- 获取最外围的LinkStatus
-local function set_link_state(mdb, bus, mdb_path, port_id)
+local function set_link_state(mdb, bus, mdb_path, port_id, mdb_setting)
     mdb_setting.LinkStatus = "UnConnected"
     mdb_setting.MgmtPortNumber = 255
     mdb_setting.MgmtType = cjson.null
@@ -73,8 +82,7 @@ local function set_link_state(mdb, bus, mdb_path, port_id)
     if port_id == 255 then
         return
     end
-    local link_obj = get_netinterface_object(mdb, bus,
-        mdb_path .. "/" .. port_id, "bmc.kepler.Managers.EthernetInterfaces.MgmtPort")
+    local link_obj = get_netinterface_object(mdb, bus, mdb_path .. "/" .. port_id, ETH_PORT_INTERFACE)
     if link_obj ~= nil and link_obj.LinkStatus == "Connected" then
         mdb_setting.LinkStatus = link_obj.LinkStatus
         mdb_setting.MgmtType = link_obj.Type
@@ -99,7 +107,7 @@ local function get_mac_patched_ethgroup_object(mdb, bus, mdb_path, interface_nam
 end
 
 -- 获取和当前mac地址匹配的网口组对象，若没有匹配上就返回nil
-local function patch_mac_to_ethgroup(mdb, bus, mdb_path, interface_name, mac_id)
+local function patch_mac_to_ethgroup(mdb, bus, mdb_path, interface_name, mac_id, mdb_setting)
     local ok, rsp = pcall(mdb_service.get_sub_paths, bus, mdb_path .. "/EthGroup", 1, {interface_name})
 
     if not ok then
@@ -113,23 +121,23 @@ local function patch_mac_to_ethgroup(mdb, bus, mdb_path, interface_name, mac_id)
             mdb_setting.IsValidId = true
             mdb_setting.GroupId = ethgroup_object.GroupId
             mdb_setting.EthernetInterfaces.Path = sub_path
-            mdb_setting.EthernetInterfaces.Interface = "bmc.kepler.Managers.EthernetInterfaces.EthGroup"
+            mdb_setting.EthernetInterfaces.Interface = ETH_GROUP_INTERFACE
             mdb_setting.EthernetInterfaces.VLANEnable = "VLANEnabled"
             mdb_setting.EthernetInterfacesPortId.Path = mdb_path .. "/" .. ethgroup_object.ActivePortId
-            mdb_setting.EthernetInterfacesPortId.Interface = "bmc.kepler.Managers.EthernetInterfaces.MgmtPort"
+            mdb_setting.EthernetInterfacesPortId.Interface = ETH_PORT_INTERFACE
             mdb_setting.EthernetInterfacesPortId.PortNumber = ethgroup_object.ActivePortId
-            set_link_state(mdb, bus, mdb_path, mdb_setting.EthernetInterfacesPortId.PortNumber)
+            set_link_state(mdb, bus, mdb_path, mdb_setting.EthernetInterfacesPortId.PortNumber, mdb_setting)
             mdb_setting.Ipv4.Path = sub_path
-            mdb_setting.Ipv4.Interface = "bmc.kepler.Managers.EthernetInterfaces.EthGroup"
+            mdb_setting.Ipv4.Interface = ETH_GROUP_INTERFACE
             mdb_setting.Ipv6.Path = sub_path
-            mdb_setting.Ipv6.Interface = "bmc.kepler.Managers.EthernetInterfaces.EthGroup"
+            mdb_setting.Ipv6.Interface = ETH_GROUP_INTERFACE
             mdb_setting.Ipv6.IpMode = "Ipv6Mode"
             mdb_setting.Ipv6.IpAddr = "Ipv6Addr"
             mdb_setting.Ipv6.DefaultGateway = "Ipv6DefaultGateway"
             mdb_setting.Ipv6.SetIpAddr = "SetIpv6Addr"
             mdb_setting.Ipv6.SetDefaultGateway = "SetIpv6DefaultGateway"
             mdb_setting.EthernetInterfacesDNS.Path = mdb_path .. "/DNS"
-            mdb_setting.EthernetInterfacesDNS.Interface = "bmc.kepler.Managers.EthernetInterfaces.DNS"
+            mdb_setting.EthernetInterfacesDNS.Interface = ETH_OBJ_INTERFACE ..".DNS"
             return true
         end
     end
@@ -137,36 +145,62 @@ local function patch_mac_to_ethgroup(mdb, bus, mdb_path, interface_name, mac_id)
     return false
 end
 
-local function patch_mac_to_eth(mdb, bus, mdb_path, interface_name, mac_id)
+local function patch_mac_to_eth(mdb, bus, mdb_path, interface_name, mac_id, mdb_setting)
     local netinterface_object = get_mac_patched_eth_object(mdb, bus, mdb_path, interface_name, mac_id)
     if netinterface_object ~= nil then
         mdb_setting.IsValidId = true
         mdb_setting.GroupId = 0
         mdb_setting.EthernetInterfaces.Path = mdb_path
-        mdb_setting.EthernetInterfaces.Interface = "bmc.kepler.Managers.EthernetInterfaces"
+        mdb_setting.EthernetInterfaces.Interface = ETH_OBJ_INTERFACE
         mdb_setting.EthernetInterfaces.VLANEnable = "VLANEnable"
         mdb_setting.EthernetInterfacesPortId.Path = mdb_path .. "/" .. tostring(netinterface_object.PortId)
-        mdb_setting.EthernetInterfacesPortId.Interface = "bmc.kepler.Managers.EthernetInterfaces.MgmtPort"
+        mdb_setting.EthernetInterfacesPortId.Interface = ETH_PORT_INTERFACE
         mdb_setting.EthernetInterfacesPortId.PortNumber = netinterface_object.PortId
-        set_link_state(mdb, bus, mdb_path, mdb_setting.EthernetInterfacesPortId.PortNumber)
+        set_link_state(mdb, bus, mdb_path, mdb_setting.EthernetInterfacesPortId.PortNumber, mdb_setting)
         mdb_setting.Ipv4.Path = mdb_path .. "/Ipv4"
-        mdb_setting.Ipv4.Interface = "bmc.kepler.Managers.EthernetInterfaces.Ipv4"
+        mdb_setting.Ipv4.Interface = ETH_OBJ_INTERFACE ..".Ipv4"
         mdb_setting.Ipv6.Path = mdb_path .. "/Ipv6"
-        mdb_setting.Ipv6.Interface = "bmc.kepler.Managers.EthernetInterfaces.Ipv6"
+        mdb_setting.Ipv6.Interface = ETH_OBJ_INTERFACE ..".Ipv6"
         mdb_setting.Ipv6.IpMode = "IpMode"
         mdb_setting.Ipv6.IpAddr = "IpAddr"
         mdb_setting.Ipv6.DefaultGateway = "DefaultGateway"
         mdb_setting.Ipv6.SetIpAddr = "SetIpAddr"
         mdb_setting.Ipv6.SetDefaultGateway = "SetDefaultGateway"
         mdb_setting.EthernetInterfacesDNS.Path = mdb_path .. "/DNS"
-        mdb_setting.EthernetInterfacesDNS.Interface = "bmc.kepler.Managers.EthernetInterfaces.DNS"
+        mdb_setting.EthernetInterfacesDNS.Interface = ETH_OBJ_INTERFACE ..".DNS"
         return true
     end
 
     return false
 end
 
-function m.patch_eth_info(manager_id, eth_id)
+local function get_ports_path(members, mdb_setting)
+    local port_objs = mdb.get_sub_objects(bus, ETH_OBJ_PATH, ETH_PORT_INTERFACE)
+    local port_paths = {}
+    for _, member in ipairs(members) do
+        local is_valid_member = false
+        if member.Type == nil or member.Type == "" then
+            error(base_messages.PropertyMissing("Type"))
+        end
+        if member.PortNumber == nil then
+            error(base_messages.PropertyMissing("PortNumber"))
+        end
+        for _, port_o in pairs(port_objs) do
+            if port_o.Type == member.Type and port_o.DevicePortId == member.PortNumber then
+                is_valid_member = true
+                local port_path = ETH_OBJ_PATH .. '/' .. port_o.Id
+                table.insert(port_paths, port_path)
+            end
+        end
+        if not is_valid_member then
+            local member_string = member.Type .. member.PortNumber
+            error(base_messages.PropertyValueNotInList(member_string, 'ManagementNetworkPortMembers'))
+        end
+    end
+    mdb_setting.PortPaths = port_paths
+end
+
+function m.patch_eth_info(manager_id, eth_id, members)
     -- 格式化eth_id为Mac地址
     if #eth_id ~= 12 then
         return false
@@ -179,35 +213,43 @@ function m.patch_eth_info(manager_id, eth_id)
     log:debug("[PATCH MAC] mdb_path = %s, mac = %s", m_path, mac_id)
 
     -- 检查是否符合组信息挂载在EthernetInterfaces下的情况
-    if patch_mac_to_eth(mdb, bus, m_path, "bmc.kepler.Managers.EthernetInterfaces", mac_id) then
-        return mdb_setting
+    local eth_interface_setting = create_base_setting()
+    if patch_mac_to_eth(mdb, bus, m_path, ETH_OBJ_INTERFACE, mac_id, eth_interface_setting) then
+        if members and #members > 0 then
+            get_ports_path(members, eth_interface_setting)
+        end
+        return eth_interface_setting
     end
 
     -- 检查是否符合组信息挂载在EthGroup子目录下的情况
-    if patch_mac_to_ethgroup(mdb, bus, m_path, "bmc.kepler.Managers.EthernetInterfaces.EthGroup", mac_id) then
-        return mdb_setting
+    local eth_group_setting = create_base_setting()
+    if patch_mac_to_ethgroup(mdb, bus, m_path, ETH_GROUP_INTERFACE, mac_id, eth_group_setting) then
+        if members and #members > 0 then
+            get_ports_path(members, eth_group_setting)
+        end
+        return eth_group_setting
     end
 
     -- 必须要专门赋值，实测前端可能会使用旧数据，使用默认值可能会意外访问到非法mac
+    local mdb_setting = create_base_setting()
     mdb_setting.IsValidId = false
     return mdb_setting
 end
 
-function m.get_adaptive_port(port_table, group_id)
-    local adaptive_port = {}
+function m.get_network_port_members(port_table, group_id)
+    local network_port_members = {}
     pcall(function()
         for _, path in pairs(port_table) do
             local port = {}
-            local port_obj = mdb.get_object(bus, path, "bmc.kepler.Managers.EthernetInterfaces.MgmtPort")
+            local port_obj = mdb.get_object(bus, path, ETH_PORT_INTERFACE)
             if port_obj.CurrentGroupId == nil or port_obj.CurrentGroupId == group_id then
                 port["Type"] = port_obj.Type
                 port["PortNumber"] = port_obj.DevicePortId
-                port["AdaptiveFlag"] = port_obj.AdaptiveFlag
-                table.insert(adaptive_port, port)
+                table.insert(network_port_members, port)
             end
         end
     end)
-    return adaptive_port
+    return network_port_members
 end
 
 function m.get_odata(manager_id)
@@ -217,7 +259,7 @@ function m.get_odata(manager_id)
     }
     local m_path = "/bmc/kepler/Managers/" .. manager_id .. "/EthernetInterfaces"
     log:debug("[Get Manage Mac]")
-    local ethinterface_obj = get_netinterface_object(mdb, bus, m_path, "bmc.kepler.Managers.EthernetInterfaces")
+    local ethinterface_obj = get_netinterface_object(mdb, bus, m_path, ETH_OBJ_INTERFACE)
     if ethinterface_obj ~= nil then
         odatas.Count = odatas.Count + 1
         local mac_str = string.gsub(ethinterface_obj.Mac, ':', '')
@@ -226,9 +268,7 @@ function m.get_odata(manager_id)
         table.insert(odatas.Odatas, odata)
     end
 
-    local ok, rsp = pcall(mdb_service.get_sub_paths, bus, m_path .. "/EthGroup",
-        1, {"bmc.kepler.Managers.EthernetInterfaces.EthGroup"})
-
+    local ok, rsp = pcall(mdb_service.get_sub_paths, bus, m_path .. "/EthGroup", 1, {ETH_GROUP_INTERFACE})
     if not ok then
         log:debug('Incorrect parent path or interface, path = %s, interface = %s',
             m_path, "bmc.kepler.Managers.EthernetInterfaces.EthGroup")
@@ -237,8 +277,7 @@ function m.get_odata(manager_id)
 
     -- 检查group子目录下的OutType为2的组
     for _, sub_path in pairs(rsp.SubPaths) do
-        local ethgroup_obj = get_netinterface_object(mdb, bus, sub_path,
-            "bmc.kepler.Managers.EthernetInterfaces.EthGroup")
+        local ethgroup_obj = get_netinterface_object(mdb, bus, sub_path, ETH_GROUP_INTERFACE)
         if ethgroup_obj ~= nil and ethgroup_obj.OutType == 2 then
             odatas.Count = odatas.Count + 1
             local mac_str = string.gsub(ethgroup_obj.Mac, ':', '')
