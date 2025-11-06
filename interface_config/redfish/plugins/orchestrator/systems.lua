@@ -819,8 +819,8 @@ function m.count_to_severity(counts)
 end
 
 function m.is_power_mode_supported()
-    local ok = pcall(mdb.get_object, bus, ENERGY_SAVING_SCENE_PATH, ENERGY_SAVING_SCENE_INTERFACE)
-    if ok then
+    local ok, obj = pcall(mdb.get_object, bus, ENERGY_SAVING_SCENE_PATH, ENERGY_SAVING_SCENE_INTERFACE)
+    if ok and obj.IsPowerModeSupported then
         return true
     end
     local err = custom_messages.PropertyModificationNotSupported('PowerMode')
