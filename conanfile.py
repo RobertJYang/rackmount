@@ -16,6 +16,7 @@ import sys
 import copy
 import re
 import subprocess
+import logging
 from conan.tools.files import chdir
 from conan.tools.files import copy
 from conanbase import ConanBase
@@ -24,6 +25,34 @@ required_conan_version = ">=1.60.0"
 
 
 class AppConan(ConanBase):
+    @staticmethod
+    def get_relative_path_paths(json_dir, json_path):
+        relative_path = os.path.relpath(json_path, json_dir)
+        if os.sep == '\\':
+            relative_path = relative_path.replace('\\', '/')
+        return relative_path.split('/')
+
+    @staticmethod
+    def get_sorted_json_files(json_dir):
+        json_files = []
+        for root, _, files in os.walk(json_dir):
+            for file in files:
+                if file.endswith(".json") and not os.path.islink(file):
+                    file_path = os.path.join(root, file)
+                    json_files.append(file_path)
+        # 按文件路径排序，确保处理顺序一致
+        json_files.sort()
+        return json_files
+    
+    @staticmethod
+    def set_dict_value(keys, k, v, mapper):
+        current_dict = mapper
+        for key in keys:
+            if key not in current_dict:
+                current_dict[key] = {}
+            current_dict = current_dict[key]
+        current_dict[k] = v
+
     def build(self):
         if self.settings.build_type == "Release":
             with chdir(self, self.source_folder):
@@ -75,6 +104,134 @@ class AppConan(ConanBase):
                     # 写回静态文件
                     with open(file_path, 'w') as file:
                         file.write(content)
+    
+    def json_to_lua_table(self, data, indent=0):
+        indent_str = "    " * indent
+        lua = ""
+        if isinstance(data, dict):
+            if not data:
+                return "{}"
+            lua += "{\n"
+            for key, value in data.items():
+                lua += f'{indent_str}    ["{key}"] = {self.json_to_lua_table(value, indent + 1)},\n'
+            lua += f'{indent_str}}}'
+        elif isinstance(data, list):
+            if not data:
+                return "{}"
+            lua += "{\n"
+            for i, value in enumerate(data, start=1):
+                lua += f'{indent_str}    [{i}] = {self.json_to_lua_table(value, indent + 1)},\n'
+            lua += f'{indent_str}}}'
+        elif isinstance(data, str):
+            # 处理字符串中的特殊字符
+            escaped_str = data.strip('"').replace('\\', '\\\\').replace('"', '\\"')
+            escaped_str = escaped_str.replace('\n', '\\n').replace('\r', '\\r').replace('\t', '\\t')
+            lua += f'"{escaped_str}"'
+        elif isinstance(data, bool):
+            lua += "true" if data else "false"
+        elif isinstance(data, (int, float)):
+            lua += str(data)
+        elif data is None:
+            # 映射配置中读取到值为None时，转换为cjson.null，避免与lua nil混淆
+            lua += "cjson.null"
+        else:
+            raise TypeError(f"Unsupported data type: {type(data)}")
+        return lua
+                        
+    def json_to_lua(self, intf, json_dir, lua_file_path, lua_mapper_file_path, lua_route_tree_path):
+        json_files = self.get_sorted_json_files(json_dir)
+        lua_content = "Input.data = {\n"
+        mapper_content = "Input.data =\n"
+        mapper = {}
+        if intf == "cli":
+            route_tree_content = "Input.data =\n"
+            route_tree = {}
+        for json_file in json_files:
+            with open(json_file, 'r') as f:
+                data = json.load(f)
+            relative_path_list = self.get_relative_path_paths(json_dir, json_file)
+            
+            for resource in data.get("Resources", []):
+                uri = resource.get("Uri")
+                if uri is None:
+                    continue
+                lua_content += f'    [\"{uri}\"] = {{\n'
+                # redfish接口需要获取uri的IgnoreEtags配置，默认为空列表
+                if intf == "redfish":
+                    ignore_etags = resource.get("IgnoreEtags", [])
+                    self.set_dict_value(relative_path_list + [uri], "IgnoreEtags", ignore_etags, mapper)
+                for key, value in resource.items():
+                    if key in ["Uri", "IgnoreEtags", "Interfaces"]:
+                        continue
+                    lua_content += f'        {key} = {self.json_to_lua_table(value, 2)},\n'
+                lua_content += f"        methods = {{\n"
+                for interface in resource.get("Interfaces", []):
+                    method_type = interface.get("Type")
+                    if method_type is None:
+                        continue
+                    method_type = method_type.lower()
+                    lua_content += f'            {method_type} = {{\n'
+                    self.set_dict_value(relative_path_list + [uri], method_type, True, mapper)
+                    if intf == "cli":
+                        self.set_dict_value(uri.split('/')[1:] + ['#methods'], method_type, True, route_tree)
+                    lock_down_allow = interface.get("LockDownAllow")
+                    if lock_down_allow is not None and method_type == 'get':
+                        lock_down_allow = True
+                    if lock_down_allow is not None:
+                        lua_str = self.json_to_lua_table(lock_down_allow, 4)
+                        lua_content += f'                LockDownAllow = {lua_str},\n'
+                    rsp_body = interface.get("RspBody")
+                    # redfish接口响应体需要保序，转为字符串
+                    if rsp_body is not None and intf == 'redfish':
+                        lua_content += f'                RspBody = {self.json_to_lua_table(json.dumps(rsp_body), 4)},\n'
+                    elif rsp_body is not None:
+                        lua_content += f'                RspBody = {self.json_to_lua_table(rsp_body, 4)},\n'
+                    req_body = interface.get("ReqBody")
+                    if req_body is not None and intf == 'cli':
+                        lua_content += f'                ReqBody = {self.json_to_lua_table(json.dumps(req_body), 4)},\n'
+                    elif req_body is not None:
+                        lua_content += f'                ReqBody = {self.json_to_lua_table(req_body, 4)},\n'
+                    action_rsp_body = interface.get("ActionResponseBody")
+                    if action_rsp_body is not None:
+                        lua_str = self.json_to_lua_table(json.dumps(action_rsp_body), 4)
+                        lua_content += f'                ActionResponseBody = {lua_str},\n'
+                    processing_flow = interface.get("ProcessingFlow")
+                    if processing_flow is not None:
+                        for pf_item in processing_flow:
+                            # 对象结构的CallIf有前后依赖关系，需要转为字符串
+                            if "CallIf" in pf_item:
+                                pf_item["CallIf"] = json.dumps(pf_item["CallIf"])
+                    for key, value in interface.items():
+                        if key in ["Type", "RspBody", "ReqBody", "ActionResponseBody", "LockDownAllow"]:
+                            continue
+                        lua_content += f'                {key} = {self.json_to_lua_table(value, 4)},\n'
+                    lua_content += "            },\n"
+                lua_content += "        },\n"
+                lua_content += "    },\n"
+        lua_content += "}\n"
+        mapper_content += f"{self.json_to_lua_table(mapper, 0)}"
+        if intf == 'cli':
+            route_tree_content += f"{self.json_to_lua_table(route_tree, 0)}"
+            directory = os.path.dirname(lua_route_tree_path)
+            if not os.path.exists(directory):
+                os.makedirs(directory)
+            with open(lua_route_tree_path, 'w') as f:
+                f.write(route_tree_content)
+                logging.info('{} package precompilation route tree file to {} successfully'\
+                            .format(intf, lua_route_tree_path))
+        directory = os.path.dirname(lua_file_path)
+        if not os.path.exists(directory):
+            os.makedirs(directory)
+        with open(lua_file_path, 'w') as f:
+            f.write(lua_content)
+            logging.info('{} package precompilation config file to {} successfully'.format(intf, lua_file_path))
+        directory = os.path.dirname(lua_mapper_file_path)
+        if not os.path.exists(directory):
+            os.makedirs(directory)
+        with open(lua_mapper_file_path, 'w') as f:
+            f.write(mapper_content)
+            logging.info('{} package precompilation mapper file to {} successfully'.format(intf, lua_mapper_file_path))
+        
 
     def package(self):
         copy(self, "permissions.ini", src=os.path.join(self.source_folder, "dist"), dst=self.package_folder)
@@ -125,6 +282,29 @@ class AppConan(ConanBase):
                 continue
             map_patch = mapping_config_patch.MappingConfigPatch(self, patch_path, config_path)
             map_patch.run()
+
+        # 支持各个接口映射配置预编译
+        interface_mapper = {
+            "redfish": ["mapping_config"],
+            "web_backend": ["mapping_config"],
+            "cli": ["ipmcget", "ipmcset"],
+            "snmp": ["mapping_config"],
+            "board_info_collector": ["config"]
+        }
+        for intf, sub_dirs in interface_mapper.items():
+            for sub_dir in sub_dirs:
+                json_dir = os.path.join(self.source_folder, "interface_config", intf, sub_dir)
+                if intf == "board_info_collector":
+                    lua_package_dir = os.path.join(self.package_folder, "opt/bmc/board_info_collector")
+                else:
+                    lua_package_dir = os.path.join(self.package_folder, "opt/bmc/apps", intf, "interface_config")
+                lua_file_path = os.path.join(lua_package_dir, sub_dir, "config.lua")
+                lua_mapper_file_path = os.path.join(lua_package_dir, sub_dir, "mapper.lua")
+                if intf == "cli":
+                    lua_route_tree_path = os.path.join(lua_package_dir, sub_dir, "route_tree.lua")
+                    self.json_to_lua(intf, json_dir, lua_file_path, lua_mapper_file_path, lua_route_tree_path)
+                else:
+                    self.json_to_lua(intf, json_dir, lua_file_path, lua_mapper_file_path, None)
 
         # 压缩json文件
         config_dir = os.path.join(self.source_folder, "interface_config")
