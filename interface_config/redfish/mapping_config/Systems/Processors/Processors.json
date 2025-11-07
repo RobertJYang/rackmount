@@ -1818,6 +1818,111 @@
                     }
                 }
             ]
+        },       
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/Processors/:processorid/ProcessorMetrics",
+            "Interfaces":[
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemsId()}": true,
+                        "${Statements/IsValidCPUId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ProcessorMetrics.ProcessorMetrics",
+                        "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/Processors/${Uri/processorid}/ProcessorMetrics",
+                        "@odata.type": "#ProcessorMetrics.v1_7_0.ProcessorMetrics",
+                        "Name": "Processor Metrics",
+                        "Id": "${Uri/processorid}",
+                        "OperatingSpeedMHz":"${Statements/GetOperatingSpeedMHz()}"
+                    },
+                    "Statements": {
+                        "IsValidSystemsId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "IsValidCPUId": {
+                            "Input": "${ProcessingFlow[1]/Destination/Path}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if not Input or Input == '' then return false else return true end"
+                                }
+                            ]
+                        },
+                        "GetSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return tonumber(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "GetCPUName": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return 'CPU' .. Uri.processorid"
+                                }
+                            ]
+                        },
+                        "GetOperatingSpeedMHz":{
+                            "Input": "${ProcessingFlow[2]/Destination/CurrentSpeedMHz}",
+                            "Steps":[
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "Unknown",
+                                            "To": null
+                                        },
+                                        {
+                                            "Case": "null",
+                                            "To": null
+                                        },
+                                        {
+                                            "Case": "",
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.Processor",
+                                {
+                                    "SystemId": "${Statements/GetSystemId()}",
+                                    "Name": "${Statements/GetCPUName()}"
+                                },
+                                true
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.Processor.CPU",
+                            "Destination": {
+                                "CurrentSpeedMHz": "CurrentSpeedMHz"
+                            }
+                        }                      
+                    ]
+                }
+            ]
         },
         {
             "Uri": "/redfish/v1/Systems/:systemid/Processors/:processorid",
@@ -1888,6 +1993,9 @@
                         "PartNumber": "${Statements/GetPartNumber()}",
                         "Oem": {
                             "{{OemIdentifier}}": "${Statements/CardInfo()}"
+                        }, 
+                        "Metrics": {
+                            "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/Processors/${Uri/processorid}/ProcessorMetrics"
                         }
                     },
                     "Statements": {
