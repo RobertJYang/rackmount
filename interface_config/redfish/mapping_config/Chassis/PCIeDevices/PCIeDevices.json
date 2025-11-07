@@ -136,7 +136,11 @@
                         },
                         "Slot": {
                             "PCIeType": "${ProcessingFlow[9]/Destination/PCIeType}",
-                            "SlotType": "${ProcessingFlow[9]/Destination/SlotType}"
+                            "SlotType": "${ProcessingFlow[9]/Destination/SlotType}",
+                            "Lanes": "${ProcessingFlow[13]/Destination/Lanes}"
+                        },
+                        "PCIeFunctions":{
+                            "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/PCIeDevices/${ProcessingFlow[2]/Destination/NodeID}/PCIeFunctions"
                         }
                     },
                     "Statements": {
@@ -664,7 +668,10 @@
                                 "SocketID": "SocketID",
                                 "SlotType": "SlotType",
                                 "PCIeType": "PCIeType",
-                                "PCIeDeviceType": "PCIeDeviceType"
+                                "PCIeDeviceType": "PCIeDeviceType",
+                                "Bus": "Bus",
+                                "Device": "Device",
+                                "Function": "Function"
                             }
                         },
                         {
@@ -684,6 +691,32 @@
                             ],
                             "Destination": {
                                 "Members": "CpuList"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.PcieAddrInfo",
+                                {
+                                    "Bus": "${ProcessingFlow[9]/Destination/Bus}",
+                                    "Device": "${ProcessingFlow[9]/Destination/Device}",
+                                    "Function": "${ProcessingFlow[9]/Destination/Function}"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[12]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.PcieAddrInfo",
+                            "Destination": {
+                                "Lanes": "Lanes"
                             }
                         }
                     ]
@@ -886,6 +919,333 @@
                             "Interface": "bmc.kepler.Systems.DPUCard.System",
                             "Source": {
                                 "SecureBootOptionEnabled": "${Statements/GetSecureBoot()}"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Chassis/:chassisid/PCIeDevices/:id/PCIeFunctions",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true,
+                        "${Statements/IsValidPCIeDevicesId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#PCIeFunctionCollection.PCIeFunctionCollection",
+                        "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/PCIeDevices/${Uri/id}/PCIeFunctions",
+                        "@odata.type": "#PCIeFunctionCollection.PCIeFunctionCollection",
+                        "Name": "PCIe Function Collection",
+                        "Members@odata.count": "1",
+                        "Members": [
+                            {
+                                "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/PCIeDevices/${ProcessingFlow[2]/Destination/NodeID}/PCIeFunctions/1"
+                            }
+                        ]
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.chassisid)"
+                                }
+                            ]
+                        },
+                        "IsValidPCIeDevicesId": {
+                            "Input": "${ProcessingFlow[1]/Destination/Path}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": false
+                                        },
+                                        {
+                                            "To": true
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.PCIeDevices.PCIeCard",
+                                {
+                                    "NodeID": "${Uri/id}"
+                                },
+                                true
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.PCIeDevices.PCIeCard",
+                            "Destination": {
+                                "NodeID": "NodeID"
+                            },
+                            "CallIf": "CheckUri"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Chassis/:chassisid/PCIeDevices/:id/PCIeFunctions/:funcid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidPCIeDevicesId()}": true,
+                        "${Statements/IsValidSystemId()}": true,
+                        "${Uri/funcid}": "1"
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#PCIeFunction.PCIeFunction",
+                        "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/PCIeDevices/${Statements/GetPCIePrefix()}${Statements/GetPCIeSlotId()}/PCIeFunctions/${Uri/funcid}",
+                        "@odata.type": "#PCIeFunction.v1_6_0.PCIeFunction",
+                        "Id": "${Uri/funcid}",
+                        "Name": "Function${Uri/funcid}",
+                        "BusNumber": "${Statements/GetSubBusNumber()}",
+                        "ClassCode": "${Statements/GetClassCode()}",
+                        "DeviceClass": "${Statements/DeviceClass()}",
+                        "DeviceId": "${Statements/GetDeviceId()}",
+                        "DeviceNumber": "${Statements/GetSubDeviceNumber()}",
+                        "FunctionId": "${ProcessingFlow[4]/Destination/Function}",
+                        "FunctionNumber": "${Statements/GetSubFunctionNumber()}",
+                        "FunctionProtocol": "${ProcessingFlow[4]/Destination/FunctionProtocol}",
+                        "FunctionType": "${ProcessingFlow[4]/Destination/FunctionType}",
+                        "Links": {
+                            "EthernetInterfaces": [],
+                            "PCIeDevices": {
+                                "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/PCIeDevices/${Statements/GetPCIePrefix()}${Statements/GetPCIeSlotId()}"
+                            }   
+                        },
+                        "SegmentNumber": "${Statements/GetSegmentNumber()}",
+                        "SubsystemId": "${Statements/GetSubDeviceId()}",
+                        "SubsystemVendorId": "${Statements/GetSubVendorId()}",
+                        "VendorId": "${Statements/GetVendorId()}"  
+                    },
+                    "Statements": {
+                        "GetSegmentNumber": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return string.format('0x%04x', ProcessingFlow[4].Destination.Segment)"
+                                }
+                            ]
+                        },
+                        "DeviceClass": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.pcie.get_device_class(ProcessingFlow[2].Destination.FunctionClass)"
+                                }
+                            ]
+                        },
+                        "IsValidPCIeDevicesId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_path_exist('bmc.kepler.Systems.PCIeDevices.PCIeCard', {NodeID = Uri.id})"
+                                }
+                            ]
+                        },
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.chassisid)"
+                                }
+                            ]
+                        },
+                        "GetPCIeSlotId": {
+                            "Input": "${Uri/id}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Trim",
+                                    "Formula": "PCIeCard"
+                                },
+                                {
+                                    "Type": "Prefix-Trim",
+                                    "Formula": "OCPCard"
+                                },
+                                {
+                                    "Type": "Convert",
+                                    "Formula": "StringToNumber"
+                                }
+                            ]
+                        },
+                        "GetPCIePrefix": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local pcieid = string.lower(Uri.id) return (string.match(pcieid, 'pciecard') and 'PCIeCard') or (string.match(pcieid, 'ocpcard') and 'OCPCard')"
+                                }
+                            ]
+                        },
+                        "GetDeviceId": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Chassis/PCIeDevices/get_pcie_device_id.lua"
+                                }
+                            ]
+                        },
+                        "GetVendorId": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Chassis/PCIeDevices/get_pcie_vendor_id.lua"
+                                }
+                            ]
+                        },
+                        "GetSubDeviceId": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Chassis/PCIeDevices/get_pcie_sub_device_id.lua"
+                                }
+                            ]
+                        },
+                        "GetSubVendorId": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Chassis/PCIeDevices/get_pcie_sub_vendor_id.lua"
+                                }
+                            ]
+                        },
+                        "GetSubBusNumber": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return string.format('0x%02x', ProcessingFlow[4].Destination.DevBus)"
+                                }
+                            ]
+                        },
+                        "GetSubDeviceNumber": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return string.format('0x%02x', ProcessingFlow[4].Destination.DevDevice)"
+                                }
+                            ]
+                        },
+                        "GetSubFunctionNumber": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return string.format('0x%01x', ProcessingFlow[4].Destination.DevFunction)"
+                                }
+                            ]
+                        },
+                        "GetClassCode":{
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return string.format('0x%02x%02x%02x', ProcessingFlow[4].Destination.BaseClassCode, ProcessingFlow[4].Destination.SubClassCode, ProcessingFlow[4].Destination.ProgrammingInterface)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.PCIeDevices.PCIeCard",
+                                {
+                                    "NodeID": "${Uri/id}"
+                                },
+                                true
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.PCIeDevices.PCIeCard",
+                            "Destination": {
+                                "Position": "Position",
+                                "DeviceName": "DeviceName",
+                                "DeviceID": "DeviceID",
+                                "VendorID": "VendorID",
+                                "SubDeviceID": "SubDeviceID",
+                                "FunctionClass": "FunctionClass",
+                                "SlotID": "SlotID",
+                                "SubVendorID": "SubVendorID",
+                                "LinkWidthAbility": "LinkWidthAbility",
+                                "LinkWidth": "LinkWidth",
+                                "LinkSpeedCapability": "LinkSpeedCapability",
+                                "LinkSpeed": "LinkSpeed",
+                                "LaneOwner": "LaneOwner",
+                                "CardForServers": "CardForServers"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.PCIeDevices.PCIeDevice",
+                                {
+                                    "Position": "${ProcessingFlow[2]/Destination/Position}",
+                                    "DeviceName": "${ProcessingFlow[2]/Destination/DeviceName}"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[3]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.PCIeDevices.PCIeDevice",
+                            "Destination": {
+                                "Bus": "Bus",
+                                "Device": "Device",
+                                "Function": "Function",
+                                "DevBus": "DevBus",
+                                "DevDevice": "DevDevice",
+                                "DevFunction": "DevFunction",
+                                "Segment": "Segment",
+                                "FunctionProtocol": "FunctionProtocol",
+                                "FunctionType": "FunctionType",
+                                "BaseClassCode": "BaseClassCode",
+                                "SubClassCode": "SubClassCode",
+                                "ProgrammingInterface": "ProgrammingInterface"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/",
+                            "Interface": "bmc.kepler.Systems.Processor.CPU",
+                            "Params": [
+                                4
+                            ],
+                            "Destination": {
+                                "Members": "CpuList"
                             }
                         }
                     ]
