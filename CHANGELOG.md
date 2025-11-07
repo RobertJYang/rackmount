@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.255] 2025-11-6
+支持redfish标准资源MemoryMetrics升级
+
 ## [1.90.254] 2025-11-6
 支持redfish标准资源ProcessorMetrics升级
 
