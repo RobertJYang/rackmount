@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.254] 2025-11-6
+支持redfish标准资源ProcessorMetrics升级
+
 ## [1.90.253] 2025-11-6
 修复不支持的机型Redfish设置PowerMode属性与当前值一致时无法抛错
 
