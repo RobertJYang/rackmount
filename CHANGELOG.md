@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.256] 2025-11-6
+redfish标准资源（PCIeDevices、PCIeFunctions）升级
+
 ## [1.90.255] 2025-11-6
 支持redfish标准资源MemoryMetrics升级
 
