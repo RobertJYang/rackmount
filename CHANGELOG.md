@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.259] 2025-11-10
+支持查询虚拟媒体资源（redfish标准部分）
+
 ## [1.90.258] 2025-11-9
 redfish接口支持获取历史功率
 
