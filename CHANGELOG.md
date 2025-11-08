@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.257] 2025-11-8
+redfish和cli接口适配双主机场景
+
 ## [1.90.256] 2025-11-6
 redfish标准资源（PCIeDevices、PCIeFunctions）升级
 
