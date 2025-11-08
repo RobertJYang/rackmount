@@ -1,0 +1,60 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Chassis/:chassisid/Power/PowerHistoryData",
+            "IgnoreEtags": [
+                "Data"
+            ],
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidChassisId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#HwPowerHistoryData.HwPowerHistoryData",
+                        "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/PowerHistoryData",
+                        "@odata.type": "#HwPowerHistoryData.v1_0_0.HwPowerHistoryData",
+                        "Id": "PowerHistoryData",
+                        "Name": "Power History Data",
+                        "Data": "${Statements/GetData()}"
+                    },
+                    "Statements": {
+                        "GetData": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.power.order_power_history_data(ProcessingFlow[1].Destination.Data)"
+                                }
+                            ]
+                        },
+                        "IsValidChassisId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_chassis_id(Uri.chassisid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/1/EnergyMetric",
+                            "Interface": "bmc.kepler.Systems.EnergyMetric",
+                            "Name": "GetPowerHistoryData",
+                            "Params": [
+                                "System",
+                                1
+                            ],
+                            "Destination": {
+                                "PowerHistoryData": "Data"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}
+            

@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.258] 2025-11-9
+redfish接口支持获取历史功率
+
 ## [1.90.257] 2025-11-8
 redfish和cli接口适配双主机场景
 
