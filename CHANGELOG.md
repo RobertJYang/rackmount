@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.260] 2025-11-10
+支持Redfish资源新增StorageController资源集合，StorageControllerMetrics相关资源支持redfish新标准
+
 ## [1.90.259] 2025-11-10
 支持查询虚拟媒体资源（redfish标准部分）
 

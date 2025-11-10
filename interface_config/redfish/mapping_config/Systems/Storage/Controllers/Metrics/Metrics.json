@@ -1,0 +1,101 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/Storage/:storageid/Controllers/:storagecontrollerid/Metrics",
+            "IgnoreEtags": [
+                "UncorrectableParityErrorCount",
+                "UncorrectableECCErrorCount"
+            ],
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#StorageControllerMetrics.StorageControllerMetrics",
+                        "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/Storage/${Uri/storageid}/Controllers/${Uri/storagecontrollerid}/Metrics",
+                        "@odata.type": "#StorageControllerMetrics.v1_1_0.StorageControllerMetrics",
+                        "Id": "Metrics",
+                        "Name": "Storage Controller Metrics",
+                        "UncorrectableParityErrorCount": "${Statements/GetUncorrectableParityErrorCount()}",
+                        "UncorrectableECCErrorCount": "${Statements/GetDDREccCount()}"
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "GetControllerId": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local id = string.match(string.lower(Uri.storagecontrollerid), '^raidstorage(%d+)$') return tonumber(id)"
+                                }
+                            ]
+                        },
+                        "GetUncorrectableParityErrorCount": {
+                            "Input": "${ProcessingFlow[2]/Destination/UncorrectableParityErrorCount}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 4294967295,
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetDDREccCount": {
+                            "Input": "${ProcessingFlow[2]/Destination/DDREccCount}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 65535,
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.Storage.Controller",
+                                {
+                                    "Id": "${Statements/GetControllerId()}"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.Storage.Controller",
+                            "Destination": {
+                                "UncorrectableParityErrorCount": "UncorrectableParityErrorCount",
+                                "DDREccCount": "DDREccCount"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}
