@@ -113,7 +113,7 @@ local function handler_network_port(ports, port_id, management_network_port, mem
         member = {}
         if port_o.Id == port_id then
             management_network_port.PortNumber = port_number
-            management_network_port.Type = port_o.Type
+            management_network_port.Type = type_switch_table.mdb_to_web[port_o.Type]
             management_network_port.PortName = "Eth" .. tostring(port_o.EthId)
         end
 
@@ -219,7 +219,7 @@ local function process_network_port(port_obj, port_id, management_network_port)
     if port_obj.Id == port_id then
         local port_number = port_obj.DevicePortId
         management_network_port.PortNumber = port_number
-        management_network_port.Type = port_obj.Type
+        management_network_port.Type = type_switch_table.mdb_to_web[port_obj.Type]
         management_network_port.PortName = port_obj.Silkscreen
     end
 end
@@ -298,7 +298,7 @@ local function process_network_ports(group_id, port_obj, management_network_port
     if port_obj.CurrentGroupId == group_id then
         local management_network_port = {
             PortNumber = port_obj.DevicePortId,
-            Type = port_obj.Type,
+            Type = type_switch_table.mdb_to_web[port_obj.Type],
             PortName = port_obj.Silkscreen
         }
         table.insert(management_network_ports, management_network_port)

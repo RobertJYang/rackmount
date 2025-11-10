@@ -51,6 +51,28 @@ local function create_base_setting()
     return setting
 end
 
+-- 用于web页面和资源树类型的相互转化
+local type_switch_table = {
+    mdb_to_web = {
+        Lom = 'LOM',
+        Dedicated = 'Dedicated',
+        ExternalPCIe = 'ExternalPCIe',
+        Ocp = 'OCP',
+        Ocp2 = 'OCP2',
+        Aggregation = 'Aggregation',
+        FlexIO = 'FlexIO'
+    },
+    web_to_mdb = {
+        LOM = 'Lom',
+        Dedicated = 'Dedicated',
+        ExternalPCIe = 'ExternalPCIe',
+        OCP = 'Ocp',
+        OCP2 = 'Ocp2',
+        Aggregation = 'Aggregation',
+        FlexIO = 'FlexIO'
+    }
+}
+
 local function get_netinterface_object(mdb_path, interface_name)
     local ok, netinterface_object = pcall(function()
         return mdb.get_object(bus, mdb_path, interface_name)
@@ -141,7 +163,7 @@ local function get_ports_path(ports, mdb_setting)
     local port_paths = {}
     for _, port in ipairs(ports) do
         for _, port_o in pairs(port_objs) do
-            if port_o.Type == port.Type and port_o.DevicePortId == port.PortNumber then
+            if port_o.Type == type_switch_table.web_to_mdb[port.Type] and port_o.DevicePortId == port.PortNumber then
                 local port_path = ETH_OBJ_PATH .. '/' .. port_o.Id
                 table.insert(port_paths, port_path)
             end
