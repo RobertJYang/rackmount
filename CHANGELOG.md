@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.265] 2025-11-11
+Certificate支持Redfish新标准
+
 ## [1.90.264] 2025-11-11
 web适配网口类型
 

@@ -150,7 +150,7 @@
                         "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/SecureBoot/SecureBootDatabases/db",
                         "@odata.type": "#SecureBootDatabase.v1_0_3.SecureBootDatabase",
                         "Id": "db",
-                        "Name": "SecureBootDatabase",
+                        "Name": "db - Signature Database",
                         "Actions": {
                             "#SecureBootDatabase.ResetKeys": {
                                 "target": "/redfish/v1/Systems/${Uri/systemid}/SecureBoot/SecureBootDatabases/db/Actions/SecureBootDatabase.ResetKeys",
@@ -192,7 +192,7 @@
                         "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/SecureBoot/SecureBootDatabases/dbx",
                         "@odata.type": "#SecureBootDatabase.v1_0_3.SecureBootDatabase",
                         "Id": "dbx",
-                        "Name": "SecureBootDatabase",
+                        "Name": "dbx - Forbidden Signature Database",
                         "Actions": {
                             "#SecureBootDatabase.ResetKeys": {
                                 "target": "/redfish/v1/Systems/${Uri/systemid}/SecureBoot/SecureBootDatabases/dbx/Actions/SecureBootDatabase.ResetKeys",
@@ -438,6 +438,74 @@
                             "Destination": {
                                 "CertInfo": "CertInfo"
                             }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/SecureBoot/SecureBootDatabases/db/Certificates/:certificateid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true,
+                        "${Statements/IsValidCertificateId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#Certificate.Certificate",
+                        "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/SecureBoot/SecureBootDatabases/db/Certificates/${Uri/certificateid}",
+                        "@odata.type": "#Certificate.v1_11_0.Certificate",
+                        "Id": "Certificates${Uri/certificateid}",
+                        "Name": "SecureBoot Certificate",
+                        "KeyUsage": "${Statements/Certificates()/KeyUsage}",
+                        "Issuer": "${Statements/Certificates()/Issuer}",
+                        "Subject": "${Statements/Certificates()/Subject}",
+                        "Fingerprint": "${Statements/Certificates()/Fingerprint}",
+                        "SerialNumber": "${Statements/Certificates()/SerialNumber}",
+                        "CertificateType": "${Statements/Certificates()/CertificateType}",
+                        "UefiSignatureOwner": "${Statements/Certificates()/UefiSignatureOwner}",
+                        "ValidNotBefore": "${Statements/Certificates()/ValidNotBefore}",
+                        "ValidNotAfter": "${Statements/Certificates()/ValidNotAfter}",
+                        "FingerprintHashAlgorithm": "${Statements/Certificates()/FingerprintHashAlgorithm}",
+                        "SignatureAlgorithm": "${Statements/Certificates()/SignatureAlgorithm}"
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "IsValidCertificateId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.bios.is_valid_certificate_id(ProcessingFlow[1].Destination.CertInfo, 'db', Uri.certificateid)"
+                                }
+                            ]
+                        },
+                        "Certificates": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.bios.get_secureboot_certificate(ProcessingFlow[1].Destination.CertInfo, 'db', Uri.certificateid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/SecureBootOptions",
+                            "Interface": "bmc.kepler.Systems.SecureBootOptions",
+                            "Name": "GetCertificate",
+                            "Destination": {
+                                "CertInfo": "CertInfo"
+                            },
+                            "CallIf": "CheckUri"
                         }
                     ]
                 }
