@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.266] 2025-11-6
+支持redfish补齐Storages和Drive相关资源
+
 ## [1.90.265] 2025-11-11
 Certificate支持Redfish新标准
 

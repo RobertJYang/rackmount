@@ -30,6 +30,14 @@ local PMC_2100_8I_SMART_HBA = 65
 local HI1880_SP186_M_16i = 96
 local HI1880_SP186_M_8i = 113
 
+local BIT_OFFSET_BBU_VOLTAGE_LOW = 0
+local BIT_OFFSET_BBU_NEEDS_TO_BE_REPLACED = 1
+local BIT_OFFSET_BBU_LEARN_CYCLE_FAILED = 2
+local BIT_OFFSET_BBU_LEARN_CYCLE_TIMEOUT = 3
+local BIT_OFFSET_BBU_PACK_IS_ABOUT_TO_FAIL = 4
+local BIT_OFFSET_BBU_REMAINING_CAPACITY_LOW = 5
+local BIT_OFFSET_BBU_NO_SPACE_FOR_CACHE_OFFLOAD = 6
+
 local BIT_OFFSET_MEMORY_CORRECTABLE_ERROR = 1
 local BIT_OFFSET_MEMORY_UNCORRECTABLE_ERROR = 2
 local BIT_OFFSET_ECC_ERROR = 3
@@ -891,6 +899,58 @@ function m.get_capaitancehealth(state, health)
     else
         return cjson.null
     end
+end
+
+function m.get_capaitanceseverity(state, health)
+    if state ~= BBU_ENABLED then
+        return cjson.null
+    end
+    if health == SML_BBU_STATE_LEVEL_E.LEVEL_OK then
+        return "Informational"
+    elseif health == SML_BBU_STATE_LEVEL_E.LEVEL_MINOR then
+        return "Minor"
+    elseif health == SML_BBU_STATE_LEVEL_E.LEVEL_MAJOR then
+        return "Major"
+    elseif health == SML_BBU_STATE_LEVEL_E.LEVEL_CRITICAL then
+        return "Critical"
+    else
+        return cjson.null
+    end
+end
+
+function m.get_capaitancefaultdetails(healthstatus)
+    if healthstatus == 0 then
+        return cjson.null
+    end
+
+    local healthstatus_str = ''
+    if healthstatus & (1 << BIT_OFFSET_BBU_VOLTAGE_LOW) ~= 0 then
+        healthstatus_str = healthstatus_str .. "Voltage Low,"
+    end
+    if healthstatus & (1 << BIT_OFFSET_BBU_NEEDS_TO_BE_REPLACED) ~= 0 then
+        healthstatus_str = healthstatus_str .. "Battery Needs To Be Replaced,"
+    end
+    if healthstatus & (1 << BIT_OFFSET_BBU_LEARN_CYCLE_FAILED) ~= 0 then
+        healthstatus_str = healthstatus_str .. "Learn Cycle Failed,"
+    end
+    if healthstatus & (1 << BIT_OFFSET_BBU_LEARN_CYCLE_TIMEOUT) ~= 0 then
+        healthstatus_str = healthstatus_str .. "Learn Cycle Timeout,"
+    end
+    if healthstatus & (1 << BIT_OFFSET_BBU_PACK_IS_ABOUT_TO_FAIL) ~= 0 then
+        healthstatus_str = healthstatus_str .. "Pack is about to fail,"
+    end
+    if healthstatus & (1 << BIT_OFFSET_BBU_REMAINING_CAPACITY_LOW) ~= 0 then
+        healthstatus_str = healthstatus_str .. "Remaining Capacity Low,"
+    end
+    if healthstatus & (1 << BIT_OFFSET_BBU_NO_SPACE_FOR_CACHE_OFFLOAD) ~= 0 then
+        healthstatus_str = healthstatus_str .. "No Space for Cache Offload,"
+    end
+
+    if #healthstatus_str == 0 then
+        return cjson.null
+    end
+    healthstatus_str = string.sub(healthstatus_str, 1, -2)
+    return healthstatus_str
 end
 
 function m.get_policywritable(policy, policylist)
