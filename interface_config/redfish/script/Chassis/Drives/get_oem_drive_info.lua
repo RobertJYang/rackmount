@@ -29,6 +29,7 @@ local type_id = ProcessingFlow[5].Destination.TypeId
 local total_free_space = ProcessingFlow[7].Destination.TotalFreeSpaceMiB
 local disk_array_path = ProcessingFlow[6].Destination.Path
 local drive_name = ProcessingFlow[2].Destination.Name
+local formfactor_code = ProcessingFlow[2].Destination.FormFactor
 local volume_list = Input
 
 local U32_MAX <const> = 4294967295
@@ -281,6 +282,32 @@ local function get_span_count()
     return 1
 end
 
+local function get_formfactor()
+    if formfactor_code == 255 then
+        return cjson.null
+    end
+
+    local formfactor_map <const> = {
+        [0] = "Unknown",
+        [1] = "5.25 inch",
+        [2] = "3.5 inch",
+        [3] = "2.5 inch",
+        [4] = "1.8 inch",
+        [5] = "Less than 1.8 inch",
+        [6] = "mSATA",
+        [7] = "M.2",
+        [8] = "MicroSSD",
+        [9] = "CFast"
+    }
+
+    local formfactor_str = formfactor_map[formfactor_code]
+    if not formfactor_str then
+        return cjson.null
+    end
+
+    return formfactor_str
+end
+
 local function get_related_array_info()
     if not disk_array_path or disk_array_path == INVALID_PATH then
         return cjson.null
@@ -360,6 +387,7 @@ oem_info.SlotNumber =
 oem_info.EnclosureDeviceId = enclosure_id >= 65535 and cjson.null or enclosure_id
 oem_info.BootPriority = boot_priority_switch[priority] or cjson.null
 oem_info.BootEnable = (priority == 1)
+oem_info.FormFactor = get_formfactor()
 oem_info.EstimatedRemainingLifespan =
     (estimated_remaining_lifespan == DRIVE_ESTIMATED_LIFESPAN_UNSUPPORT or estimated_remaining_lifespan == U32_MAX) and
     cjson.null or estimated_remaining_lifespan
