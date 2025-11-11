@@ -1,0 +1,104 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/SecureBoot",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#SecureBoot.SecureBoot",
+                        "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/SecureBoot",
+                        "@odata.type": "#SecureBoot.v1_1_2.SecureBoot",
+                        "Id": "SecureBoot",
+                        "Name": "Secure Boot",
+                        "Description": "Secure Boot",
+                        "Actions": {
+                            "#SecureBoot.ResetKeys": {
+                                "ResetKeysType@Redfish.AllowableValues": [
+                                    "ResetAllKeysToDefault",
+                                    "DeleteAllKeys"
+                                ],
+                                "target": "/redfish/v1/Systems/${Uri/systemid}/SecureBoot/Actions/SecureBoot.ResetKeys"
+                            }
+                        },
+                        "SecureBootDatabases": {
+                            "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/SecureBoot/SecureBootDatabases"
+                        }
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/SecureBoot/Actions/SecureBoot.ResetKeys",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "ResetKeysType": {
+                                "Type": "string",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "enum",
+                                        "Formula": ["ResetAllKeysToDefault", "DeleteAllKeys"]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/SecureBootOptions",
+                            "Interface": "bmc.kepler.Systems.SecureBootOptions",
+                            "Name": "ResetCertificate",
+                            "Params": [
+                                "db",
+                                "${ReqBody/ResetKeysType}"
+                            ]
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/SecureBootOptions",
+                            "Interface": "bmc.kepler.Systems.SecureBootOptions",
+                            "Name": "ResetCertificate",
+                            "Params": [
+                                "dbx",
+                                "${ReqBody/ResetKeysType}"
+                            ]
+                        }
+                    ]
+                }
+            ]             
+        }
+    ]
+}

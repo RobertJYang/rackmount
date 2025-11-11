@@ -134,6 +134,41 @@ function m.get_certificates(cert_info_seq, cert_info)
     end
     return obj
 end
+
+function m.count_secureboot_certificates(cert_info_seq, db_info)
+    if cert_info_seq == nil then
+        return nil
+    end
+    local cert_info_seq = cjson.decode(cert_info_seq)
+    if not cert_info_seq["SecureBoot"] or not cert_info_seq["SecureBoot"][db_info] then
+        return nil
+    end
+    local obj = cert_info_seq['SecureBoot'][db_info]
+    local count = 0
+    for _ in pairs(obj) do
+        count = count + 1
+    end
+    return count
+end
+
+function m.get_secureboot_certificate(cert_info_seq, db_info, certificateid)
+    if cert_info_seq == nil then
+        return nil
+    end
+    local cert_info_seq = cjson.json_object_ordered_decode(cert_info_seq)
+    if not cert_info_seq["SecureBoot"] or not cert_info_seq["SecureBoot"][db_info] or not tonumber(certificateid) then
+        return nil
+    end
+    local obj = cert_info_seq['SecureBoot'][db_info][tonumber(certificateid)]
+    return obj
+end
+
+function m.is_valid_certificate_id(cert_info_seq, db_info, certificateid)
+    if not m.get_secureboot_certificate(cert_info_seq, db_info, certificateid) then
+        return false
+    end
+    return true
+end
 function m.get_boot_cert(cert_info)
     local cert_info = cjson.decode(cert_info)
     return cert_info['Boot']
