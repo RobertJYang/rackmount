@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.262] 2025-11-11
+SecureBootBases支持Redfish新标准
+
 ## [1.90.261] 2025-11-11
 SecureBoot支持Redfish新标准
 
