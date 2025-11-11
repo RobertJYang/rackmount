@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.270] 2025-11-13
+StorageController相关资源支持redfish新标准
+
 ## [1.90.269] 2025-11-12
 修复Redfish设置专用口vlan异常值校验
 
