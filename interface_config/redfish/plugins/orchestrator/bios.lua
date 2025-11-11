@@ -140,7 +140,7 @@ function m.count_secureboot_certificates(cert_info_seq, db_info)
         return nil
     end
     local cert_info_seq = cjson.decode(cert_info_seq)
-    if not cert_info_seq["SecureBoot"] or not cert_info_seq["SecureBoot"][db_info] then
+    if not cert_info_seq['SecureBoot'] or not cert_info_seq['SecureBoot'][db_info] then
         return nil
     end
     local obj = cert_info_seq['SecureBoot'][db_info]
@@ -151,15 +151,52 @@ function m.count_secureboot_certificates(cert_info_seq, db_info)
     return count
 end
 
+function m.deal_cert_regex(cert_string)
+    local cert_regex_string = ''
+    if cert_string and not string.match(cert_string, ':') then
+        if not string.match(cert_string, ' ') then
+            for i = 1, #cert_string - 3, 2 do
+                cert_regex_string = cert_regex_string .. string.sub(cert_string, i, i + 1) .. ':'
+            end
+            cert_regex_string = cert_regex_string .. string.sub(cert_string, #cert_string - 1, #cert_string)
+        else
+            cert_regex_string = string.gsub(cert_string, ' ', ':')
+        end
+    end
+    return cert_regex_string
+end
+
+function m.deal_data_time(cert_string)
+    if not cert_string then
+        return nil
+    end
+    local data_str = ''
+    local month_map = {Jan = '01', Feb = '02', Mar = '03', Apr = '04', May = '05', Jun = '06',
+Jul = '07', Aug = '08', Sep = '09', Sept = '09', Oct = '10', Nov = '11', Dec = '12'}
+    local word_lists = {}
+    for word in string.gmatch(cert_string, '%w+') do
+        table.insert(word_lists, word)
+    end
+    data_str = word_lists[3] .. '-' .. data_str .. month_map[word_lists[1]] .. '-' .. word_lists[2]
+    return data_str
+end
+
 function m.get_secureboot_certificate(cert_info_seq, db_info, certificateid)
     if cert_info_seq == nil then
         return nil
     end
     local cert_info_seq = cjson.json_object_ordered_decode(cert_info_seq)
-    if not cert_info_seq["SecureBoot"] or not cert_info_seq["SecureBoot"][db_info] or not tonumber(certificateid) then
+    if not cert_info_seq['SecureBoot'] or not cert_info_seq['SecureBoot'][db_info] or not tonumber(certificateid) then
         return nil
     end
     local obj = cert_info_seq['SecureBoot'][db_info][tonumber(certificateid)]
+    if not obj then
+        return nil
+    end
+    obj['Fingerprint'] = m.deal_cert_regex(obj['Fingerprint'])
+    obj['SerialNumber'] = m.deal_cert_regex(obj['SerialNumber'])
+    obj['ValidNotBefore'] = m.deal_data_time(obj['ValidNotBefore'])
+    obj['ValidNotAfter'] = m.deal_data_time(obj['ValidNotAfter'])
     return obj
 end
 
@@ -169,6 +206,7 @@ function m.is_valid_certificate_id(cert_info_seq, db_info, certificateid)
     end
     return true
 end
+
 function m.get_boot_cert(cert_info)
     local cert_info = cjson.decode(cert_info)
     return cert_info['Boot']
