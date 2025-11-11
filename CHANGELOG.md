@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.263] 2025-11-11
+支持ProcessorMetrics与MemoryMetrics资源升级文档更新
+
 ## [1.90.262] 2025-11-11
 SecureBootBases支持Redfish新标准
 
