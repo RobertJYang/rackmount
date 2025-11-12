@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.268] 2025-11-12
+修复Redfish设置专用口vlan异常值校验
+
 ## [1.90.267] 2025-11-11
 新增登录失败锁定次数告警
 
