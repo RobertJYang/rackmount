@@ -1,6 +1,9 @@
 # Changelog
 All notable changes to this project will be documented in this file.
 ## [1.90.267] 2025-11-11
+内存的Information下的Status的State字段动态显示
+
+## [1.90.267] 2025-11-11
 新增登录失败锁定次数告警
 
 ## [1.90.266] 2025-11-6
