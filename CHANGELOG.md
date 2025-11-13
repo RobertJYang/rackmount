@@ -1,6 +1,9 @@
 # Changelog
 All notable changes to this project will be documented in this file.
 
+## [1.90.379] 2025-12-11
+支持Redfish标准新增Storage资源
+
 ## [1.90.378] 2025-12-11
 DriveMetrics相关资源支持redfish新标准
 
