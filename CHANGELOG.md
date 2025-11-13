@@ -4,6 +4,9 @@ All notable changes to this project will be documented in this file.
 修复Redfish设置专用口vlan异常值校验
 
 ## [1.90.267] 2025-11-11
+内存的Information下的Status的State字段动态显示
+
+## [1.90.267] 2025-11-11
 新增登录失败锁定次数告警
 
 ## [1.90.266] 2025-11-6
