@@ -1,9 +1,9 @@
 # Changelog
 All notable changes to this project will be documented in this file.
-## [1.90.268] 2025-11-12
+## [1.90.269] 2025-11-12
 修复Redfish设置专用口vlan异常值校验
 
-## [1.90.267] 2025-11-11
+## [1.90.268] 2025-11-11
 内存的Information下的Status的State字段动态显示
 
 ## [1.90.267] 2025-11-11
