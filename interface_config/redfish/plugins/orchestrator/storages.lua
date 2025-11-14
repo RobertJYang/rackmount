@@ -229,9 +229,9 @@ function m.is_valid_storage_id(storageid)
     return true
 end
 
-function m.is_valid_storage_controller_id(storagecontrollerid)
+function m.is_valid_storage_controller_id(storagecontrollerid, storageid)
     local id = storagecontrollerid
-    if id == nil or not tonumber(id) or has_invalid_prefix(id) then
+    if id == nil or id ~= string.match(string.lower(storageid), '^raidstorage(%d+)$') or has_invalid_prefix(id) then
         log:info('Raid storagecontroller id match failed')
         return false
     end

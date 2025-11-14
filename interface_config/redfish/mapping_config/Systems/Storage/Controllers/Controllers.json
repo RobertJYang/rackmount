@@ -6,14 +6,15 @@
                 {
                     "Type": "GET",
                     "ResourceExist": {
-                        "${Statements/IsValidSystemId()}": true
+                        "${Statements/IsValidSystemId()}": true,
+                        "${Statements/IsValidStorageId()}": true
                     },
                     "RspBody": {
                         "@odata.context": "/redfish/v1/$metadata#StorageControllerCollection.StorageControllerCollection",
-                        "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/Storage/${Uri/storageid}/Controllers",
+                        "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/Storage/${Statements/FormattedControllerId()}/Controllers",
                         "@odata.type": "#StorageControllerCollection.StorageControllerCollection",
                         "Name": "Storage Controller Collection",
-                        "Members@odata.count": "${Statements/GetMemberCount()}",
+                        "Members@odata.count": 1,
                         "Members": "${Statements/GetMembers()}"
                     },
                     "Statements": {
@@ -25,23 +26,31 @@
                                 }
                             ]
                         },
-                        "GetMemberCount": {
-                            "Input": "${ProcessingFlow[1]/Destination/Members}",
+                        "IsValidStorageId": {
                             "Steps": [
                                 {
-                                    "Type": "Count"
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.storages.is_valid_storage_id(Uri.storageid)"
+                                }
+                            ]
+                        },
+                        "FormattedControllerId": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local id = string.match(string.lower(Uri.storageid), '^raidstorage(%d+)$') return 'RAIDStorage' .. id"
                                 }
                             ]
                         },
                         "GetMembers": {
                             "Steps": [
                                 {
-                                    "Type": "Plugin",
-                                    "Formula": "orchestrator.storages.get_controller_ids(ProcessingFlow[1].Destination.Members)"
+                                    "Type": "Script",
+                                    "Formula": "local id = string.match(string.lower(Uri.storageid), '^raidstorage(%d+)$') return {id}"
                                 },
                                 {
                                     "Type": "Prefix-Add",
-                                    "Formula": "/redfish/v1/Systems/${Uri/systemid}/Storage/${Uri/storageid}/Controllers/"
+                                    "Formula": "/redfish/v1/Systems/${Uri/systemid}/Storage/${Statements/FormattedControllerId()}/Controllers/"
                                 },
                                 {
                                     "Type": "L-Pair",
@@ -483,7 +492,7 @@
                             "Steps": [
                                 {
                                     "Type": "Plugin",
-                                    "Formula": "orchestrator.storages.is_valid_storage_id(Uri.storagid)"
+                                    "Formula": "orchestrator.storages.is_valid_storage_id(Uri.storageid)"
                                 }
                             ]
                         },
@@ -491,7 +500,7 @@
                             "Steps": [
                                 {
                                     "Type": "Plugin",
-                                    "Formula": "orchestrator.storages.is_valid_storage_controller_id(Uri.storagecontrollerid)"
+                                    "Formula": "orchestrator.storages.is_valid_storage_controller_id(Uri.storagecontrollerid, Uri.storageid)"
                                 }
                             ]
                         },
