@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.271] 2025-11-14
+ServiceRoot资源新增vendor和product属性
+
 ## [1.90.270] 2025-11-13
 StorageController相关资源支持redfish新标准
 
