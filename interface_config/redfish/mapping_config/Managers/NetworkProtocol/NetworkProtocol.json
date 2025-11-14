@@ -28,6 +28,11 @@
                             "Port": "${ProcessingFlow[2]/Destination/HTTPSPort}"
                         },
                         "SNMP": {
+                            "EnableSNMPv1": "${ProcessingFlow[19]/Destination/SNMPv1Enabled}",
+                            "EnableSNMPv2c": "${ProcessingFlow[19]/Destination/SNMPv2cEnabled}",
+                            "EnableSNMPv3": "${ProcessingFlow[19]/Destination/SNMPv3Enabled}",
+                            "CommunityStrings": "${Statements/GetSNMPCommunityStrings()}",
+                            "HideCommunityStrings": "${Statements/GetHideCommunityStrings()}",
                             "ProtocolEnabled": "${ProcessingFlow[3]/Destination/SNMPProtocolEnabled}",
                             "Port": "${ProcessingFlow[3]/Destination/SNMPPort}"
                         },
@@ -190,6 +195,40 @@
                                 {
                                     "Type": "Plugin",
                                     "Formula": "orchestrator.networkprotocol.get_ntpservers(Input)"
+                                }
+                            ]
+                        },
+                        "IsUserMgmt": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.account.is_have_user_mgmt(Context.Privilege)"
+                                }
+                            ]
+                        },
+                        "GetHideCommunityStrings": {
+                            "Input": "${Statements/IsUserMgmt()}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": true,
+                                            "To": "${ProcessingFlow[19]/Destination/HideCommunityStrings}"
+                                        },
+                                        {
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetSNMPCommunityStrings": {
+                            "Input": "${Statements/IsUserMgmt()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Managers/get_snmp_community_strings.lua"
                                 }
                             ]
                         }
@@ -363,6 +402,30 @@
                                 "ExtraServers": "ExtraServers",
                                 "AlternateServer": "AlternateServer"
                             }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/NetworkProtocol/SNMP",
+                            "Interface": "bmc.kepler.Managers.NetworkProtocol.SNMP",
+                            "Destination": {
+                                "SNMPv1Enabled": "SNMPv1Enabled",
+                                "SNMPv2cEnabled": "SNMPv2cEnabled",
+                                "SNMPv3Enabled": "SNMPv3Enabled",
+                                "HideCommunityStrings": "HideCommunityStrings"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/SnmpService/SnmpCommunity",
+                            "Interface": "bmc.kepler.Managers.SnmpService.SnmpCommunity",
+                            "Name": "GetSnmpCommunity",
+                            "Destination": {
+                                "RwCommunity": "RwCommunity",
+                                "RoCommunity": "RoCommunity"
+                            },
+                            "CallIf": {
+                                "${Statements/IsUserMgmt()}": true
+                            }
                         }
                     ]
                 },
@@ -418,6 +481,55 @@
                             "SNMP": {
                                 "Type": "object",
                                 "Properties": {
+                                    "EnableSNMPv1": {
+                                        "Type": "boolean"
+                                    },
+                                    "EnableSNMPv2c": {
+                                        "Type": "boolean"
+                                    },
+                                    "EnableSNMPv3": {
+                                        "Type": "boolean"
+                                    },
+                                    "CommunityStrings": {
+                                        "Type": "array",
+                                        "Items": {
+                                            "Type": "object",
+                                            "Required": true,
+                                            "Properties": {
+                                                "AccessMode": {
+                                                    "Type": "string",
+                                                    "Required": true,
+                                                    "Validator": [
+                                                        {
+                                                            "Type": "Enum",
+                                                            "Formula": [
+                                                                "Limited",
+                                                                "Full"
+                                                            ]
+                                                        }
+                                                    ]
+                                                },
+                                                "CommunityString": {
+                                                    "Type": "string",
+                                                    "Required": true,
+                                                    "Sensitive": true,
+                                                    "Validator": [
+                                                        {
+                                                            "Type": "Length",
+                                                            "Formula": [
+                                                                0,
+                                                                32
+                                                            ]
+                                                        }
+                                                    ]
+                                                }
+                                            }
+                                        },
+                                        "maxItems": 2
+                                    },
+                                    "HideCommunityStrings": {
+                                        "Type": "boolean"
+                                    },
                                     "ProtocolEnabled": {
                                         "Type": "boolean"
                                     },
@@ -784,6 +896,51 @@
                                     "Formula": "orchestrator.networkprotocol.set_ntpservers(Input)"
                                 }
                             ]
+                        },
+                        "GetCommunityStrings": {
+                            "Input": "${ReqBody/SNMP/CommunityStrings}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.networkprotocol.get_community_strings(Input)"
+                                }
+                            ]
+                        },
+                        "GetRoCommunity": {
+                            "Input": "${Statements/GetCommunityStrings()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return Input.RoCommunity"
+                                }
+                            ]
+                        },
+                        "GetRoRelatedProperties": {
+                            "Input": "${Statements/GetCommunityStrings()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return Input.RoRelatedProperties"
+                                }
+                            ]
+                        },
+                        "GetRwCommunity": {
+                            "Input": "${Statements/GetCommunityStrings()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return Input.RwCommunity"
+                                }
+                            ]
+                        },
+                        "GetRwRelatedProperties": {
+                            "Input": "${Statements/GetCommunityStrings()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return Input.RwRelatedProperties"
+                                }
+                            ]
                         }
                     },
                     "ProcessingFlow": [
@@ -1110,6 +1267,80 @@
                             },
                             "CallIf": {
                                 "${ReqBody/NTP/NTPServers}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/SnmpService/SnmpCommunity",
+                            "Interface": "bmc.kepler.Managers.SnmpService.SnmpCommunity",
+                            "Name": "SetRoCommunity",
+                            "Params": [
+                                "${Statements/GetRoCommunity()}"
+                            ],
+                            "CallIf": {
+                                "${Statements/GetRoCommunity()}": "#WITH"
+                            },
+                            "RelatedProperties": [
+                                "${Statements/GetRoRelatedProperties()}"
+                            ]
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/SnmpService/SnmpCommunity",
+                            "Interface": "bmc.kepler.Managers.SnmpService.SnmpCommunity",
+                            "Name": "SetRwCommunity",
+                            "Params": [
+                                "${Statements/GetRwCommunity()}"
+                            ],
+                            "CallIf": {
+                                "${Statements/GetRwCommunity()}": "#WITH"
+                            },
+                            "RelatedProperties": [
+                                "${Statements/GetRwRelatedProperties()}"
+                            ]
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/NetworkProtocol/SNMP",
+                            "Interface": "bmc.kepler.Managers.NetworkProtocol.SNMP",
+                            "Source": {
+                                "SNMPv1Enabled": "${ReqBody/SNMP/EnableSNMPv1}"
+                            },
+                            "CallIf": {
+                                "${ReqBody/SNMP/EnableSNMPv1}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/NetworkProtocol/SNMP",
+                            "Interface": "bmc.kepler.Managers.NetworkProtocol.SNMP",
+                            "Source": {
+                                "SNMPv2cEnabled": "${ReqBody/SNMP/EnableSNMPv2c}"
+                            },
+                            "CallIf": {
+                                "${ReqBody/SNMP/EnableSNMPv2c}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/NetworkProtocol/SNMP",
+                            "Interface": "bmc.kepler.Managers.NetworkProtocol.SNMP",
+                            "Source": {
+                                "SNMPv3Enabled": "${ReqBody/SNMP/EnableSNMPv3}"
+                            },
+                            "CallIf": {
+                                "${ReqBody/SNMP/EnableSNMPv3}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/NetworkProtocol/SNMP",
+                            "Interface": "bmc.kepler.Managers.NetworkProtocol.SNMP",
+                            "Source": {
+                                "HideCommunityStrings": "${ReqBody/SNMP/HideCommunityStrings}"
+                            },
+                            "CallIf": {
+                                "${ReqBody/SNMP/HideCommunityStrings}": "#WITH"
                             }
                         }
                     ]
