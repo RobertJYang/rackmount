@@ -229,6 +229,28 @@ function m.is_valid_storage_id(storageid)
     return true
 end
 
+function m.is_valid_storage_controller_id(storagecontrollerid)
+    local id = storagecontrollerid
+    if id == nil or not tonumber(id) or has_invalid_prefix(id) then
+        log:info('Raid storagecontroller id match failed')
+        return false
+    end
+
+    local filter = {Id = tonumber(id)}
+    local ok, rsp = pcall(mdb_service.get_path, bus, CONTROLLER_INTERFACE, cjson.encode(filter), false)
+    if not ok then
+        log:info('Verify storagecontrollerid(%s) failed, err(%s)', storagecontrollerid, rsp.message)
+        return false
+    end
+
+    if rsp.Path == INVALID_PATH then
+        log:info('Get invalid raid controller path')
+        return false
+    end
+
+    return true
+end
+
 function m.is_valid_volume_id(volumeid)
     local id = string.match(string.lower(volumeid), '^logicaldrive(%d+)$')
     if id == nil or has_invalid_prefix(id) then
