@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.272] 2025-11-14
+NetworkProtocol资源新增EnableSNMPv1、EnableSNMPv2c、EnableSNMPv3、CommunityStrings和HideCommunityStrings属性
+
 ## [1.90.271] 2025-11-14
 ServiceRoot资源新增vendor和product属性
 

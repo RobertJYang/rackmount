@@ -52,4 +52,24 @@ function m.set_ntpservers(input)
     return { prefer, alte, extra }
 end
 
+function m.get_community_strings(community_strings)
+    local ret = {}
+    if not community_strings then
+        return ret
+    end
+
+    for k, v in ipairs(community_strings) do
+        if v.AccessMode == 'Limited' then
+            ret.RoCommunity = v.CommunityString
+            -- lua的数组从1开始，但显示的RoRelatedProperties应该从0开始
+            ret.RoRelatedProperties = '#/SNMP/CommunityStrings/' .. (k - 1) .. '/CommunityString'
+        else
+            ret.RwCommunity = v.CommunityString
+            ret.RwRelatedProperties = '#/SNMP/CommunityStrings/' .. (k - 1) .. '/CommunityString'
+        end
+    end
+
+    return ret
+end
+
 return m
