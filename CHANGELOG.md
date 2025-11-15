@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.273] 2025-11-15
+支持TPM扣卡兼容性适配
+
 ## [1.90.272] 2025-11-14
 NetworkProtocol资源新增EnableSNMPv1、EnableSNMPv2c、EnableSNMPv3、CommunityStrings和HideCommunityStrings属性
 
