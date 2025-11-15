@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.275] 2025-11-15
+LeakDetection资源下新增Status对象及其属性
+
 ## [1.90.274] 2025-11-15
 双主机场景支持VNC服务
 

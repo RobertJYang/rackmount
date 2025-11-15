@@ -14,6 +14,11 @@
                         "@odata.type": "#LeakDetection.v1_0_0.LeakDetection",
                         "Id": "LeakDetection",
                         "Name": "LeakDetection",
+                        "Status": {
+                            "State": "${Statements/GetState()}",
+                            "Health": "${Statements/GetHealth()}",
+                            "HealthRollup": "${Statements/GetHealthRollup()}"
+                        },
                         "LeakDetectors": {
                             "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/ThermalSubsystem/LeakDetection/LeakDetectors"
                         }
@@ -26,8 +31,69 @@
                                     "Formula": "utils.is_valid_chassis_id(Uri.chassisid)"
                                 }
                             ]
+                        },
+                        "GetLeakDetectorCount": {
+                            "Input": "${ProcessingFlow[1]/Destination/LeakDetectorList}",
+                            "Steps": [
+                                {
+                                    "Type": "Count"
+                                }
+                            ]
+                        },
+                        "GetState": {
+                            "Input": "${Statements/GetLeakDetectorCount()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if Input > 0 then return 'Enabled' else return 'Disabled' end"
+                                }
+                            ]
+                        },
+                        "GetHealth": {
+                            "Input": "${Statements/GetState()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if Input == 'Enabled' then return 'OK' else return null end"
+                                }
+                            ]
+                        },
+                        "GetHealthRollup": {
+                            "Input": "${ProcessingFlow[1]/Destination/LeakDetectorList}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.leak_detection.get_health_rollup(ProcessingFlow[1].Destination.LeakDetectorList)"
+                                },
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": "OK"
+                                        },
+                                        {
+                                            "Case": 1,
+                                            "To": "Warning"
+                                        },
+                                        {
+                                            "Case": 2,
+                                            "To": "Critical"
+                                        }
+                                    ]
+                                }
+                            ]
                         }
-                    }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Chassis/${Uri/chassisid}/ThermalSubsystem/LeakDetection/LeakDetectors",
+                            "Destination": {
+                                "Members": "LeakDetectorList"
+                            }
+                        }
+                    ]
                 }
             ]
         }
