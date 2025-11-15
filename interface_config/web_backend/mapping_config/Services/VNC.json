@@ -18,7 +18,8 @@
                         "PasswordComplexityCheckEnabled": "${ProcessingFlow[5]/Destination/PasswordComplexityEnable}",
                         "SessionTimeoutMinutes": "${Statements/SessionTimeoutMinutes()}",
                         "Enabled": "${ProcessingFlow[4]/Destination/Enabled}",
-                        "DisableKeyboardDuringBiosStartup": "${ProcessingFlow[1]/Destination/DisableKeyboardDuringBiosStartup}"
+                        "DisableKeyboardDuringBiosStartup": "${ProcessingFlow[1]/Destination/DisableKeyboardDuringBiosStartup}",
+                        "ActivatedSystemId": "${ProcessingFlow[9]/Destination/SystemId}"
                     },
                     "Statements": {
                         "SessionTimeoutMinutes": {
@@ -80,6 +81,15 @@
                                             "To": null
                                         }
                                     ]
+                                }
+                            ]
+                        },
+                        "IsMultiSystems": {
+                            "Input": "${ProcessingFlow[8]/Destination/SystemIds}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return #Input >= 2"
                                 }
                             ]
                         }
@@ -145,6 +155,26 @@
                             "Interface": "bmc.kepler.AccountService.Rule",
                             "Destination": {
                                 "Members": "RuleIntfs"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/SOC/Env",
+                            "Interface": "bmc.kepler.Managers.SOC.Env",
+                            "Destination": {
+                                "SystemIds": "SystemIds"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/1/SOC/Env",
+                            "Interface": "bmc.kepler.Managers.SOC.GraphicDisplay",
+                            "Name": "GetSystemId",
+                            "Destination": {
+                                "SystemId": "SystemId"
+                            },
+                            "CallIf": {
+                                "${Statements/IsMultiSystems()}": true
                             }
                         }
                     ]
@@ -216,6 +246,18 @@
                             },
                             "DisableKeyboardDuringBiosStartup": {
                                 "Type": "boolean"
+                            },
+                            "ActivatedSystemId": {
+                                "Type": "integer",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            1,
+                                            2
+                                        ]
+                                    }
+                                ]
                             }
                         }
                     },
@@ -225,6 +267,15 @@
                                 {
                                     "Type": "Script",
                                     "Formula": "return ReqBody.SessionTimeoutMinutes and ReqBody.SessionTimeoutMinutes * 60 or nil"
+                                }
+                            ]
+                        },
+                        "CheckActivatedSystemId": {
+                            "Input": "${ProcessingFlow[7]/Destination/SystemIds}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if #Input < 2 and ReqBody.ActivatedSystemId then local err = custom_messages.OperationNotSupport() err.RelatedProperties = {'#/ActivatedSystemId'} error(err) elseif #Input >= 2 and ReqBody.ActivatedSystemId then return true else return false end"
                                 }
                             ]
                         }
@@ -277,6 +328,9 @@
                             "Interface": "bmc.kepler.AccountService.ManagerAccount",
                             "Source": {
                                 "LoginRuleIds": "${ReqBody/LoginRule}"
+                            },
+                            "CallIf": {
+                                "${ReqBody/LoginRule}": "#WITH"
                             }
                         },
                         {
@@ -285,6 +339,26 @@
                             "Interface": "bmc.kepler.Managers.VncService",
                             "Source": {
                                 "DisableKeyboardDuringBiosStartup": "${ReqBody/DisableKeyboardDuringBiosStartup}"
+                            },
+                            "CallIf": {
+                                "${ReqBody/DisableKeyboardDuringBiosStartup}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/SOC/Env",
+                            "Interface": "bmc.kepler.Managers.SOC.Env",
+                            "Destination": {
+                                "SystemIds": "SystemIds"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/${ReqBody/ActivatedSystemId}/GraphicalConsole",
+                            "Interface": "bmc.kepler.Systems.GraphicalConsole",
+                            "Name": "EnableGraphicDisplay",
+                            "CallIf": {
+                                "${Statements/CheckActivatedSystemId()}": true
                             }
                         }
                     ]
