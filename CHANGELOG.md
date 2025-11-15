@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.274] 2025-11-15
+双主机场景支持VNC服务
+
 ## [1.90.273] 2025-11-15
 支持TPM扣卡兼容性适配
 
