@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.277] 2025-11-18
+修复redfish查询GPU信息，预期Metrics内容为空，实际Metrics内容不为空
+
 ## [1.90.276] 2025-11-16
 修复Redfish多网口设置网口模式
 
