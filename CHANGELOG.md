@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.276] 2025-11-16
+修复Redfish多网口设置网口模式
+
 ## [1.90.275] 2025-11-15
 LeakDetection资源下新增Status对象及其属性
 
