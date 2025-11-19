@@ -201,7 +201,7 @@ local function get_ethernet_group(ethGroup_obj, ports)
         Channel = ethGroup_obj.Channel,
         NetMode = ethGroup_obj.NetMode,
         ActivePort = {
-            Type = port_obj.Type,
+            Type = cli_type_table[port_obj.Type],
             DevicePortId = port_obj.DevicePortId
         },
 
