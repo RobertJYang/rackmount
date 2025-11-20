@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.279] 2025-11-19
+支持构建阶段预编译映射器配置
+
 ## [1.90.278] 2025-11-19
 修复对外网口CLI适配网口类型
 
