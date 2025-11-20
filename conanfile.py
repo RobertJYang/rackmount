@@ -15,8 +15,6 @@ import json
 import sys
 import copy
 import re
-import subprocess
-import logging
 from conan.tools.files import chdir
 from conan.tools.files import copy
 from conanbase import ConanBase
@@ -64,9 +62,11 @@ class AppConan(ConanBase):
             sys.path.append(self.source_folder)
             from mapper_check import MapperCheck
             MapperCheck.check()
-            from schema_check.schema_checker import SchemaChecker
-            sc = SchemaChecker()
-            sc.check()
+            schema_check = str(self.options.schema_check)
+            if schema_check == "true":
+                from schema_check.schema_checker import SchemaChecker
+                sc = SchemaChecker()
+                sc.check()
         
     def custom_ipmc_version(self):
         bmc_name = str(self.options.bmc_name)
@@ -217,20 +217,21 @@ class AppConan(ConanBase):
                 os.makedirs(directory)
             with open(lua_route_tree_path, 'w') as f:
                 f.write(route_tree_content)
-                logging.info('{} package precompilation route tree file to {} successfully'\
+                self.output.info('{} package precompilation route tree file to {} successfully'\
                             .format(intf, lua_route_tree_path))
         directory = os.path.dirname(lua_file_path)
         if not os.path.exists(directory):
             os.makedirs(directory)
         with open(lua_file_path, 'w') as f:
             f.write(lua_content)
-            logging.info('{} package precompilation config file to {} successfully'.format(intf, lua_file_path))
+            self.output.info('{} package precompilation config file to {} successfully'.format(intf, lua_file_path))
         directory = os.path.dirname(lua_mapper_file_path)
         if not os.path.exists(directory):
             os.makedirs(directory)
         with open(lua_mapper_file_path, 'w') as f:
             f.write(mapper_content)
-            logging.info('{} package precompilation mapper file to {} successfully'.format(intf, lua_mapper_file_path))
+            self.output.info('{} package precompilation mapper file to {} successfully'\
+                            .format(intf, lua_mapper_file_path))
         
 
     def package(self):
