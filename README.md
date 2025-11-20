@@ -1301,3 +1301,40 @@ Script和Plugin中可使用的数据变量如表格所示：
 }
 ```
 该配置即表示将接口映射配置中的`{{OemIdentifier}}`替换为`openUBMC`
+
+# 调试方法
+
+在rackmount仓执行`bingo build`构建，构建完成后，在命令行会有类似如下打印：
+
+```
+redfish info: package precompilation config file to xxx/config.lua successfully
+redfish info: package precompilation mapper file to xxx/mapper.lua successfully
+web_backend info: package precompilation config file to xxx/config.lua successfully
+web_backend info: package precompilation mapper file to xxx/mapper.lua successfully
+cli info: package precompilation route tree file to xxx/ipmcget/route_tree.lua successfully
+cli info: package precompilation config file to xxx/ipmcget/config.lua successfully
+cli info: package precompilation mapper file to xxx/ipmcget/mapper.lua successfully
+cli info: package precompilation route tree file to xxx/ipmcset/route_tree.lua successfully
+cli info: package precompilation config file to xxx/ipmcset/config.lua successfully
+cli info: package precompilation mapper file to xxx/ipmcset/mapper.lua successfully
+snmp info: package precompilation config file to xxx/config.lua successfully
+snmp info: package precompilation mapper file to xxx/mapper.lua successfully
+```
+
+以上文件对应了`rackmount`仓配置接口预编译生成的映射器加载文件。
+
+| 文件名 | 加载内容说明 |
+| --- | --- |
+| `config.lua` | 映射配置预编译文件 |
+| `mapper.lua` | 文件目录-Uri配置映射文件 |
+| `route_tree.lua` | `cli`接口路由树预编译文件 |
+
+调试代码时，
+
+- 仅修改接口下的字段配置，仅需要替换`config.lua`
+- 修改了非`cli`接口的Uri层级配置、目录层级等，需要替换`mapper.lua`和`config.lua`
+- 修改了`cli`接口的Uri层级配置、目录层级等，需要替换`route_tree.lua`、`mapper.lua`和`config.lua`
+
+替换目标路径参考构建完成后打印的打包文件路径。
+
+由于schema文件的补充可能会在开发者调试完成后进行，我们提供了`schema_check`编译参数，让开发者自由选择是否在本次编译时进行schema检查。执行`bingo build -o schema_check=false`即可跳过schema检查直接出包（映射器检查保证了映射配置的基本正确，不可跳过），默认打开检查。

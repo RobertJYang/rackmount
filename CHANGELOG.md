@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.280] 2025-11-20
+新增预编译文件调试说明和跳过schema检查编译参数
+
 ## [1.90.279] 2025-11-19
 支持构建阶段预编译映射器配置
 
