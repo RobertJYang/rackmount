@@ -1,0 +1,121 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/EnergySavingService/Measurement",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#EnergySavingService.HwMeasurement",
+                        "@odata.id": "/redfish/v1/Managers/1/EnergySavingMeasurement",
+                        "@odata.type": "#HwMeasurement.v1_0_0.HwMeasurement",
+                        "Description": "Measurement Settings",
+                        "Id": "Measurement",
+                        "Name": "Measurement",
+                        "MinWorkPSUCount": "${Statements/GetMinWorkPSUCount()}",
+                        "PolicyGuidances": "${Statements/GetPolicyGuidances()}"
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        },
+                        "GetMinWorkPSUCount": {
+                            "Input": "${ProcessingFlow[1]/Destination/MinWorkPSUCount}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 255,
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetPolicyGuidances": {
+                            "Input": "${ProcessingFlow[2]/Destination/PolicyGuidanceData}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.policy_measurement.get_policy_guidances(Input)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Chassis/1/EnergySavingMeasurement",
+                            "Interface": "bmc.kepler.Chassis.EnergySavingMeasurement",
+                            "Destination": {
+                                "MinWorkPSUCount": "MinWorkPSUCount"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Chassis/1/EnergySavingMeasurement",
+                            "Interface": "bmc.kepler.Chassis.EnergySavingMeasurement",
+                            "Name": "GetPolicyGuidances",
+                            "Destination": {
+                                "PolicyGuidanceData": "PolicyGuidanceData"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "MinWorkPSUCount": {
+                                "Type": ["integer", "null"],
+                                "Validator": [
+                                    {
+                                        "Type": "Range",
+                                        "Formula": [1, 254]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "SetMinWorkPSUCount": {
+                            "Input": "${ReqBody/MinWorkPSUCount}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": null,
+                                            "To": 255
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Chassis/1/EnergySavingMeasurement",
+                            "Interface": "bmc.kepler.Chassis.EnergySavingMeasurement",
+                            "Source": {
+                                "MinWorkPSUCount": "${Statements/SetMinWorkPSUCount()}"
+                            }
+                        }
+                    ]
+                }             
+            ]
+        }
+    ]
+}
