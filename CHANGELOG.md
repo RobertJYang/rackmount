@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.281] 2025-11-21
+无mcu单板不显示mcuversion属性
+
 ## [1.90.280] 2025-11-20
 新增预编译文件调试说明和跳过schema检查编译参数
 

@@ -79,17 +79,7 @@ function m.get_extend_info(type, board_obj, object_identifier, firmware_paths, m
         body.NpuName = model
     end
 
-    local board_types = {
-        CpuBoard = true,
-        NpuBoard = true,
-        FanBoard = true,
-        RiserCard = true,
-        PsuBoard = true,
-        PeuBoard = true,
-        M2TransferCard = true
-    }
-
-    if board_types[type] then
+    if object_identifier and mcus[object_identifier[4]] then
         body.McuVersion = mcus[object_identifier[4]] or ''
     end
     return body
