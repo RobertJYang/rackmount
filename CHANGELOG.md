@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.285] 2025-11-21
+修复/UI/Rest/TrustedComputing/VirtualMachines接口获取所有虚拟机配置及启动度量信息
+
 ## [1.90.284] 2025-11-22
 支持WEB查询安全协处理器度量信息
 
