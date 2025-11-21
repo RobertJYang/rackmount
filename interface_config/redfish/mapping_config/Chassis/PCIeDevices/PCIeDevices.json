@@ -95,6 +95,7 @@
                         "FirmwareVersion": "${Statements/GetFirmwareVersion()}",
                         "PartNumber": "${Statements/GetPartNumber()}",
                         "DeviceType": "${ProcessingFlow[9]/Destination/PCIeDeviceType}",
+                        "ReadyToRemove": "${Statements/GetReadyToRemove()}",
                         "Status": {
                             "State": "Enabled",
                             "Oem": {
@@ -135,6 +136,7 @@
                             }
                         },
                         "Slot": {
+                            "HotPluggable": "${Statements/GetHotPluggable()}",
                             "PCIeType": "${ProcessingFlow[9]/Destination/PCIeType}",
                             "SlotType": "${ProcessingFlow[9]/Destination/SlotType}",
                             "Lanes": "${ProcessingFlow[13]/Destination/Lanes}"
@@ -524,6 +526,22 @@
                                     "Formula": "utils.get_min_pcie_type(Input[1], Input[2])"
                                 }
                             ]
+                        },
+                        "GetHotPluggable": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return (ProcessingFlow[2].Destination.FunctionClass == 2) and ProcessingFlow[15].Destination.HotPluggable or false"
+                                }
+                            ]
+                        },
+                        "GetReadyToRemove": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return (ProcessingFlow[2].Destination.FunctionClass ~= 2) and lua_nil or ( (ProcessingFlow[15].Destination.HotPluggable == false) and lua_nil or ((ProcessingFlow[15].Destination.AttentionHotPlugState == 4) and true or false))"
+                                }
+                            ]
                         }
                     },
                     "ProcessingFlow": [
@@ -718,6 +736,31 @@
                             "Destination": {
                                 "Lanes": "Lanes"
                             }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.NetworkAdapter",
+                                {
+                                    "DeviceLocator": "${ProcessingFlow[2]/Destination/DeviceName}"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[14]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.NetworkAdapter",
+                            "Destination": {
+                                "HotPluggable": "HotPluggable",
+                                "AttentionHotPlugState": "AttentionHotPlugState"
+                            }
                         }
                     ]
                 },
@@ -728,6 +771,9 @@
                         "Type": "object",
                         "Required": true,
                         "Properties": {
+                            "ReadyToRemove": {
+                                "Type": "boolean"
+                            },
                             "Oem": {
                                 "Type": "object",
                                 "Properties": {
@@ -856,6 +902,14 @@
                                     "Formula": "orchestrator.dpucard.get_boot_effective(ReqBody.Oem.{{OemIdentifier}}.BootEffective)"
                                 }
                             ]
+                        },
+                        "CheckStartRemovingDevice": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.pcie.check_start_removing_device(ProcessingFlow[7].Destination.DeviceName, ProcessingFlow[7].Destination.FunctionClass, ReqBody.ReadyToRemove)"
+                                }
+                            ]
                         }
                     },
                     "ProcessingFlow": [
@@ -882,6 +936,9 @@
                             "Interface": "bmc.kepler.Systems.DPUCard",
                             "Source": {
                                 "MRCLogLevel": "${ReqBody/Oem/{{OemIdentifier}}/MRCLogLevel}"
+                            },
+                            "CallIf": {
+                                "${ReqBody/Oem/{{OemIdentifier}}/MRCLogLevel}": "#WITH"
                             }
                         },
                         {
@@ -890,6 +947,9 @@
                             "Interface": "bmc.kepler.Systems.DPUCard",
                             "Source": {
                                 "UEFILogLevel": "${ReqBody/Oem/{{OemIdentifier}}/UEFILogLevel}"
+                            },
+                            "CallIf": {
+                                "${ReqBody/Oem/{{OemIdentifier}}/UEFILogLevel}": "#WITH"
                             }
                         },
                         {
@@ -898,6 +958,9 @@
                             "Interface": "bmc.kepler.Systems.DPUCard",
                             "Source": {
                                 "PxeOption": "${ReqBody/Oem/{{OemIdentifier}}/PxeOption}"
+                            },
+                            "CallIf": {
+                                "${ReqBody/Oem/{{OemIdentifier}}/PxeOption}": "#WITH"
                             }
                         },
                         {
@@ -919,6 +982,55 @@
                             "Interface": "bmc.kepler.Systems.DPUCard.System",
                             "Source": {
                                 "SecureBootOptionEnabled": "${Statements/GetSecureBoot()}"
+                            },
+                            "CallIf": {
+                                "${ReqBody/Oem/{{OemIdentifier}}/SecureBoot}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.PCIeDevices.PCIeCard",
+                            "Destination": {
+                                "DeviceName": "DeviceName",
+                                "FunctionClass": "FunctionClass"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.NetworkAdapter",
+                                {
+                                    "DeviceLocator": "${ProcessingFlow[7]/Destination/DeviceName}"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[8]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.NetworkAdapter",
+                            "Destination": {
+                                "ID": "ID"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[8]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.NetworkAdapter",
+                            "Name": "StartRemovingDevice",
+                            "Params": [
+                                "${ProcessingFlow[9]/Destination/ID}"
+                            ],
+                            "CallIf": {
+                                "${Uri/id}": "#WITH",
+                                "${Statements/CheckStartRemovingDevice()}": true
                             }
                         }
                     ]
