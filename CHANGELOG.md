@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.296] 2025-11-27
+双主机bios支持webui接口
+
 ## [1.90.295] 2025-11-27
 新增光模块脏污检测redfish接口
 

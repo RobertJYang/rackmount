@@ -227,6 +227,287 @@
                     ]
                 }
             ]
+        },
+        {
+            "Uri": "/UI/Rest/Systems/:systemid/BootOptions",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true
+                    },
+                    "RspBody": {
+                        "BootOrder": "${ProcessingFlow[1]/Destination/BootOrder}",
+                        "BootModeConfigOverIpmiEnabled": "${Statements/BootModeConfigOverIpmiEnabled()}",
+                        "BootSourceOverrideMode": "${ProcessingFlow[1]/Destination/BootSourceOverrideMode}",
+                        "PreferredBootMedium": {
+                            "Target": "${ProcessingFlow[1]/Destination/BootSourceOverrideTarget}",
+                            "EffectivePeriod": "${ProcessingFlow[1]/Destination/BootSourceOverrideEnabled}",
+                            "AllowableValues": [
+                                "None",
+                                "Pxe",
+                                "Hdd",
+                                "Cd",
+                                "BiosSetup",
+                                "Floppy"
+                            ]
+                        },
+                        "BootModeIpmiSWDisplayEnabled": "${ProcessingFlow[1]/Destination/BootModeIpmiSettable}"
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "BootModeConfigOverIpmiEnabled": {
+                            "Input": "${ProcessingFlow[1]/Destination/BootModeSupport}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": false,
+                                            "To": "Off"
+                                        },
+                                        {
+                                            "Case": true,
+                                            "To": "On"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/BootOptions",
+                            "Interface": "bmc.kepler.Systems.BootOptions",
+                            "Destination": {
+                                "BootModeIpmiSettable": "BootModeIpmiSettable",
+                                "BootModeSupport": "BootModeSupport",
+                                "BootSourceOverrideTarget": "BootSourceOverrideTarget",
+                                "BootSourceOverrideEnabled": "BootSourceOverrideEnabled",
+                                "BootSourceOverrideMode": "BootSourceOverrideMode",
+                                "BootOrder": "BootOrder"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "BootOrder": {
+                                "Type": "array",
+                                "Items": {
+                                    "Type": "string"
+                                }
+                            },
+                            "PreferredBootMedium": {
+                                "Type": "object",
+                                "Properties": {
+                                    "Target": {
+                                        "Type": "string"
+                                    },
+                                    "EffectivePeriod": {
+                                        "Type": "string"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "GetBootOrderJson": {
+                            "Input": "${ReqBody/BootOrder}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local boot_order = {BootTypeOrder0 = Input[1], BootTypeOrder1 = Input[2], BootTypeOrder2 = Input[3], BootTypeOrder3 = Input[4]} return cjson.encode(boot_order)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/BootOptions",
+                            "Interface": "bmc.kepler.Systems.BootOptions",
+                            "Name": "SetBootOrder",
+                            "Params": [
+                                "${Statements/GetBootOrderJson()}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/BootOrder}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/BootOptions",
+                            "Interface": "bmc.kepler.Systems.BootOptions",
+                            "Name": "SetStartOption",
+                            "Params": [
+                                "${ReqBody/PreferredBootMedium/Target}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/PreferredBootMedium/Target}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/BootOptions",
+                            "Interface": "bmc.kepler.Systems.BootOptions",
+                            "Name": "SetStartOptionFlag",
+                            "Params": [
+                                "${ReqBody/PreferredBootMedium/EffectivePeriod}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/PreferredBootMedium/EffectivePeriod}": "#WITH"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/Systems/:systemid/Bios/Settings",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true
+                    },
+                    "RspBody": {
+                        "Attributes": "${Statements/GetWebConfig()}"
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "GetWebConfig": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local res = ProcessingFlow[1].Destination.WebConfig return res == '' and cjson.json_object_new_object() or cjson.json_object_ordered_decode(res)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/Bios",
+                            "Interface": "bmc.kepler.Systems.Bios",
+                            "Name": "ExportBiosSetup",
+                            "Params": [
+                                "WebConfig"
+                            ],
+                            "Destination": {
+                                "Result": "WebConfig"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "Attributes": {
+                                "Type": "object",
+                                "Required": true
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "Attributes": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.bios.encode_attributes(ReqBody.Attributes)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/Bios",
+                            "Interface": "bmc.kepler.Systems.Bios",
+                            "Name": "ImportBiosSetup",
+                            "Params": [
+                                "WebConfig",
+                                "${Statements/Attributes()}"
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/Systems/:systemid/Bios/RevokeSettings",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/Bios",
+                            "Interface": "bmc.kepler.Systems.Bios",
+                            "Name": "RemoveCachedSettings",
+                            "Params": []
+                        }
+                    ]
+                    
+                }
+            ]
         }
     ]
 }
