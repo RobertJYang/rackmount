@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.284] 2025-11-22
+支持WEB查询安全协处理器度量信息
+
 ## [1.90.283] 2025-11-22
 补充内存 CPU CurrentPeriod及LifeTime 错误统计字段
 
