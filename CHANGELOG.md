@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.282] 2025-11-21
+支持PCIeDevices资源的HotPluggable、ReadyToRemove字段
+
 ## [1.90.281] 2025-11-21
 无mcu单板不显示mcuversion属性
 

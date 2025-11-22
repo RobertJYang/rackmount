@@ -8,6 +8,7 @@
 -- MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 -- See the Mulan PSL v2 for more details.
 local custom_msg = require 'messages.custom'
+local context = require 'mc.context'
 local log = require 'mc.logging'
 local mdb_service = require 'mc.mdb.mdb_service'
 local cjson = require 'cjson'
@@ -15,9 +16,14 @@ local m = {}
 
 local PCIECARD_INTERFACE<const> = 'bmc.kepler.Systems.PCIeDevices.PCIeCard'
 local DPUCARD_INTERFACE<const> = 'bmc.kepler.Systems.DPUCard'
+local NETWORKADAPTER_INTERFACE<const> = 'bmc.kepler.Systems.NetworkAdapter'
 local PCIE_ADDR_INFO_INTERFACE<const> = 'bmc.kepler.Systems.PcieAddrInfo'
 local PCIECARD_COMPONENT_TYPE<const> = 8
 local OCPCARD_COMPONENT_TYPE<const> = 83
+local PCIEDEVICE_NETWORKADAPTER<const> = 2
+local HOTPLUG_STATE_UNINSTALLED<const> = 4
+local SYSTEMSTARTUPSTATE_BIOSPOSTCOMPLETE<const> = 254
+local HOTPLUG_STATE_REMOVABLE<const> = 1
 -- GetPath函数返回的无效路径
 local INVALID_PATH<const> = ''
 
@@ -271,6 +277,37 @@ function m.get_slot_members(chassis_id, pcie_addr_infos, pcie_cards, ocp_cards)
         end
     end
     return members
+end
+
+function m.check_start_removing_device(DeviceName, FunctionClass, TargetReadyToRemove)
+    local networkadapter_path = bus:call('bmc.kepler.maca', '/bmc/kepler/MdbService', 'bmc.kepler.Mdb', 'GetPath', 
+    'a{ss}ssb', context.new(), "bmc.kepler.Systems.NetworkAdapter", 
+    cjson.encode({DeviceLocator = DeviceName}), false)
+    if networkadapter_path == '' then
+        error(custom_messages.PropertyModificationNotSupported('ReadyToRemove'))
+    end
+    local obj = mdb.get_object(bus, networkadapter_path, NETWORKADAPTER_INTERFACE)
+    
+    local CurrentReadyToRemove = false
+    if FunctionClass ~= PCIEDEVICE_NETWORKADAPTER then
+        error(custom_messages.PropertyModificationNotSupported('ReadyToRemove'))
+    elseif not obj.HotPluggable then
+        error(custom_messages.PropertyModificationNotSupported('ReadyToRemove'))
+    elseif obj.AttentionHotPlugState == HOTPLUG_STATE_UNINSTALLED then
+        CurrentReadyToRemove = true
+    end
+
+    if CurrentReadyToRemove and not TargetReadyToRemove then
+        error(custom_messages.PropertyModificationNotSupported('ReadyToRemove'))
+    elseif not CurrentReadyToRemove and TargetReadyToRemove then
+        local bios = mdb.get_object(bus, '/bmc/kepler/Systems/' .. obj.SystemID .. '/Bios', 'bmc.kepler.Systems.Bios')
+        if bios.SystemStartupState ~= SYSTEMSTARTUPSTATE_BIOSPOSTCOMPLETE or obj.AttentionHotPlugState ~= HOTPLUG_STATE_REMOVABLE then
+            error(custom_messages.PropertyModificationNotSupported('ReadyToRemove'))
+        end
+        return true
+    else
+        return false
+    end
 end
 
 return m
