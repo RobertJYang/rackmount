@@ -580,6 +580,12 @@
                             "{{OemIdentifier}}": {
                                 "ErrorStormCount": "${ProcessingFlow[4]/Destination/ErrorStormCount}"
                             }
+                        },
+                        "Actions": {
+                            "#MemoryMetrics.ClearCurrentPeriod": {
+                                "target": "/redfish/v1/Systems/${Uri/systemid}/Memory/${Uri/memoryid}/MemoryMetrics/Actions/MemoryMetrics.ClearCurrentPeriod",
+                                "@Redfish.ActionInfo": "/redfish/v1/Systems/${Uri/systemid}/Memory/${Uri/memoryid}/MemoryMetrics/ClearCurrentPeriodActionInfo"
+                            }
                         }
                     },
                     "Statements": {
@@ -723,6 +729,107 @@
                                 "CurrentPeriodUncorrectableECCErrorCount": "CurrentPeriodUncorrectableECCErrorCount",
                                 "LifeTimeUncorrectableECCErrorCount": "LifeTimeUncorrectableECCErrorCount"
                             }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/Memory/:memoryid/MemoryMetrics/ClearCurrentPeriodActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/Memory/${Uri/memoryid}/MemoryMetrics/ClearCurrentPeriodActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "ClearCurrentPeriodActionInfo",
+                        "Name": "Clear CurrentPeriod Action Info",
+                        "Parameters": [],
+                        "Oem": {}
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/Memory/:memoryid/MemoryMetrics/Actions/MemoryMetrics.ClearCurrentPeriod",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {}
+                    },
+                    "RspBody": {},
+                    "Statements": {
+                        "getDimmNameByMemoryid": {
+                            "Input": "${Uri/memoryid}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return string.match(string.upper(Input), 'DIMM%d+') or string.match(string.upper(Input), 'CPU%d+MEMORYONCHIP')"
+                                }
+                            ]
+                        },
+                        "getSystemId": {
+                            "Input": "${Uri/systemid}",
+                            "Steps": [
+                                {
+                                    "Type": "Convert",
+                                    "Formula": "StringToNumber"
+                                }
+                            ]
+                        },
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.FDMDomain.MemoryRAS",
+                                {
+                                    "Name": "${Statements/getDimmNameByMemoryid()}",
+                                    "SystemId": "${Statements/getSystemId()}"
+                                },
+                                true
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.FDMDomain.MemoryRAS",
+                            "Name": "ClearCurrentPeriodMetrics",
+                            "Params": []
                         }
                     ]
                 }

@@ -1842,6 +1842,12 @@
                             "LifeTime":{
                                 "UncorrectableECCErrorCount":"${ProcessingFlow[4]/Destination/LifeTimeCacheUncorrectableECCErrorCount}"
                             }
+                        },
+                        "Actions": {
+                            "#ProcessorMetrics.ClearCurrentPeriod": {
+                                "target": "/redfish/v1/Systems/${Uri/systemid}/Processors/${Uri/processorid}/ProcessorMetrics/Actions/ProcessorMetrics.ClearCurrentPeriod",
+                                "@Redfish.ActionInfo": "/redfish/v1/Systems/${Uri/systemid}/Processors/${Uri/processorid}/ProcessorMetrics/ClearCurrentPeriodActionInfo"
+                            }
                         }
                     },
                     "Statements": {
@@ -1955,6 +1961,134 @@
                                 "LifeTimeCacheUncorrectableECCErrorCount": "LifeTimeCacheUncorrectableECCErrorCount"
                             }
                         }                      
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/Processors/:processorid/ProcessorMetrics/ClearCurrentPeriodActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/Processors/${Uri/processorid}/ProcessorMetrics/ClearCurrentPeriodActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "ClearCurrentPeriodActionInfo",
+                        "Name": "Clear CurrentPeriod Action Info",
+                        "Parameters": [],
+                        "Oem": {}
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/Processors/:processorid/ProcessorMetrics/Actions/ProcessorMetrics.ClearCurrentPeriod",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+
+                        }
+                    },
+                    "RspBody": {},
+                    "Statements": {
+                        "GetSystemId": {
+                            "Input": "${Uri/systemid}",
+                            "Steps": [
+                                {
+                                    "Type": "Convert",
+                                    "Formula": "StringToNumber"
+                                }
+                            ]
+                        },
+                        "GetCPUName": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return 'CPU' .. Uri.processorid"
+                                }
+                            ]
+                        },
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.Processor",
+                                {
+                                    "SystemId": "${Statements/GetSystemId()}",
+                                    "Name": "${Statements/GetCPUName()}"
+                                },
+                                true
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.Processor.CPU",
+                            "Destination": {
+                                "LogicalId": "LogicalId"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.FDMDomain.CPURAS",
+                                {
+                                    "LogicalId": "${ProcessingFlow[2]/Destination/LogicalId}",
+                                    "SystemId": "${Statements/GetSystemId()}"
+                                },
+                                true
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[3]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.FDMDomain.CPURAS",
+                            "Name": "ClearCurrentPeriodMetrics",
+                            "Params": []
+                        }
                     ]
                 }
             ]
