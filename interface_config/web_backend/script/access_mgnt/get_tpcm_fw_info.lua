@@ -22,6 +22,26 @@ for i = 1, 9 do
     res[i] = fw
 end
 
+-- Coprocessor固件信息
+local CopNotSupported<const> = 2
+local Cop1FlowIdx<const> = 14
+local Cop1FlowVersionIdx<const> = 15
+local Cop1ResIdx<const> = 10
+
+local cop1_compare_result = ProcessingFlow[Cop1FlowIdx].Destination.ComparedResult
+
+if cop1_compare_result ~= nil and cop1_compare_result ~= CopNotSupported then
+    local cop1 = {}
+    cop1['MeasuredObject'] = ProcessingFlow[Cop1FlowIdx].Destination.Name
+    cop1['PCR'] = ProcessingFlow[Cop1FlowIdx].Destination.PCRName
+    cop1['ActualDigest'] = ProcessingFlow[Cop1FlowIdx].Destination.ActualDigest
+    cop1['StandardDigest'] = ProcessingFlow[Cop1FlowIdx].Destination.StandardDigest
+    cop1['IsMatch'] = ProcessingFlow[Cop1FlowIdx].Destination.ComparedResult == 0
+    -- 版本号Version从平台处获取
+    cop1['Version'] = ProcessingFlow[Cop1FlowVersionIdx].Destination.Version
+    res[Cop1ResIdx] = cop1
+end
+
 -- 针对 M3 部分固件的 Version 需要从其它地方获取
 -- L1
 res[1]['Version'] = ProcessingFlow[10].Destination.Version
