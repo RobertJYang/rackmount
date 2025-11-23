@@ -16,10 +16,11 @@
                         "SerialPortDataEnabled": "${ProcessingFlow[4]/Destination/UartDataEnabled}",
                         "VideoRecordingEnabled": "${ProcessingFlow[1]/Destination/VideoRecordingEnabled}",
                         "VideoPlaybackConnNum": "${Statements/GetVideoPlaybackConnNum()}",
-                        "VideoRecordInfo": "${Statements/GetVideoAttributes()}",
+                        "VideoRecords": "${Statements/GetVideoAttributes()}",
                         "ScreenshotEnabled": "${ProcessingFlow[1]/Destination/ScreenshotEnabled}",
-                        "ScreenshotCreateTime": "${Statements/GetScreenshotCreateTime()}",
-                        "IsSupportBlackBoxOfSdi": "${Statements/SDIBlackBoxEnabled()}"
+                        "Screenshots": "${Statements/GetScreenshotCreateTime()}",
+                        "IsSupportBlackBoxOfSdi": "${Statements/SDIBlackBoxEnabled()}",
+                        "ActivatedSystemId": "${ProcessingFlow[8]/Destination/SystemId}"
                     },
                     "Statements": {
                         "BlackBoxEnabled": {
@@ -47,7 +48,7 @@
                             "Steps": [
                                 {
                                     "Type": "Plugin",
-                                    "Formula": "orchestrator.systemdiagnostic.get_video_attributes()"
+                                    "Formula": "orchestrator.systemdiagnostic.get_video_attributes(ProcessingFlow[6].Destination.SystemIds)"
                                 }
                             ]
                         },
@@ -55,7 +56,7 @@
                             "Steps": [
                                 {
                                     "Type": "Plugin",
-                                    "Formula": "orchestrator.systemdiagnostic.get_screenshot_createtime()"
+                                    "Formula": "orchestrator.systemdiagnostic.get_screenshot_createtime(ProcessingFlow[6].Destination.SystemIds)"
                                 }
                             ]
                         },
@@ -83,6 +84,15 @@
                                     ]
                                 }
                             ]
+                        },
+                        "IsMultiSystems": {
+                            "Input": "${ProcessingFlow[7]/Destination/SystemIds}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return #Input >= 2"
+                                }
+                            ]
                         }
                     },
                     "ProcessingFlow": [
@@ -92,9 +102,7 @@
                             "Interface": "bmc.kepler.Managers.GraphicalConsole",
                             "Destination": {
                                 "VideoEnabled": "VideoRecordingEnabled",
-                                "ScreenshotEnabled": "ScreenshotEnabled",
-                                "VideoAttributes": "VideoAttributes",
-                                "ScreenshotAttributes": "ScreenshotAttributes"
+                                "ScreenshotEnabled": "ScreenshotEnabled"
                             }
                         },
                         {
@@ -138,6 +146,34 @@
                             "Destination": {
                                 "Path": "Path"
                             }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/SOC/Env",
+                            "Interface": "bmc.kepler.Managers.SOC.Env",
+                            "Destination": {
+                                "SystemIds": "SystemIds"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/SOC/Env",
+                            "Interface": "bmc.kepler.Managers.SOC.Env",
+                            "Destination": {
+                                "SystemIds": "SystemIds"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/1/SOC/Env",
+                            "Interface": "bmc.kepler.Managers.SOC.GraphicDisplay",
+                            "Name": "GetSystemId",
+                            "Destination": {
+                                "SystemId": "SystemId"
+                            },
+                            "CallIf": {
+                                "${Statements/IsMultiSystems()}": true
+                            }
                         }
                     ]
                 },
@@ -161,7 +197,30 @@
                             },
                             "SerialPortDataEnabled": {
                                 "Type": "boolean"
+                            },
+                            "ActivatedSystemId": {
+                                "Type": "integer",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            1,
+                                            2
+                                        ]
+                                    }
+                                ]
                             }
+                        }
+                    },
+                    "Statements": {
+                        "CheckActivatedSystemId": {
+                            "Input": "${ProcessingFlow[7]/Destination/SystemIds}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if #Input < 2 and ReqBody.ActivatedSystemId then local err = custom_messages.OperationNotSupport() err.RelatedProperties = {'#/ActivatedSystemId'} error(err) elseif #Input >= 2 and ReqBody.ActivatedSystemId then return true else return false end"
+                                }
+                            ]
                         }
                     },
                     "ProcessingFlow": [
@@ -224,6 +283,23 @@
                             "Source": {
                                 "Enabled": "${ReqBody/SerialPortDataEnabled}"
                             }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/SOC/Env",
+                            "Interface": "bmc.kepler.Managers.SOC.Env",
+                            "Destination": {
+                                "SystemIds": "SystemIds"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/${ReqBody/ActivatedSystemId}/GraphicalConsole",
+                            "Interface": "bmc.kepler.Systems.GraphicalConsole",
+                            "Name": "EnableGraphicDisplay",
+                            "CallIf": {
+                                "${Statements/CheckActivatedSystemId()}": true
+                            }
                         }
                     ]
                 }
@@ -268,27 +344,44 @@
                                         ]
                                     }
                                 ]
+                            },
+                            "SystemId": {
+                                "Required": false,
+                                "Type": "integer",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            1,
+                                            2
+                                        ]
+                                    }
+                                ]
                             }
                         }
                     },
                     "Statements": {
                         "DstPath": {
-                            "Input": "${ReqBody/VideoType}",
+                            "Input": ["${ReqBody/VideoType}", "${ReqBody/SystemId}"],
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "maintenance/get_video_dst_path.lua"
+                                }
+                            ]
+                        },
+                        "GetSystemId": {
+                            "Input": "${ReqBody/SystemId}",
                             "Steps": [
                                 {
                                     "Type": "Switch",
                                     "Formula": [
                                         {
-                                            "Case": "CaterrorVideo",
-                                            "To": "/tmp/web/video_caterror.rep"
+                                            "Case": 2,
+                                            "To": 2
                                         },
                                         {
-                                            "Case": "PoweroffVideo",
-                                            "To": "/tmp/web/video_poweroff.rep"
-                                        },
-                                        {
-                                            "Case": "OsresetVideo",
-                                            "To": "/tmp/web/video_osreset.rep"
+                                            "To": 1
                                         }
                                     ]
                                 }
@@ -298,8 +391,8 @@
                     "ProcessingFlow": [
                         {
                             "Type": "Task",
-                            "Path": "/bmc/kepler/Managers/1/GraphicalConsole",
-                            "Interface": "bmc.kepler.Managers.GraphicalConsole",
+                            "Path": "/bmc/kepler/Systems/1/GraphicalConsole",
+                            "Interface": "bmc.kepler.Systems.GraphicalConsole",
                             "Name": "ExportVideo",
                             "Params": [
                                 "${ReqBody/VideoType}",
@@ -307,6 +400,33 @@
                             ],
                             "Destination": {
                                 "TaskId": "TaskId"
+                            },
+                            "CallIf": {
+                                "${Statements/GetSystemId()}": 1
+                            },
+                            "PostTaskProcess": [
+                                {
+                                    "Type": "ChangeOwner",
+                                    "Params": [
+                                        "${Statements/DstPath()}"
+                                    ]
+                                }
+                            ]
+                        },
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/Systems/2/GraphicalConsole",
+                            "Interface": "bmc.kepler.Systems.GraphicalConsole",
+                            "Name": "ExportVideo",
+                            "Params": [
+                                "${ReqBody/VideoType}",
+                                "${Statements/DstPath()}"
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            },
+                            "CallIf": {
+                                "${Statements/GetSystemId()}": 2
                             },
                             "PostTaskProcess": [
                                 {
@@ -519,12 +639,52 @@
             "Interfaces": [
                 {
                     "Type": "DELETE",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Properties": {
+                            "SystemId": {
+                                "Required": false,
+                                "Type": "integer",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            1,
+                                            2
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "GetSystemId": {
+                            "Input": "${ReqBody/SystemId}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 2,
+                                            "To": 2
+                                        },
+                                        {
+                                            "To": 1
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
                     "ProcessingFlow": [
                         {
                             "Type": "Method",
-                            "Path": "/bmc/kepler/Managers/1/GraphicalConsole",
-                            "Interface": "bmc.kepler.Managers.GraphicalConsole",
-                            "Name": "RemoveScreenshot"
+                            "Path": "/bmc/kepler/Systems/${Statements/GetSystemId()}/GraphicalConsole",
+                            "Interface": "bmc.kepler.Systems.GraphicalConsole",
+                            "Name": "RemoveScreenshot",
+                            "Params": [
+                                "${Statements/GetSystemId()}"
+                            ]
                         }
                     ]
                 }

@@ -13,6 +13,8 @@ local utils = require 'mc.utils'
 local log = require 'mc.logging'
 local ENERGY_SAVING_SCENE_PATH <const> = '/bmc/kepler/Chassis/1/EnergySavingScene'
 local ENERGY_SAVING_SCENE_INTERFACE <const> = 'bmc.kepler.Chassis.EnergySavingScene'
+local SESSION_PATH = "/bmc/kepler/SessionService/Sessions"
+local SESSION_INTF = "bmc.kepler.SessionService.Session"
 
 local m = {}
 
@@ -826,6 +828,51 @@ function m.is_power_mode_supported()
     local err = custom_messages.PropertyModificationNotSupported('PowerMode')
     err.RelatedProperties = {'#/PowerMode'}
     error(err)
+end
+
+function m.get_number_of_active_sessions_and_type(system_id)
+    local res = {
+        Count = 0,
+        ActivatedType = cjson.null
+    }
+    local session_type
+    local kvm_session_type
+    local ok, sessions = pcall(mdb.get_sub_objects, bus, SESSION_PATH, SESSION_INTF)
+    if not ok then
+        sessions = {}
+    end
+    for _, session in pairs(sessions) do
+        session_type = string.lower(session.SessionType)
+        if session.SystemId == tonumber(system_id) and string.match(session_type, 'kvm') then
+            kvm_session_type = session_type
+            res.Count = res.Count + 1
+        end
+    end
+    if res.Count == 0 then
+        return res
+    else
+        res.ActivatedType = string.match(kvm_session_type, 'private') and 'Private' or 'Shared'
+        return res
+    end
+end
+
+function m.get_number_of_active_sessions(system_id, activated_id)
+    local session_type
+    local count = 0
+    if activated_id ~= cjson.null and activated_id ~= tonumber(system_id) then
+        return count
+    end
+    local ok, sessions = pcall(mdb.get_sub_objects, bus, SESSION_PATH, SESSION_INTF)
+    if not ok then
+        sessions = {}
+    end
+    for _, session in pairs(sessions) do
+        session_type = string.lower(session.SessionType)
+        if string.match(session_type, 'vnc') then
+            count = count + 1
+        end
+    end
+    return count
 end
 
 return m

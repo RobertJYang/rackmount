@@ -379,6 +379,46 @@
                                                         ]
                                                     }
                                                 ]
+                                            },
+                                            "KVMSettings": {
+                                                "Type": "object",
+                                                "Properties": {
+                                                    "PersistentUSBConnectionEnabled": {
+                                                        "Type": "boolean"
+                                                    },
+                                                    "AutoOSLockEnabled": {
+                                                        "Type": "boolean"
+                                                    },
+                                                    "AutoOSLockType": {
+                                                        "Type": "string",
+                                                        "Validator": [
+                                                            {
+                                                                "Type": "Enum",
+                                                                "Formula": [
+                                                                    "Custom",
+                                                                    "Windows"
+                                                                ]
+                                                            }
+                                                        ]
+                                                    },
+                                                    "AutoOSLockKey": {
+                                                        "Type": "array",
+                                                        "Items": {
+                                                            "Type": "string"
+                                                        }
+                                                    },
+                                                    "DisableKeyboardDuringBiosStartup": {
+                                                        "Type": "boolean"
+                                                    }
+                                                }
+                                            },
+                                            "VncSettings": {
+                                                "Type": "object",
+                                                "Properties": {
+                                                    "DisableKeyboardDuringBiosStartup": {
+                                                        "Type": "boolean"
+                                                    }
+                                                }
                                             }
                                         }
                                     }
@@ -1068,6 +1108,26 @@
                                 "${ReqBody/PowerMode}": "#WITH",
                                 "${Statements/GetPowerModeSupported()}": true
                             }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/GraphicalConsole",
+                            "Interface": "bmc.kepler.Systems.GraphicalConsole",
+                            "Source": {
+                                "PersistentUSBConnectionEnabled": "${ReqBody/Oem/{{OemIdentifier}}/KVMSettings/PersistentUSBConnectionEnabled}",
+                                "AutoOSLockEnabled": "${ReqBody/Oem/{{OemIdentifier}}/KVMSettings/AutoOSLockEnabled}",
+                                "AutoOSLockType": "${ReqBody/Oem/{{OemIdentifier}}/KVMSettings/AutoOSLockType}",
+                                "AutoOSLockKey": "${ReqBody/Oem/{{OemIdentifier}}/KVMSettings/AutoOSLockKey}",
+                                "DisableKeyboardDuringBiosStartup": "${ReqBody/Oem/{{OemIdentifier}}/KVMSettings/DisableKeyboardDuringBiosStartup}"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/VncService",
+                            "Interface": "bmc.kepler.Systems.VncService",
+                            "Source": {
+                                "DisableKeyboardDuringBiosStartup": "${ReqBody/Oem/{{OemIdentifier}}/VncSettings/DisableKeyboardDuringBiosStartup}"
+                            }
                         }
                     ]
                 },
@@ -1333,7 +1393,21 @@
                                 "{{SmsName}}RunningStatus": "${Statements/GetRunningStatus()}",
                                 "{{SmsName}}Driver": "${Statements/GetDriverVersion()}",
                                 "SmsEnabled": true,
-                                "SelOverWritePolicy": "${Statements/GetSelOverWritePolicy()}"
+                                "SelOverWritePolicy": "${Statements/GetSelOverWritePolicy()}",
+                                "KVMSettings": {
+                                    "ActivatedSessionsType": "${Statements/GetMaxSessionNumAndType()/ActivatedType}",
+                                    "PersistentUSBConnectionEnabled": "${ProcessingFlow[53]/Destination/PersistentUSBConnectionEnabled}",
+                                    "AutoOSLockEnabled": "${ProcessingFlow[53]/Destination/AutoOSLockEnabled}",
+                                    "AutoOSLockType": "${ProcessingFlow[53]/Destination/AutoOSLockType}",
+                                    "AutoOSLockKey": "${ProcessingFlow[53]/Destination/AutoOSLockKey}",
+                                    "DisableKeyboardDuringBiosStartup": "${ProcessingFlow[53]/Destination/DisableKeyboardDuringBiosStartup}",
+                                    "NumberOfActiveSessions": "${Statements/GetMaxSessionNumAndType()/Count}"
+                                },
+                                "VncSettings": {
+                                    "MaximumNumberOfSessions": "${ProcessingFlow[55]/Destination/SessionMaxCount}",
+                                    "NumberOfActiveSessions": "${Statements/GetNumOfActiveSessions()}",
+                                    "DisableKeyboardDuringBiosStartup": "${ProcessingFlow[54]/Destination/DisableKeyboardDuringBiosStartup}"
+                                }
                             }
                         },
                         "Actions": {
@@ -2426,6 +2500,31 @@
                                     ]
                                 }
                             ]
+                        },
+                        "GetMaxSessionNumAndType": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.systems.get_number_of_active_sessions_and_type(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "IsMultiSystems": {
+                            "Input": "${ProcessingFlow[56]/Destination/SystemIds}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return #Input >= 2"
+                                }
+                            ]
+                        },
+                        "GetNumOfActiveSessions": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.systems.get_number_of_active_sessions(Uri.systemid, ProcessingFlow[57].Destination.SystemId)"
+                                }
+                            ]
                         }
                     },
                     "ProcessingFlow": [
@@ -2920,6 +3019,54 @@
                             "Destination": {
                                 "IsPowerModeSupported": "IsPowerModeSupported",
                                 "PowerMode": "PowerMode"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/GraphicalConsole",
+                            "Interface": "bmc.kepler.Systems.GraphicalConsole",
+                            "Destination": {
+                                "PersistentUSBConnectionEnabled": "PersistentUSBConnectionEnabled",
+                                "AutoOSLockType": "AutoOSLockType",
+                                "AutoOSLockKey": "AutoOSLockKey",
+                                "DisableKeyboardDuringBiosStartup": "DisableKeyboardDuringBiosStartup",
+                                "AutoOSLockEnabled": "AutoOSLockEnabled"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/VncService",
+                            "Interface": "bmc.kepler.Systems.VncService",
+                            "Destination": {
+                                "DisableKeyboardDuringBiosStartup": "DisableKeyboardDuringBiosStartup"
+                            }
+                        },	
+                        {	
+                            "Type": "Property",	
+                            "Path": "/bmc/kepler/SessionService/VNC",	
+                            "Interface": "bmc.kepler.SessionService",	
+                            "Destination": {
+                                "SessionMaxCount": "SessionMaxCount"
+                            }	
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/SOC/Env",
+                            "Interface": "bmc.kepler.Managers.SOC.Env",
+                            "Destination": {
+                                "SystemIds": "SystemIds"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/1/SOC/Env",
+                            "Interface": "bmc.kepler.Managers.SOC.GraphicDisplay",
+                            "Name": "GetSystemId",
+                            "Destination": {
+                                "SystemId": "SystemId"
+                            },
+                            "CallIf": {
+                                "${Statements/IsMultiSystems()}": true
                             }
                         }
                     ]
