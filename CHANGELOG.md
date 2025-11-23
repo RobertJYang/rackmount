@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.287] 2025-11-23
+双主机场景支持录像截屏
+
 ## [1.90.286] 2025-11-22
 支持Memory/Processor Metric资源清理错误统计方法
 

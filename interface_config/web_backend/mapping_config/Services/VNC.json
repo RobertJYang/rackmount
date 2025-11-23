@@ -8,18 +8,16 @@
                     "RspBody": {
                         "LoginRule": "${ProcessingFlow[6]/Destination/LoginRuleIds}",
                         "LoginRuleInfo": "${Statements/LoginRuleInfo()}",
-                        "MaximumNumberOfSessions": "${ProcessingFlow[2]/Destination/SessionMaxCount}",
                         "PasswordValidityDays": "${Statements/PasswordValidityDays()}",
                         "ActivatedSessionsType": "${Statements/ActivatedSessionsMode()}",
                         "SSLEncryptionEnabled": "${ProcessingFlow[1]/Destination/SSLEncryptionEnabled}",
                         "KeyboardLayout": "${ProcessingFlow[1]/Destination/KeyboardLayout}",
-                        "NumberOfActiveSessions": "${Statements/ActivatedSessionsNum()}",
                         "Port": "${ProcessingFlow[4]/Destination/Port}",
                         "PasswordComplexityCheckEnabled": "${ProcessingFlow[5]/Destination/PasswordComplexityEnable}",
                         "SessionTimeoutMinutes": "${Statements/SessionTimeoutMinutes()}",
                         "Enabled": "${ProcessingFlow[4]/Destination/Enabled}",
-                        "DisableKeyboardDuringBiosStartup": "${ProcessingFlow[1]/Destination/DisableKeyboardDuringBiosStartup}",
-                        "ActivatedSystemId": "${ProcessingFlow[9]/Destination/SystemId}"
+                        "ActivatedSystemId": "${ProcessingFlow[9]/Destination/SystemId}",
+                        "VNCSettings": "${Statements/GetVNCSettings()}"
                     },
                     "Statements": {
                         "SessionTimeoutMinutes": {
@@ -36,15 +34,6 @@
                                 {
                                     "Type": "Expand",
                                     "Formula": "1"
-                                }
-                            ]
-                        },
-                        "ActivatedSessionsNum": {
-                            "Input": "${Statements/GetSessionMembers()}",
-                            "Steps": [
-                                {
-                                    "Type": "Script",
-                                    "Formula": "services/get_vnc_activated_sessions.lua"
                                 }
                             ]
                         },
@@ -92,6 +81,14 @@
                                     "Formula": "return #Input >= 2"
                                 }
                             ]
+                        },
+                        "GetVNCSettings": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.vnc.get_vnc_settings(ProcessingFlow[8].Destination.SystemIds, ProcessingFlow[9].Destination.SystemId)"
+                                }
+                            ]
                         }
                     },
                     "ProcessingFlow": [
@@ -101,8 +98,7 @@
                             "Interface": "bmc.kepler.Managers.VncService",
                             "Destination": {
                                 "SSLEncryptionEnabled": "SSLEncryptionEnabled",
-                                "KeyboardLayout": "KeyboardLayout",
-                                "DisableKeyboardDuringBiosStartup": "DisableKeyboardDuringBiosStartup"
+                                "KeyboardLayout": "KeyboardLayout"
                             }
                         },
                         {
@@ -111,7 +107,6 @@
                             "Interface": "bmc.kepler.SessionService",
                             "Destination": {
                                 "SessionTimeout": "SessionTimeout",
-                                "SessionMaxCount": "SessionMaxCount",
                                 "SessionMode": "SessionMode"
                             }
                         },
@@ -258,6 +253,20 @@
                                         ]
                                     }
                                 ]
+                            },
+                            "VNCSettings": {
+                                "Type": "array",
+                                "Items": {
+                                    "Type": "object",
+                                    "Properties": {
+                                        "SystemId": {
+                                            "Type": "integer"
+                                        },
+                                        "DisableKeyboardDuringBiosStartup": {
+                                            "Type": "boolean"
+                                        }
+                                    }
+                                }
                             }
                         }
                     },
@@ -271,11 +280,20 @@
                             ]
                         },
                         "CheckActivatedSystemId": {
-                            "Input": "${ProcessingFlow[7]/Destination/SystemIds}",
+                            "Input": "${ProcessingFlow[6]/Destination/SystemIds}",
                             "Steps": [
                                 {
                                     "Type": "Script",
                                     "Formula": "if #Input < 2 and ReqBody.ActivatedSystemId then local err = custom_messages.OperationNotSupport() err.RelatedProperties = {'#/ActivatedSystemId'} error(err) elseif #Input >= 2 and ReqBody.ActivatedSystemId then return true else return false end"
+                                }
+                            ]
+                        },
+                        "GetVNCSettings": {
+                            "Input": ["${ReqBody/VNCSettings}", "${ProcessingFlow[6]/Destination/SystemIds}"],
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.vnc.parse_vnc_settings(Input)"
                                 }
                             ]
                         }
@@ -335,21 +353,21 @@
                         },
                         {
                             "Type": "Property",
-                            "Path": "/bmc/kepler/Managers/1/VncService",
-                            "Interface": "bmc.kepler.Managers.VncService",
-                            "Source": {
-                                "DisableKeyboardDuringBiosStartup": "${ReqBody/DisableKeyboardDuringBiosStartup}"
-                            },
-                            "CallIf": {
-                                "${ReqBody/DisableKeyboardDuringBiosStartup}": "#WITH"
-                            }
-                        },
-                        {
-                            "Type": "Property",
                             "Path": "/bmc/kepler/Managers/1/SOC/Env",
                             "Interface": "bmc.kepler.Managers.SOC.Env",
                             "Destination": {
                                 "SystemIds": "SystemIds"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/VncService",
+                            "Interface": "bmc.kepler.Systems.VncService",
+                            "Source": {
+                                "DisableKeyboardDuringBiosStartup": "${Statements/GetVNCSettings()/1/DisableKeyboardDuringBiosStartup}"
+                            },
+                            "CallIf": {
+                                "${Statements/GetVNCSettings()/1}": "#WITH"
                             }
                         },
                         {
@@ -359,6 +377,17 @@
                             "Name": "EnableGraphicDisplay",
                             "CallIf": {
                                 "${Statements/CheckActivatedSystemId()}": true
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/2/VncService",
+                            "Interface": "bmc.kepler.Systems.VncService",
+                            "Source": {
+                                "DisableKeyboardDuringBiosStartup": "${Statements/GetVNCSettings()/2/DisableKeyboardDuringBiosStartup}"
+                            },
+                            "CallIf": {
+                                "${Statements/GetVNCSettings()/2}": "#WITH"
                             }
                         }
                     ]

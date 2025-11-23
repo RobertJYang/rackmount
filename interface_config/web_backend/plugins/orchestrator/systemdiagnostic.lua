@@ -16,17 +16,54 @@ local cjson = require 'cjson'
 
 local m = {}
 
+local TRIGGER_TYPE = {
+    'caterror',
+    'poweroff',
+    'osreset'
+}
+
 local VIDEO_PATH = {
     '/data/share/video/video_caterror.rep',
     '/tmp/poweroff/video_poweroff.rep',
     '/tmp/osreset/video_osreset.rep'
 }
 
+local SYSTEM2_VIDEO_PATH = {
+    '/data/share/video/system2_video_caterror.rep',
+    '/tmp/poweroff/system2_video_poweroff.rep',
+    '/tmp/osreset/system2_video_osreset.rep'
+}
+
+local VIDEO_FILE = {
+    VIDEO_PATH,
+    SYSTEM2_VIDEO_PATH
+}
+
 local SCREENSHOT_PATH = {
-    '/data/share/img/img1.jpeg',
-    '/data/share/img/img2.jpeg',
-    '/data/share/img/img3.jpeg',
-    '/data/share/img/manualscreen.jpeg'
+    Auto = {
+        '/data/share/img/img1.jpeg',
+        '/data/share/img/img2.jpeg',
+        '/data/share/img/img3.jpeg'
+    },
+    Manual = {
+        '/data/share/img/manualscreen.jpeg'
+    }
+}
+
+local SYSTEM2_SCREENSHOT_PATH = {
+    Auto = {
+        '/data/share/img/system2_img1.jpeg',
+        '/data/share/img/system2_img2.jpeg',
+        '/data/share/img/system2_img3.jpeg'
+    },
+    Manual = {
+        '/data/share/img/system2_manualscreen.jpeg'
+    }
+}
+
+local SCREENSHOT_FILE = {
+    SCREENSHOT_PATH,
+    SYSTEM2_SCREENSHOT_PATH
 }
 
 local function get_file_attribute(file_path)
@@ -41,33 +78,58 @@ local function get_file_attribute(file_path)
     return {file_size = file_size, create_time = create_time}
 end
 
-function m.get_video_attributes()
+function m.get_video_attributes(system_ids)
+    if not system_ids or #system_ids == 0 or system_ids == cjson.null then
+        system_ids = {1}
+    end
     local attributes = cjson.json_object_new_array()
-    for i = 1, #VIDEO_PATH do
-        local temp_attr = get_file_attribute(VIDEO_PATH[i])
-        if temp_attr.file_size == 0 then
-            attributes[#attributes + 1] = cjson.null
-        else
-            local video_attribute = cjson.json_object_new_object()
-            video_attribute.VideoSizeByte = temp_attr.file_size
-            video_attribute.CreateTime = temp_attr.create_time
-            attributes[#attributes + 1] = video_attribute
+    for _, system_id in ipairs(system_ids) do
+        if not VIDEO_FILE[system_id] then
+            goto continue
         end
+        for index, file_path in ipairs(VIDEO_FILE[system_id]) do
+            local temp_attr = get_file_attribute(file_path)
+            if temp_attr.file_size == 0 then
+                attributes[#attributes + 1] = cjson.null
+            else
+                local video_attribute = cjson.json_object_new_object()
+                video_attribute.SystemId = system_id
+                video_attribute.TriggerType = TRIGGER_TYPE[index]
+                video_attribute.VideoSizeByte = temp_attr.file_size
+                video_attribute.CreateTime = temp_attr.create_time
+                attributes[#attributes + 1] = video_attribute
+            end
+        end
+        ::continue::
     end
     return attributes
 end
 
-function m.get_screenshot_createtime()
-    local attributes = cjson.json_object_new_object()
-    local temp_attr = {}
-    for i = 1, #SCREENSHOT_PATH do
-        local temp_create_time = get_file_attribute(SCREENSHOT_PATH[i]).create_time
-        temp_attr[#temp_attr + 1] = temp_create_time ~= cjson.null and temp_create_time or ""
+function m.get_screenshot_createtime(system_ids)
+    if not system_ids or #system_ids == 0 or system_ids == cjson.null then
+        system_ids = {1}
     end
-    attributes.Time0 = temp_attr[1]
-    attributes.Time1 = temp_attr[2]
-    attributes.Time2 = temp_attr[3]
-    attributes.Time3 = temp_attr[4]
+    local create_time
+    local attributes = cjson.json_object_new_array()
+    for _, system_id in ipairs(system_ids) do
+        if not SCREENSHOT_FILE[system_id] then
+            goto continue
+        end
+        local screenshot_attribute = cjson.json_object_new_object()
+        screenshot_attribute.SystemId = system_id
+        local temp_create_time = cjson.json_object_new_object()
+        for file_type, file_paths in pairs(SCREENSHOT_FILE[system_id]) do
+            local tmp_array = cjson.json_object_new_array()
+            for _, file_path in ipairs(file_paths) do
+                create_time = get_file_attribute(file_path).create_time
+                tmp_array[#tmp_array+1] = create_time ~= cjson.null and create_time or ""
+            end
+            temp_create_time[file_type] = tmp_array
+        end
+        screenshot_attribute.CreateTime = temp_create_time
+        attributes[#attributes+1] = screenshot_attribute
+        ::continue::
+    end
     return attributes
 end
 
