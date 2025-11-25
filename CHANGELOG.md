@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.289] 2025-11-25
+适配KVM资源树
+
 ## [1.90.288] 2025-11-24
 修复同一uri配置在不同Interfaces下预编译覆盖问题
 
