@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.290] 2025-11-25
+新增上电生效模式
+
 ## [1.90.289] 2025-11-25
 适配KVM资源树
 
