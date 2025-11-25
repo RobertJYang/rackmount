@@ -140,8 +140,9 @@ class AppConan(ConanBase):
                         
     def json_to_lua(self, intf, json_dir, lua_file_path, lua_mapper_file_path, lua_route_tree_path):
         json_files = self.get_sorted_json_files(json_dir)
-        lua_content = "Input.data = {\n"
+        lua_content = "Input.data =\n"
         mapper_content = "Input.data =\n"
+        lua = {}
         mapper = {}
         if intf == "cli":
             route_tree_content = "Input.data =\n"
@@ -155,7 +156,6 @@ class AppConan(ConanBase):
                 uri = resource.get("Uri")
                 if uri is None:
                     continue
-                lua_content += f'    [\"{uri}\"] = {{\n'
                 # redfish接口需要获取uri的IgnoreEtags配置，默认为空列表
                 if intf == "redfish":
                     ignore_etags = resource.get("IgnoreEtags", [])
@@ -163,14 +163,12 @@ class AppConan(ConanBase):
                 for key, value in resource.items():
                     if key in ["Uri", "IgnoreEtags", "Interfaces"]:
                         continue
-                    lua_content += f'        {key} = {self.json_to_lua_table(value, 2)},\n'
-                lua_content += f"        methods = {{\n"
+                    self.set_dict_value([uri], key, value, lua)
                 for interface in resource.get("Interfaces", []):
                     method_type = interface.get("Type")
                     if method_type is None:
                         continue
                     method_type = method_type.lower()
-                    lua_content += f'            {method_type} = {{\n'
                     self.set_dict_value(relative_path_list + [uri], method_type, True, mapper)
                     if intf == "cli":
                         self.set_dict_value(uri.split('/')[1:] + ['#methods'], method_type, True, route_tree)
@@ -179,22 +177,22 @@ class AppConan(ConanBase):
                         lock_down_allow = True
                     if lock_down_allow is not None:
                         lua_str = self.json_to_lua_table(lock_down_allow, 4)
-                        lua_content += f'                LockDownAllow = {lua_str},\n'
+                        self.set_dict_value([uri, 'methods', method_type], 'LockDownAllow', lua_str, lua)
                     rsp_body = interface.get("RspBody")
                     # redfish接口响应体需要保序，转为字符串
                     if rsp_body is not None and intf == 'redfish':
-                        lua_content += f'                RspBody = {self.json_to_lua_table(json.dumps(rsp_body), 4)},\n'
+                        self.set_dict_value([uri, 'methods', method_type], 'RspBody', json.dumps(rsp_body), lua)
                     elif rsp_body is not None:
-                        lua_content += f'                RspBody = {self.json_to_lua_table(rsp_body, 4)},\n'
+                        self.set_dict_value([uri, 'methods', method_type], 'RspBody', rsp_body, lua)
                     req_body = interface.get("ReqBody")
                     if req_body is not None and intf == 'cli':
-                        lua_content += f'                ReqBody = {self.json_to_lua_table(json.dumps(req_body), 4)},\n'
+                        self.set_dict_value([uri, 'methods', method_type], 'ReqBody', json.dumps(req_body), lua)
                     elif req_body is not None:
-                        lua_content += f'                ReqBody = {self.json_to_lua_table(req_body, 4)},\n'
+                        self.set_dict_value([uri, 'methods', method_type], 'ReqBody', req_body, lua)
                     action_rsp_body = interface.get("ActionResponseBody")
                     if action_rsp_body is not None:
                         lua_str = self.json_to_lua_table(json.dumps(action_rsp_body), 4)
-                        lua_content += f'                ActionResponseBody = {lua_str},\n'
+                        self.set_dict_value([uri, 'methods', method_type], 'ActionResponseBody', lua_str, lua)
                     processing_flow = interface.get("ProcessingFlow")
                     if processing_flow is not None:
                         for pf_item in processing_flow:
@@ -204,12 +202,9 @@ class AppConan(ConanBase):
                     for key, value in interface.items():
                         if key in ["Type", "RspBody", "ReqBody", "ActionResponseBody", "LockDownAllow"]:
                             continue
-                        lua_content += f'                {key} = {self.json_to_lua_table(value, 4)},\n'
-                    lua_content += "            },\n"
-                lua_content += "        },\n"
-                lua_content += "    },\n"
-        lua_content += "}\n"
+                        self.set_dict_value([uri, 'methods', method_type], key, value, lua)
         mapper_content += f"{self.json_to_lua_table(mapper, 0)}"
+        lua_content += f"{self.json_to_lua_table(lua, 0)}"
         if intf == 'cli':
             route_tree_content += f"{self.json_to_lua_table(route_tree, 0)}"
             directory = os.path.dirname(lua_route_tree_path)
