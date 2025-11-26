@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.317] 2025-11-30
+新增redfish，web接口获取/设置SSD盘剩余磨损率告警阈值
+
 ## [1.90.316] 2025-11-29
 支持光模块管理，光模块资源新增光模块Lane与网口lane之间的关联关系
 
