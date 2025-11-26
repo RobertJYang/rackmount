@@ -1,5 +1,9 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+
+## [1.90.367] 2025-12-10
+Drive相关资源支持redfish新标准
+
 ## [1.90.366] 2025-12-10
 修复Managers新增schema文件漏加ref链接问题
 
@@ -385,7 +389,7 @@ web接口适配多网口对象
 ## [1.90.240] 2025-10-31
 新增/UI/Rest/TrustedComputing/VirtualMachines接口获取所有虚拟机配置及启动度量信息
 新增/UI/Rest/TrustedComputing/VirtualMachines/:VMId设置单个虚拟机启动度量配置
-新增/UI/Rest/TrustedComputing/TPCM/SetStandardDigest批量设置设置虚拟机启动度量基准值 
+新增/UI/Rest/TrustedComputing/TPCM/SetStandardDigest批量设置设置虚拟机启动度量基准值
 
 ## [1.90.239] - 2025-10-31
 bmc.kepler.Systems.AirCoolingConfig下新增SpeedDeviationThresholdPercent属性
@@ -713,7 +717,7 @@ mib文件集合资源的主键添加取值范围
 为多网口需求配适redfish接口
 
 ## [1.90.131] 2025-09-08
-修正对外接口版本号，顺序异常的问题 
+修正对外接口版本号，顺序异常的问题
 
 ## [1.90.130] 2025-09-08
 电源过温告警事件描述修改
@@ -851,7 +855,7 @@ MemPatrolScrubAlarmEnabled属性开关适配PrivilegeMap信息
 snmp 新增告警
 
 ## [1.90.87] 2025-08-28
-新增TPSU系列告警描述 
+新增TPSU系列告警描述
 
 ## [1.90.86] 2025-08-28
 NPU信息查询接口匹配规则适配多型号NPU 可靠性增强
@@ -866,7 +870,7 @@ NPU信息查询接口匹配规则适配多型号NPU
 电源砖功耗不计入总功耗
 
 ## [1.90.82] 2025-08-26
-新增电容告警描述 
+新增电容告警描述
 
 ## [1.90.81] 2025-08-25
 新增 bios falsh导出web接口
