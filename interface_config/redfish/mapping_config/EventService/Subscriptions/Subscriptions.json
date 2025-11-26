@@ -234,13 +234,7 @@
                                             ]
                                         }
                                     ]
-                                },
-                                "Validator": [
-                                    {
-                                        "Type": "Script",
-                                        "Formula": "if Input ~= nil and ReqBody.Protocol == 'Redfish' then local err = base_messages.PropertyUnknown('Serverities') err.RelatedProperties = {'#/Serverities'} error(err) end return true"
-                                    }
-                                ]
+                                }
                             },
                             "SNMP": {
                                 "Type": "object",
@@ -552,7 +546,8 @@
                                 "${Statements/GetSendHeartbeat()}",
                                 "${Statements/GetHeartbeatIntervalMinutes()}",
                                 "${Statements/GetMetricReportDefinitions()}",
-                                "${Statements/GetDeliveryRetryPolicy()}"
+                                "${Statements/GetDeliveryRetryPolicy()}",
+                                "${ReqBody/Severities}"
                             ],
                             "Steps": [
                                 {
@@ -1228,6 +1223,7 @@
                             "State": "${ProcessingFlow[1]/Destination/State}"
                         },
                         "DeliveryRetryPolicy": "${ProcessingFlow[1]/Destination/DeliveryRetryPolicy}",
+                        "Severities": "${Statements/GetSeverities()}",
                         "SubscriptionType": "RedfishEvent",
                         "Actions": {
                             "#EventDestination.ResumeSubscription": {
@@ -1287,6 +1283,15 @@
                                     "Formula": "local cnt = 0 for _ in pairs(Input) do cnt = cnt + 1 end return cnt"
                                 }
                             ]
+                        },
+                        "GetSeverities": {
+                            "Input": "${ProcessingFlow[1]/Destination/Severities}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if Input == nil then return {'OK', 'Warning', 'Critical'} else return Input end"
+                                }
+                            ]
                         }
                     },
                     "ProcessingFlow": [
@@ -1305,7 +1310,8 @@
                                 "HeartbeatIntervalMinutes": "HeartbeatIntervalMinutes",
                                 "MetricReportDefinitions": "MetricReportDefinitions",
                                 "State": "State",
-                                "DeliveryRetryPolicy": "DeliveryRetryPolicy"
+                                "DeliveryRetryPolicy": "DeliveryRetryPolicy",
+                                "Severities": "Severities"
                             }
                         }
                     ]

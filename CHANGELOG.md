@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.297] 2025-11-27
+支持redfish按照事件级别上报
+
 ## [1.90.296] 2025-11-27
 双主机bios支持webui接口
 
