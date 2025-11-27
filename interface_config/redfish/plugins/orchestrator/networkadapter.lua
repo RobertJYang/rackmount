@@ -230,4 +230,40 @@ function m.get_adapter_ids_from_ib_port_paths(port_paths)
     return ids
 end
 
+function m.get_dirty_test_results(input)
+    local results = cjson.json_object_new_array()
+    for _, v in ipairs(input) do
+        local result = cjson.json_object_new_object()
+        result.DetectorId = v.Detection[1].Value
+        result.DetectionStatus = v.Detection[2].Value
+        result.Result = cjson.json_object_new_object()
+        result.Result.ContaminationDetected = v.Detection[3].Value
+        result.Result.ContaminationDistance = tonumber(v.Detection[4].Value)
+        results[#results + 1] = result
+    end
+    return results
+end
+
+function m.get_dirty_test_init_params(input)
+    local params = {}
+    for i, v in pairs(input) do
+        params[i] = {}
+        params[i][1] = v['DetectorId'] or ''
+        params[i][2] = v['DurationSeconds'] or 60
+    end
+    return params
+end
+
+function m.get_dirty_test_start_params(input)
+    local params = {}
+    local struct, k_v
+    for _, v in ipairs(input) do
+        struct = {Detectors = {}}
+        k_v = {Key = 'DetectorId', Value = v or ''}
+        struct.Detectors[#struct.Detectors + 1] = k_v
+        params[#params + 1] = struct
+    end
+    return params
+end
+
 return m
