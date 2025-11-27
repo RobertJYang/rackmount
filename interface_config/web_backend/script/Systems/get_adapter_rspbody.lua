@@ -16,6 +16,7 @@ rspbody.ChipManufacturer = ProcessingFlow[3].Destination.ChipManufacturer
 rspbody.PortProperties = cjson.json_object_new_array()
 rspbody.PortProperties = Input[5]
 rspbody.SerialNumber = Input[8]
+rspbody.TransceiverUrls = Input[12]
 local chip_model = ProcessingFlow[3].Destination.ChipModel
 if ProcessingFlow[3].Destination.ChipModel ~= 'NPU' then
     rspbody.PCBVersion = Input[1]
