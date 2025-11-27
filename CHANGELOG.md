@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.294] 2025-11-27
+支持查询和设置redfish任务自动超时时间
+
 ## [1.90.293] 2025-11-27
 支持部件满足Redfish规范-内存部分
 
