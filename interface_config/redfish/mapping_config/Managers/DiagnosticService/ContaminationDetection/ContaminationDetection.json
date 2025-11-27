@@ -1,0 +1,698 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/DiagnosticService/ContaminationDetection", 
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    },
+                    "RspBody": {
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/DiagnosticService/ContaminationDetection",
+                        "@odata.type": "#HwContaminationDetection.HwContaminationDetection",
+                        "@odata.context": "/redfish/v1/$metadata#HwContaminationDetection.HwContaminationDetection",
+                        "Id": "ContaminationDetection",
+                        "Name": "Contamination Detection",
+                        "Detectors": {
+                            "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/DiagnosticService/ContaminationDetection/Detectors"
+                        },
+                        "Actions": {
+                            "#ContaminationDetection.GetResult": {
+                                "target": "/redfish/v1/Managers/${Uri/managerid}/DiagnosticService/ContaminationDetection/Actions/ContaminationDetection.GetResult",
+                                "@Redfish.ActionInfo": "/redfish/v1/Managers/${Uri/managerid}/DiagnosticService/ContaminationDetection/GetResultActionInfo"
+                            },
+                            "#ContaminationDetection.Initiate": {
+                                "target": "/redfish/v1/Managers/${Uri/managerid}/DiagnosticService/ContaminationDetection/Actions/ContaminationDetection.Initiate",
+                                "@Redfish.ActionInfo": "/redfish/v1/Managers/${Uri/managerid}/DiagnosticService/ContaminationDetection/InitiateActionInfo"
+                            },
+                            "#ContaminationDetection.Start": {
+                                "target": "/redfish/v1/Managers/${Uri/managerid}/DiagnosticService/ContaminationDetection/Actions/ContaminationDetection.Start",
+                                "@Redfish.ActionInfo": "/redfish/v1/Managers/${Uri/managerid}/DiagnosticService/ContaminationDetection/StartActionInfo"
+                            },
+                            "#ContaminationDetection.Shutdown": {
+                                "target": "/redfish/v1/Managers/${Uri/managerid}/DiagnosticService/ContaminationDetection/Actions/ContaminationDetection.Shutdown",
+                                "@Redfish.ActionInfo": "/redfish/v1/Managers/${Uri/managerid}/DiagnosticService/ContaminationDetection/ShutdownActionInfo"
+                            }
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/DiagnosticService/ContaminationDetection/Detectors", 
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/DiagnosticService/ContaminationDetection/Detectors",
+                        "@odata.type": "#HwContaminationDetectorCollection.HwContaminationDetectorCollection",
+                        "@odata.context": "/redfish/v1/$metadata#HwContaminationDetectorCollection.HwContaminationDetectorCollection",
+                        "Id": "Detectors",
+                        "Name": "Contamination Detectors Collection",
+                        "Members@odata.count": "${Statements/GetDetectorsNum()}", 
+                        "Members": "${Statements/GetDetectors()}"
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        },
+                        "GetDetectors": {
+                            "Input": "${ProcessingFlow[1]/Destination/Members}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/Expand/DiagnosticService/Dirty"
+                                },
+                                {
+                                    "Type": "Expand",
+                                    "Formula": 1
+                                },
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local res = {} for i in pairs(Input) do if Input[i].Presence == 1 and Input[i].ContaminationDetectionSupported == true then res[#res + 1] = Input[i].SerialNumber end end return res"
+                                },
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/redfish/v1/Managers/${Uri/managerid}/DiagnosticService/ContaminationDetection/Detectors/"
+                                },
+                                {
+                                    "Type": "L-Pair",
+                                    "Formula": "@odata.id"
+                                }
+                            ]
+                        },
+                        "GetDetectorsNum": {
+                            "Input": "${Statements/GetDetectors()}",
+                            "Steps": [
+                                {
+                                    "Type": "Count"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/NetworkAdapters",
+                            "Interface": "bmc.kepler.Systems.OpticalModule",
+                            "Params": [
+                                4
+                            ],
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/DiagnosticService/ContaminationDetection/Detectors/:sn", 
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/DiagnosticService/ContaminationDetection/Detectors/${Uri/sn}",
+                        "@odata.type": "#HwContaminationDetector.v1_0_0.HwContaminationDetector",
+                        "@odata.context": "/redfish/v1/$metadata#HwContaminationDetector.HwContaminationDetector",
+                        "Id": "${Uri/sn}",
+                        "Name": "Contamination Detector",
+                        "Links": "${Statements/GetOpticalModules()}"
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        },
+                        "GetOpticalModules": {
+                            "Input": "${ProcessingFlow[1]/Destination/Members}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/Expand/DiagnosticService/Dirty"
+                                },
+                                {
+                                    "Type": "Expand",
+                                    "Formula": 1
+                                },
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local res = {} for i in pairs(Input) do if Input[i].Presence == 1 and Input[i].SerialNumber == Uri.sn and Input[i].ContaminationDetectionSupported == true then res[#res + 1] = Input[i].OpticalId end end return res"
+                                },
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/redfish/v1/Chassis/1/Transceivers/"
+                                },
+                                {
+                                    "Type": "L-Pair",
+                                    "Formula": "@odata.id"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/NetworkAdapters",
+                            "Interface": "bmc.kepler.Systems.OpticalModule",
+                            "Params": [
+                                4
+                            ],
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/DiagnosticService/ContaminationDetection/Actions/ContaminationDetection.GetResult",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required":true,
+                        "Properties": {
+                            "Detectors": {
+                                "Type": "array",
+                                "Items": {
+                                    "Type": "string"
+                                },
+                                "uniqueItems": true,
+                                "maxItems": 8
+                            }
+                        }
+                    },
+                    "RspBody": {
+                       "@odata.type": "#Message.v1_0_0.Message",
+                        "MessageId": "Base.1.0.Success",
+                        "RelatedProperties": [],
+                        "Message": "Successfully Completed Request",
+                        "MessageArgs": [],
+                        "Severity": "OK",
+                        "Resolution": "None",
+                        "Oem": {
+                            "{{OemIdentifier}}": {
+                                "Detections": "${Statements/GetResults()}"
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        },
+                        "GetResults":{
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.networkadapter.get_dirty_test_results(ProcessingFlow[1].Destination.Detections)"
+                                }
+                            ]                            
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/DiagnosticService/ContaminationDetection",
+                            "Interface": "bmc.kepler.Managers.DiagnosticService.ContaminationDetection",
+                            "Name": "GetResults",
+                            "Params": [
+                                "${ReqBody/Detectors}"
+                            ],
+                            "Destination": {
+                                "Detections": "Detections"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/DiagnosticService/ContaminationDetection/GetResultActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/DiagnosticService/ContaminationDetection/GetResultActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "GetResultActionInfo",
+                        "Name": "Get Result Action Info",
+                        "Parameters": [
+                            {
+                                "Name": "Detectors",
+                                "Required": true,
+                                "DataType": "array"
+                            }
+                        ],
+                        "Oem": {}
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/DiagnosticService/ContaminationDetection/Actions/ContaminationDetection.Initiate",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required":true,
+                        "Properties": {
+                            "Configuration": {
+                                "Type": "array",
+                                "Items": {
+                                    "Type": "object",
+                                    "Required": true,
+                                    "Properties": {
+                                        "DetectorId": {
+                                            "Type": "string",
+                                            "Required": true
+                                        },
+                                        "DurationSeconds": {
+                                            "Type": "integer",
+                                            "Required": true,
+                                            "Validator": [
+                                                {
+                                                    "Type": "Range",
+                                                    "Formula": [
+                                                        60,
+                                                        900
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    }
+                                },
+                                "uniqueItems": true,
+                                "maxItems": 8
+                            }
+                        }
+                    },
+                    "RspBody": {
+                       "@odata.type": "#Message.v1_0_0.Message",
+                        "MessageId": "Base.1.0.Success",
+                        "RelatedProperties": [],
+                        "Message": "Successfully Completed Request",
+                        "MessageArgs": [],
+                        "Severity": "OK",
+                        "Resolution": "None",
+                        "Oem": {
+                            "{{OemIdentifier}}": {
+                                "OperationResults": "${ProcessingFlow[1]/Destination/OperationResults}"
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        },
+                        "GetInitParams": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.networkadapter.get_dirty_test_init_params(ReqBody.Configuration)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/DiagnosticService/ContaminationDetection",
+                            "Interface": "bmc.kepler.Managers.DiagnosticService.ContaminationDetection",
+                            "Name": "Initiate",
+                            "Params": [
+                                "${Statements/GetInitParams()}"
+                            ],
+                            "Destination": {
+                                "OperationResults": "OperationResults"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/DiagnosticService/ContaminationDetection/InitiateActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/DiagnosticService/ContaminationDetection/GetResultActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "InitiateActionInfo",
+                        "Name": "Initiate Action Info",
+                        "Parameters": [
+                            {
+                                "Name": "Configuration",
+                                "Required": true,
+                                "DataType": "ObjectArray"
+                            }
+                        ],
+                        "Oem": {}
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/DiagnosticService/ContaminationDetection/Actions/ContaminationDetection.Start",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "Detectors": {
+                                "Type": "array",
+                                "Items": {
+                                    "Type": "string"
+                                },
+                                "uniqueItems": true,
+                                "maxItems": 8
+                            }
+                        },
+                        "additionalProperties": false
+                    },
+                    "RspBody": {
+                       "@odata.type": "#Message.v1_0_0.Message",
+                        "MessageId": "Base.1.0.Success",
+                        "RelatedProperties": [],
+                        "Message": "Successfully Completed Request",
+                        "MessageArgs": [],
+                        "Severity": "OK",
+                        "Resolution": "None",
+                        "Oem": {
+                            "{{OemIdentifier}}": {
+                                "OperationResults": "${ProcessingFlow[1]/Destination/OperationResults}"
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        },
+                        "GetStartParams": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.networkadapter.get_dirty_test_start_params(ReqBody.Detectors)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/DiagnosticService/ContaminationDetection",
+                            "Interface": "bmc.kepler.Managers.DiagnosticService.ContaminationDetection",
+                            "Name": "Start",
+                            "Params": [
+                                "${Statements/GetStartParams()}"
+                            ],
+                            "Destination": {
+                                "OperationResults": "OperationResults"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/DiagnosticService/ContaminationDetection/StartActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/DiagnosticService/ContaminationDetection/StartActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "StartActionInfo",
+                        "Name": "Start Action Info",
+                        "Parameters": [
+                            {
+                                "Name": "Detectors",
+                                "Required": true,
+                                "DataType": "array"
+                            }
+                        ],
+                        "Oem": {}
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/DiagnosticService/ContaminationDetection/Actions/ContaminationDetection.Shutdown",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required":true,
+                        "Properties": {
+                            "Detectors": {
+                                "Type": "array",
+                                "Items": {
+                                    "Type": "string"
+                                },
+                                "uniqueItems": true,
+                                "maxItems": 8
+                            }
+                        }
+                    },
+                    "RspBody": {
+                       "@odata.type": "#Message.v1_0_0.Message",
+                        "MessageId": "Base.1.0.Success",
+                        "RelatedProperties": [],
+                        "Message": "Successfully Completed Request",
+                        "MessageArgs": [],
+                        "Severity": "OK",
+                        "Resolution": "None",
+                        "Oem": {
+                            "{{OemIdentifier}}": {
+                                "OperationResults": "${ProcessingFlow[1]/Destination/OperationResults}"
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/DiagnosticService/ContaminationDetection",
+                            "Interface": "bmc.kepler.Managers.DiagnosticService.ContaminationDetection",
+                            "Name": "Shutdown",
+                            "Params": [
+                                "${ReqBody/Detectors}"
+                            ],
+                            "Destination": {
+                                "OperationResults": "OperationResults"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/DiagnosticService/ContaminationDetection/ShutdownActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/DiagnosticService/ContaminationDetection/ShutdownActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "ShutdownActionInfo",
+                        "Name": "Shutdown Action Info",
+                        "Parameters": [
+                            {
+                                "Name": "Detectors",
+                                "Required": true,
+                                "DataType": "array"
+                            }
+                        ],
+                        "Oem": {}
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/Expand/DiagnosticService/Dirty/bmc/kepler/Systems/:systemid/NetworkAdapters/:networkadapterid/Ports/:portid/OpticalModule",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "OpticalId": "${Statements/GetOpticalId()}",
+                        "Presence": "${ProcessingFlow[3]/Destination/Presence}",
+                        "SerialNumber": "${ProcessingFlow[3]/Destination/SerialNumber}",
+                        "ContaminationDetectionSupported": "${ProcessingFlow[4]/Destination/ContaminationDetectionSupported}"
+                    },
+                    "Statements": {
+                        "GetOpticalId": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return string.format('OpticalModule_%sPort%d', ProcessingFlow[1].Destination.NodeId, ProcessingFlow[2].Destination.PortID + 1)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/NetworkAdapters/${Uri/networkadapterid}",
+                            "Interface": "bmc.kepler.Systems.NetworkAdapter",
+                            "Destination": {
+                                "NodeId": "NodeId",
+                                "Position": "Position",
+                                "Model": "Model"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/NetworkAdapters/${Uri/networkadapterid}/Ports/${Uri/portid}",
+                            "Interface": "bmc.kepler.Systems.NetworkPort",
+                            "Destination": {
+                                "PortID": "PortID"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/NetworkAdapters/${Uri/networkadapterid}/Ports/${Uri/portid}/OpticalModule",
+                            "Interface": "bmc.kepler.Systems.OpticalModule",
+                            "Destination": {
+                                "Presence": "Presence",
+                                "SerialNumber": "SerialNumber"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/NetworkAdapters/${Uri/networkadapterid}/Ports/${Uri/portid}/OpticalModule",
+                            "Interface": "bmc.kepler.Systems.OpticalModule.Diagnose",
+                            "Destination": {
+                                "ContaminationDetectionSupported": "ContaminationDetectionSupported"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

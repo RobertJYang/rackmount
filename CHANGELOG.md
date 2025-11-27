@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.295] 2025-11-27
+新增光模块脏污检测redfish接口
+
 ## [1.90.294] 2025-11-27
 支持查询和设置redfish任务自动超时时间
 
