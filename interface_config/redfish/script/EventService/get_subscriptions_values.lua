@@ -17,5 +17,8 @@ ret['SendHeartbeat'] = Input[8] and 'true' or 'false'
 ret['HeartbeatIntervalMinutes'] = tostring(Input[9])
 ret['MetricReportDefinitions'] = Input[10] and cjson.json_object_ordered_encode(Input[10])
 ret['DeliveryRetryPolicy'] = Input[11]
+if Input[12] ~= nil and Input[12] ~= null then
+    ret['Severities'] = Input[12] and cjson.json_object_ordered_encode(Input[12])
+end
 
 return ret
