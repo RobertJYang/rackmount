@@ -55,12 +55,6 @@ local function get_number_of_active_sessions_and_type(system_id)
     return count, activated_type
 end
 
----是否显示Java KVM入口
----@return boolean
-function m.check_jar_file_exist()
-    return vos.get_file_accessible(JAR_FILE_PATH)
-end
-
 function m.get_graphical_console(system_ids)
     local res = cjson.json_object_new_array()
     if not system_ids or system_ids == cjson.null or #system_ids == 0 then

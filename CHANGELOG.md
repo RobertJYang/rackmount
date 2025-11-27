@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.343] 2025-12-05
+使用代理方法替换原有校验
+
 ## [1.90.342] 2025-12-5
 修复/redfish/v1/Chassis/:chassisid/Boards/:id接口返回网卡的DeviceType为nil的问题
 
