@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.293] 2025-11-27
+支持部件满足Redfish规范-内存部分
+
 ## [1.90.292] 2025-11-27
 cli接口新增设置Host Administrator权限开关
 
