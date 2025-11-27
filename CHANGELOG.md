@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.291] 2025-11-26
+DPU告警源获取与配置
+
 ## [1.90.290] 2025-11-25
 新增上电生效模式
 
