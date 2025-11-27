@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.298] 2025-11-27
+修复ipmi命令提示缺少双引号的问题
+
 ## [1.90.297] 2025-11-27
 支持redfish按照事件级别上报
 
