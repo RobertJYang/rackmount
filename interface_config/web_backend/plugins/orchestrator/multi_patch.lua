@@ -88,7 +88,7 @@ local function get_mac_patched_ethgroup_object(sub_path, mac_id)
     local netinterface_object = get_netinterface_object(sub_path, ETH_GROUP_INTERFACE)
     if netinterface_object ~= nil and netinterface_object.OutType == 2 then
         local net_mac = netinterface_object.Mac
-        if net_mac == mac_id then
+        if string.lower(net_mac) == string.lower(mac_id) then
             return netinterface_object
         end
     end
@@ -102,7 +102,7 @@ local function get_mac_patched_eth_object(mac_id)
     if netinterface_object ~= nil then
         local net_mac = netinterface_object.Mac
         log:notice("[multi_patch] netmac = %s, macid = %s", net_mac, mac_id)
-        if net_mac == mac_id then
+        if string.lower(net_mac) == string.lower(mac_id) then
             return netinterface_object
         end
     end

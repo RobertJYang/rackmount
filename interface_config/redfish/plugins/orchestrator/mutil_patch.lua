@@ -65,7 +65,7 @@ local function get_mac_patched_eth_object(mdb, bus, mdb_path, interface_name, ma
 
     if netinterface_object ~= nil then
         local net_mac = netinterface_object.Mac
-        if net_mac == mac_id then
+        if string.lower(net_mac) == string.lower(mac_id) then
             return netinterface_object
         end
     end
@@ -98,7 +98,7 @@ local function get_mac_patched_ethgroup_object(mdb, bus, mdb_path, interface_nam
 
     if netinterface_object ~= nil and netinterface_object.OutType == 2 then
         local net_mac = netinterface_object.Mac
-        if net_mac == mac_id then
+        if string.lower(net_mac) == string.lower(mac_id) then
             return netinterface_object
         end
     end
