@@ -488,6 +488,7 @@
                             "SubsystemVendorId": "${Statements/SubsystemVendorId()}",
                             "SubsystemId": "${Statements/SubsystemId()}",
                             "AssociatedResource": "${Statements/AssociatedResource()}",
+                            "AssociatedResources": "${Statements/GetAssociatedResources()}",
                             "LinkSpeed": "${ProcessingFlow[1]/Destination/LinkSpeed}",
                             "LinkWidth": "${ProcessingFlow[1]/Destination/LinkWidth}",
                             "LinkWidthAbility": "${ProcessingFlow[1]/Destination/LinkWidthAbility}",
@@ -520,7 +521,9 @@
                         "Manufacturer": "${ProcessingFlow[1]/Destination/Manufacturer}",
                         "ComponentUniqueID": "${ProcessingFlow[2]/Destination/UID}",
                         "RootBDF": "${Statements/RootBDF()}",
-                        "DeviceBDF": "${Statements/DeviceBDF()}"
+                        "DeviceBDF": "${Statements/DeviceBDF()}",
+                        "RootBDFs": "${Statements/RootBDFs()}",
+                        "DevBDFs": "${Statements/DeviceBDFs()}"
                     },
                     "Statements": {
                         "ExtendCardInfo": {
@@ -783,6 +786,42 @@
                                     "Formula": "return string.format('%04x:%02x:%02x.%01x', ProcessingFlow[6].Destination.Segment, ProcessingFlow[6].Destination.DevBus, ProcessingFlow[6].Destination.DevDevice, ProcessingFlow[6].Destination.DevFunction)"
                                 }
                             ]
+                        },
+                        "RootBDFs": {
+                            "Input": "${Statements/RootBDF()}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.pcie_device.get_multi_bdfs(ProcessingFlow[5].Destination.Path, Input)"
+                                }
+                            ]
+                        },
+                        "DeviceBDFs": {
+                            "Input": "${Statements/DeviceBDF()}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.pcie_device.get_multi_rootbdfs(ProcessingFlow[5].Destination.Path, Input)"
+                                }
+                            ]
+                        },
+                        "GetSystemId": {
+                            "Input": "${ProcessingFlow[5]/Destination/Path}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return tonumber(Input:match('/bmc/kepler/Systems/(%d+)/'))"
+                                }
+                            ]
+                        },
+                        "GetAssociatedResources": {
+                            "Input": "{${Statements/GetSystemId()}, ${Statements/AssociatedResource()}}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.cpu.get_multi_associate_resource_by_socket_and_sys_pcie_device(Input[1], ProcessingFlow[5].Destination.Path, ProcessingFlow[7].Destination.CpuList, Input[2])"
+                                }
+                            ]
                         }
                     },
                     "ProcessingFlow": [
@@ -908,6 +947,7 @@
                             "SubsystemVendorId": "${Statements/SubsystemVendorId()}",
                             "SubsystemId": "${Statements/SubsystemId()}",
                             "AssociatedResource": "${Statements/AssociatedResource()}",
+                            "AssociatedResources": "${Statements/GetAssociatedResources()}",
                             "LinkSpeed": "${ProcessingFlow[1]/Destination/LinkSpeed}",
                             "LinkWidth": "${ProcessingFlow[1]/Destination/LinkWidth}",
                             "LinkWidthAbility": "${ProcessingFlow[1]/Destination/LinkWidthAbility}",
@@ -925,7 +965,9 @@
                         "McuFirmwareVersion": "${Statements/McuFirmwareVersion()}",
                         "Power": "${Statements/Power()}",
                         "RootBDF": "${Statements/RootBDF()}",
-                        "DeviceBDF": "${Statements/DeviceBDF()}"
+                        "RootBDFs": "${Statements/RootBDFs()}",
+                        "DeviceBDF": "${Statements/DeviceBDF()}",
+                        "DevBDFs": "${Statements/DeviceBDFs()}"
                     },
                     "Statements": {
                         "McuFirmwareVersion": {
@@ -1086,11 +1128,47 @@
                                 }
                             ]
                         },
+                        "RootBDFs": {
+                            "Input": "${Statements/RootBDF()}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.pcie_device.get_multi_bdfs(ProcessingFlow[3].Destination.Path, Input)"
+                                }
+                            ]
+                        },
                         "DeviceBDF": {
                             "Steps": [
                                 {
                                     "Type": "Script",
                                     "Formula": "return string.format('%04x:%02x:%02x.%01x', ProcessingFlow[4].Destination.Segment, ProcessingFlow[4].Destination.DevBus, ProcessingFlow[4].Destination.DevDevice, ProcessingFlow[4].Destination.DevFunction)"
+                                }
+                            ]
+                        },
+                        "DeviceBDFs": {
+                            "Input": "${Statements/DeviceBDF()}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.pcie_device.get_multi_rootbdfs(ProcessingFlow[3].Destination.Path, Input)"
+                                }
+                            ]
+                        },
+                        "GetSystemId": {
+                            "Input": "${ProcessingFlow[3]/Destination/Path}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return tonumber(Input:match('/bmc/kepler/Systems/(%d+)/'))"
+                                }
+                            ]
+                        },
+                        "GetAssociatedResources": {
+                            "Input": "{${Statements/GetSystemId()}, ${Statements/AssociatedResource()}}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.cpu.get_multi_associate_resource_by_socket_and_sys_pcie_device(Input[1], ProcessingFlow[3].Destination.Path, ProcessingFlow[5].Destination.CpuList, Input[2])"
                                 }
                             ]
                         }
@@ -1418,10 +1496,13 @@
                             "DeviceId": "${Statements/DeviceId()}",
                             "SubsystemVendorId": "${Statements/SubsystemVendorId()}",
                             "SubsystemId": "${Statements/SubsystemId()}",
-                            "AssociatedResource": "${Statements/AssociatedResource()}"
+                            "AssociatedResource": "${Statements/AssociatedResource()}",
+                            "AssociatedResources": "${Statements/GetAssociatedResources()}"
                         },
                         "RootBDF": "${Statements/RootBDF()}",
-                        "DeviceBDF": "${Statements/DeviceBDF()}"
+                        "RootBDFs": "${Statements/RootBDFs()}",
+                        "DeviceBDF": "${Statements/DeviceBDF()}",
+                        "DevBDFs": "${Statements/DeviceBDFs()}"
                     },
                     "Statements": {
                         "SubsystemId": {
@@ -1481,11 +1562,47 @@
                                 }
                             ]
                         },
+                        "RootBDFs": {
+                            "Input": "${Statements/RootBDF()}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.pcie_device.get_multi_bdfs(ProcessingFlow[2].Destination.Path, Input)"
+                                }
+                            ]
+                        },
                         "DeviceBDF": {
                             "Steps": [
                                 {
                                     "Type": "Script",
                                     "Formula": "return string.format('%04x:%02x:%02x.%01x', ProcessingFlow[3].Destination.Segment, ProcessingFlow[3].Destination.DevBus, ProcessingFlow[3].Destination.DevDevice, ProcessingFlow[3].Destination.DevFunction)"
+                                }
+                            ]
+                        },
+                        "DeviceBDFs": {
+                            "Input": "${Statements/DeviceBDF()}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.pcie_device.get_multi_rootbdfs(ProcessingFlow[2].Destination.Path, Input)"
+                                }
+                            ]
+                        },
+                        "GetSystemId": {
+                            "Input": "${ProcessingFlow[2]/Destination/Path}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return tonumber(Input:match('/bmc/kepler/Systems/(%d+)/'))"
+                                }
+                            ]
+                        },
+                        "GetAssociatedResources": {
+                            "Input": "{${Statements/GetSystemId()}, ${Statements/AssociatedResource()}}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.cpu.get_multi_associate_resource_by_socket_and_sys_pcie_device(Input[1], ProcessingFlow[2].Destination.Path, ProcessingFlow[4].Destination.CpuList, Input[2])"
                                 }
                             ]
                         }

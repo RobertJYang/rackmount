@@ -95,4 +95,35 @@ function m.is_valid_dpu_card(slot_id)
     return true
 end
 
+-- bdf用于兼容老实现，保证至少有旧的内容
+function m.get_multi_bdfs(device_path, bdf)
+    local sub_objects = mdb.get_sub_objects(bus, device_path .. '/PCIeFunctions/', 'bmc.kepler.Systems.PCIeDevice.PCIeFunction')
+    local bdfs = {}
+
+    for _, v in pairs(sub_objects) do
+        bdfs[#bdfs + 1] = string.format("%04x:%02x:%02x.%x",
+                    v.SegmentNumber, v.BusNumber, v.DeviceNumber, v.FunctionNumber)
+    end
+    if #bdfs == 0 then
+        bdfs[1] = bdf
+    end
+
+    return bdfs
+end
+
+function m.get_multi_rootbdfs(device_path, rootbdf)
+    local sub_objects = mdb.get_sub_objects(bus, device_path .. '/PCIeFunctions/', 'bmc.kepler.Systems.PCIeDevice.PCIeFunction')
+    local rootbdfs = {}
+
+    for _, v in pairs(sub_objects) do
+        rootbdfs[#rootbdfs + 1] = string.format("%04x:%02x:%02x.%x",
+                    v.SegmentNumber, v.RootBusNumber, v.RootDeviceNumber, v.RootFunctionNumber)
+    end
+    if #rootbdfs == 0 then
+        rootbdfs[1] = rootbdf
+    end
+
+    return rootbdfs
+end
+
 return m

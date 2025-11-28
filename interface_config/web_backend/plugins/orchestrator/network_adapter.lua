@@ -81,4 +81,45 @@ function m.get_portid(paths, portnum)
     end
 end
 
+function m.get_multi_bdfs(objectid, pcie_paths, businfo)
+    local pos = objectid[4]
+    local bdfs = {}
+
+    for _, v in ipairs(pcie_paths) do
+        if pos == mdb.get_object(bus, v, 'bmc.kepler.Object.Properties').ObjectIdentifier[4] then
+            local sub_objects = mdb.get_sub_objects(bus, v .. '/PCIeFunctions/',
+                'bmc.kepler.Systems.PCIeDevice.PCIeFunction')
+            for _, obj in pairs(sub_objects) do
+                bdfs[#bdfs + 1] = string.format("%04x:%02x:%02x.%x",
+                    obj.SegmentNumber, obj.RootBusNumber, obj.RootDeviceNumber, obj.RootFunctionNumber)
+            end
+            if #bdfs == 0 then
+                bdfs[1] = businfo
+            end
+            return bdfs
+        end
+    end
+    bdfs[1] = businfo
+    return bdfs
+end
+
+function m.get_pcie_socket_ids(objectid, pcie_paths)
+    local pos = objectid[4]
+    local socket_ids = {}
+
+    for _, v in ipairs(pcie_paths) do
+        if pos == mdb.get_object(bus, v, 'bmc.kepler.Object.Properties').ObjectIdentifier[4] then
+            local sub_objects = mdb.get_sub_objects(bus, v .. '/PCIeFunctions/',
+                'bmc.kepler.Systems.PCIeDevice.PCIeFunction')
+            for _, obj in pairs(sub_objects) do
+                -- 以下代码可以保证两个功能为同一个CPU时不会被加载第二次，同时避免因为键为0导致无法遍历
+                socket_ids[obj.RelatedProcessorId + 1] = obj.RelatedProcessorId
+            end
+            return socket_ids
+        end
+    end
+
+    return {}
+end
+
 return m
