@@ -176,6 +176,9 @@ function m.get_oem_firmware_inventory_info(fw_info)
     local id, active_mode = fw_info.Id, fw_info.ActiveMode
     local data = cjson.json_object_new_object()
     data.PositionId = fw_info.Location
+    if not fw_info.Location or fw_info.Location == '' then
+        data.PositionId = cjson.null
+    end
     data.Manufacturer = fw_info.Manufacturer
     if string.match(id, '^Bios') then
         local systemId = device_locator_change_to_system_id(id)
