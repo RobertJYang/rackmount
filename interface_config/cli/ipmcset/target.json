@@ -1159,6 +1159,99 @@
                     ]
                 }
             ]
+        },
+        {
+            "Uri": "/cli/v1/_/psuswitch",
+            "Interfaces": [
+                {
+                    "Type": "Patch",
+                    "Description": "Set psu switch",
+                    "Usage": "ipmcset -d psuswitch -v psu<N> <value>",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "N": {
+                                "Type": "string",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Regex",
+                                        "Formula": "^psu([1-9]|[12][0-9]|30)$"
+                                    }
+                                ],
+                                "Description": "\n    psu1 is the first power source\n    N is psuid, 1 <= N <= 30"
+                            },
+                            "value": {
+                                "Type": "integer",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            2
+                                        ]
+                                    }
+                                ],
+                                "Description": "\n    2: Force reset"
+                            }
+                        }
+                    },
+                    "RspBody": {
+                        "SlotNumber": "${Statements/GetSlotNumber()}",
+                        "SetPsuSwitchResult": "${Statements/SetPsuSwitch()}"
+                    },
+                    "Statements": {
+                        "GetSlotNumber": {
+                            "Input": "${ReqBody/N}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Trim",
+                                    "Formula": "psu"
+                                },
+                                {
+                                    "Type": "Convert",
+                                    "Formula": "StringToNumber"
+                                }
+                            ]
+                        },
+                        "SetPsuSwitch": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.psuswitch.set_psu_switch(ProcessingFlow[1].Destination.Path, ReqBody.value)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.PowerMgmt.OnePower",
+                                {
+                                    "SlotNumber": "${Statements/GetSlotNumber()}"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        }
+                    ],
+                    "Confirm": {
+                        "Condition": true,
+                        "Description": "WARNING: The operation may have many adverse effects.\nDo you want to continue? [Y/N]:"
+                    },
+                    "Echoes": [
+                        "ipmcset/_psuswitch",
+                        ""
+                    ]
+                }
+            ]
         }
     ]
 }
