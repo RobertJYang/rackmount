@@ -14,6 +14,9 @@ local mdb_service = require 'mc.mdb.mdb_service'
 local cjson = require 'cjson'
 local m = {}
 
+local PCIE_DEVICE_PATH_PATTERN<const> = "PCIeDevice_%d_%d+"
+local PCIE_FUNCTION_INTERFACE<const> = 'bmc.kepler.Systems.PCIeDevice.PCIeFunction.RAS'
+local PCIE_DEVICE<const> = 'bmc.kepler.Systems.PCIeDevices.PCIeDevice'
 local PCIECARD_INTERFACE<const> = 'bmc.kepler.Systems.PCIeDevices.PCIeCard'
 local DPUCARD_INTERFACE<const> = 'bmc.kepler.Systems.DPUCard'
 local NETWORKADAPTER_INTERFACE<const> = 'bmc.kepler.Systems.NetworkAdapter'
@@ -26,6 +29,60 @@ local SYSTEMSTARTUPSTATE_BIOSPOSTCOMPLETE<const> = 254
 local HOTPLUG_STATE_REMOVABLE<const> = 1
 -- GetPath函数返回的无效路径
 local INVALID_PATH<const> = ''
+
+function m.get_pcie_errors(socket_id, pcie_device)
+    local pcie_error = {
+        FatalErrorCount = 0,
+        NonFatalErrorCount = 0,
+        BadDLLPCount = 0,
+        BadTLPCount = 0,
+        UnsupportedRequestCount = 0
+    }
+    
+    if not pcie_device then
+        return pcie_error
+    end
+    
+    local obj
+    local functions_objs
+    local ok, rsp
+    local function_path
+    for _, v in ipairs(pcie_device) do
+        --仅匹配PCIeDevice对象
+        if not string.match(v, PCIE_DEVICE_PATH_PATTERN) then
+            goto continue
+        end
+
+        ok, rsp = pcall(function()
+            obj = mdb.get_object(bus, v, PCIE_DEVICE)
+        end)
+        if not ok then
+            log:error('node id(%s) is invalid, err(%s)', v, rsp)
+            goto continue
+        end
+
+        if obj.SocketID ~= socket_id then
+            goto continue
+        end
+
+        function_path = v .. "/PCIeFunctions"
+        ok, functions_objs = pcall(mdb.get_sub_objects, bus, function_path, PCIE_FUNCTION_INTERFACE)
+
+        if not ok then
+            goto continue
+        end
+
+        for _, item in pairs(functions_objs) do
+            pcie_error.FatalErrorCount = pcie_error.FatalErrorCount + item.FatalErrorCount
+            pcie_error.NonFatalErrorCount = pcie_error.NonFatalErrorCount + item.NonFatalErrorCount
+            pcie_error.BadDLLPCount = pcie_error.BadDLLPCount + item.BadDLLPCount
+            pcie_error.BadTLPCount = pcie_error.BadTLPCount + item.BadTLPCount
+            pcie_error.UnsupportedRequestCount = pcie_error.UnsupportedRequestCount + item.UnsupportedRequestCount
+        end
+        ::continue::
+    end
+    return pcie_error
+end
 
 function m.get_members(slot, pcie_cards, ocp_cards)
     local uri_prefix = '/redfish/v1/Chassis/' .. slot .. '/PCIeDevices/'

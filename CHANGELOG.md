@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.303] 2025-11-28
+支持ProcessorMetrics资源PCIe RAS属性
+
 ## [1.90.302] 2025-11-28
 新增TimeSyncEnabled的schema
 
