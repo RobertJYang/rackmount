@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.299] 2025-11-28
+redfish查询PCIeFunctions信息Members@odata.count类型显示有误
+
 ## [1.90.298] 2025-11-27
 修复ipmi命令提示缺少双引号的问题
 
