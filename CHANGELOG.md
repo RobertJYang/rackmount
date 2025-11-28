@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.302] 2025-11-28
+新增TimeSyncEnabled的schema
+
 ## [1.90.301] 2025-11-28
 北向接口 mac地址不区分大小写
 
