@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.300] 2025-11-28
+新增节能度量相关接口和属性
+
 ## [1.90.299] 2025-11-28
 redfish查询PCIeFunctions信息Members@odata.count类型显示有误
 
