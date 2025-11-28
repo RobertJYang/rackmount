@@ -1,0 +1,253 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Chassis/:chassisid/LeakDetectors",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidChassisId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#LeakDetectorCollection.LeakDetectorCollection",
+                        "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/LeakDetectors",
+                        "@odata.type": "#LeakDetectorCollection.LeakDetectorCollection",
+                        "Name": "LeakDetector Collection",
+                        "Members@odata.count": "${Statements/GetLeakDetectorCount()}",
+                        "Members": "${Statements/GetLeakDetector()}"
+                    },
+                    "Statements": {
+                        "IsValidChassisId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_chassis_id(Uri.chassisid)"
+                                }
+                            ]
+                        },
+                        "GetLeakDetector": {
+                            "Input": "${ProcessingFlow[1]/Destination/LeakDetectorList}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Trim",
+                                    "Formula": "/bmc/kepler/"
+                                },
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/redfish/v1/"
+                                },
+                                {
+                                    "Type": "L-Pair",
+                                    "Formula": "@odata.id"
+                                }
+                            ]
+                        },
+                        "GetLeakDetectorCount": {
+                            "Input": "${ProcessingFlow[1]/Destination/LeakDetectorList}",
+                            "Steps": [
+                                {
+                                    "Type": "Count"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Chassis/${Uri/chassisid}/ThermalSubsystem/LeakDetection/LeakDetectors",
+                            "Destination": {
+                                "Members": "LeakDetectorList"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Chassis/:chassisid/LeakDetectors/:leakdetectorid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidChassisId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#LeakDetector.LeakDetector",
+                        "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/LeakDetectors/${Uri/leakdetectorid}",
+                        "@odata.type": "#LeakDetector.v1_2_0.LeakDetector",
+                        "Id": "${ProcessingFlow[1]/Destination/Id}",
+                        "Name": "${ProcessingFlow[1]/Destination/Name}",
+                        "DetectorState": "${Statements/GetDetectorState()}",
+                        "LeakDetectorType": "${Statements/GetLeakDetectorType()}",
+                        "Manufacturer": "${Statements/GetManufacturer()}",
+                        "Model": "${Statements/GetModel()}",
+                        "PartNumber": "${Statements/GetPartNumber()}",
+                        "PhysicalContext": "${Statements/GetPhysicalContext()}",
+                        "SerialNumber": "${Statements/GetSerialNumber()}",
+                        "Location": "${Statements/GetLocation()}",
+                        "Status": {
+                            "State": "${Statements/GetEnabled()}",
+                            "Health": "${Statements/GetHealth()}"
+                        }
+                    },
+                    "Statements": {
+                        "IsValidChassisId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_chassis_id(Uri.chassisid)"
+                                }
+                            ]
+                        },
+                        "GetDetectorState": {
+                            "Input": "${ProcessingFlow[1]/Destination/DetectorState}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": "OK"
+                                        },
+                                        {
+                                            "Case": 1,
+                                            "To": "Warning"
+                                        },
+                                        {
+                                            "Case": 2,
+                                            "To": "Critical"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetHealth": {
+                            "Input": "${ProcessingFlow[1]/Destination/Health}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": "OK"
+                                        },
+                                        {
+                                            "Case": 1,
+                                            "To": "Critical"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetEnabled": {
+                            "Input": "${ProcessingFlow[1]/Destination/Enabled}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": true,
+                                            "To": "Enabled"
+                                        },
+                                        {
+                                            "Case": false,
+                                            "To": "Disabled"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetLeakDetectorType": {
+                            "Input": "${ProcessingFlow[1]/Destination/LeakDetectorType}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if Input and Input ~= '' then return Input else return null end"
+                                }
+                            ]
+                        },
+                        "GetManufacturer": {
+                            "Input": "${ProcessingFlow[1]/Destination/Manufacturer}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if Input and Input ~= '' then return Input else return null end"
+                                }
+                            ]
+                        },
+                        "GetModel": {
+                            "Input": "${ProcessingFlow[1]/Destination/Model}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if Input and Input ~= '' then return Input else return null end"
+                                }
+                            ]
+                        },
+                        "GetPartNumber": {
+                            "Input": "${ProcessingFlow[1]/Destination/PartNumber}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if Input and Input ~= '' then return Input else return null end"
+                                }
+                            ]
+                        },
+                        "GetPhysicalContext": {
+                            "Input": "${ProcessingFlow[1]/Destination/PhysicalContext}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if Input and Input ~= '' then return Input else return null end"
+                                }
+                            ]
+                        },
+                        "GetSerialNumber": {
+                            "Input": "${ProcessingFlow[1]/Destination/SerialNumber}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if Input and Input ~= '' then return Input else return null end"
+                                }
+                            ]
+                        },
+                        "GetLocation": {
+                            "Input": [
+                                "${ProcessingFlow[1]/Destination/ServiceLabel}",
+                                "${ProcessingFlow[1]/Destination/Reference}"
+                            ],
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.leak_detector.get_location_list(ProcessingFlow[1].Destination.ServiceLabel, ProcessingFlow[1].Destination.Reference)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Chassis/${Uri/chassisid}/ThermalSubsystem/LeakDetection/LeakDetectors/${Uri/leakdetectorid}",
+                            "Interface": "bmc.kepler.Chassis.LeakDetection.LeakDetector",
+                            "Destination": {
+                                "Id": "Id",
+                                "Name": "Name",
+                                "Enabled": "Enabled",
+                                "State": "DetectorState",
+                                "Health": "Health",
+                                "LeakDetectorType": "LeakDetectorType",
+                                "Manufacturer": "Manufacturer",
+                                "Model": "Model",
+                                "PartNumber": "PartNumber",
+                                "PhysicalContext": "PhysicalContext",
+                                "SerialNumber": "SerialNumber",
+                                "ServiceLabel": "ServiceLabel",
+                                "LocationReference": "Reference"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

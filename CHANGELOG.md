@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.305] 2025-11-28
+支持redfish LeakDetector资源下的LeakDetectorType等属性
+
 ## [1.90.304] 2025-11-29
 新增命令复位PSU
 
