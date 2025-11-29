@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.311] 2025-11-29
+新增NPU HBM硬件故障检测模式属性
+
 ## [1.90.310] 2025-11-29
 修复VLAN属性vlanenable显示错误
 
