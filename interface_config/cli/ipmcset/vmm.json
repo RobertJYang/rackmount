@@ -15,7 +15,10 @@
                 {
                     "Type": "Patch",
                     "Description": "connect virtual media",
-                    "Usage": "ipmcset -t vmm -d connect -v <URL>",
+                    "Usage": "ipmcset -t vmm -d connect -v <URL> [-s <systemid>]",
+                    "ReqHeader": {
+                        "SystemId": []
+                    },
                     "ReqBody": {
                         "Type": "object",
                         "Required": true,
@@ -35,7 +38,39 @@
                         }
                     },
                     "RspBody": {
-                        "TaskId": "${ProcessingFlow[1]/Destination/TaskId}"
+                        "TaskId": "${Statements/GetTaskId()}"
+                    },
+                    "Statements": {
+                        "GetInsertMediaParams": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.vmm.get_insert_media_params(ReqBody.URL)"
+                                }
+                            ]
+                        },
+                        "GetTaskId": {
+                            "Input": "${ReqHeader/SystemId[1]}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": null,
+                                            "To": "${ProcessingFlow[1]/Destination/TaskId}"
+                                        },
+                                        {
+                                            "Case": "1",
+                                            "To": "${ProcessingFlow[2]/Destination/TaskId}"
+                                        },
+                                        {
+                                            "Case": "2",
+                                            "To": "${ProcessingFlow[3]/Destination/TaskId}"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
                     },
                     "ProcessingFlow": [
                         {
@@ -48,6 +83,45 @@
                             ],
                             "Destination": {
                                 "TaskId": "TaskId"
+                            },
+                            "CallIf": {
+                                "${ReqHeader/SystemId[1]}": "#WITHOUT"
+                            }
+                        },
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/Systems/1/VirtualMedia/CD",
+                            "Interface": "bmc.kepler.Systems.VirtualMedia.CD",
+                            "Name": "InsertMedia",
+                            "Params": [
+                                "${Statements/GetInsertMediaParams()/Image}",
+                                "${Statements/GetInsertMediaParams()/ProtocolType}",
+                                "${Statements/GetInsertMediaParams()/UserName}",
+                                "${Statements/GetInsertMediaParams()/Password}"
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            },
+                            "CallIf": {
+                                "${ReqHeader/SystemId[1]}": "1"
+                            }
+                        },
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/Systems/2/VirtualMedia/CD",
+                            "Interface": "bmc.kepler.Systems.VirtualMedia.CD",
+                            "Name": "InsertMedia",
+                            "Params": [
+                                "${Statements/GetInsertMediaParams()/Image}",
+                                "${Statements/GetInsertMediaParams()/ProtocolType}",
+                                "${Statements/GetInsertMediaParams()/UserName}",
+                                "${Statements/GetInsertMediaParams()/Password}"
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            },
+                            "CallIf": {
+                                "${ReqHeader/SystemId[1]}": "2"
                             }
                         }
                     ],
@@ -64,7 +138,10 @@
                 {
                     "Type": "Patch",
                     "Description": "disconnect virtual media",
-                    "Usage": "ipmcset -t vmm -d disconnect",
+                    "Usage": "ipmcset -t vmm -d disconnect [-s <systemid>]",
+                    "ReqHeader": {
+                        "SystemId": []
+                    },
                     "RspBody": {
                         "ConnectState": "${Statements/CheckVmmConnect()}"
                     },
@@ -73,7 +150,7 @@
                             "Steps": [
                                 {
                                     "Type": "Plugin",
-                                    "Formula": "orchestrator.vmm.check_vmm_connect()"
+                                    "Formula": "orchestrator.vmm.check_vmm_connect(ReqHeader.SystemId[1])"
                                 }
                             ]
                         }
@@ -88,7 +165,34 @@
                                 "TaskId": "TaskId"
                             },
                             "CallIf": {
-                                "${Statements/CheckVmmConnect()}": true
+                                "${Statements/CheckVmmConnect()}": true,
+                                "${ReqHeader/SystemId[1]}": "#WITHOUT"
+                            }
+                        },
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/Systems/1/VirtualMedia/CD",
+                            "Interface": "bmc.kepler.Systems.VirtualMedia.CD",
+                            "Name": "EjectMedia",
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            },
+                            "CallIf": {
+                                "${Statements/CheckVmmConnect()}": true,
+                                "${ReqHeader/SystemId[1]}": "1"
+                            }
+                        },
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/Systems/2/VirtualMedia/CD",
+                            "Interface": "bmc.kepler.Systems.VirtualMedia.CD",
+                            "Name": "EjectMedia",
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            },
+                            "CallIf": {
+                                "${Statements/CheckVmmConnect()}": true,
+                                "${ReqHeader/SystemId[1]}": "2"
                             }
                         }
                     ],

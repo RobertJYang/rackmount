@@ -1,0 +1,236 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/VirtualMedia/CD/Actions/VirtualMedia.EjectMedia",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "LockdownAllow": true,
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemsId()}": true
+                    },
+                    "Statements": {
+                        "IsValidSystemsId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/VirtualMedia/CD",
+                            "Interface": "bmc.kepler.Systems.VirtualMedia.CD",
+                            "Name": "EjectMedia",
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/VirtualMedia/CD/EjectMediaActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemsId()}": true
+                    },
+                    "Statements": {
+                        "IsValidSystemsId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        }
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/VirtualMedia/CD/EjectMediaActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "EjectMediaActionInfo",
+                        "Name": "Eject Media Action Info",
+                        "Parameters": [],
+                        "Oem": {}
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/VirtualMedia/CD/Actions/VirtualMedia.InsertMedia",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "LockdownAllow": true,
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemsId()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "Image": {
+                                "Type": "string",
+                                "Required": true,
+                                "Sensitive": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Length",
+                                        "Formula": [
+                                            1,
+                                            256
+                                        ]
+                                    }
+                                ]
+                            },
+                            "TransferProtocolType": {
+                                "Type": "string",
+                                "Required": false,
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "HTTPS",
+                                            "CIFS",
+                                            "NFS"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "UserName": {
+                                "Type": "string",
+                                "Required": false,
+                                "Sensitive": false,
+                                "Validator": [
+                                    {
+                                        "Type": "Length",
+                                        "Formula": [
+                                            0,
+                                            256
+                                        ]
+                                    }
+                                ]
+                            },
+                            "Password": {
+                                "Type": "string",
+                                "Required": false,
+                                "Sensitive": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Length",
+                                        "Formula": [
+                                            0,
+                                            256
+                                        ]
+                                    }
+                                ],
+                                "default": ""
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsValidSystemsId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "ProtocolTypeCheck": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Managers/VirtualMedia/vmm_protocol_check.lua"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/VirtualMedia/CD",
+                            "Interface": "bmc.kepler.Systems.VirtualMedia.CD",
+                            "Name": "InsertMedia",
+                            "Params": [
+                                "${ReqBody/Image}",
+                                "${ReqBody/TransferProtocolType}",
+                                "${ReqBody/UserName}",
+                                "${ReqBody/Password}"
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            },
+                            "CallIf": {
+                                "${Statements/ProtocolTypeCheck()}": true
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/VirtualMedia/CD/InsertMediaActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemsId()}": true
+                    },
+                    "Statements": {
+                        "IsValidSystemsId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        }
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/VirtualMedia/CD/InsertMediaActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "InsertMediaActionInfo",
+                        "Name": "Insert Media Action Info",
+                        "Parameters": [
+                            {
+                                "Name": "Image",
+                                "Required": true,
+                                "DataType": "String"
+                            },
+                            {
+                                "Name": "TransferProtocolType",
+                                "Required": false,
+                                "DataType": "String",
+                                "AllowableValues": [
+                                    "HTTPS",
+                                    "CIFS",
+                                    "NFS"
+                                ]
+                            },
+                            {
+                                "Name": "UserName",
+                                "Required": false,
+                                "DataType": "String"
+                            },
+                            {
+                                "Name": "Password",
+                                "Required": false,
+                                "DataType": "String"
+                            }
+                        ],
+                        "Oem": {}
+                    }
+                }
+            ]
+        }
+    ]
+}
