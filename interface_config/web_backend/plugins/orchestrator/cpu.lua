@@ -104,4 +104,37 @@ function m.get_associate_resource_by_socket_and_sys_network_adapter(system_id, s
     return m.get_associate_resource_by_socket_and_sys(sys_tab, socketid, cpu_list)
 end
 
+function m.get_multi_associate_resource_by_socket_and_sys_network_adapter(system_id, socketids, cpu_list, associate_resource)
+    local sys_tab = {system_id}
+    local resources = {}
+    for k, v in pairs(socketids) do
+        resources[#resources + 1] = m.get_associate_resource_by_socket_and_sys(sys_tab, v, cpu_list)
+    end
+    if #resources == 0 then
+        resources[1] = associate_resource
+    end
+    return resources
+end
+
+function m.get_multi_associate_resource_by_socket_and_sys_pcie_device(system_id, device_path, cpu_list, associate_resource)
+    local socket_ids = {}
+    local sub_objects = mdb.get_sub_objects(bus, device_path .. '/PCIeFunctions/', 'bmc.kepler.Systems.PCIeDevice.PCIeFunction')
+    for _, obj in pairs(sub_objects) do
+        -- 以下代码可以保证两个功能为同一个CPU时不会被加载第二次，同时避免因为键为0导致无法遍历
+        socket_ids[obj.RelatedProcessorId + 1] = obj.RelatedProcessorId
+    end
+
+    local sys_tab = {system_id}
+    local resources = {}
+    for k, v in pairs(socket_ids) do
+        resources[#resources + 1] = m.get_associate_resource_by_socket_and_sys(sys_tab, v, cpu_list)
+    end
+
+    if #resources == 0 then
+        resources[1] = associate_resource
+    end
+    
+    return resources
+end
+
 return m

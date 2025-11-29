@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.308] 2025-11-29
+支持归属于多CPU的OCP网卡显示多资源归属，多PCIeFunction
+
 ## [1.90.307] 2025-11-29
 修复redfish获取StorageControllers资源集合和StorageControllerMetrics相关资源@odata.id显示问题
 

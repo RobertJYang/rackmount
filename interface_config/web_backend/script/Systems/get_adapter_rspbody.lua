@@ -43,4 +43,6 @@ if ProcessingFlow[4].Destination.HostType == 'Multihost' then
     rspbody.AssociatedResource = cjson.null
     rspbody.BusInfo = cjson.null
 end
+rspbody.RootBDFs = Input[10]
+rspbody.AssociatedResources = Input[11]
 return rspbody

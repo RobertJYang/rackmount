@@ -18,6 +18,7 @@ local PCIE_DEVICE_PATH_PATTERN<const> = "PCIeDevice_%d_%d+"
 local PCIE_FUNCTION_INTERFACE<const> = 'bmc.kepler.Systems.PCIeDevice.PCIeFunction.RAS'
 local PCIE_DEVICE<const> = 'bmc.kepler.Systems.PCIeDevices.PCIeDevice'
 local PCIECARD_INTERFACE<const> = 'bmc.kepler.Systems.PCIeDevices.PCIeCard'
+local BUSCTL_STAND_INTERFACE<const> = 'bmc.kepler.Object.Properties'
 local DPUCARD_INTERFACE<const> = 'bmc.kepler.Systems.DPUCard'
 local NETWORKADAPTER_INTERFACE<const> = 'bmc.kepler.Systems.NetworkAdapter'
 local PCIE_ADDR_INFO_INTERFACE<const> = 'bmc.kepler.Systems.PcieAddrInfo'
@@ -365,6 +366,70 @@ function m.check_start_removing_device(DeviceName, FunctionClass, TargetReadyToR
     else
         return false
     end
+end
+
+function m.get_function_member_and_count(chassisid, id, func_paths)
+    local uri_prefix = '/redfish/v1/Chassis/' .. chassisid .. '/PCIeDevices/' .. id .. '/PCIeFunctions/'
+    local functions_infos = {
+        Count = 0,
+        Members = {}
+    }
+
+    if not func_paths or next(func_paths) == nil then
+        functions_infos.Count = 1
+        functions_infos.Members[1] = uri_prefix .. "1"
+        return functions_infos
+    end
+
+    for i = 1, #func_paths do
+        functions_infos.Count = functions_infos.Count + 1
+        functions_infos.Members[functions_infos.Count] = uri_prefix .. i
+    end
+
+    return functions_infos
+end
+
+function m.get_expend(id)
+    if id == "1" then
+        return "get_pcie_funcion_single_id"
+    end
+
+    return "get_pcie_funcion_multi_id"
+end
+
+function m.get_function_name(device_path, func_id)
+    local sub_objs = mdb.get_sub_objects(bus, device_path .. '/PCIeFunctions/', BUSCTL_STAND_INTERFACE)
+
+    local count = 0
+    for _, _ in pairs(sub_objs) do
+        count = count + 1
+    end
+
+    if next(sub_objs) == nil then
+        if func_id == "1" then
+            return "1"
+        end
+        return nil
+    end
+
+    local ok = (tonumber(func_id) or 0) > 0
+
+    if not ok then
+        return nil
+    end
+    local function_name_list = {}
+    for _, obj in pairs(sub_objs) do
+        function_name_list[#function_name_list + 1] = obj.ObjectName
+    end
+
+    table.sort(function_name_list)
+
+    ok = (tonumber(func_id) or #function_name_list + 1) <= #function_name_list
+    if not ok then
+        return nil
+    end
+
+    return function_name_list[tonumber(func_id)]
 end
 
 return m

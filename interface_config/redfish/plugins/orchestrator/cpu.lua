@@ -7,6 +7,8 @@
 -- MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 -- See the Mulan PSL v2 for more details.
 
+local log = require 'mc.logging'
+
 local CPU_INTERFACE<const> = 'bmc.kepler.Systems.Processor.CPU'
 local PROCESSOR_INTERFACE<const> = 'bmc.kepler.Systems.Processor'
 
@@ -132,6 +134,34 @@ function m.get_associate_resource_by_socket_and_sys(sys_tab, pcie_socket_id, cpu
         end
         ::continue::
     end
+end
+
+function m.get_associate_resource_by_pcie_function(sys_tab, pcie_socket_id, cpu_list, device_path)
+    local socket_ids = {}
+    local sub_objects = mdb.get_sub_objects(bus, device_path .. '/PCIeFunctions/', 'bmc.kepler.Systems.PCIeDevice.PCIeFunction')
+    for _, obj in pairs(sub_objects) do
+        -- 以下代码可以保证两个功能为同一个CPU时不会被加载第二次，同时避免因为键为0导致无法遍历
+        socket_ids[obj.RelatedProcessorId + 1] = obj.RelatedProcessorId
+    end
+
+    if #socket_ids == 0 then
+        socket_ids[1] = pcie_socket_id
+    end
+    
+    local temp_resources = {}
+    for _, v in ipairs(socket_ids) do
+        local processor_path_list = m.get_processor_by_socket_and_sys(sys_tab, v, cpu_list)
+        for _, v1 in pairs(processor_path_list) do
+            temp_resources[v1] = v1
+        end
+    end
+
+    local resources = {}
+    for _, v in pairs(temp_resources) do
+        resources[#resources + 1] = v
+    end
+
+    return resources
 end
 
 function m.get_pcie_socket_id(objectid, pcie_paths)
