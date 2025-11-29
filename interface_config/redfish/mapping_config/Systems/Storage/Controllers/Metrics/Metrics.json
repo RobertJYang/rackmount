@@ -10,11 +10,13 @@
                 {
                     "Type": "GET",
                     "ResourceExist": {
-                        "${Statements/IsValidSystemId()}": true
+                        "${Statements/IsValidSystemId()}": true,
+                        "${Statements/IsValidStorageId()}": true,
+                        "${Statements/IsValidStorageControllerId()}": true
                     },
                     "RspBody": {
                         "@odata.context": "/redfish/v1/$metadata#StorageControllerMetrics.StorageControllerMetrics",
-                        "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/Storage/${Uri/storageid}/Controllers/${Uri/storagecontrollerid}/Metrics",
+                        "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/Storage/${Statements/FormattedControllerId()}/Controllers/${Statements/GetControllerId()}/Metrics",
                         "@odata.type": "#StorageControllerMetrics.v1_1_0.StorageControllerMetrics",
                         "Id": "Metrics",
                         "Name": "Storage Controller Metrics",
@@ -30,11 +32,35 @@
                                 }
                             ]
                         },
+                        "IsValidStorageId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.storages.is_valid_storage_id(Uri.storageid)"
+                                }
+                            ]
+                        },
+                        "IsValidStorageControllerId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.storages.is_valid_storage_controller_id(Uri.storagecontrollerid, Uri.storageid)"
+                                }
+                            ]
+                        },
+                        "FormattedControllerId": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local id = string.match(string.lower(Uri.storageid), '^raidstorage(%d+)$') return 'RAIDStorage' .. id"
+                                }
+                            ]
+                        },
                         "GetControllerId": {
                             "Steps": [
                                 {
                                     "Type": "Script",
-                                    "Formula": "local id = string.match(string.lower(Uri.storagecontrollerid), '^raidstorage(%d+)$') return tonumber(id)"
+                                    "Formula": "local id = string.match(string.lower(Uri.storageid), '^raidstorage(%d+)$') return tonumber(id)"
                                 }
                             ]
                         },

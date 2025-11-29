@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.307] 2025-11-29
+修复redfish获取StorageControllers资源集合和StorageControllerMetrics相关资源@odata.id显示问题
+
 ## [1.90.306] 2025-11-29
 EthernetInterface相关资源支持redfish新标准
 
