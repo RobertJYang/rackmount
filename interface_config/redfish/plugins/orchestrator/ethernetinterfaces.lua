@@ -21,7 +21,7 @@ function m.get_vlan(paths)
             local obj = mdb.get_object(bus, v, 'bmc.kepler.Systems.NetworkPort.VLAN')
             local VLAN = {
                 VLANId = obj.VLANId,
-                VLANEnable = obj.VLANEnable,
+                VLANEnable = obj.VLANEnabled,
                 VLANPriority = obj.VLANPriority
             }
             return VLAN
