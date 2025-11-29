@@ -477,12 +477,38 @@
                                 "${Statements/GetSerialNumber()}",
                                 "${Statements/AssociatedResource()}",
                                 "${Statements/GetRootBDFs()}",
-                                "${Statements/GetAssociatedResources()}"
+                                "${Statements/GetAssociatedResources()}",
+                                "${Statements/GetTransceiverUrls()}"
                             ],
                             "Steps": [
                                 {
                                     "Type": "Script",
                                     "Formula": "Systems/get_adapter_rspbody.lua"
+                                }
+                            ]
+                        },
+                        "GetTransceiverUrls":{
+                            "Input": [
+                                "${Statements/GetTransceiverInfo()}",
+                                "${Uri/adapterid}"
+                            ],
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.network_adapter.get_transceiver_urls(Input[1], Input[2])"
+                                }
+                            ]
+                        },
+                        "GetTransceiverInfo":{
+                            "Input": "${ProcessingFlow[8]/Destination/Members}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/NetworkAdaptertTransceiver"
+                                },
+                                {
+                                    "Type": "Expand",
+                                    "Formula": "1"
                                 }
                             ]
                         },
@@ -769,6 +795,17 @@
                             "Destination": {
                                 "Members": "Members"
                             }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.OpticalModule",
+                            "Params": [
+                                3
+                            ],
+                            "Destination": {
+                                "Members": "Members"
+                            }
                         }
                     ]
                 },
@@ -898,6 +935,107 @@
                             "Destination": {
                                 "Members": "Members"
                             }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/System/NetworkAdapter/:adapterid/Transceivers/:id",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidAdapterId()}": true,
+                        "${Statements/IsValiTransceiversId()}": true
+                    },
+                    "RspBody": "${Statements/GetRspBody()}",
+                    "Statements": {
+                        "GetRspBody": {
+                            "Input":"${Statements/GetTransceiversPath()}",
+                            "Steps": [
+                                {
+                                    "Type": "Expand",
+                                    "Formula": "1"
+                                }
+                            ]
+                        },
+                        "IsValidAdapterId": {
+                            "Input": "${ProcessingFlow[1]/Destination/Path}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": false
+                                        },
+                                        {
+                                            "To": true
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetTransceiversPath": {
+                            "Input": [
+                                "${ProcessingFlow[2]/Destination/Members}",
+                                "${Uri/id}"
+                            ],
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.network_adapter.get_transceivers_path(Input[1], Input[2])"
+                                }
+                            ]
+                        },
+                        "IsValiTransceiversId": {
+                            "Input": "${Statements/GetTransceiversPath()}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": false
+                                        },
+                                        {
+                                            "To": true
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.NetworkAdapter",
+                                {
+                                    "NodeId": "${Uri/adapterid}"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.OpticalModule",
+                            "Params": [
+                                3
+                            ],
+                            "Destination": {
+                                "Members": "Members"
+                            },
+                            "CallIf": "CheckUri"
                         }
                     ]
                 }
@@ -1086,9 +1224,27 @@
                                 "LateCollisionFrames": "${ProcessingFlow[6]/Destination/LateCollisionFrames}",
                                 "ExcessiveCollisionFrames": "${ProcessingFlow[6]/Destination/ExcessiveCollisionFrames}"
                             }
-                        }
+                        },
+                        "LaneMappings": "${Statements/GetLaneMappings()}",
+                        "RelatedProcessorPorts": "${Statements/GetRelatedProcessorPorts()}"
                     },
                     "Statements": {
+                        "GetRelatedProcessorPorts": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.network_adapter.get_related_processor_ports(ProcessingFlow[11].Destination.ProcessorPorts)"
+                                }
+                            ]
+                        },
+                        "GetLaneMappings": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.network_adapter.get_lane_mappings(ProcessingFlow[11].Destination.TransceiverLanes)"
+                                }
+                            ]
+                        },
                         "GetPhysicalPortNumber": {
                             "Steps": [
                                 {
@@ -1347,6 +1503,15 @@
                             "Interface": "bmc.kepler.Systems.NetworkAdapter",
                             "Destination": {
                                 "Type": "Type"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/NetworkAdapters/${Uri/adapterid}/Ports/${Uri/portid}",
+                            "Interface": "bmc.kepler.Systems.NetworkPort.RelatedItems",
+                            "Destination": {
+                                "TransceiverLanes": "TransceiverLanes",
+                                "ProcessorPorts": "ProcessorPorts"
                             }
                         }
                     ]
@@ -1896,6 +2061,29 @@
                             "Interface": "bmc.kepler.Systems.NetworkAdapter",
                             "Destination": {
                                 "Name": "Name"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/NetworkAdaptertTransceiver/bmc/kepler/Systems/1/NetworkAdapters/:adapterid/Ports/:portid/OpticalModule",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "Id": "${ProcessingFlow[1]/Destination/Id}",
+                        "Presence": "${ProcessingFlow[1]/Destination/Presence}"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/NetworkAdapters/${Uri/adapterid}/Ports/${Uri/portid}/OpticalModule",
+                            "Interface": "bmc.kepler.Systems.OpticalModule",
+                            "Destination": {
+                                "Id": "Id",
+                                "Presence": "Presence"
                             }
                         }
                     ]

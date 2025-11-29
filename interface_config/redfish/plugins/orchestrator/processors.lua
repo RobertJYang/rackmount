@@ -163,4 +163,97 @@ function m.get_pcie_npu_position(npu_path, systemid)
     return 'PCIe Riser' .. container_slot
 end
 
+function m.is_valid_npu_port_path(npu_path)
+    local path = npu_path .. '/Ports/'
+    local ok, rsp = pcall(mdb_service.is_valid_path, bus, path)
+    if not ok then
+        log:error('is_valid_npu_port_path failed, err(%s)', rsp.message)
+        error(rsp)
+    end
+
+    return rsp.Result
+end
+
+function m.get_npu_port_path(npu_path, port_id)
+    if not npu_path or not string.find(npu_path, 'NPU') then
+        return ''
+    end
+    local port_path = npu_path .. '/Ports/'
+    local port_list = mdb.get_sub_objects(bus, port_path,
+        'bmc.kepler.Systems.Processor.Port')
+    for path, obj in pairs(port_list) do
+        if not port_id or obj.Id == tonumber(port_id) then
+            return path
+        end
+    end
+    return ''
+end
+
+function m.get_npu_port_propertys(npu_port_paths, property)
+    local port_ids = {}
+    for _, path in ipairs(npu_port_paths) do
+        local obj = mdb.get_object(bus, path, 'bmc.kepler.Systems.Processor.Port')
+        table.insert(port_ids, obj[property])
+    end
+    return port_ids
+end
+
+function m.get_npu_processor_id(url_processor_id)
+    local Id = string.lower(url_processor_id)
+    -- url 里的processorId 格式是npu(%d+)
+    if string.match(Id, 'npu(%d+)')  then
+        local a_single = string.match(Id, 'npu(%d+)')
+        return tonumber(a_single)
+    end
+    return nil
+end
+
+function m.get_related_processor(processor_ports)
+    local processorids = {}
+    for _, processor_port in pairs(processor_ports) do
+        local Id = string.lower(processor_port[1])
+        local processorid = 0
+        if string.match(Id, 'npu(%d+)%-(%d+)') then
+            local a, b = string.match(Id, 'npu(%d+)%-(%d+)')
+            processorid = 2 * tonumber(a) + tonumber(b) - 2
+        elseif string.match(Id, 'npu(%d+)') then
+            local a_single = string.match(Id, 'npu(%d+)')
+            processorid =  tonumber(a_single) or 255
+        end
+        if  processorid ~= 255 then
+            table.insert(processorids, processorid)
+        end
+    end
+    return processorids
+end
+
+local PORT_URL_PATTERN<const> = '/redfish/v1/Chassis/%s/NetworkAdapters/%s/Ports/%s'
+function m.get_network_ports(port_id, io_die_Id, npu_name, systemid)
+    local network_ports_list = {}
+    -- 先查找符合预期的网卡Path
+    local network_adapter_path = string.format('/bmc/kepler/Systems/%s/NetworkAdapters', systemid)
+    local network_adapter_list = mdb.get_sub_objects(bus, network_adapter_path, 'bmc.kepler.Systems.NetworkAdapter')
+    local port_list
+    local port_obj
+    for path, network_adapter in pairs(network_adapter_list) do
+        -- 根据Model 过滤目标网卡
+        if network_adapter.Model and string.match(network_adapter.Model, 'NPU') then
+            port_list = mdb.get_sub_objects(bus, path .. '/Ports', 'bmc.kepler.Systems.NetworkPort.RelatedItems')
+            -- 根据网口RelatedItems接口下ProcessorPorts属性，1 NpuName，2 Processor的Port口 3 Processor的IO die
+            for port_path, port in pairs(port_list) do
+                for _, processor_port in pairs(port.ProcessorPorts) do
+                    if processor_port[1] == npu_name and processor_port[2] == port_id and processor_port[3] == io_die_Id then
+                        port_obj = mdb.get_object(bus, port_path, 'bmc.kepler.Systems.NetworkPort')
+                        network_ports_list[#network_ports_list + 1] =  {
+                            ['@odata.id'] = string.format(PORT_URL_PATTERN, systemid, network_adapter.NodeId, port_obj.PortID + 1)
+                        }
+                    end
+                end
+            end
+        end
+    end
+    table.sort(network_ports_list, function(a, b) return a['@odata.id'] < b['@odata.id'] end)
+    return network_ports_list
+end
+
 return m

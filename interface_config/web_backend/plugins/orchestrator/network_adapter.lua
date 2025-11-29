@@ -7,7 +7,7 @@
 -- EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
 -- MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 -- See the Mulan PSL v2 for more details.
-
+local cjson = require 'cjson'
 local m = {}
 
 local function get_media_type(MediumType)
@@ -120,6 +120,56 @@ function m.get_pcie_socket_ids(objectid, pcie_paths)
     end
 
     return {}
+end
+
+local TRANSCEIVER_URL_PATTERN<const> = "/UI/Rest/System/NetworkAdapter/%s/Transceivers/%s"
+function m.get_transceiver_urls(input, network_adapter)
+    local result = cjson.json_object_new_array()
+    for _, obj in pairs(input or {}) do
+        if obj.Presence == 1 then
+            result[#result + 1] = string.format(TRANSCEIVER_URL_PATTERN, network_adapter, obj.Id)
+        end
+    end
+    table.sort(result, function(a, b) return a < b end)
+    return result
+end
+
+function m.get_transceivers_path(paths, id)
+    for _, path in pairs(paths) do
+        local ok, obj = pcall(mdb.get_object, bus, path, 'bmc.kepler.Systems.OpticalModule')
+        if ok and obj and obj.Id == tonumber(id) and obj.Presence == 1 then
+            return path
+        end
+    end
+    return ''
+end
+
+function m.get_lane_mappings(transceiver_lanes)
+    local lane_mappings = cjson.json_object_new_array()
+    for i, lane in pairs(transceiver_lanes) do
+        local transceiver_Lane = cjson.json_object_new_object()
+        transceiver_Lane.LaneId = i
+        local related_transceiver_Lane = cjson.json_object_new_object()
+        related_transceiver_Lane.TransceiverSilkText = lane[1]
+        -- 默认值255 代表 不支持，传参null
+        related_transceiver_Lane.TransceiverLaneId = lane[2] ~= 255 and lane[2] or nil
+        transceiver_Lane.RelatedTransceiverLane = related_transceiver_Lane
+        lane_mappings[#lane_mappings + 1] = transceiver_Lane
+    end
+    return lane_mappings
+end
+
+function m.get_related_processor_ports(processor_ports)
+
+    local related_processor_ports = cjson.json_object_new_array()
+    for _, processor_port in pairs(processor_ports) do
+        local transceiver_Lane = cjson.json_object_new_object()
+        transceiver_Lane.ProcessorSilkText = processor_port[1]
+        transceiver_Lane.PortId = processor_port[2]
+        transceiver_Lane.IODieId = processor_port[3]
+        related_processor_ports[#related_processor_ports + 1] = transceiver_Lane
+    end
+    return related_processor_ports
 end
 
 return m

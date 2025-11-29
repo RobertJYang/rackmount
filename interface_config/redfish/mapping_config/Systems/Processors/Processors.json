@@ -335,8 +335,8 @@
                             "Input": "${Uri/processorid}",
                             "Steps": [
                                 {
-                                    "Type": "Script",
-                                    "Formula": "local Id = string.lower(Input) local a, b = string.match(Id, 'npu(%d+)%-(%d+)') if a and b then local result = 2 * tonumber(a) + tonumber(b) - 2  return result end if string.match(Id, 'npu(%d+)') then local a_single = string.match(Id, 'npu(%d+)')  return tonumber(a_single) end"
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.processors.get_npu_processor_id(Input)"
                                 }
                             ]
                         },
@@ -890,8 +890,8 @@
                             "Input": "${Uri/processorid}",
                             "Steps": [
                                 {
-                                    "Type": "Script",
-                                    "Formula": "local Id = string.lower(Input) local a, b = string.match(Id, 'npu(%d+)%-(%d+)') if a and b then local result = 2 * tonumber(a) + tonumber(b) - 2  return result end if string.match(Id, 'npu(%d+)') then local a_single = string.match(Id, 'npu(%d+)')  return tonumber(a_single) end"
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.processors.get_npu_processor_id(Input)"
                                 }
                             ]
                         },
@@ -2182,9 +2182,28 @@
                         "Oem": {
                             "{{OemIdentifier}}": "${Statements/CardInfo()}"
                         }, 
-                        "Metrics": "${Statements/GetMetrics()}"
+                        "Metrics": "${Statements/GetMetrics()}",
+                        "Ports": "${Statements/GetPorts()}"
                     },
                     "Statements": {
+                        "GetPorts": {
+                            "Input": "${Statements/GetNPUPortExist()}",
+                            "Steps":[
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if string.find(Input, 'Ports')  then return {['@odata.id'] = '/redfish/v1/Systems/${Uri/systemid}/Processors/${Uri/processorid}/Ports'} else return lua_nil end"
+                                }
+                            ]
+                        },
+                        "GetNPUPortExist":{
+                            "Input": "${Statements/GetNpuPath()}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.processors.get_npu_port_path(Input, nil)"
+                                }
+                            ]
+                        },
                         "GetMetrics": {
                             "Input": "${Statements/ProcessorType()}",
                             "Steps": [
@@ -2533,8 +2552,8 @@
                             "Input": "${Uri/processorid}",
                             "Steps": [
                                 {
-                                    "Type": "Script",
-                                    "Formula": "local Id = string.lower(Input) local a, b = string.match(Id, 'npu(%d+)%-(%d+)') if a and b then local result = 2 * tonumber(a) + tonumber(b) - 2  return result end if string.match(Id, 'npu(%d+)') then local a_single = string.match(Id, 'npu(%d+)')  return tonumber(a_single) end"
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.processors.get_npu_processor_id(Input)"
                                 }
                             ]
                         },
@@ -2635,6 +2654,14 @@
                             "Interface": "bmc.kepler.Systems.Processor.NPU",
                             "Destination": {
                                 "Version": "Version"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "${Statements/GetNpuPath()}",
+                            "Interface": "bmc.kepler.Systems.Processor.Port",
+                            "Destination": {
+                                "Members": "Devices"
                             }
                         }
                     ]
@@ -2810,6 +2837,274 @@
                             ],
                             "Destination": {
                                 "Members": "Devices"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/Processors/:processorid/Ports",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemsId()}": true,
+                        "${Statements/IsValidProcessorId()}": true,
+                        "${Statements/IsValidNpuPortPath()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#PortCollection.PortCollection",
+                        "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/Processors/${Uri/processorid}/Ports",
+                        "@odata.type": "#PortCollection.PortCollection",
+                        "Name": "Processor Port Collection",
+                        "Members@odata.count": "${Statements/DeviceCount()}",
+                        "Members": "${Statements/Devices()}"
+                    },
+                    "Statements": {
+                        "Devices": {
+                            "Input": "${ProcessingFlow[1]/Destination/Devices}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.processors.get_npu_port_propertys(Input, 'Id')"
+                                },
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/redfish/v1/Systems/${Uri/systemid}/Processors/${Uri/processorid}/Ports/"
+                                },
+                                {
+                                    "Type": "L-Pair",
+                                    "Formula": "@odata.id"
+                                }
+                            ]
+                        },
+                        "DeviceCount": {
+                            "Input": "${ProcessingFlow[1]/Destination/Devices}",
+                            "Steps": [
+                                {
+                                    "Type": "Count"
+                                }
+                            ]
+                        },
+                        "GetNpuId": {
+                            "Input": "${Uri/processorid}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.processors.get_npu_processor_id(Input)"
+                                }
+                            ]
+                        },
+                        "GetNpuPath": {
+                            "Input": "${Statements/GetNpuId()}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.diagnosticservice.get_npu_path(Input)"
+                                }
+                            ]
+                        },
+                        "IsValidSystemsId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "IsValidProcessorId": {
+                            "Input": "${Statements/GetNpuPath()}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": false
+                                        },
+                                        {
+                                            "To": true
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "IsValidNpuPortPath":{
+                             "Input": [
+                                "${Statements/GetNpuPath()}"
+                            ],
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.processors.is_valid_npu_port_path(Input)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "${Statements/GetNpuPath()}",
+                            "Params": [
+                                2
+                            ],
+                            "Interface": "bmc.kepler.Systems.Processor.Port",
+                            "Destination": {
+                                "Members": "Devices"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/Processors/:processorid/Ports/:portid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemsId()}": true,
+                        "${Statements/IsValidProcessorId()}": true,
+                        "${Statements/IsValidNpuPortPath()}": true,
+                        "${Statements/IsValidportId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#Port.Port",
+                        "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/Processors/${Uri/processorid}/Ports/${Uri/portid}",
+                        "@odata.type": "#Port.v1_17_0.Port",
+                        "Name": "${Uri/processorid} IODie${ProcessingFlow[1]/Destination/IODieId} ${ProcessingFlow[1]/Destination/PortId}",
+                        "Id": "${Uri/portid}",
+                        "PortId": "${ProcessingFlow[1]/Destination/PortId}",
+                        "Links": {
+                            "Oem": {
+                                "{{OemIdentifier}}": {
+                                    "NetworkPorts":"${Statements/GetNetworkPorts()}"
+                                }
+                            }
+                        },
+                        "Oem": {
+                            "{{OemIdentifier}}": {
+                                "IODieId": "${ProcessingFlow[1]/Destination/IODieId}"
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "GetNetworkPorts": {
+                            "Input": [
+                                "${ProcessingFlow[1]/Destination/PortId}",
+                                "${ProcessingFlow[1]/Destination/IODieId}",
+                                "${ProcessingFlow[2]/Destination/Name}",
+                                "${Uri/systemid}"
+                            ],
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.processors.get_network_ports(Input[1], Input[2], Input[3], Input[4])"
+                                }
+                            ]
+                        },
+                        "GetNpuId": {
+                            "Input": "${Uri/processorid}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.processors.get_npu_processor_id(Input)"
+                                }
+                            ]
+                        },
+                        "GetNpuPath": {
+                            "Input": "${Statements/GetNpuId()}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.diagnosticservice.get_npu_path(Input)"
+                                }
+                            ]
+                        },
+                        "GetNpuPortPath": {
+                            "Input": [
+                                "${Statements/GetNpuPath()}",
+                                "${Uri/portid}"
+                            ],
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.processors.get_npu_port_path(Input[1], Input[2])"
+                                }
+                            ]
+                        },
+                        "IsValidSystemsId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "IsValidProcessorId": {
+                            "Input": "${Statements/GetNpuPath()}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": false
+                                        },
+                                        {
+                                            "To": true
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "IsValidportId": {
+                            "Input": "${Statements/GetNpuPortPath()}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": false
+                                        },
+                                        {
+                                            "To": true
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "IsValidNpuPortPath":{
+                             "Input": [
+                                "${Statements/GetNpuPath()}"
+                            ],
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.processors.is_valid_npu_port_path(Input)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "${Statements/GetNpuPortPath()}",
+                            "Interface": "bmc.kepler.Systems.Processor.Port",
+                            "Destination": {
+                                "Id": "Id",
+                                "PortId": "PortId",
+                                "IODieId": "IODieId"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${Statements/GetNpuPath()}",
+                            "Interface": "bmc.kepler.Systems.Processor",
+                            "Destination": {
+                                "Name": "Name"
                             }
                         }
                     ]
