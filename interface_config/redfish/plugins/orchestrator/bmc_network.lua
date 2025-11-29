@@ -9,6 +9,7 @@
 -- See the Mulan PSL v2 for more details.
 local log = require 'mc.logging'
 local cjson = require 'cjson'
+local ETH_GROUP_INTERFACE<const> = 'bmc.kepler.Managers.EthernetInterfaces.EthGroup'
 
 local m = {}
 
@@ -276,6 +277,29 @@ function m.get_portid()
     local ethernet = mdb.get_object(bus, '/bmc/kepler/Managers/1/EthernetInterfaces',
             'bmc.kepler.Managers.EthernetInterfaces')
     return ethernet.PortId
+end
+
+function m.get_chassis_lan_subnet(group_paths)
+    local subnet
+    for _, group_path in ipairs(group_paths) do
+        local ok, eth_group = pcall(mdb.get_object, bus, group_path, ETH_GROUP_INTERFACE)
+        if ok and eth_group.OutType == 1 and eth_group.InnerNetWork then
+            subnet = eth_group.InnerNetWork
+            break
+        end
+    end
+
+    if subnet == nil then
+        return ''
+    end
+
+    local subnet_parts = {}
+    for part in subnet:gmatch('%d+') do
+        table.insert(subnet_parts, part)
+    end
+
+    local chassis_lan_subnet = string.format('%s.%s.0.0/16', subnet_parts[1], subnet_parts[2])
+    return chassis_lan_subnet
 end
 
 return m
