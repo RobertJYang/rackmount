@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.309] 2025-11-29
+/redfish/v1/Managers/{ManagerId}/EthernetInterfaces/{EthernetInterfaceId}下新增OEM属性ChassisLanSubNet
+
 ## [1.90.308] 2025-11-29
 支持归属于多CPU的OCP网卡显示多资源归属，多PCIeFunction
 
