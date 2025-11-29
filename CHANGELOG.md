@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.313] 2025-11-29
+添加DPU卡兼容性
+
 ## [1.90.312] 2025-11-29
 新增双主机场景下的VMM接口
 
