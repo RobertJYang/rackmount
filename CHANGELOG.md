@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.314] 2025-11-29
+支持固件升级页面显示Krun固件版本号
+
 ## [1.90.313] 2025-11-29
 添加DPU卡兼容性
 
