@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.310] 2025-11-29
+修复VLAN属性vlanenable显示错误
+
 ## [1.90.309] 2025-11-29
 /redfish/v1/Managers/{ManagerId}/EthernetInterfaces/{EthernetInterfaceId}下新增OEM属性ChassisLanSubNet
 
