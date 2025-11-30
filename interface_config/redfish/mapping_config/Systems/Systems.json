@@ -223,6 +223,18 @@
                                                     }
                                                 ]
                                             },
+                                            "SSDMediaLifeLeftPercentThreshold": {
+                                                "Type": "integer",
+                                                "Validator": [
+                                                    {
+                                                        "Type": "Range",
+                                                        "Formula": [
+                                                            1,
+                                                            50
+                                                        ]
+                                                    }
+                                                ]
+                                            },
                                             "SafePowerOffTimeoutEnabled": {
                                                 "Type": "boolean"
                                             },
@@ -716,6 +728,15 @@
                                     "Formula": "orchestrator.systems.is_power_mode_supported()"
                                 }
                             ]
+                        },
+                        "IsMultiSystems": {
+                            "Input": "${ProcessingFlow[39]/Destination/SystemIds}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if #Input >= 2 then error(base_messages.ActionNotSupported('Set SSDMediaLifeLeftPercentThreshold')) else return false end"
+                                }
+                            ]
                         }
                     },
                     "ProcessingFlow": [
@@ -1128,6 +1149,26 @@
                             "Source": {
                                 "DisableKeyboardDuringBiosStartup": "${ReqBody/Oem/{{OemIdentifier}}/VncSettings/DisableKeyboardDuringBiosStartup}"
                             }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Chassis/1/Storage",
+                            "Interface": "bmc.kepler.Chassis.Storage.StorageSetting",
+                            "Source": {
+                                "SSDMediaLifeLeftPercentThreshold": "${ReqBody/Oem/{{OemIdentifier}}/SSDMediaLifeLeftPercentThreshold}"
+                            },
+                            "CallIf": {
+                                "${ReqBody/Oem/{{OemIdentifier}}/SSDMediaLifeLeftPercentThreshold}": "#WITH",
+                                "${Statements/IsMultiSystems()}": false
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/SOC/Env",
+                            "Interface": "bmc.kepler.Managers.SOC.Env",
+                            "Destination": {
+                                "SystemIds": "SystemIds"
+                            }
                         }
                     ]
                 },
@@ -1283,6 +1324,7 @@
                                 "MemoryUsagePercent": "${Statements/MemoryUsagePercent()}",
                                 "MemoryThresholdPercent": "${Statements/MemoryThresholdPercent()}",
                                 "HardDiskThresholdPercent": "${ProcessingFlow[39]/Destination/DiskPartitionUsagePercentageThreshold}",
+                                "SSDMediaLifeLeftPercentThreshold": "${ProcessingFlow[58]/Destination/SSDMediaLifeLeftPercentThreshold}",
                                 "NetBandwidthThresholdPercent": "${Statements/GetThresholdPercent()}",
                                 "SystemMemoryBuffersGiB": "${ProcessingFlow[21]/Destination/SystemMemoryBuffersGiB}",
                                 "SystemMemoryCachedGiB": "${ProcessingFlow[21]/Destination/SystemMemoryCachedGiB}",
@@ -3067,6 +3109,14 @@
                             },
                             "CallIf": {
                                 "${Statements/IsMultiSystems()}": true
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Chassis/1/Storage",
+                            "Interface": "bmc.kepler.Chassis.Storage.StorageSetting",
+                            "Destination": {
+                                "SSDMediaLifeLeftPercentThreshold": "SSDMediaLifeLeftPercentThreshold"
                             }
                         }
                     ]
