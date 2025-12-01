@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.341] 2025-12-4
+WEB支持安全协处理器度量结果展示
+
 ## [1.90.340] 2025-12-04
 修复导出dfx及boardlog无相关服务报错时无错误显示的问题
 
