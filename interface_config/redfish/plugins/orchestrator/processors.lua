@@ -195,6 +195,9 @@ function m.get_npu_port_propertys(npu_port_paths, property)
         local obj = mdb.get_object(bus, path, 'bmc.kepler.Systems.Processor.Port')
         table.insert(port_ids, obj[property])
     end
+    table.sort(port_ids, function (a, b)
+        return a < b
+    end)
     return port_ids
 end
 
@@ -252,7 +255,14 @@ function m.get_network_ports(port_id, io_die_Id, npu_name, systemid)
             end
         end
     end
-    table.sort(network_ports_list, function(a, b) return a['@odata.id'] < b['@odata.id'] end)
+    table.sort(network_ports_list, function(a, b)
+        if string.match(a['@odata.id'], '/([^/]+)$') and string.match(b['@odata.id'], '/([^/]+)$') then
+            local a_single= string.match(a['@odata.id'], '/([^/]+)$')
+            local b_single = string.match(b['@odata.id'], '/([^/]+)$')
+            return tonumber(a_single) < tonumber(b_single)
+        end
+        return a['@odata.id'] < b['@odata.id']
+    end)
     return network_ports_list
 end
 

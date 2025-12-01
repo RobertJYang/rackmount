@@ -130,7 +130,14 @@ function m.get_transceiver_urls(input, network_adapter)
             result[#result + 1] = string.format(TRANSCEIVER_URL_PATTERN, network_adapter, obj.Id)
         end
     end
-    table.sort(result, function(a, b) return a < b end)
+    table.sort(result, function (url_1, url_2)
+        if string.match(url_1, '/([^/]+)$') and string.match(url_2, '/([^/]+)$') then
+            local a = string.match(url_1, '/([^/]+)$')
+            local b = string.match(url_2, '/([^/]+)$')
+            return tonumber(a) < tonumber(b)
+        end
+        return url_1 < url_2
+    end)
     return result
 end
 
