@@ -258,9 +258,9 @@ function m.get_dirty_test_start_params(input)
     local params = {}
     local struct, k_v
     for _, v in ipairs(input) do
-        struct = {Detectors = {}}
+        struct = {Detector = {}}
         k_v = {Key = 'DetectorId', Value = v or ''}
-        struct.Detectors[#struct.Detectors + 1] = k_v
+        struct.Detector[#struct.Detector + 1] = k_v
         params[#params + 1] = struct
     end
     return params
