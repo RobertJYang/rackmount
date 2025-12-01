@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.320] 2025-12-01
+修复光模块Lane与网口lane之间的关联关系展示
+
 ## [1.90.319] 2025-12-01
 优化cli的sol去激活命令的提示信息
 
