@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.318] 2025-12-01
+修复脏污检测rpc请求体和mdb定义不一致的问题
+
 ## [1.90.317] 2025-11-30
 新增redfish，web接口获取/设置SSD盘剩余磨损率告警阈值
 
