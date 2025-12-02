@@ -1,0 +1,270 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/PowerEquipment/PowerShelves/:powerdistributionid/Mains/:circuitid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidPowerDistributionId()}": true,
+                        "${Statements/IsValidCircuitId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#Circuit.Circuit",
+                        "@odata.id": "/redfish/v1/PowerEquipment/PowerShelves/${Uri/powerdistributionid}/Mains/${Uri/circuitid}",
+                        "@odata.type": "#Circuit.v1_8_1.Circuit",
+                        "Id": "${Uri/circuitid}",
+                        "Name": "Mains Circuit ${Uri/circuitid}",
+                        "CircuitType": "${ProcessingFlow[2]/Destination/CircuitType}",
+                        "PhaseWiringType": "${Statements/GetPhaseWiringType()}",
+                        "NominalVoltage": "${Statements/GetNominalVoltage()}",
+                        "Status": {
+                            "State": "Enabled",
+                            "Health": "${Statements/GetHealth()}"
+                        }
+                    },
+                    "Statements": {
+                        "IsValidPowerDistributionId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.circuit.is_valid_power_distribution_id(Uri.powerdistributionid)"
+                                }
+                            ]
+                        },
+                        "IsValidCircuitId": {
+                            "Input": "${ProcessingFlow[1]/Destination/Path}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return Input ~= ''"
+                                }
+                            ]
+                        },
+                        "CircuitIdNum": {
+                            "Input": "${Uri/circuitid}",
+                            "Steps": [
+                                {
+                                    "Type": "Convert",
+                                    "Formula": "StringToNumber"
+                                }
+                            ]
+                        },
+                        "GetPhaseWiringType": {
+                            "Input": "${ProcessingFlow[2]/Destination/PhaseWiringType}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if Input == '' then return cjson.null end return Input"
+                                }
+                            ]
+                        },
+                        "GetNominalVoltage": {
+                            "Input": "${ProcessingFlow[2]/Destination/NominalVoltage}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if Input == '' then return cjson.null end return Input"
+                                }
+                            ]
+                        },
+                        "GetHealth": {
+                            "Input": "${ProcessingFlow[2]/Destination/InputVoltageStatus}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": "OK"
+                                        },
+                                        {
+                                            "Case": 1,
+                                            "To": "Warning"
+                                        },
+                                        {
+                                            "Case": 2,
+                                            "To": "Warning"
+                                        },
+                                        {
+                                            "Case": 3,
+                                            "To": "Warning"
+                                        },
+                                        {
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.PowerEquipment.Circuit",
+                                {
+                                    "Id": "${Statements/CircuitIdNum()}",
+                                    "CircuitType": "Mains"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.PowerEquipment.Circuit",
+                            "Destination": {
+                                "Id": "Id",
+                                "CircuitType": "CircuitType",
+                                "PhaseWiringType": "PhaseWiringType",
+                                "NominalVoltage": "NominalVoltage",
+                                "InputVoltageStatus": "InputVoltageStatus"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/PowerEquipment/PowerShelves/:powerdistributionid/Branches/:circuitid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidPowerDistributionId()}": true,
+                        "${Statements/IsValidCircuitId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#Circuit.Circuit",
+                        "@odata.id": "/redfish/v1/PowerEquipment/PowerShelves/${Uri/powerdistributionid}/Branches/${Uri/circuitid}",
+                        "@odata.type": "#Circuit.v1_8_1.Circuit",
+                        "Id": "${Uri/circuitid}",
+                        "Name": "Branch Circuit ${Uri/circuitid}",
+                        "CircuitType": "${ProcessingFlow[2]/Destination/CircuitType}",
+                        "PhaseWiringType": "${Statements/GetPhaseWiringType()}",
+                        "NominalVoltage": "${Statements/GetNominalVoltage()}",
+                        "Status": {
+                            "State": "Enabled",
+                            "Health": "${Statements/GetHealth()}"
+                        }
+                    },
+                    "Statements": {
+                        "IsValidPowerDistributionId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.circuit.is_valid_power_distribution_id(Uri.powerdistributionid)"
+                                }
+                            ]
+                        },
+                        "IsValidCircuitId": {
+                            "Input": "${ProcessingFlow[1]/Destination/Path}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return Input ~= ''"
+                                }
+                            ]
+                        },
+                        "CircuitIdNum": {
+                            "Input": "${Uri/circuitid}",
+                            "Steps": [
+                                {
+                                    "Type": "Convert",
+                                    "Formula": "StringToNumber"
+                                }
+                            ]
+                        },
+                        "GetPhaseWiringType": {
+                            "Input": "${ProcessingFlow[2]/Destination/PhaseWiringType}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if Input == '' then return cjson.null end return Input"
+                                }
+                            ]
+                        },
+                        "GetNominalVoltage": {
+                            "Input": "${ProcessingFlow[2]/Destination/NominalVoltage}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if Input == '' then return cjson.null end return Input"
+                                }
+                            ]
+                        },
+                        "GetHealth": {
+                            "Input": "${ProcessingFlow[2]/Destination/InputVoltageStatus}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": "OK"
+                                        },
+                                        {
+                                            "Case": 1,
+                                            "To": "Warning"
+                                        },
+                                        {
+                                            "Case": 2,
+                                            "To": "Warning"
+                                        },
+                                        {
+                                            "Case": 3,
+                                            "To": "Warning"
+                                        },
+                                        {
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.PowerEquipment.Circuit",
+                                {
+                                    "Id": "${Statements/CircuitIdNum()}",
+                                    "CircuitType": "Branch"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.PowerEquipment.Circuit",
+                            "Destination": {
+                                "Id": "Id",
+                                "CircuitType": "CircuitType",
+                                "PhaseWiringType": "PhaseWiringType",
+                                "NominalVoltage": "NominalVoltage",
+                                "InputVoltageStatus": "InputVoltageStatus"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}
