@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.329] 2025-12-02
+补充/redfish/v1/Chassis/:chassisid/Power/PowerHistoryData响应体中Description字段
+
 ## [1.90.328] 2025-12-02
 修复redfish查询服务器指定的可升级固件资源信息时，部分资源响应体PositionId属性值错误的问题
 
