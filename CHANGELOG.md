@@ -1,5 +1,7 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.337] 2025-12-04
+支持web页面NPU卡显示资源总线信息和设备总线信息
 
 ## [1.90.336] 2025-12-04
 修复SPDMGetSignedMeasurements接口中 Certificates 和 PublicKey 属性未正确填充的问题
