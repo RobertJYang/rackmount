@@ -1,6 +1,9 @@
 # Changelog
 All notable changes to this project will be documented in this file.
 
+## [1.90.328] 2025-12-02
+支持TrustedComponent下标准CertificateCollection、Certificate资源
+
 ## [1.90.327] 2025-12-02
 支持标准TrustedComponentCollection、TrustedComponent资源
 
