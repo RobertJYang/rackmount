@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.325] 2025-12-02
+修复JsonSchemaFile中URI缺少.json导致访问失败
+
 ## [1.90.324] 2025-12-2
 修复kvm激活会话数不更新的问题
 
