@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.330] 2025-12-03
+修复设置最小工作电源数接口，异常值返回报错
+
 ## [1.90.329] 2025-12-02
 补充/redfish/v1/Chassis/:chassisid/Power/PowerHistoryData响应体中Description字段
 
