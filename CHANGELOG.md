@@ -1,5 +1,7 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.328] 2025-12-02
+修复redfish查询服务器指定的可升级固件资源信息时，部分资源响应体PositionId属性值错误的问题
 
 ## [1.90.328] 2025-12-02
 支持TrustedComponent下标准CertificateCollection、Certificate资源
