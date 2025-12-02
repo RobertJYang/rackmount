@@ -161,6 +161,8 @@ function m.get_associate_resource_by_pcie_function(sys_tab, pcie_socket_id, cpu_
         resources[#resources + 1] = v
     end
 
+    table.sort(resources)
+
     return resources
 end
 

@@ -184,7 +184,15 @@
                                 "HotPlugAttention": "${ProcessingFlow[2]/Destination/HotPlugAttention}",
                                 "OrderlyHotplugCtrlStatus": "${Statements/GetOrderlyHotplugCtrlStatus()}",
                                 "AssociatedResource": "${Statements/GetAssociatedResource()}",
-                                "PartNumber": "${ProcessingFlow[6]/Destination/PartNumber}"
+                                "PartNumber": "${ProcessingFlow[6]/Destination/PartNumber}",
+                                "RootBDFs": "${Statements/GetRootBDFs()}"
+                            },
+                            "Links": {
+                                "Oem" :{
+                                    "{{OemIdentifier}}": {
+                                        "Processors": "${Statements/GetProcessors()}"
+                                    }
+                                }
                             }
                         },
                         "Controllers": [
@@ -301,6 +309,15 @@
                                 }
                             ]
                         },
+                        "GetRootBDFs": {
+                            "Input": "${Statements/GetRootBDF()}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.networkadapter.get_multi_rootbdfs(ProcessingFlow[10].Destination.Path, Input)"
+                                }
+                            ]
+                        },
                         "GetPCBVersion": {
                             "Input": "${ProcessingFlow[2]/Destination/Model}",
                             "Steps": [
@@ -332,6 +349,18 @@
                                             "To": "${Statements/AssociatedResource()}"
                                         }
                                     ]
+                                }
+                            ]
+                        },
+                        "GetProcessors": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.cpu.get_associate_resource_by_pcie_function(ProcessingFlow[6].Destination.CardForServers, ProcessingFlow[11].Destination.SocketID,  ProcessingFlow[7].Destination.CpuList, ProcessingFlow[10].Destination.Path)"
+                                },
+                                {
+                                    "Type": "L-Pair",
+                                    "Formula": "@odata.id"
                                 }
                             ]
                         },
@@ -658,7 +687,10 @@
                             "Path": "${ProcessingFlow[5]/Destination/Path}",
                             "Interface": "bmc.kepler.Systems.PCIeDevices.PCIeCard",
                             "Destination": {
-                                "PartNumber": "PartNumber"
+                                "PartNumber": "PartNumber",
+                                "CardForServers": "CardForServers",
+                                "Position": "Position",
+                                "DeviceName": "DeviceName"
                             }
                         },
                         {
@@ -689,6 +721,37 @@
                             ],
                             "Destination": {
                                 "Members": "Members"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.PCIeDevices.PCIeDevice",
+                                {
+                                    "Position": "${ProcessingFlow[6]/Destination/Position}",
+                                    "DeviceName": "${ProcessingFlow[6]/Destination/DeviceName}"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[10]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.PCIeDevices.PCIeDevice",
+                            "Destination": {
+                                "SocketID": "SocketID",
+                                "SlotType": "SlotType",
+                                "PCIeType": "PCIeType",
+                                "PCIeDeviceType": "PCIeDeviceType",
+                                "Bus": "Bus",
+                                "Device": "Device",
+                                "Function": "Function"
                             }
                         }
                     ]
