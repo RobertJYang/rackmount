@@ -15,7 +15,7 @@ if sessions == nil or sessions == null then
 end
 for _, session in pairs(sessions) do
     -- 当前kvm的sessiontype在资源树上为kvm(shared)或kvm(private),managers下面的默认为主机1的信息
-    if session.SessionType ~= null and string.sub(session.SessionType, 1, 3) == 'KVM' and session.SystemId == 1 then
+    if session.SessionType ~= null and string.sub(session.SessionType, 1, 3) == 'KVM' and (session.SystemId == 1 or session.SystemId == null) then
         count = count + 1
     end
 end
