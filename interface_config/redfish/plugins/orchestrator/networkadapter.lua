@@ -266,4 +266,20 @@ function m.get_dirty_test_start_params(input)
     return params
 end
 
+function m.get_multi_rootbdfs(pcie_path, businfo)
+    local bdfs = {}
+
+    local sub_objects = mdb.get_sub_objects(bus, pcie_path .. '/PCIeFunctions/',
+        'bmc.kepler.Systems.PCIeDevice.PCIeFunction')
+    for _, obj in pairs(sub_objects) do
+        bdfs[#bdfs + 1] = string.format("%04x:%02x:%02x.%x",
+            obj.SegmentNumber, obj.RootBusNumber, obj.RootDeviceNumber, obj.RootFunctionNumber)
+    end
+    if #bdfs == 0 then
+        bdfs[1] = businfo
+    end
+    table.sort(bdfs)
+    return bdfs
+end
+
 return m
