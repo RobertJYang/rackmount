@@ -1,0 +1,169 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/PowerEquipment/PowerShelves/:powerdistributionid/Mains",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidPowerDistributionId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#CircuitCollection.CircuitCollection",
+                        "@odata.id": "/redfish/v1/PowerEquipment/PowerShelves/${Uri/powerdistributionid}/Mains",
+                        "@odata.type": "#CircuitCollection.CircuitCollection",
+                        "Name": "Mains Circuit Collection",
+                        "Members@odata.count": "${Statements/GetCircuitCount()}",
+                        "Members": "${Statements/GetCircuit()}"
+                    },
+                    "Statements": {
+                        "IsValidPowerDistributionId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.circuit.is_valid_power_distribution_id(Uri.powerdistributionid)"
+                                }
+                            ]
+                        },
+                        "GetCircuitCount": {
+                            "Input": "${Statements/GetCircuit()}",
+                            "Steps": [
+                                {
+                                    "Type": "Count"
+                                }
+                            ]
+                        },
+                        "GetCircuit": {
+                            "Input": "${ProcessingFlow[1]/Destination/Members}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/Expand"
+                                },
+                                {
+                                    "Type": "Expand",
+                                    "Formula": "1"
+                                },
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local res = {} for i in pairs(Input) do if Input[i].CircuitType == 'Mains' then res[#res + 1] = Input[i].Id end end table.sort(res) return res"
+                                },
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/redfish/v1/PowerEquipment/PowerShelves/${Uri/powerdistributionid}/Mains/"
+                                },
+                                {
+                                    "Type": "L-Pair",
+                                    "Formula": "@odata.id"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/PowerEquipment/PowerDistributions/${Uri/powerdistributionid}/Circuits",
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/PowerEquipment/PowerShelves/:powerdistributionid/Branches",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidPowerDistributionId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#CircuitCollection.CircuitCollection",
+                        "@odata.id": "/redfish/v1/PowerEquipment/PowerShelves/${Uri/powerdistributionid}/Branches",
+                        "@odata.type": "#CircuitCollection.CircuitCollection",
+                        "Name": "Branch Circuit Collection",
+                        "Members@odata.count": "${Statements/GetCircuitCount()}",
+                        "Members": "${Statements/GetCircuit()}"
+                    },
+                    "Statements": {
+                        "IsValidPowerDistributionId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.circuit.is_valid_power_distribution_id(Uri.powerdistributionid)"
+                                }
+                            ]
+                        },
+                        "GetCircuitCount": {
+                            "Input": "${Statements/GetCircuit()}",
+                            "Steps": [
+                                {
+                                    "Type": "Count"
+                                }
+                            ]
+                        },
+                        "GetCircuit": {
+                            "Input": "${ProcessingFlow[1]/Destination/Members}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/Expand"
+                                },
+                                {
+                                    "Type": "Expand",
+                                    "Formula": "1"
+                                },
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local res = {} for i in pairs(Input) do if Input[i].CircuitType == 'Branch' then res[#res + 1] = Input[i].Id end end table.sort(res) return res"
+                                },
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/redfish/v1/PowerEquipment/PowerShelves/${Uri/powerdistributionid}/Branches/"
+                                },
+                                {
+                                    "Type": "L-Pair",
+                                    "Formula": "@odata.id"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/PowerEquipment/PowerDistributions/${Uri/powerdistributionid}/Circuits",
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/Expand/bmc/kepler/PowerEquipment/PowerDistributions/:powerdistributionid/Circuits/:circuitid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "Id": "${ProcessingFlow[1]/Destination/Id}",
+                        "CircuitType": "${ProcessingFlow[1]/Destination/CircuitType}"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/PowerEquipment/PowerDistributions/${Uri/powerdistributionid}/Circuits/${Uri/circuitid}",
+                            "Interface": "bmc.kepler.PowerEquipment.Circuit",
+                            "Destination": {
+                                "Id": "Id",
+                                "CircuitType": "CircuitType"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

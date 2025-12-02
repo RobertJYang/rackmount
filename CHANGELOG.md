@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.323] 2025-12-02
+支持标准Circuit资源
+
 ## [1.90.322] 2025-12-1
 双主机场景redfish接口不支持通过systemid设置SSD盘剩余磨损率告警阈值
 
