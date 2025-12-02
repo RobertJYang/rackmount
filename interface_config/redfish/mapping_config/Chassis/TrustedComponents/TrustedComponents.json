@@ -1,0 +1,186 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Chassis/:chassisid/TrustedComponents",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidChassisId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#TrustedComponentCollection.TrustedComponentCollection",
+                        "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/TrustedComponents",
+                        "@odata.type": "#TrustedComponentCollection.TrustedComponentCollection",
+                        "Name": "TrustedComponent Collection",
+                        "Members@odata.count": "${Statements/GetTrustedComponent()/count}",
+                        "Members": "${Statements/GetTrustedComponent()/members}"
+                    },
+                    "Statements": {
+                        "IsValidChassisId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_chassis_id(Uri.chassisid)"
+                                }
+                            ]
+                        },
+                        "GetTrustedComponent": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.spdm.get_trusted_components(Uri.chassisid, ProcessingFlow[1].Destination.Members)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Chassis/${Uri/chassisid}/TrustedComponents",
+                            "Interface": "bmc.kepler.RoT.TrustedComponent",
+                            "Params": [
+                                1
+                            ],
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Chassis/:chassisid/TrustedComponents/:trustedcomponentid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${ProcessingFlow[1]/Destination/Valid}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#TrustedComponent.TrustedComponent",
+                        "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/TrustedComponents/${Uri/trustedcomponentid}",
+                        "@odata.type": "#TrustedComponent.v1_4_0.TrustedComponent",
+                        "Id": "${Uri/trustedcomponentid}",
+                        "Description": "${Statements/GetDescription()}",
+                        "Name": "Trusted Component",
+                        "FirmwareVersion": "${Statements/GetFirmwareVersion()}",
+                        "Manufacturer": "${Statements/GetManufacturer()}",
+                        "Model": "${Statements/GetModel()}",
+                        "SerialNumber": "${Statements/GetSerialNumber()}",
+                        "UUID": "${Statements/GetUUID()}",
+                        "TrustedComponentType": "${ProcessingFlow[2]/Destination/Type}",
+                        "Status": {
+                            "State": "Enabled",
+                            "Health": "OK"
+                        }
+                    },
+                    "Statements": {
+                        "GetDescription": {
+                            "Input": "${ProcessingFlow[2]/Destination/Name}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return 'Root of trust for ' .. Input"
+                                }
+                            ]
+                        },
+                        "GetFirmwareVersion": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if ProcessingFlow[3].Destination.Valid then return ProcessingFlow[4].Destination.FirmwareVersion else return '' end"
+                                }
+                            ]
+                        },
+                        "GetManufacturer": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if ProcessingFlow[3].Destination.Valid then return ProcessingFlow[4].Destination.Manufacturer else return '' end"
+                                }
+                            ]
+                        },
+                        "GetModel": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if ProcessingFlow[3].Destination.Valid then return ProcessingFlow[4].Destination.Model else return '' end"
+                                }
+                            ]
+                        },
+                        "GetSerialNumber": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if ProcessingFlow[3].Destination.Valid then return ProcessingFlow[4].Destination.SerialNumber else return '' end"
+                                }
+                            ]
+                        },
+                        "GetUUID": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if ProcessingFlow[3].Destination.Valid then return ProcessingFlow[4].Destination.UUID else return '' end"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "IsValidPath",
+                            "Params": [
+                                "/bmc/kepler/Chassis/${Uri/chassisid}/TrustedComponents/${Uri/trustedcomponentid}"
+                            ],
+                            "Destination": {
+                                "Valid": "Valid"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Chassis/${Uri/chassisid}/TrustedComponents/${Uri/trustedcomponentid}",
+                            "Interface": "bmc.kepler.RoT.TrustedComponent",
+                            "Destination": {
+                                "Name": "Name",
+                                "Type": "Type",
+                                "TargetComponent": "TargetComponent"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "IsValidPath",
+                            "Params": [
+                                "${ProcessingFlow[2]/Destination/TargetComponent}"
+                            ],
+                            "Destination": {
+                                "Valid": "Valid"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[2]/Destination/TargetComponent}",
+                            "Interface": "bmc.kepler.Inventory.Hardware",
+                            "Destination": {
+                                "FirmwareVersion": "FirmwareVersion",
+                                "Manufacturer": "Manufacturer",
+                                "Model": "Model",
+                                "SerialNumber": "SerialNumber",
+                                "UUID": "UUID"
+                            },
+                            "CallIf": {
+                                "${ProcessingFlow[3]/Destination/Valid}": true
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

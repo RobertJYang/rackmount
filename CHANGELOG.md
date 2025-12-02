@@ -1,5 +1,9 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+
+## [1.90.327] 2025-12-02
+支持标准TrustedComponentCollection、TrustedComponent资源
+
 ## [1.90.326] 2025-12-02
 支持/redfish/v1/Chassis/:chassisid/NetworkAdapters/:networkadapterid显示多PCIeFunction的RootBDFs和归属CPU资源
 
