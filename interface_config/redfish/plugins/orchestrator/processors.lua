@@ -55,24 +55,32 @@ end
 
 function m.get_device_physical_id(cpu_paths, systemid)
     local ids = {}
+    local id
     for _, path in ipairs(cpu_paths) do
-        if string.match(path, "CPU") then
-            local obj = mdb.get_object(bus, path, 'bmc.kepler.Systems.Processor.CPU')
-            table.insert(ids, obj.PhysicalId)
-        elseif string.match(path, "GPU") then
-            local obj = mdb.get_object(bus, path, 'bmc.kepler.Systems.Processor.GPU')
-            table.insert(ids, 'Gpu' .. obj.Slot)
-        elseif string.match(path, "NPU") then
-            local obj = mdb.get_object(bus, path, 'bmc.kepler.Systems.Processor')
-            local ok, res = pcall(get_pcie_card, path, systemid)
-            if ok and res then
-                table.insert(ids, 'NPU' .. (obj.Id + 1)//2 .. '-' .. ((obj.Id + 1) % 2 + 1))
-            else
-                table.insert(ids, 'Npu' .. obj.Id)
-            end
+        id = m.get_id(path, systemid)
+        if id then
+            table.insert(ids, id)
+            id = nil
         end
     end
     return ids
+end
+
+function m.get_id(path, systemid)
+    if string.match(path, "CPU") then
+        local obj = mdb.get_object(bus, path, 'bmc.kepler.Systems.Processor.CPU')
+        return obj.PhysicalId
+    elseif string.match(path, "GPU") then
+        local obj = mdb.get_object(bus, path, 'bmc.kepler.Systems.Processor.GPU')
+        return 'Gpu' .. obj.Slot
+    elseif string.match(path, "NPU") then
+        local obj = mdb.get_object(bus, path, 'bmc.kepler.Systems.Processor')
+        if get_pcie_card(path, systemid) then
+            return 'Npu' .. (obj.Id + 1)//2 .. '-' .. ((obj.Id + 1) % 2 + 1)
+        else
+            return 'Npu' .. obj.Id
+        end
+    end
 end
 
 function m.get_single_device_physical_id(path)
@@ -203,8 +211,17 @@ end
 
 function m.get_npu_processor_id(url_processor_id)
     local Id = string.lower(url_processor_id)
-    -- url 里的processorId 格式是npu(%d+)
-    if string.match(Id, 'npu(%d+)')  then
+    -- url 里的processorId 格式是npu(%d+)或者npu(%d+)-(%d+)
+    local slot, index = string.match(Id, 'npu(%d)-(%d)')
+    if slot and index then
+        slot = tonumber(slot)
+        index = tonumber(index)
+        if slot and index and index >= 1 and index <= 2 then
+            return 2 * (slot - 1) + index
+        else
+            return nil
+        end
+    elseif string.match(Id, 'npu(%d+)')  then
         local a_single = string.match(Id, 'npu(%d+)')
         return tonumber(a_single)
     end
