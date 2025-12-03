@@ -1,0 +1,438 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/ComponentIntegrity",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ComponentIntegrityCollection.ComponentIntegrityCollection",
+                        "@odata.id": "/redfish/v1/ComponentIntegrity",
+                        "@odata.type": "#ComponentIntegrityCollection.ComponentIntegrityCollection",
+                        "Name": "ComponentIntegrity Collection",
+                        "Members@odata.count": "${Statements/GetComponentIntegrity()/count}",
+                        "Members": "${Statements/GetComponentIntegrity()/members}"
+                    },
+                    "Statements": {
+                        "GetComponentIntegrity": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.spdm.get_component_integrity(ProcessingFlow[1].Destination.Members)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Chassis",
+                            "Interface": "bmc.kepler.RoT.ComponentIntegrity",
+                            "Params": [
+                                5
+                            ],
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/ComponentIntegrity/:integrityid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/GetComponentIntegrityPath()/flag}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ComponentIntegrity.ComponentIntegrity",
+                        "@odata.id": "/redfish/v1/ComponentIntegrity/${Uri/integrityid}",
+                        "@odata.type": "#ComponentIntegrity.ComponentIntegrity",
+                        "Id": "${Uri/integrityid}",
+                        "Name": "Component Integrity",
+                        "Description": "${Statements/GetDescription()}",
+                        "ComponentIntegrityType": "${ProcessingFlow[2]/Destination/Type}",
+                        "ComponentIntegrityTypeVersion": "${ProcessingFlow[2]/Destination/Version}",
+                        "LastUpdated": "${Statements/GetTimeStr()}",
+                        "TargetComponentURI": "${Statements/GetComponentUri()}",
+                        "SPDM": {
+                            "IdentityAuthentication": {
+                                "ResponderAuthentication": {
+                                    "ComponentCertificate": {
+                                        "@odata.id": "${Statements/GetCertificatePath()}"
+                                    }
+                                }
+                            },
+                            "MeasurementSet": {
+                                "MeasurementSpecification": "${ProcessingFlow[4]/Destination/Specification}",
+                                "MeasurementSummaryType": "${ProcessingFlow[4]/Destination/SummaryType}",
+                                "MeasurementSummaryHashAlgorithm": "${ProcessingFlow[4]/Destination/SummaryHashAlgorithm}",
+                                "MeasurementSummary": "${ProcessingFlow[4]/Destination/SummaryHash}",
+                                "Measurements": "${Statements/PackMeasurements()}"
+                            }
+                        },
+                        "Status": {
+                            "State": "Enabled",
+                            "Health": "OK"
+                        },
+                        "Actions": {
+                            "#ComponentIntegrity.SPDMGetSignedMeasurements": {
+                                "target": "/redfish/v1/ComponentIntegrity/${Uri/integrityid}/Actions/ComponentIntegrity.SPDMGetSignedMeasurements",
+                                "@Redfish.ActionInfo": "/redfish/v1/ComponentIntegrity/${Uri/integrityid}/SPDMGetSignedMeasurementsActionInfo"
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "GetComponentIntegrityPath": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.spdm.get_component_integrity_path(Uri.integrityid, ProcessingFlow[1].Destination.Members)"
+                                }
+                            ]
+                        },
+                        "GetComponentPath": {
+                            "Input": "${Statements/GetComponentIntegrityPath()/path}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local pos = string.find(Input, '/[^/]+/[^/]+$') return string.sub(Input, 1, pos - 1)"
+                                }
+                            ]
+                        },
+                        "GetDescription": {
+                            "Input": "${Statements/GetComponentIntegrityPath()/path}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.spdm.get_integrity_description(Input)"
+                                }
+                            ]
+                        },
+                        "GetTimeStr": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.spdm.time_int_to_string(ProcessingFlow[2].Destination.LastUpdated)"
+                                }
+                            ]
+                        },
+                        "GetCertificatePath": {
+                            "Input": "${Statements/GetComponentIntegrityPath()/path}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.spdm.get_certificate_collection_path(Input)"
+                                }
+                            ]
+                        },
+                        "GetComponentUri": {
+                            "Input": "${ProcessingFlow[3]/Destination/TargetComponent}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.spdm.get_component_uri(Input)"
+                                }
+                            ]
+                        },
+                        "PackMeasurements": {
+                            "Input": [
+                                "${ProcessingFlow[4]/Destination/Specification}",
+                                "${ProcessingFlow[5]/Destination/Members}"
+                            ],
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.spdm.pack_measurements(Input[1], Input[2])"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Chassis",
+                            "Interface": "bmc.kepler.RoT.ComponentIntegrity",
+                            "Params": [
+                                5
+                            ],
+                            "Destination": {
+                                "Members": "Members"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${Statements/GetComponentIntegrityPath()/path}",
+                            "Interface": "bmc.kepler.RoT.ComponentIntegrity",
+                            "Destination": {
+                                "Type": "Type",
+                                "Version": "Version",
+                                "LastUpdated": "LastUpdated"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${Statements/GetComponentPath()}",
+                            "Interface": "bmc.kepler.RoT.TrustedComponent",
+                            "Destination": {
+                                "Name": "Name",
+                                "TargetComponent": "TargetComponent"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${Statements/GetComponentIntegrityPath()/path}",
+                            "Interface": "bmc.kepler.RoT.ComponentIntegrity.MeasurementSet",
+                            "Destination": {
+                                "Specification": "Specification",
+                                "SummaryType": "SummaryType",
+                                "SummaryHashAlgorithm": "SummaryHashAlgorithm",
+                                "SummaryHash": "SummaryHash"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "${Statements/GetComponentIntegrityPath()/path}",
+                            "Interface": "bmc.kepler.RoT.ComponentIntegrity.SPDMMeasurement",
+                            "Params": [
+                                2
+                            ],
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/ComponentIntegrity/:integrityid/Actions/ComponentIntegrity.SPDMGetSignedMeasurements",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ResourceExist": {
+                        "${Statements/GetComponentIntegrityPath()/flag}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "MeasurementIndices": {
+                                "Type": "array",
+                                "Required": false,
+                                "Items": {
+                                    "Type": "integer",
+                                    "Validator": [
+                                        {
+                                            "Type": "Range",
+                                            "Formula": [
+                                                1,
+                                                255
+                                            ]
+                                        }
+                                    ]
+                                }
+                            },
+                            "SlotId": {
+                                "Type": "integer",
+                                "Required": false,
+                                "Validator": [
+                                    {
+                                        "Type": "Range",
+                                        "Formula": [
+                                            0,
+                                            7
+                                        ]
+                                    }
+                                ]
+                            },
+                            "Nonce": {
+                                "Type": "String",
+                                "Required": false,
+                                "Validator": [
+                                    {
+                                        "Type": "Regex",
+                                        "Formula": "^[0-9a-fA-F]{64}$"
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "RspBody": {
+                        "Certificate": "",
+                        "Version": "${ProcessingFlow[2]/Destination/Version}",
+                        "PublicKey": "${ProcessingFlow[2]/Destination/PublicKey}",
+                        "HashingAlgorithm": "${ProcessingFlow[2]/Destination/HashingAlgorithm}",
+                        "SigningAlgorithm": "${ProcessingFlow[2]/Destination/SigningAlgorithm}",
+                        "SignedMeasurements": "${ProcessingFlow[2]/Destination/SignedMeasurements}"
+                    },
+                    "Statements": {
+                        "GetComponentIntegrityPath": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.spdm.get_component_integrity_path(Uri.integrityid, ProcessingFlow[1].Destination.Members)"
+                                }
+                            ]
+                        },
+                        "GetMeasurementIndices": {
+                            "Input": "${ReqBody/MeasurementIndices}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": null,
+                                            "To": [255]
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetSlotId": {
+                            "Input": "${ReqBody/SlotId}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": null,
+                                            "To": 0
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetNonce": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.spdm.get_nonce(ReqBody.Nonce)"
+                                }
+                            ]
+                        },
+                        "GetCertificatePath": {
+                            "Input": ["${Statements/GetSlotId()}" ,"${Statements/GetComponentIntegrityPath()/path}"],
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.spdm.get_certificate_path(Input[1], Input[2])"
+                                }
+                            ]
+                        },
+                        "GetPublicKey": {
+                            "Input": "${Statements/GetSlotId()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if Input == 15 then return ProcessingFlow[2].Destination.PublicKey else return lua_nil end"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Chassis",
+                            "Interface": "bmc.kepler.RoT.ComponentIntegrity",
+                            "Params": [
+                                5
+                            ],
+                            "Destination": {
+                                "Members": "Members"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${Statements/GetComponentIntegrityPath()/path}",
+                            "Interface": "bmc.kepler.RoT.ComponentIntegrity.MeasurementSet",
+                            "Name": "SPDMGetSignedMeasurements",
+                            "Params": [
+                                "${Statements/GetMeasurementIndices()}",
+                                "${Statements/GetSlotId()}",
+                                "${Statements/GetNonce()}"
+                            ],
+                            "Destination": {
+                                "Version": "Version",
+                                "PublicKey": "PublicKey",
+                                "HashingAlgorithm": "HashingAlgorithm",
+                                "SigningAlgorithm": "SigningAlgorithm",
+                                "SignedMeasurements": "SignedMeasurements"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/ComponentIntegrity/:integrityid/SPDMGetSignedMeasurementsActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/GetComponentIntegrityPath()/flag}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/ComponentIntegrity/${Uri/integrityid}/SPDMGetSignedMeasurementsActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "SPDMGetSignedMeasurementsActionInfo",
+                        "Name": "SPDM Get Signed Measurements Action Info",
+                        "Parameters": [
+                            {
+                                "Name": "MeasurementIndices",
+                                "Required": false,
+                                "DataType": "array",
+                                "AllowableValues": [
+                                    "1~255"
+                                ]
+                            },
+                            {
+                                "Name": "SlotId",
+                                "Required": false,
+                                "DataType": "number",
+                                "MaximumValue": 7,
+                                "MinimumValue": 0
+                            },
+                            {
+                                "Name": "Nonce",
+                                "Required": false,
+                                "DataType": "String",
+                                "Pattern": "^[0-9a-fA-F]{64}$"
+                            }
+                        ]
+                    },
+                    "Statements": {
+                        "GetComponentIntegrityPath": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.spdm.get_component_integrity_path(Uri.integrityid, ProcessingFlow[1].Destination.Members)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Chassis",
+                            "Interface": "bmc.kepler.RoT.ComponentIntegrity",
+                            "Params": [
+                                5
+                            ],
+                            "Destination": {
+                                "Members": "Members"
+                            },
+                            "CallIf": "CheckUri"
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

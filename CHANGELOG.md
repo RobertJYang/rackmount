@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.333] 2025-12-03
+支持标准ComponentIntegrity资源
+
 ## [1.90.332] 2025-12-03
 修复PCIeErrors获取计数错误的问题
 
