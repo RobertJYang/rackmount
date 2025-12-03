@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.331] 2025-12-03
+/redfish/v1/Systems/:systemid/ProcessorView接口返回信息兼容NPU卡
+
 ## [1.90.330] 2025-12-03
 修复设置最小工作电源数接口，异常值返回报错
 

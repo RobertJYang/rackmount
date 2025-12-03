@@ -453,23 +453,23 @@
                         "${Statements/IsValidSystemId()}": true
                     },
                     "RspBody": {
-                        "Id": "Npu${ProcessingFlow[2]/Destination/Id}",
+                        "Id": "${Statements/GetId()}",
                         "ProcessorType": "NPU",
                         "ProcessorArchitecture": "${ProcessingFlow[2]/Destination/Architecture}",
                         "InstructionSet": "${ProcessingFlow[2]/Destination/InstructionSet}",
                         "Manufacturer": "${ProcessingFlow[2]/Destination/Manufacturer}",
-                        "Model": "${ProcessingFlow[1]/Destination/Version}",
-                        "FirmwareVersion": "${ProcessingFlow[2]/Destination/FirmwareVersion}",
+                        "Model": "${Statements/GetModel()}",
+                        "FirmwareVersion": "${Statements/GetFirmwareVersion()}",
                         "PowerWatts": null,
                         "PowerOn": "${Statements/getPowerOn()}",
-                        "SerialNumber": "${ProcessingFlow[2]/Destination/SN}",
+                        "SerialNumber": "${Statements/GetSerialNumber()}",
                         "AiCoreTempCelsius": "${ProcessingFlow[1]/Destination/AiCoreTemp}",
                         "HBMTempCelsius": "${ProcessingFlow[1]/Destination/HBMTemp}",
                         "NimBusTempCelsius": "${ProcessingFlow[1]/Destination/NimBusTemp}",
-                        "ComputeCapability": "${ProcessingFlow[1]/Destination/ComputeCapability}",
+                        "ComputeCapability": "${Statements/GetComputeCapability()}",
                         "AiCoreMaxSpeedMHz": "${Statements/GetAiCoreMaxSpeedMHz()}",
-                        "DeviceLocator": null,
-                        "Position": null,
+                        "DeviceLocator": "${Statements/GetDeviceLocator()}",
+                        "Position": "${Statements/GetPosition()}",
                         "CtrlCPUUsagePercent": "${ProcessingFlow[1]/Destination/CtrlCPUUsagePercent}",
                         "AiCoreUsagePercent": "${ProcessingFlow[1]/Destination/AiCoreUsagePercent}",
                         "MemoryUsagePercent": "${Statements/GetMemoryUsagePercent()}",
@@ -478,14 +478,10 @@
                         "HBMBandwidthUsagePercent": "${Statements/GetHBMBWUsagePercent()}",
                         "AiCPUUsagePercent": "${Statements/GetAiCPUUsagePercent()}",
                         "EccInfo": {
-                            "SingleBitEcc": {
-                                "Count": 0,
-                                "Info": null
-                            },
-                            "MultiBitEcc": {
-                                "Count": 0,
-                                "Info": null
-                            }
+                            "SingleBitEcc": "${Statements/GetSingleBitEcc()}",
+                            "MultiBitEcc": "${Statements/GetMultiBitEcc()}",
+                            "SingleBitIsolatedPages": "${Statements/GetSingleBitIsolatedPages()}",
+                            "MultiBitIsolatedPages": "${Statements/GetMultiBitIsolatedPages()}"
                         },
                         "MemoryOnChip": {
                             "TotalMemoryKiB": "${ProcessingFlow[1]/Destination/TotalMemoryKiB}",
@@ -647,6 +643,101 @@
                                     ]
                                 }
                             ]
+                        },
+                        "GetId": {
+                            "Input": "/bmc/kepler/Systems/${Uri/systemid}/Processors/NPU/${Uri/processorid}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.processors.get_id(Input, Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "GetModel": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if #ProcessingFlow[2].Destination.Model == 0 then return nil else return ProcessingFlow[2].Destination.Model end"
+                                }
+                            ]
+                        },
+                        "GetFirmwareVersion": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if #ProcessingFlow[2].Destination.FirmwareVersion == 0 then return nil else return ProcessingFlow[2].Destination.FirmwareVersion end"
+                                }
+                            ]
+                        },
+                        "GetSerialNumber": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if #ProcessingFlow[2].Destination.SN == 0 then return nil else return ProcessingFlow[2].Destination.SN end"
+                                }
+                            ]
+                        },
+                        "GetComputeCapability": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if #ProcessingFlow[1].Destination.ComputeCapability == 0 then return nil else return ProcessingFlow[1].Destination.ComputeCapability end"
+                                }
+                            ]
+                        },
+                        "GetDeviceLocator": {
+                            "Input": "/bmc/kepler/Systems/${Uri/systemid}/Processors/NPU/${Uri/processorid}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.processors.get_pcie_npu_device_locator(Input, Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "GetPosition": {
+                            "Input": "/bmc/kepler/Systems/${Uri/systemid}/Processors/NPU/${Uri/processorid}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.processors.get_pcie_npu_position(Input, Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "GetSingleBitEcc": {
+                            "Input": "${ProcessingFlow[3]/Destination/SingleBitEcc}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.processors.get_npu_ecc(Input, 'SingleBitEcc')"
+                                }
+                            ]
+                        },
+                        "GetMultiBitEcc": {
+                            "Input": "${ProcessingFlow[3]/Destination/MultiBitEcc}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.processors.get_npu_ecc(Input, 'MultiBitEcc')"
+                                }
+                            ]
+                        },
+                        "GetSingleBitIsolatedPages": {
+                            "Input": "${ProcessingFlow[3]/Destination/SingleBitIsolatedPages}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.processors.get_npu_ecc(Input, 'SingleBitIsolatedPages')"
+                                }
+                            ]
+                        },
+                        "GetMultiBitIsolatedPages": {
+                            "Input": "${ProcessingFlow[3]/Destination/MultiBitIsolatedPages}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.processors.get_npu_ecc(Input, 'MultiBitIsolatedPages')"
+                                }
+                            ]
                         }
                     },
                     "ProcessingFlow": [
@@ -689,6 +780,21 @@
                                 "Manufacturer": "Manufacturer",
                                 "SN": "SN",
                                 "Model": "Model"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/Processors/NPU/${Uri/processorid}",
+                            "Interface": "bmc.kepler.Systems.Processor.NPU",
+                            "Name": "GetEccInfo",
+                            "Params": [
+                                "${ProcessingFlow[2]/Destination/Id}"
+                            ],
+                            "Destination": {
+                                "SingleBitEcc": "SingleBitEcc",
+                                "MultiBitEcc": "MultiBitEcc",
+                                "SingleBitIsolatedPages": "SingleBitIsolatedPages",
+                                "MultiBitIsolatedPages": "MultiBitIsolatedPages"
                             }
                         }
                     ]
