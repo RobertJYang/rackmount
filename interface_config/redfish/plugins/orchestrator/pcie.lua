@@ -15,8 +15,8 @@ local cjson = require 'cjson'
 local m = {}
 
 local PCIE_DEVICE_PATH_PATTERN<const> = "PCIeDevice_%d_%d+"
-local PCIE_FUNCTION_INTERFACE<const> = 'bmc.kepler.Systems.PCIeDevice.PCIeFunction.RAS'
-local PCIE_DEVICE<const> = 'bmc.kepler.Systems.PCIeDevices.PCIeDevice'
+local PCIE_FUNCTION_RAS_INTERFACE<const> = 'bmc.kepler.Systems.PCIeDevice.PCIeFunction.RAS'
+local PCIE_FUNCTION_INTERFACE<const> = 'bmc.kepler.Systems.PCIeDevice.PCIeFunction'
 local PCIECARD_INTERFACE<const> = 'bmc.kepler.Systems.PCIeDevices.PCIeCard'
 local BUSCTL_STAND_INTERFACE<const> = 'bmc.kepler.Object.Properties'
 local DPUCARD_INTERFACE<const> = 'bmc.kepler.Systems.DPUCard'
@@ -39,46 +39,52 @@ function m.get_pcie_errors(socket_id, pcie_device)
         BadTLPCount = 0,
         UnsupportedRequestCount = 0
     }
-    
     if not pcie_device then
         return pcie_error
     end
-    
-    local obj
-    local functions_objs
+
+    local function_ras_obj
+    local function_obj
     local ok, rsp
     local function_path
+    local path_collection
     for _, v in ipairs(pcie_device) do
         --仅匹配PCIeDevice对象
         if not string.match(v, PCIE_DEVICE_PATH_PATTERN) then
             goto continue
         end
 
-        ok, rsp = pcall(function()
-            obj = mdb.get_object(bus, v, PCIE_DEVICE)
-        end)
-        if not ok then
-            log:error('node id(%s) is invalid, err(%s)', v, rsp)
-            goto continue
-        end
-
-        if obj.SocketID ~= socket_id then
-            goto continue
-        end
-
         function_path = v .. "/PCIeFunctions"
-        ok, functions_objs = pcall(mdb.get_sub_objects, bus, function_path, PCIE_FUNCTION_INTERFACE)
-
+        ok, rsp = pcall(mdb_service.get_sub_paths, bus, function_path, 1, { PCIE_FUNCTION_INTERFACE })
         if not ok then
+            log:debug('function path (%s) is invalid, err(%s)', function_path, rsp)
             goto continue
         end
-
-        for _, item in pairs(functions_objs) do
-            pcie_error.FatalErrorCount = pcie_error.FatalErrorCount + item.FatalErrorCount
-            pcie_error.NonFatalErrorCount = pcie_error.NonFatalErrorCount + item.NonFatalErrorCount
-            pcie_error.BadDLLPCount = pcie_error.BadDLLPCount + item.BadDLLPCount
-            pcie_error.BadTLPCount = pcie_error.BadTLPCount + item.BadTLPCount
-            pcie_error.UnsupportedRequestCount = pcie_error.UnsupportedRequestCount + item.UnsupportedRequestCount
+        path_collection = rsp.SubPaths
+        if not path_collection then
+            goto continue
+        end
+        for _, path in pairs(path_collection) do
+            ok, function_obj = pcall(mdb.get_object, bus, path, PCIE_FUNCTION_INTERFACE)
+            if not ok or not function_obj then
+                log:debug('get pcie function object fail, path(%s) err(%s)', path, function_obj)
+                goto next
+            end
+            if function_obj.RelatedProcessorId ~= socket_id then
+                goto next
+            end
+            ok, function_ras_obj = pcall(mdb.get_object, bus, path, PCIE_FUNCTION_RAS_INTERFACE)
+            if not ok or not function_ras_obj then
+                log:debug('get pcie function ras object fail, path(%s) err(%s)', path, function_ras_obj)
+                goto next
+            end
+            pcie_error.FatalErrorCount = pcie_error.FatalErrorCount + function_ras_obj.FatalErrorCount
+            pcie_error.NonFatalErrorCount = pcie_error.NonFatalErrorCount + function_ras_obj.NonFatalErrorCount
+            pcie_error.BadDLLPCount = pcie_error.BadDLLPCount + function_ras_obj.BadDLLPCount
+            pcie_error.BadTLPCount = pcie_error.BadTLPCount + function_ras_obj.BadTLPCount
+            pcie_error.UnsupportedRequestCount = pcie_error.UnsupportedRequestCount +
+            function_ras_obj.UnsupportedRequestCount
+            ::next::
         end
         ::continue::
     end
