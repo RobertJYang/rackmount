@@ -501,4 +501,17 @@ function m.seconds_to_iso8601_duration(seconds)
     return "P" .. table.concat(parts)
 end
 
+function m.check_any_property_is_exsit(properties)
+    -- 入参不存在,或者入参个数为0,返回false
+    if not properties or properties == cjson.null or #properties == 0 then
+        return false
+    end
+    for _, prop in ipairs(properties) do
+        if prop ~= cjson.null then
+            return true
+        end
+    end
+    return false
+end
+
 return m
