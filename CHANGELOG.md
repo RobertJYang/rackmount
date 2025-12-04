@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.372] 2025-12-10
+修复节能健康度100时redfish返回null
+
 ## [1.90.371] 2025-12-10
 修复redfish设置时间错误问题,补充设置时间涉及夏令时场景的处理
 

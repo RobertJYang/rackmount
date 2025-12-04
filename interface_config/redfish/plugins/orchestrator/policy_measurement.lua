@@ -13,40 +13,54 @@ local custom_msg = require 'messages.custom'
 
 local m = {}
 
-local function get_recommended_policy(recommended_policy_names, recommended_policies, influences)
-    if type(recommended_policy_names) ~= 'userdata' or type(recommended_policies) ~= 'userdata' or
-      type(influences) ~= 'userdata'  then
-        log:erro('Recommended policy data type error.')
-        error(custom_msg.InternalError())
+local function size_of(arr)
+    if type(arr) ~= 'userdata' then
+        return nil
     end
-    local size = #recommended_policy_names
-    if size ~= #recommended_policies or size ~= #influences then
-        log:erro('Recommended policies size error.')
-        error(custom_msg.InternalError())
+    local ret = 0
+    for _, _ in pairs(arr) do
+        ret = ret + 1
+    end
+    return ret
+end
+
+local function get_recommended_policy(recommended_policy_names, recommended_policies, influences)
+    local recommended_policy_names_size = size_of(recommended_policy_names)
+    local recommended_policies_size = size_of(recommended_policies)
+    if not recommended_policy_names_size or not recommended_policies_size or not size_of(influences) then
+        log:error('Recommended policy data type error.')
+        return {}
+    end
+    if recommended_policy_names_size ~= recommended_policies_size then
+        log:error('Recommended policy policies mismatch.')
+        return {}
     end
     local ret, obj = {}
-    for i = 1, size, 1 do
+    for i = 1, recommended_policy_names_size, 1 do
         obj = {}
         obj.PolicyName = recommended_policy_names[i]
         obj.PolicyValue = recommended_policies[i]
-        obj.Effect = influences[i]
+        if influences[i] then
+            obj.Effect = influences[i]
+        end
         table.insert(ret, obj)
     end
     return ret
 end
 
 local function get_current_policy(current_policy_names, current_policies)
-    if type(current_policy_names) ~= 'userdata' or type(current_policies) ~= 'userdata' then
-        log:erro('Current policy data type error.')
-        error(custom_msg.InternalError())
+    local current_policy_names_size = size_of(current_policy_names)
+    local current_policies_size = size_of(current_policies)
+    if not current_policy_names_size or not current_policies_size then
+        log:error('Current policy data type error.')
+        return {}
     end
-    local size = #current_policy_names == #current_policies and #current_policy_names or nil
-    if not size then
-        log:erro('Current policies size error.')
-        error(custom_msg.InternalError())
+    if current_policy_names_size ~= current_policies_size then
+        log:error('Current policy policies mismatch.')
+        return {}
     end
     local ret, obj = {}
-    for i = 1, size, 1 do
+    for i = 1, current_policy_names_size, 1 do
         obj = {}
         obj.PolicyName = current_policy_names[i]
         obj.PolicyValue = current_policies[i]
