@@ -737,6 +737,59 @@
                                     "Formula": "if #Input >= 2 then local err = base_messages.ActionNotSupported('Set SSDMediaLifeLeftPercentThreshold') err.RelatedProperties = {'#/SSDMediaLifeLeftPercentThreshold'} error(err)  else return false end"
                                 }
                             ]
+                        },
+                        "CheckFruCtrlParams": {
+                            "Input": [
+                                "${ReqBody/Oem/{{OemIdentifier}}/SafePowerOffTimeoutEnabled}",
+                                "${ReqBody/Oem/{{OemIdentifier}}/SafePowerOffTimoutSeconds}",
+                                "${ReqBody/Oem/{{OemIdentifier}}/PanelPowerButtonEnabled}",
+                                "${ReqBody/Oem/{{OemIdentifier}}/PowerOnStrategyExceptions}"
+                            ],
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.check_any_property_is_exsit(Input)"
+                                }
+                            ]
+                        },
+                        "CheckDelayedPowerOnPolicy": {
+                            "Input": [
+                                "${ReqBody/Oem/{{OemIdentifier}}/PowerRestoreDelayMode}",
+                                "${ReqBody/Oem/{{OemIdentifier}}/PowerRestoreDelaySeconds}"
+                            ],
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.check_any_property_is_exsit(Input)"
+                                }
+                            ]
+                        },
+                        "CheckProductParams": {
+                            "Input": [
+                                "${ReqBody/Oem/{{OemIdentifier}}/ProductAlias}",
+                                "${ReqBody/Oem/{{OemIdentifier}}/ProductVersion}"
+                            ],
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.check_any_property_is_exsit(Input)"
+                                }
+                            ]
+                        },
+                        "CheckKVMSettingsParams": {
+                            "Input": [
+                                "${ReqBody/Oem/{{OemIdentifier}}/KVMSettings/PersistentUSBConnectionEnabled}",
+                                "${ReqBody/Oem/{{OemIdentifier}}/KVMSettings/AutoOSLockEnabled}",
+                                "${ReqBody/Oem/{{OemIdentifier}}/KVMSettings/AutoOSLockType}",
+                                "${ReqBody/Oem/{{OemIdentifier}}/KVMSettings/AutoOSLockKey}",
+                                "${ReqBody/Oem/{{OemIdentifier}}/KVMSettings/DisableKeyboardDuringBiosStartup}"
+                            ],
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.check_any_property_is_exsit(Input)"
+                                }
+                            ]
                         }
                     },
                     "ProcessingFlow": [
@@ -767,6 +820,9 @@
                                 "GracefulShutdownTimeoutSeconds": "${ReqBody/Oem/{{OemIdentifier}}/SafePowerOffTimoutSeconds}",
                                 "PanelPowerButtonEnabled": "${ReqBody/Oem/{{OemIdentifier}}/PanelPowerButtonEnabled}",
                                 "PowerOnStrategyExceptions": "${Statements/PowerOnStrategyExceptions()}"
+                            },
+                            "CallIf": {
+                                "${Statements/CheckFruCtrlParams()}": true
                             }
                         },
                         {
@@ -776,6 +832,9 @@
                             "Source": {
                                 "Mode": "${ReqBody/Oem/{{OemIdentifier}}/PowerRestoreDelayMode}",
                                 "Seconds": "${ReqBody/Oem/{{OemIdentifier}}/PowerRestoreDelaySeconds}"
+                            },
+                            "CallIf": {
+                                "${Statements/CheckDelayedPowerOnPolicy()}": true
                             }
                         },
                         {
@@ -886,6 +945,9 @@
                             "Source": {
                                 "ProductAlias": "${ReqBody/Oem/{{OemIdentifier}}/ProductAlias}",
                                 "ProductVersion": "${ReqBody/Oem/{{OemIdentifier}}/ProductVersion}"
+                            },
+                            "CallIf": {
+                                "${Statements/CheckProductParams()}": true
                             }
                         },
                         {
@@ -948,7 +1010,10 @@
                             "Name": "SetBandwidthThreshold",
                             "Params": [
                                 "${ReqBody/Oem/{{OemIdentifier}}/NetBandwidthThresholdPercent}"
-                            ]
+                            ],
+                            "CallIf": {
+                                "${ReqBody/Oem/{{OemIdentifier}}/NetBandwidthThresholdPercent}": "#WITH"
+                            }
                         },
                         {
                             "Type": "Property",
@@ -956,6 +1021,9 @@
                             "Interface": "bmc.kepler.Chassis.SensorSelInfo",
                             "Source": {
                                 "SelMode": "${Statements/SetSelOverWritePolicy()}"
+                            },
+                            "CallIf": {
+                                "${ReqBody/Oem/{{OemIdentifier}}/SelOverWritePolicy}": "#WITH"
                             }
                         },
                         {
@@ -1140,6 +1208,9 @@
                                 "AutoOSLockType": "${ReqBody/Oem/{{OemIdentifier}}/KVMSettings/AutoOSLockType}",
                                 "AutoOSLockKey": "${ReqBody/Oem/{{OemIdentifier}}/KVMSettings/AutoOSLockKey}",
                                 "DisableKeyboardDuringBiosStartup": "${ReqBody/Oem/{{OemIdentifier}}/KVMSettings/DisableKeyboardDuringBiosStartup}"
+                            },
+                            "CallIf": {
+                                "${Statements/CheckKVMSettingsParams()}": true
                             }
                         },
                         {
@@ -1148,6 +1219,9 @@
                             "Interface": "bmc.kepler.Systems.VncService",
                             "Source": {
                                 "DisableKeyboardDuringBiosStartup": "${ReqBody/Oem/{{OemIdentifier}}/VncSettings/DisableKeyboardDuringBiosStartup}"
+                            },
+                            "CallIf": {
+                                "${ReqBody/Oem/{{OemIdentifier}}/VncSettings/DisableKeyboardDuringBiosStartup}": "#WITH"
                             }
                         },
                         {

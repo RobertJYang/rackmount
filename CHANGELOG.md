@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.339] 2025-12-04
+修复/redfish/v1/Systems/:id接口PATCH操作存在内部错误的问题
+
 ## [1.90.338] 2025-12-04
 新增EstimatedDuration的schema描述
 去除RelatedProperties中多余的‘#/’描述
