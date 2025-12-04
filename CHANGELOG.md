@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.335] 2025-12-04
+cli适配3ip显示空字段场景
+
 ## [1.90.334] 2025-12-02
 修复redfish配置错误文件名&异常处理
 

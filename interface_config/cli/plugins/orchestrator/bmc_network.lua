@@ -198,6 +198,7 @@ local function get_ethernet_group(ethGroup_obj, ports)
     local vlan_type = get_vlan_type(active_port_id, ports)
     local ethernet_group = {
         GroupId = ethGroup_obj.GroupId,
+        ActiveEthId = ethGroup_obj.ActiveEthId,
         Channel = ethGroup_obj.Channel,
         NetMode = ethGroup_obj.NetMode,
         ActivePort = {
