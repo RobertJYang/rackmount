@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.334] 2025-12-02
+修复redfish配置错误文件名&异常处理
+
 ## [1.90.333] 2025-12-03
 支持标准ComponentIntegrity资源
 
