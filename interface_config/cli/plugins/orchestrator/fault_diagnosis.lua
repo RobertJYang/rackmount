@@ -36,4 +36,22 @@ function m.check_fdmdomain_exist(system_id)
     return pcall(mdb_service.get_sub_paths, bus, base_path, 1, {OBJ_FDMDOMAIN_INTERFACE})
 end
 
+function m.service_available(system_id)
+    -- Board ras导出时，system_id缺省输入为255，此时默认为system_id = 1的path
+    if system_id == 255 then
+        system_id = 1
+    end
+    local base_path = string.format('/bmc/kepler/Systems/%s/FDMDomain', system_id)
+    local ok, obj =  pcall(mdb_service.get_sub_paths, bus, base_path, 1, {OBJ_FDMDOMAIN_INTERFACE})
+    if not ok or not obj then
+        log:debug('get FDMDomain object fail err(%s)', obj)
+        error(custom_messages.ResourceNotFound('FDMDomain', "FDMDomain" .. system_id))
+    end
+    if #obj.SubPaths == 0 then
+        log:debug('FDMDomain do not exist')
+        error(custom_messages.ResourceNotFound('FDMDomain', "FDMDomain" .. system_id))
+    end
+    return true
+end
+
 return m
