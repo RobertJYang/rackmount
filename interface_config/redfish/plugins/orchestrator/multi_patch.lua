@@ -123,8 +123,10 @@ local function patch_mac_to_ethgroup(mdb, bus, mdb_path, interface_name, mac_id,
             mdb_setting.EthernetInterfaces.Path = sub_path
             mdb_setting.EthernetInterfaces.Interface = ETH_GROUP_INTERFACE
             mdb_setting.EthernetInterfaces.VLANEnable = "VLANEnabled"
-            mdb_setting.EthernetInterfacesPortId.Path = mdb_path .. "/" .. ethgroup_object.ActivePortId
-            mdb_setting.EthernetInterfacesPortId.Interface = ETH_PORT_INTERFACE
+            if ethgroup_object.ActivePortId ~= 255 then
+                mdb_setting.EthernetInterfacesPortId.Path = mdb_path .. "/" .. ethgroup_object.ActivePortId
+                mdb_setting.EthernetInterfacesPortId.Interface = ETH_PORT_INTERFACE
+            end
             mdb_setting.EthernetInterfacesPortId.PortNumber = ethgroup_object.ActivePortId
             set_link_state(mdb, bus, mdb_path, mdb_setting.EthernetInterfacesPortId.PortNumber, mdb_setting)
             mdb_setting.Ipv4.Path = sub_path
@@ -153,8 +155,10 @@ local function patch_mac_to_eth(mdb, bus, mdb_path, interface_name, mac_id, mdb_
         mdb_setting.EthernetInterfaces.Path = mdb_path
         mdb_setting.EthernetInterfaces.Interface = ETH_OBJ_INTERFACE
         mdb_setting.EthernetInterfaces.VLANEnable = "VLANEnable"
-        mdb_setting.EthernetInterfacesPortId.Path = mdb_path .. "/" .. tostring(netinterface_object.PortId)
-        mdb_setting.EthernetInterfacesPortId.Interface = ETH_PORT_INTERFACE
+        if netinterface_object.ActivePortId ~= 255 then
+            mdb_setting.EthernetInterfacesPortId.Path = mdb_path .. "/" .. tostring(netinterface_object.PortId)
+            mdb_setting.EthernetInterfacesPortId.Interface = ETH_PORT_INTERFACE
+        end
         mdb_setting.EthernetInterfacesPortId.PortNumber = netinterface_object.PortId
         set_link_state(mdb, bus, mdb_path, mdb_setting.EthernetInterfacesPortId.PortNumber, mdb_setting)
         mdb_setting.Ipv4.Path = mdb_path .. "/Ipv4"
