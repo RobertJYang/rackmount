@@ -74,6 +74,14 @@
                         "Certificates": {
                             "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/TrustedComponents/${Uri/trustedcomponentid}/Certificates"
                         },
+                        "Links": {
+                            "ComponentIntegrity": "${Statements/GetIntegrityByComponent()/members}",
+                            "ComponentsProtected": [
+                                {
+                                    "@odata.id": "${Statements/GetComponentUri()}"
+                                }
+                            ]
+                        },
                         "Status": {
                             "State": "Enabled",
                             "Health": "OK"
@@ -128,6 +136,23 @@
                                     "Formula": "if ProcessingFlow[3].Destination.Valid then return ProcessingFlow[4].Destination.UUID else return '' end"
                                 }
                             ]
+                        },
+                        "GetIntegrityByComponent": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.spdm.get_component_integrity(ProcessingFlow[5].Destination.Members)"
+                                }
+                            ]
+                        },
+                        "GetComponentUri": {
+                            "Input": "${ProcessingFlow[2]/Destination/TargetComponent}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.spdm.get_component_uri(Input)"
+                                }
+                            ]
                         }
                     },
                     "ProcessingFlow": [
@@ -179,6 +204,17 @@
                             },
                             "CallIf": {
                                 "${ProcessingFlow[3]/Destination/Valid}": true
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Chassis/${Uri/chassisid}/TrustedComponents/${Uri/trustedcomponentid}",
+                            "Interface": "bmc.kepler.RoT.ComponentIntegrity",
+                            "Params": [
+                                2
+                            ],
+                            "Destination": {
+                                "Members": "Members"
                             }
                         }
                     ]
