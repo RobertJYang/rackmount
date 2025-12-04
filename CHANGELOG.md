@@ -1,5 +1,9 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.338] 2025-12-04
+新增EstimatedDuration的schema描述
+去除RelatedProperties中多余的‘#/’描述
+
 ## [1.90.337] 2025-12-04
 支持web页面NPU卡显示资源总线信息和设备总线信息
 
