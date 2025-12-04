@@ -62,10 +62,10 @@ function m.get_community_strings(community_strings)
         if v.AccessMode == 'Limited' then
             ret.RoCommunity = v.CommunityString
             -- lua的数组从1开始，但显示的RoRelatedProperties应该从0开始
-            ret.RoRelatedProperties = '#/SNMP/CommunityStrings/' .. (k - 1) .. '/CommunityString'
+            ret.RoRelatedProperties = 'SNMP/CommunityStrings/' .. (k - 1) .. '/CommunityString'
         else
             ret.RwCommunity = v.CommunityString
-            ret.RwRelatedProperties = '#/SNMP/CommunityStrings/' .. (k - 1) .. '/CommunityString'
+            ret.RwRelatedProperties = 'SNMP/CommunityStrings/' .. (k - 1) .. '/CommunityString'
         end
     end
 
