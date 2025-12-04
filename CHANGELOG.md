@@ -1,5 +1,9 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+
+## [1.90.336] 2025-12-04
+修复SPDMGetSignedMeasurements接口中 Certificates 和 PublicKey 属性未正确填充的问题
+
 ## [1.90.335] 2025-12-04
 cli适配3ip显示空字段场景
 
