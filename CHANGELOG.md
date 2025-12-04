@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.340] 2025-12-04
+修复导出dfx及boardlog无相关服务报错时无错误显示的问题
+
 ## [1.90.339] 2025-12-04
 修复/redfish/v1/Systems/:id接口PATCH操作存在内部错误的问题
 
