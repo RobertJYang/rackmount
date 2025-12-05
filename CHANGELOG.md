@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.344] 2025-12-05
+/redfish/v1/Managers/:managerid添加 Manufacturer 响应数据
+
 ## [1.90.343] 2025-12-05
 使用代理方法替换原有校验
 
