@@ -104,7 +104,8 @@
                                 "@Redfish.ActionInfo": "/redfish/v1/Managers/${Uri/managerid}/SecurityService/DeleteRemoteHttpsServerCrlActionInfo"
                             }
                         },
-                        "IPMIChannelAccess": "${Statements/GetIPMIChannelAccess()}"
+                        "IPMIChannelAccess": "${Statements/GetIPMIChannelAccess()}",
+                        "ComponentMeasurementPolicy": "${Statements/GetComponentMeasurementPolicyIfNeedShow()}"
                     },
                     "Statements": {
                         "IsValidManagersId": {
@@ -141,6 +142,39 @@
                                 {
                                     "Type": "Plugin",
                                     "Formula": "orchestrator.managers.get_ipmi_channel_access_role(ProcessingFlow[53].Destination.IPMIChannelAccess)"
+                                }
+                            ]
+                        },
+                        "GetComponentMeasurementPolicy": {
+                            "Input": "${ProcessingFlow[60]/Destination/ComponentMeasurementPolicy}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 1,
+                                            "To": "LoggingOnly"
+                                        },
+                                        {
+                                            "Case": 2,
+                                            "To": "LoggingAndAlarm"
+                                        },
+                                        {
+                                            "To": "Disabled"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetComponentMeasurementPolicyIfNeedShow": {
+                            "Input": [
+                                "${ProcessingFlow[61]/Destination/Presence}",
+                                "${Statements/GetComponentMeasurementPolicy()}"
+                            ],
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if Input[1] ~= true then return lua_nil end return Input[2]"
                                 }
                             ]
                         }
@@ -629,6 +663,22 @@
                             "Destination": {
                                 "Enabled": "ecdsa-sha2-nistp521Enabled"
                             }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/TPCM/Config",
+                            "Interface": "bmc.kepler.Managers.TPCM.Config",
+                            "Destination": {
+                                "ComponentMeasurementPolicy": "ComponentMeasurementPolicy"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/TPCM/Config",
+                            "Interface": "bmc.kepler.Managers.TPCM.Config",
+                            "Destination": {
+                                "Presence": "Presence"
+                            }
                         }
                     ]
                 },
@@ -873,6 +923,19 @@
                                         ]
                                     }
                                 }
+                            },
+                            "ComponentMeasurementPolicy": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "Disabled",
+                                            "LoggingOnly",
+                                            "LoggingAndAlarm"
+                                        ]
+                                    }
+                                ]
                             }
                         }
                     },
@@ -926,6 +989,37 @@
                                 {
                                     "Type": "Script",
                                     "Formula": "Managers/SecurityService/get_rmcp_cipher_suites_settings.lua"
+                                }
+                            ]
+                        },
+                        "GetComponentMeasurementPolicyByString": {
+                            "Input": "${ReqBody/ComponentMeasurementPolicy}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "Disabled",
+                                            "To": 0
+                                        },
+                                        {
+                                            "Case": "LoggingOnly",
+                                            "To": 1
+                                        },
+                                        {
+                                            "Case": "LoggingAndAlarm",
+                                            "To": 2
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "IsSuportComponentMeasurementPolicy": {
+                            "Input": "${ProcessingFlow[13]/Destination/Presence}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if Input ~= true then error(custom_messages.PropertyModificationNotSupported('ComponentMeasurementPolicy')) else return true end"
                                 }
                             ]
                         }
@@ -1062,6 +1156,26 @@
                             "Params": ["ICMB", "${ReqBody/IPMIChannelAccess/ICMBAccessRole}"],
                             "CallIf": {
                                 "${ReqBody/IPMIChannelAccess/ICMBAccessRole}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/TPCM/Config",
+                            "Interface": "bmc.kepler.Managers.TPCM.Config",
+                            "Destination": {
+                                "Presence": "Presence"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/TPCM/Config",
+                            "Interface": "bmc.kepler.Managers.TPCM.Config",
+                            "Source": {
+                                "ComponentMeasurementPolicy": "${Statements/GetComponentMeasurementPolicyByString()}"
+                            },
+                            "CallIf": {
+                                "${ReqBody/ComponentMeasurementPolicy}": "#WITH",
+                                "${Statements/IsSuportComponentMeasurementPolicy()}": true
                             }
                         }
                     ]
