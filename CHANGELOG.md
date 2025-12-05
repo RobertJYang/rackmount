@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.347] 2025-12-05
+修复/redfish/v1/Chassis/:chassisid/PCIeDevices/:id下BoardId为无效值时不显示null的问题
+
 ## [1.90.346] 2025-12-06
 系统锁定时允许打开kvm
 

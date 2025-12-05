@@ -61,7 +61,11 @@ end
 obj.FunctionType = type[ProcessingFlow[2].Destination.FunctionClass]
 obj.PCIeCardType = PCIeType[ProcessingFlow[2].Destination.FunctionClass]
 obj.ProductName = ProcessingFlow[2].Destination.BoardName
-obj.BoardId = string.format('0x%04x', ProcessingFlow[2].Destination.BoardID)
+if ProcessingFlow[2].Destination.BoardID == 65535 then
+    obj.BoardId = cjson.null
+else
+    obj.BoardId = string.format('0x%04x', ProcessingFlow[2].Destination.BoardID)
+end
 obj.PCBVersion = ProcessingFlow[2].Destination.PcbVersion
 if ProcessingFlow[2].Destination.FunctionClass == 5 or ProcessingFlow[2].Destination.FunctionClass == 11 then
     obj.CSRVersion = ProcessingFlow[3].Destination.SRVersion
