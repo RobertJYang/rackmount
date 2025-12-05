@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.345] 2025-12-05
+支持新增Redfish标准Managers属性
+
 ## [1.90.344] 2025-12-05
 /redfish/v1/Managers/:managerid添加 Manufacturer 响应数据
 
