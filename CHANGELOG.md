@@ -1,6 +1,9 @@
 # Changelog
 All notable changes to this project will be documented in this file.
-## [1.90.348] 2025-12-06
+## [1.90.350] 2025-12-06
+修复普通用户访问双因素认证页面
+
+## [1.90.349] 2025-12-06
 修复SmsEnabled字段缺失问题
 
 ## [1.90.348] 2025-12-06
