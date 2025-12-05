@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.342] 2025-12-5
+修复/redfish/v1/Chassis/:chassisid/Boards/:id接口返回网卡的DeviceType为nil的问题
+
 ## [1.90.341] 2025-12-4
 WEB支持安全协处理器度量结果展示
 
