@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.352] 2025-12-06
+/UI/Rest/System/Power新增PowerLimitExceptionAllowableValues属性
+
 ## [1.90.351] 2025-12-06
 修复webrest北向接口bdf为无效值时显示错误的问题
 
