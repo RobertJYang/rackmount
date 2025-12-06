@@ -21,7 +21,20 @@
             echo('Manual fan level:')
             for i = 1, #GetCoolingFanList do
                 local sep = (i % 4 == 1 and '\n' or ', ')
-                echo(string.format('%sFan%u: %u', sep, GetCoolingFanList[i].FanId, GetCoolingFanList[i].Level))
+                local is_twins = GetThermalFanList[i].IsTwins
+                if is_twins then
+                    if GetCoolingFanList[i].RearPresence == 0 and GetCoolingFanList[i].FrontPresence == 0 then
+                        echo(string.format('%sFan%u: N/A', sep, GetCoolingFanList[i].FanId))
+                    else
+                        echo(string.format('%sFan%u: %u', sep, GetCoolingFanList[i].FanId, GetCoolingFanList[i].Level))
+                    end
+                else
+                    if GetCoolingFanList[i].RearPresence == 0 then
+                        echo(string.format('%sFan%u: N/A', sep, GetCoolingFanList[i].FanId))
+                    else
+                        echo(string.format('%sFan%u: %u', sep, GetCoolingFanList[i].FanId, GetCoolingFanList[i].Level))
+                    end
+                end
             end
         end
         table.sort(GetThermalFanList, function(a, b)
@@ -31,11 +44,24 @@
         for i = 1, #GetThermalFanList do
             local sep = (i % 4 == 1 and '\n' or ', ')
             local max_supported_pwm = GetThermalFanList[i].MaxSupportedPWM
+            local is_twins = GetThermalFanList[i].IsTwins
             -- 防止未定义获取为nil和除0
             if math.type(max_supported_pwm) ~= 'integer' or max_supported_pwm <= 0 then
                 max_supported_pwm = 255
             end
-            echo(string.format('%sFan%u: %u', sep, GetThermalFanList[i].FanId, GetThermalFanList[i].HardwarePWM * 100 // max_supported_pwm))
+            if is_twins then
+                if GetThermalFanList[i].RearPresence == 0 and GetThermalFanList[i].FrontPresence == 0 then
+                    echo(string.format('%sFan%u: %u', sep, GetThermalFanList[i].FanId, GetThermalFanList[i].HardwarePWM * 100 // max_supported_pwm))
+                else
+                    echo(string.format('%sFan%u: N/A', sep, GetThermalFanList[i].FanId))
+                end
+            else
+                if GetThermalFanList[i].RearPresence == 0 then
+                    echo(string.format('%sFan%u: N/A', sep, GetThermalFanList[i].FanId))
+                else
+                    echo(string.format('%sFan%u: %u', sep, GetThermalFanList[i].FanId, GetThermalFanList[i].HardwarePWM * 100 // max_supported_pwm))
+                end
+            end
         end
     -- 散热设备输入为泵且环境支持泵
     elseif devicetype == 'pump' and PumpSupported == true then
@@ -49,7 +75,11 @@
             echo('Manual pump level:')
             for i = 1, #GetCoolingPumpList do
                 local sep = (i%4 == 1 and '\n' or ', ')
-                echo(string.format('%sPump%u: %u', sep, GetCoolingPumpList[i].Id, GetCoolingPumpList[i].Level))
+                if GetCoolingPumpList[i].Presence == 0 then
+                    echo(string.format('%sPump%u: N/A', sep, GetCoolingPumpList[i].Id))
+                else
+                    echo(string.format('%sPump%u: %u', sep, GetCoolingPumpList[i].Id, GetCoolingPumpList[i].Level))
+                end
             end
         end
         table.sort(GetThermalPumpList, function(a, b)
@@ -63,7 +93,11 @@
             if math.type(max_supported_pwm) ~= 'integer' or max_supported_pwm <= 0 then
                 max_supported_pwm = 255
             end
-            echo(string.format('%sPump%u: %u', sep, GetThermalPumpList[i].Id, GetThermalPumpList[i].ActualPWM * 100 // max_supported_pwm))
+            if GetThermalPumpList[i].Presence == 0 then
+                echo(string.format('%sPump%u: N/A', sep, GetThermalPumpList[i].Id))
+            else
+                echo(string.format('%sPump%u: %u', sep, GetThermalPumpList[i].Id, GetThermalPumpList[i].ActualPWM * 100 // max_supported_pwm))
+            end
         end
     else -- 未输入或者输入为泵，且不支持泵或者输入其他
         echo_usage(PumpSupported)

@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.353] 2025-12-06
+修复风扇不在位时也能查到相关转速
+
 ## [1.90.352] 2025-12-06
 /UI/Rest/System/Power新增PowerLimitExceptionAllowableValues属性
 
