@@ -1,6 +1,9 @@
 # Changelog
 All notable changes to this project will be documented in this file.
 ## [1.90.348] 2025-12-06
+修复SmsEnabled字段缺失问题
+
+## [1.90.348] 2025-12-06
 修复Base.v1_0_0.json接口获取base.json信息失败的问题
 
 ## [1.90.347] 2025-12-05
