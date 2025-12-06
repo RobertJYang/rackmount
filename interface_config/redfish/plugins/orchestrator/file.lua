@@ -12,7 +12,6 @@ local log = require 'mc.logging'
 local cjson = require 'cjson'
 local context = require 'mc.context'
 local mc_utils = require 'mc.utils'
-local vos = require 'utils.vos'
 
 local FILE_EXIST_MODE = 0
 local RACKMOUNT_TMP_PATH = '/dev/shm/rackmount/'
@@ -30,12 +29,15 @@ local function get_file_content(path)
         log:error('get capability obj failed')
         return
     end
-    if not capability_obj:Access(ctx, path, FILE_EXIST_MODE) then
-        log:error('file not exist')
+
+    local path_exist = capability_obj:Access(ctx, path, FILE_EXIST_MODE)
+    if not path_exist or not path_exist.Result then
+        log:error('access file failed or file not exist')
         return
     end
 
-    if not capability_obj:Access(ctx, RACKMOUNT_TMP_PATH, FILE_EXIST_MODE) then
+    local tmp_path_exist = capability_obj:Access(ctx, RACKMOUNT_TMP_PATH, FILE_EXIST_MODE)
+    if not tmp_path_exist or not tmp_path_exist.Result then
         mc_utils.mkdir(RACKMOUNT_TMP_PATH, mc_utils.S_IRWXU | mc_utils.S_IRGRP | mc_utils.S_IXGRP)
     end
 
