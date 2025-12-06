@@ -1,5 +1,9 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+
+## [1.90.355] 2025-12-07
+修复ComponentIntegrity属性展示错误问题
+
 ## [1.90.354] 2025-12-07
 修复普通用户调用/redfish/v1/RegistryStore/Messages/en/{{SoftwareName}}.v1_0_0.json接口响应体返回null的问题
 
