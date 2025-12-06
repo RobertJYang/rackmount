@@ -282,7 +282,7 @@ function m.set_max_and_min_password_age_days(max_age, min_age)
 end
 
 -- 获取所有本地用户的双因素信息
-function m.get_all_local_users_mutual_auth_info()
+function m.get_all_local_users_mutual_auth_info(username, roleid)
     local user_infos = {}
     local user_id_table = {}
     local account_objs = mdb.get_sub_objects(bus, ACCOUNT_MDB_PATH, ACCOUNT_MDB_INTF)
@@ -309,7 +309,13 @@ function m.get_all_local_users_mutual_auth_info()
                 user_info.RootCertUploadedState = account_cert_obj.RootCertUploadedState
                 user_info.Fingerprint = mdb.get_object(bus, path, CERT_MDB_INTF).Fingerprint
             end
-            user_infos[#user_infos+1] = user_info
+            if account.UserName == username and roleid ~= 'Administrator' then
+                user_infos = {}
+                user_infos[1] = user_info
+                break
+            else
+                user_infos[#user_infos+1] = user_info
+            end
         end
     end
     -- 通过user_id进行排序
@@ -318,12 +324,18 @@ function m.get_all_local_users_mutual_auth_info()
 end
 
 -- 获取所有本地用户的双因素信息
-function m.get_all_local_users_number()
+function m.get_all_local_users_number(username, roleid)
     local local_user_number = 0
     local account_objs = mdb.get_sub_objects(bus, ACCOUNT_MDB_PATH, ACCOUNT_MDB_INTF)
+
     for _, account in pairs(account_objs) do
         if account.AccountType == "Local" then
-            local_user_number = local_user_number + 1
+            if account.UserName == username and roleid ~= 'Administrator' then
+                local_user_number = 1
+                break
+            else
+                local_user_number = local_user_number + 1
+            end
         end
     end
     return local_user_number
