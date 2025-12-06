@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.346] 2025-12-06
+系统锁定时允许打开kvm
+
 ## [1.90.345] 2025-12-05
 支持新增Redfish标准Managers属性
 
