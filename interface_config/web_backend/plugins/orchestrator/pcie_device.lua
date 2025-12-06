@@ -98,12 +98,29 @@ end
 -- bdf用于兼容老实现，保证至少有旧的内容
 function m.get_multi_bdfs(device_path, bdf)
     local sub_objects = mdb.get_sub_objects(bus, device_path .. '/PCIeFunctions/', 'bmc.kepler.Systems.PCIeDevice.PCIeFunction')
-    local bdfs = {}
+    local name_bdfs = {}
+    local name_list = {}
+    local name
 
     for _, v in pairs(sub_objects) do
-        bdfs[#bdfs + 1] = string.format("%04x:%02x:%02x.%x",
+        name = v.RelatedProcessorId .. '_' .. v.BusNumber .. v.DeviceNumber .. v.FunctionNumber
+        name_bdfs[name] = string.format("%04x:%02x:%02x.%x",
                     v.SegmentNumber, v.BusNumber, v.DeviceNumber, v.FunctionNumber)
+        name_list[#name_list + 1] = name
     end
+
+    local bdfs = {}
+
+    table.sort(name_list)
+
+    for _, func_name in ipairs(name_list) do
+        if name_bdfs[func_name] == "0000:ff:ff.ff" then
+            bdfs[#bdfs + 1] = cjson.null
+        else
+            bdfs[#bdfs + 1] = name_bdfs[func_name]
+        end
+    end
+
     if #bdfs == 0 then
         bdfs[1] = bdf
     end
@@ -113,12 +130,29 @@ end
 
 function m.get_multi_rootbdfs(device_path, rootbdf)
     local sub_objects = mdb.get_sub_objects(bus, device_path .. '/PCIeFunctions/', 'bmc.kepler.Systems.PCIeDevice.PCIeFunction')
-    local rootbdfs = {}
+    local name_rootbdfs = {}
+    local name_list = {}
+    local name
 
     for _, v in pairs(sub_objects) do
-        rootbdfs[#rootbdfs + 1] = string.format("%04x:%02x:%02x.%x",
+        name = v.RelatedProcessorId .. '_' .. v.RootBusNumber .. v.RootDeviceNumber .. v.RootFunctionNumber
+        name_rootbdfs[name] = string.format("%04x:%02x:%02x.%x",
                     v.SegmentNumber, v.RootBusNumber, v.RootDeviceNumber, v.RootFunctionNumber)
+        name_list[#name_list + 1] = name
     end
+
+    local rootbdfs = {}
+
+    table.sort(name_list)
+
+    for _, func_name in ipairs(name_list) do
+        if name_rootbdfs[func_name] == "0000:ff:ff.ff" then
+            rootbdfs[#rootbdfs + 1] = cjson.null
+        else
+            rootbdfs[#rootbdfs + 1] = name_rootbdfs[func_name]
+        end
+    end
+
     if #rootbdfs == 0 then
         rootbdfs[1] = rootbdf
     end

@@ -81,26 +81,45 @@ function m.get_portid(paths, portnum)
     end
 end
 
-function m.get_multi_bdfs(objectid, pcie_paths, businfo)
+function m.get_multi_rootbdfs(objectid, pcie_paths, businfo)
     local pos = objectid[4]
-    local bdfs = {}
+    local rootbdfs = {}
+    local name_rootbdfs = {}
+    local name_list = {}
+    local name
 
     for _, v in ipairs(pcie_paths) do
         if pos == mdb.get_object(bus, v, 'bmc.kepler.Object.Properties').ObjectIdentifier[4] then
             local sub_objects = mdb.get_sub_objects(bus, v .. '/PCIeFunctions/',
                 'bmc.kepler.Systems.PCIeDevice.PCIeFunction')
+
             for _, obj in pairs(sub_objects) do
-                bdfs[#bdfs + 1] = string.format("%04x:%02x:%02x.%x",
+                name = obj.RelatedProcessorId .. '_' .. obj.RootBusNumber .. obj.RootDeviceNumber .. obj.RootFunctionNumber
+                name_rootbdfs[name] = string.format("%04x:%02x:%02x.%x",
                     obj.SegmentNumber, obj.RootBusNumber, obj.RootDeviceNumber, obj.RootFunctionNumber)
+                name_list[#name_list + 1] = name
             end
-            if #bdfs == 0 then
-                bdfs[1] = businfo
+
+            table.sort(name_list)
+
+            for _, func_name in ipairs(name_list) do
+                if name_rootbdfs[func_name] == "0000:ff:ff.ff" then
+                    rootbdfs[#rootbdfs + 1] = cjson.null
+                else
+                    rootbdfs[#rootbdfs + 1] = name_rootbdfs[func_name]
+                end
             end
-            return bdfs
+
+            if #rootbdfs == 0 then
+                rootbdfs[1] = businfo
+            end
+
+            return rootbdfs
         end
     end
-    bdfs[1] = businfo
-    return bdfs
+
+    rootbdfs[1] = businfo
+    return rootbdfs
 end
 
 function m.get_pcie_socket_ids(objectid, pcie_paths)
