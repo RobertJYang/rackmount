@@ -4131,11 +4131,11 @@
                             ]
                         },
                         "GetAssociatedResource": {
-                            "Input": "${ProcessingFlow[2]/Destination/ResourceId}",
+                            "Input": ["${Statements/GetSystemId()}", "${ProcessingFlow[2]/Destination/ResourceId}"],
                             "Steps": [
                                 {
-                                    "Type": "Script",
-                                    "Formula": "if Input > 0 and Input < 255 then return 'CPU' .. Input else return nil end"
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.cpu.get_drive_associate_resource_by_resourceid(Input[1], Input[2], ProcessingFlow[9].Destination.CpuList)"
                                 }
                             ]
                         },
@@ -4423,6 +4423,15 @@
                                     "Formula": "return (ProcessingFlow[6].Destination.EstimatedRemainingLifespan ~= 0xFFFFFFFF) and ProcessingFlow[6].Destination.EstimatedRemainingLifespan or cjson.null"
                                 }
                             ]
+                        },
+                        "GetSystemId": {
+                            "Input": "${ProcessingFlow[1]/Destination/Path}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return tonumber(Input:match('/bmc/kepler/Systems/(%d+)/'))"
+                                }
+                            ]
                         }
                     },
                     "ProcessingFlow": [
@@ -4522,6 +4531,17 @@
                             "Params": [1],
                             "Destination":{
                                 "Members": "HddBackplaneList"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/",
+                            "Interface": "bmc.kepler.Systems.Processor.CPU",
+                            "Params": [
+                                4
+                            ],
+                            "Destination": {
+                                "Members": "CpuList"
                             }
                         }
                     ]
