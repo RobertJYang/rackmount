@@ -157,4 +157,19 @@ function m.get_board_path(member_id, paths)
     log:error('Did not find board, member_id:%s', member_id)
 end
 
+function m.get_all_health_info(location, name, paths)
+    local health = nil
+
+    for _, v in ipairs(paths) do
+        local obj = mdb.get_object(bus, v, 'bmc.kepler.Systems.Component')
+        if obj.Location == location and obj.Name == name then
+            if not health or obj.Health > health then
+                health = obj.Health
+            end
+        end
+    end
+
+    return health
+end
+
 return m
