@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.357] 2025-12-08
+更新0x03000069告警相关资料
+
 ## [1.90.356] 2025-12-08
 修复0x24000025告警与接口查询返回不一致的问题
 
