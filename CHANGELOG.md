@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.359] 2025-12-08
+修复风扇转速在多转子情况下显示异常
+
 ## [1.90.358] 2025-12-08
 修复redfish设置网口信息，响应体报错
 
