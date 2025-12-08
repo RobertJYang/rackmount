@@ -103,7 +103,7 @@ function m.get_integrity_description(path)
     local component_path = string.sub(path, 1, pos - 1)
     local component_obj = mdb.get_object(bus, component_path, TRUSTED_COMPONENT_INTF)
 
-    return "SPDM Integrity Information for " .. component_obj.Name .. " reported by" .. component_id
+    return "SPDM Integrity Information for " .. component_obj.Name .. " reported by " .. component_id
 end
 
 function m.get_certificate_collection_path(integrity_path)
@@ -116,7 +116,8 @@ function m.get_certificate_path(slot_id, integrity_path)
         return lua_nil
     end
     local chassis_id, component_id, _ = string.match(integrity_path, COMPONENT_INTEGRITY_PATH_FMT)
-    return '/redfish/v1/Chassis/' .. chassis_id .. '/TrustedComponents/' .. component_id .. '/Certificates/' .. (slot_id + 1)
+    local path = '/redfish/v1/Chassis/' .. chassis_id .. '/TrustedComponents/' .. component_id .. '/Certificates/' .. (slot_id + 1)
+    return {["@odata.id"] = path}
 end
 
 function m.time_int_to_string(time_int)
@@ -132,8 +133,8 @@ function m.pack_measurements(specification, paths)
         obj = mdb.get_object(bus, path, SPDM_MEASUREMENT_INTF)
 
         tmp_mea_obj = cjson.json_object_new_object()
-        tmp_mea_obj.Index = obj.Index
-        tmp_mea_obj.HashAlgorithm = obj.HashAlgorithm
+        tmp_mea_obj.MeasurementIndex = obj.Index
+        tmp_mea_obj.MeasurementHashAlgorithm = obj.HashAlgorithm
         tmp_mea_obj.Measurement = obj.Measurement
         tmp_mea_obj.LastUpdated = m.time_int_to_string(obj.LastUpdated)
         tmp_mea_obj.PartofSummaryHash = obj.PartofSummaryHash
