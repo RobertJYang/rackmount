@@ -770,10 +770,11 @@
                             ]
                         },
                         "GetAssociatedResource": {
+                            "Input": ["${Statements/GetSystemId()}", "${ProcessingFlow[2]/Destination/ResourceId}"],
                             "Steps": [
                                 {
                                     "Type": "Plugin",
-                                    "Formula": "utils.get_associated_resource(ProcessingFlow[2].Destination.Protocol, ProcessingFlow[2].Destination.ResourceId)"
+                                    "Formula": "orchestrator.cpu.get_drive_associate_resource_by_resourceid(Input[1], Input[2], ProcessingFlow[13].Destination.CpuList)"
                                 }
                             ]
                         },
@@ -918,7 +919,10 @@
                             ]
                         },
                         "GetOemDriveInfo": {
-                            "Input": "${Statements/GetVolume()}",
+                            "Input": [
+                                "${Statements/GetVolume()}",
+                                "${Statements/GetAssociatedResource()}"
+                            ],
                             "Steps": [
                                 {
                                     "Type": "Script",
@@ -935,6 +939,15 @@
                                 },
                                 {
                                     "Type": "Expand"
+                                }
+                            ]
+                        },
+                        "GetSystemId": {
+                            "Input": "${ProcessingFlow[1]/Destination/Path}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return tonumber(Input:match('/bmc/kepler/Systems/(%d+)/'))"
                                 }
                             ]
                         }
@@ -1122,6 +1135,17 @@
                                 "DevDevice": "DevDevice",
                                 "DevFunction": "DevFunction",
                                 "Segment": "Segment"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/",
+                            "Interface": "bmc.kepler.Systems.Processor.CPU",
+                            "Params": [
+                                4
+                            ],
+                            "Destination": {
+                                "Members": "CpuList"
                             }
                         }
                     ]

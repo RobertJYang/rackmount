@@ -30,7 +30,8 @@ local total_free_space = ProcessingFlow[7].Destination.TotalFreeSpaceMiB
 local disk_array_path = ProcessingFlow[6].Destination.Path
 local drive_name = ProcessingFlow[2].Destination.Name
 local formfactor_code = ProcessingFlow[2].Destination.FormFactor
-local volume_list = Input
+local volume_list = Input[1]
+local associated_resource = Input[2]
 
 local U32_MAX <const> = 4294967295
 local DRIVE_ESTIMATED_LIFESPAN_UNSUPPORT <const> = 4294967294
@@ -351,7 +352,7 @@ local related_array_info = get_related_array_info()
 oem_info.DriveID = ProcessingFlow[2].Destination.Id
 oem_info.RebuildState = rebuild_state_switch[rebuild_state] or cjson.null
 oem_info.AssociatedResource =
-    (protocol ~= 6 or resource_id == 0 or resource_id == 255) and cjson.null or string.format('CPU%s', resource_id)
+    (protocol ~= 6 or resource_id == 0 or resource_id == 255) and cjson.null or associated_resource
 oem_info.PatrolState = patrol_state_switch[patrol_state] or cjson.null
 oem_info.TemperatureCelsius = (temperature_celsius == 255) and cjson.null or temperature_celsius
 oem_info.FirmwareStatus = status_map[firmware_status] or cjson.null

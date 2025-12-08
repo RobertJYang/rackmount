@@ -183,4 +183,20 @@ function m.get_associate_resource_by_socket_and_sys_network_adapter(system_id, s
     return m.get_associate_resource_by_socket_and_sys(sys_tab, socketid, cpu_list)
 end
 
+function m.get_drive_associate_resource_by_resourceid(system_id, resourceid, cpu_list)
+    if not (resourceid > 0 and resourceid < 255) then
+        return nil
+    end
+
+    -- 实际socket id为resourceid - 1
+    local socketid = resourceid - 1
+    local sys_tab = {system_id}
+
+    if resourceid == 0xfe then
+        socketid = resourceid
+    end
+
+    return m.get_associate_resource_by_socket_and_sys(sys_tab, socketid, cpu_list)
+end
+
 return m

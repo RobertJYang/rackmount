@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.360] 2025-12-08
+硬盘资源归属，CPU物理ID兼容适配
+
 ## [1.90.359] 2025-12-08
 修复风扇转速在多转子情况下显示异常
 
