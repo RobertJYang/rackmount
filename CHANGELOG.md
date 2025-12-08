@@ -1,5 +1,7 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.356] 2025-12-08
+修复0x24000025告警与接口查询返回不一致的问题
 
 ## [1.90.355] 2025-12-07
 修复ComponentIntegrity属性展示错误问题
