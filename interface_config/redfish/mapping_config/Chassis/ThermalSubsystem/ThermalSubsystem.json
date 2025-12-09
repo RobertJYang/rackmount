@@ -45,7 +45,7 @@
                                 "FanSpeedDeviationThresholdPercent":"${ProcessingFlow[7]/Destination/FanSpeedDeviationThresholdPercent}"
                             }
                         },
-                        "Pumps": "${Statements/Pumps()}",
+                        "Pumps": "${Statements/GetPumps()}",
                         "FanRedundancy": "${Statements/GetRedundancyGroups()}",
                         "Fans": {
                             "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/ThermalSubsystem/Fans"
@@ -182,7 +182,33 @@
                                     "Formula": "orchestrator.thermal_subsystem.get_status(Input, ProcessingFlow[2].Destination.Members, ProcessingFlow[5].Destination.Members)"
                                 }
                             ]
+                        },
+                        "PumpsURI": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return {['@odata.id'] = '/redfish/v1/Chassis/' .. Uri.chassisid .. '/ThermalSubsystem/Pumps'}"
+                                }
+                            ]
+                        },
+                        "GetPumps": {
+                            "Input": "${ProcessingFlow[8]/Destination/StandardPumpsResourceEnabled}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": false,
+                                            "To": "${Statements/Pumps()}"
+                                        },
+                                        {
+                                            "To": "${Statements/PumpsURI()}"
+                                        }
+                                    ]
+                                }
+                            ]
                         }
+                        
                     },
                     "ProcessingFlow": [
                         {
@@ -237,6 +263,14 @@
                             "Interface": "bmc.kepler.Systems.AirCoolingConfig",
                             "Destination": {
                                 "SpeedDeviationThresholdPercent":"FanSpeedDeviationThresholdPercent"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Chassis/${Uri/chassisid}/ThermalSubsystem",
+                            "Interface": "bmc.kepler.Chassis.ThermalSubsystem.Pumps",
+                            "Destination": {
+                                "StandardPumpsResourceEnabled": "StandardPumpsResourceEnabled"
                             }
                         }
                     ]
