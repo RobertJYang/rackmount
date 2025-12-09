@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.365] 2025-12-09
+修复BMC启动时，传感器状态为Warning的问题
+
 ## [1.90.364] 2025-12-09
 支持redfish标准Pumps资源
 
