@@ -1,0 +1,221 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Chassis/:chassisid/ThermalSubsystem/Pumps/:pumpid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidChassisId()}": true,
+                        "${ProcessingFlow[1]/Destination/StandardPumpsResourceEnabled}": true,
+                        "${Statements/IsValidPumpId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#Pump.Pump",
+                        "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/ThermalSubsystem/Pumps/${Uri/pumpid}",
+                        "@odata.type": "#Pump.v1_2_0.Pump",
+                        "Id": "${Uri/pumpid}",
+                        "Name": "Pump ${Uri/pumpid}",
+                        "Manufacturer": "${Statements/GetManufacturer()}",
+                        "Model": "${Statements/GetModel()}",
+                        "PartNumber": "${Statements/GetPartNumber()}",
+                        "PhysicalContext": "${Statements/GetPhysicalContext()}",
+                        "ProductionDate": "${Statements/GetProductionDate()}",
+                        "Location": {
+                            "PartLocation": {
+                                "Reference": "${Statements/GetLocationReference()}"
+                            }
+                        },
+                        "Status": {
+                            "State": "${Statements/GetPumpState()}",
+                            "Health": "${Statements/GetPumpHealth()}"
+                        },
+                        "PumpSpeedPercent": {
+                            "Reading": "${Statements/GetPumpSpeedPercent()}",
+                            "SpeedRPM": "${Statements/GetSpeedRPM()}"
+                        }
+                    },
+                    "Statements": {
+                        "IsValidChassisId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_chassis_id(Uri.chassisid)"
+                                }
+                            ]
+                        },
+                        "PumpIdNum": {
+                            "Input": "${Uri/pumpid}",
+                            "Steps": [
+                                {
+                                    "Type": "Convert",
+                                    "Formula": "StringToNumber"
+                                }
+                            ]
+                        },
+                        "IsValidPumpId": {
+                            "Input": "${ProcessingFlow[2]/Destination/Path}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return Input ~= ''"
+                                }
+                            ]
+                        },
+                        "GetManufacturer": {
+                            "Input": "${ProcessingFlow[3]/Destination/Manufacturer}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if Input == '' then return cjson.null end return Input"
+                                }
+                            ]
+                        },
+                        "GetModel": {
+                            "Input": "${ProcessingFlow[3]/Destination/Model}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if Input == '' then return cjson.null end return Input"
+                                }
+                            ]
+                        },
+                        "GetPartNumber": {
+                            "Input": "${ProcessingFlow[3]/Destination/PartNumber}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if Input == '' then return cjson.null end return Input"
+                                }
+                            ]
+                        },
+                        "GetPhysicalContext": {
+                            "Input": "${ProcessingFlow[3]/Destination/PhysicalContext}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if Input == '' then return cjson.null end return Input"
+                                }
+                            ]
+                        },
+                        "GetProductionDate": {
+                            "Input": "${ProcessingFlow[3]/Destination/ProductionDate}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if Input == '' then return cjson.null end return Input"
+                                }
+                            ]
+                        },
+                        "GetLocationReference": {
+                            "Input": "${ProcessingFlow[3]/Destination/LocationReference}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if Input == '' then return cjson.null end return Input"
+                                }
+                            ]
+                        },
+                        "GetPumpSpeedPercent": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local max_speed = ProcessingFlow[3].Destination.MaxSpeedRPM if not max_speed then return cjson.null end return ProcessingFlow[3].Destination.SpeedRPM * 100 // max_speed"
+                                }
+                            ]
+                        },
+                        "GetSpeedRPM": {
+                            "Input": "${ProcessingFlow[3]/Destination/SpeedRPM}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if Input == '' then return cjson.null end return Input"
+                                }
+                            ]
+                        },
+                        "GetPumpState": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if ProcessingFlow[3].Destination.Presence == 0 then return 'Absent' elseif ProcessingFlow[3].Destination.SpeedRPM == 0 and ProcessingFlow[3].Destination.Status == 0 then return 'StandbyOffline' else return 'Enabled' end"
+                                }
+                            ]
+                        },
+                        "GetPumpHealth": {
+                            "Input": "${ProcessingFlow[3]/Destination/Status}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": "OK"
+                                        },
+                                        {
+                                            "Case": 1,
+                                            "To": "Warning"
+                                        },
+                                        {
+                                            "Case": 3,
+                                            "To": "Warning"
+                                        },
+                                        {
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Chassis/${Uri/chassisid}/ThermalSubsystem",
+                            "Interface": "bmc.kepler.Chassis.ThermalSubsystem.Pumps",
+                            "Destination": {
+                                "StandardPumpsResourceEnabled": "StandardPumpsResourceEnabled"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.Pump",
+                                {
+                                    "Id": "${Statements/PumpIdNum()}"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[2]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.Pump",
+                            "Destination": {
+                                "PartNumber": "PartNumber",
+                                "SpeedRPM": "SpeedRPM",
+                                "MaxSpeedRPM": "MaxSpeedRPM",
+                                "Presence": "Presence",
+                                "Manufacturer": "Manufacturer",
+                                "PhysicalContext": "PhysicalContext",
+                                "ProductionDate": "ProductionDate",
+                                "SerialNumber": "SerialNumber",
+                                "ServiceLabel": "ServiceLabel",
+                                "LocationReference": "LocationReference",
+                                "Status": "Status",
+                                "Model": "Model"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

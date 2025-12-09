@@ -1,0 +1,86 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Chassis/:chassisid/ThermalSubsystem/Pumps",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidChassisId()}": true,
+                        "${ProcessingFlow[1]/Destination/StandardPumpsResourceEnabled}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#PumpCollection.PumpCollection",
+                        "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/ThermalSubsystem/Pumps",
+                        "@odata.type": "#PumpCollection.PumpCollection",
+                        "Name": "Pump Collection",
+                        "Members@odata.count": "${Statements/GetPumpCount()}",
+                        "Members": "${Statements/GetPump()}"
+                    },
+                    "Statements": {
+                        "IsValidChassisId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_chassis_id(Uri.chassisid)"
+                                }
+                            ]
+                        },
+                        "GetPumpCount": {
+                            "Input": "${ProcessingFlow[2]/Destination/Members}",
+                            "Steps": [
+                                {
+                                    "Type": "Count"
+                                }
+                            ]
+                        },
+                        "GetPump": {
+                            "Input": "${ProcessingFlow[3]/Destination/Id}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "table.sort(Input) return Input"
+                                },
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/redfish/v1/Chassis/${Uri/chassisid}/ThermalSubsystem/Pumps/"
+                                },
+                                {
+                                    "Type": "L-Pair",
+                                    "Formula": "@odata.id"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Chassis/${Uri/chassisid}/ThermalSubsystem",
+                            "Interface": "bmc.kepler.Chassis.ThermalSubsystem.Pumps",
+                            "Destination": {
+                                "StandardPumpsResourceEnabled": "StandardPumpsResourceEnabled"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/Thermal/Pumps",
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[2]/Destination/Members[#INDEX]}",
+                            "Interface": "bmc.kepler.Systems.Pump",
+                            "Destination": {
+                                "Id": "Id[#INDEX]"
+                            },
+                            "Foreach": "${ProcessingFlow[2]/Destination/Members}"
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}
