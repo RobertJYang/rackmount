@@ -16,9 +16,11 @@ local function create_base_setting()
         MgmtPortNumber = 255,
         MgmtType = cjson.null,
         NegotiatedSpeedMbps = 0,
+        VLANEnable = "VLANEnable",
         EthernetInterfaces = {
             Path = "",
-            Interface = ""
+            Interface = "",
+            PortId = "PortId"
         },
         Ipv4 = {
             Path = "",
@@ -42,7 +44,7 @@ local function create_base_setting()
             Path = "",
             Interface = ""
         },
-        PortPaths = {}
+        PortPaths = {},
     }
     return setting
 end
@@ -292,6 +294,96 @@ function m.get_odata(manager_id)
     end
 
     return odatas
+end
+
+local function get_netinterface_data()
+    local ncsi_setting = create_base_setting()
+    local netinterface_object = mdb.get_object(bus, ETH_OBJ_PATH, ETH_OBJ_INTERFACE)
+    if netinterface_object ~= nil then
+        ncsi_setting.EthernetInterfaces.Path = ETH_OBJ_PATH
+        ncsi_setting.EthernetInterfaces.Interface = ETH_OBJ_INTERFACE
+        ncsi_setting.EthernetInterfaces.VLANEnable = "VLANEnable"
+        if netinterface_object.ActivePortId ~= 255 then
+            ncsi_setting.EthernetInterfacesPortId.Path = ETH_OBJ_PATH .. "/" .. tostring(netinterface_object.PortId)
+            ncsi_setting.EthernetInterfacesPortId.Interface = ETH_PORT_INTERFACE
+        end
+        ncsi_setting.Ipv4.Path = ETH_OBJ_PATH .. "/Ipv4"
+        ncsi_setting.Ipv4.Interface = ETH_OBJ_INTERFACE ..".Ipv4"
+        ncsi_setting.Ipv6.Path = ETH_OBJ_PATH .. "/Ipv6"
+        ncsi_setting.Ipv6.Interface = ETH_OBJ_INTERFACE ..".Ipv6"
+        ncsi_setting.Ipv6.IpMode = "IpMode"
+        ncsi_setting.Ipv6.IpAddr = "IpAddr"
+        ncsi_setting.Ipv6.DefaultGateway = "DefaultGateway"
+        ncsi_setting.Ipv6.SetIpAddr = "SetIpAddr"
+        ncsi_setting.Ipv6.SetDefaultGateway = "SetDefaultGateway"
+    end
+    return ncsi_setting
+end
+
+local function get_out_group_data(manager_id, group_id)
+    local ncsi_setting = create_base_setting()
+    local mdb_path = "/bmc/kepler/Managers/" .. manager_id .. "/EthernetInterfaces"
+    local ok, rsp = pcall(mdb_service.get_sub_paths, bus, mdb_path .. "/EthGroup", 1, {ETH_GROUP_INTERFACE})
+
+    if not ok then
+        log:debug('Incorrect parent path or interface, path = %s, interface = %s', mdb_path, ETH_GROUP_INTERFACE)
+        return ncsi_setting
+    end
+
+    for _, sub_path in pairs(rsp.SubPaths) do
+        local out_group_object = mdb.get_object(bus, sub_path, ETH_GROUP_INTERFACE)
+        if out_group_object and out_group_object.OutType == 2 and out_group_object.GroupId == group_id then
+            ncsi_setting.EthernetInterfaces.Path = sub_path
+            ncsi_setting.EthernetInterfaces.Interface = ETH_GROUP_INTERFACE
+            ncsi_setting.EthernetInterfaces.VLANEnable = "VLANEnabled"
+            ncsi_setting.EthernetInterfaces.PortId = "ActivePortId"
+            if out_group_object.ActivePortId ~= 255 then
+                ncsi_setting.EthernetInterfacesPortId.Path = mdb_path .. "/" .. out_group_object.ActivePortId
+                ncsi_setting.EthernetInterfacesPortId.Interface = ETH_PORT_INTERFACE
+            end
+            ncsi_setting.Ipv4.Path = sub_path
+            ncsi_setting.Ipv4.Interface = ETH_GROUP_INTERFACE
+            ncsi_setting.Ipv6.Path = sub_path
+            ncsi_setting.Ipv6.Interface = ETH_GROUP_INTERFACE
+            ncsi_setting.Ipv6.IpMode = "Ipv6Mode"
+            ncsi_setting.Ipv6.IpAddr = "Ipv6Addr"
+            ncsi_setting.Ipv6.DefaultGateway = "Ipv6DefaultGateway"
+            ncsi_setting.Ipv6.SetIpAddr = "SetIpv6Addr"
+            ncsi_setting.Ipv6.SetDefaultGateway = "SetIpv6DefaultGateway"
+        end
+    end
+
+    return ncsi_setting
+end
+
+function m.patch_nic_id(manager_id, nic_id)
+    -- nic_id DedicatedPort1 PCIePort1 PCIEPort2
+    local type, portNumber = string.match(nic_id, "^(%a+)Port(%d+)$")
+    if not type or not portNumber or type == "" or portNumber == "" then
+        log.error("get type/portNumber failed form nic_id")
+        return create_base_setting()
+    end
+
+    local port_objs = mdb.get_sub_objects(bus, ETH_OBJ_PATH, ETH_PORT_INTERFACE)
+    local lower_port_type, lower_search_type
+    local current_group_id
+    local ncsi_setting = create_base_setting()
+    for _, port_o in pairs(port_objs) do
+        lower_port_type = string.lower(port_o.Type)
+        lower_search_type = string.lower(type)
+        if string.find(lower_port_type, lower_search_type, 1, true) and port_o.DevicePortId == tonumber(portNumber) then
+            current_group_id = port_o.CurrentGroupId
+            if current_group_id == 0 then
+                ncsi_setting = get_netinterface_data()
+                return ncsi_setting
+            else
+                ncsi_setting = get_out_group_data(manager_id, current_group_id)
+                return ncsi_setting
+            end
+        end
+    end
+
+    return create_base_setting()
 end
 
 return m

@@ -29,7 +29,7 @@ if ReqBody.DHCPv6 ~= nil and ReqBody.DHCPv6.OperatingMode == 'Stateful' and
 end
 
 -- 如果当前模式为dhcpv6，但没传ip地址，则前缀不能设置
-if ProcessingFlow[5].Destination.IpMode == 'DHCPv6' and ReqBody.IPv6StaticAddresses ~= nil and
+if ProcessingFlow[6].Destination.IpMode == 'DHCPv6' and ReqBody.IPv6StaticAddresses ~= nil and
     ReqBody.IPv6StaticAddresses[1].Address == nil then
     if ReqBody.IPv6StaticAddresses[1].PrefixLength ~= nil then
         local err = custom_messages.IPv6InfoConflictwithDHCPv6()

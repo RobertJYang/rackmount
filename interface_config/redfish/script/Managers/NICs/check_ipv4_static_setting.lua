@@ -11,7 +11,7 @@
 if ReqBody.IPv4StaticAddresses == nil then
     return false
 end
-if ProcessingFlow[4].Destination.IpMode == 'DHCP' and ReqBody.IPv4StaticAddresses[1].Address == nil then
+if ProcessingFlow[5].Destination.IpMode == 'DHCP' and ReqBody.IPv4StaticAddresses[1].Address == nil then
     local err = custom_messages.IPv4InfoConflictwithDHCP()
     err.RelatedProperties = { '#/IPv4StaticAddresses' }
     error(err)
