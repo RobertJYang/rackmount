@@ -412,4 +412,26 @@ function m.get_sensor_rsp(threshold_path, discrete_path)
     end
 end
 
+function m.get_sensor_enabled(threshold_path, discrete_path)
+    if threshold_path ~= "" then
+        local obj = mdb.get_object(bus, threshold_path, "bmc.kepler.Systems.ThresholdSensor")
+        local obj_display = mdb.get_object(bus, threshold_path, "bmc.kepler.Systems.ThresholdSensorDisplay")
+        if obj_display.Status == "Enabled" and obj.ReadingStatus == 0 then
+            return true
+        else
+            return false
+        end
+    end
+    
+    if discrete_path ~= "" then
+        local obj = mdb.get_object(bus, discrete_path, "bmc.kepler.Systems.DiscreteSensor")
+        local obj_display = mdb.get_object(bus, discrete_path, "bmc.kepler.Systems.DiscreteSensorDisplay")    
+        if obj_display.Status == "Enabled" then
+            return true
+        else
+            return false
+        end
+    end
+    return false
+end
 return m

@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.361]25-12-08
+支持Sensor接口升级
+
 ## [1.90.360] 2025-12-08
 硬盘资源归属，CPU物理ID兼容适配
 
