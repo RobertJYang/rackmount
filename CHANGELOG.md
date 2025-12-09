@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.363] 2025-12-09
+设置网口模式响应添加报错信息
+
 ## [1.90.362] 2025-12-08
 支持新增redfish标准SEL资源
 
