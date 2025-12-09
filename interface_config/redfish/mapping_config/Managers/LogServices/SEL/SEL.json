@@ -1,0 +1,563 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/LogServices/SEL",
+            "IgnoreEtags": [
+                "DateTime"
+            ],
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#LogService.LogService",
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/LogServices/SEL",
+                        "@odata.type": "#LogService.v1_8_1.LogService",
+                        "Id": "SEL",
+                        "Name": "SEL",
+                        "MaxNumberOfRecords": 2000,
+                        "OverWritePolicy": "${Statements/GetSELMode()}",
+                        "DateTime": "${ProcessingFlow[3]/Destination/DateTime}",
+                        "DateTimeLocalOffset": "${ProcessingFlow[3]/Destination/DateTimeLocalOffset}",
+                        "ServiceEnabled": true,
+                        "Entries": {
+                            "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/LogServices/SEL/Entries"
+                        },
+                        "LogEntryType": "SEL",
+                        "LogPurposes": "Diagnostic",
+                        "Overflow": false,
+                        "Persistency": true,
+                        "Status": {
+                            "State": "Enabled",
+                            "Health": "${Statements/Health()}"
+                        },
+                        "SyslogFilters": [],
+                        "Actions": {
+                            "#LogService.ClearLog": {
+                                "target": "/redfish/v1/Managers/${Uri/managerid}/LogServices/SEL/Actions/LogService.ClearLog",
+                                "@Redfish.ActionInfo": "/redfish/v1/Managers/${Uri/managerid}/LogServices/SEL/ClearLogActionInfo"
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        },
+                        "GetSELMode": {
+                            "Input": "${ProcessingFlow[1]/Destination/SelMode}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": "Unknown"
+                                        },
+                                        {
+                                            "Case": 1,
+                                            "To": "WrapsWhenFull"
+                                        },
+                                        {
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "Health": {
+                            "Input": "${ProcessingFlow[4]/Destination/Health}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "Normal",
+                                            "To": "OK"
+                                        },
+                                        {
+                                            "Case": "Minor",
+                                            "To": "Warning"
+                                        },
+                                        {
+                                            "Case": "Major",
+                                            "To": "Warning"
+                                        },
+                                        {
+                                            "Case": "Critical",
+                                            "To": "Critical"
+                                        },
+                                        {
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Chassis/1/SensorSelInfo",
+                            "Interface": "bmc.kepler.Chassis.SensorSelInfo",
+                            "Destination": {
+                                "SelMode": "SelMode"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Managers",
+                            "Interface": "bmc.kepler.Managers.Time",
+                            "Destination": {
+                                "Members": "TimeIntfs"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[2]/Destination/TimeIntfs[1]}",
+                            "Interface": "bmc.kepler.Managers.Time",
+                            "Destination": {
+                                "DateTime": "DateTime",
+                                "TimeZoneName": "DateTimeLocalOffset"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Chassis/1/Sensors",
+                            "Interface": "bmc.kepler.Chassis.Sensors",
+                            "Destination": {
+                                "Health": "Health"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "DateTimeLocalOffset": {
+                                "Type": "string"
+                            },
+                            "DateTime": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Regex",
+                                        "Formula": "^(20[0-9]{2})-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):([0-5][0-9]):([0-5][0-9])([+-])(0[0-9]|1[0-2]):([0-5][0-9])$"
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        },
+                        "CheckTimeZoneConfigurable": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.time_rule.check_timezone_configurable(ReqBody.DateTimeLocalOffset, ProcessingFlow[1].Destination.TimeIntfs[1])"
+                                }
+                            ]
+                        },
+                        "GetTimestamp": {
+                            "Input": "${ReqBody/DateTime}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.datetime.get_timestamp(Input)"
+                                }
+                            ]
+                        },
+                        "GetTimezone": {
+                            "Input": "${ReqBody/DateTime}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local timezone = string.sub(Input, -6) return 'UTC' .. timezone"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Managers",
+                            "Interface": "bmc.kepler.Managers.Time",
+                            "Destination": {
+                                "Members": "TimeIntfs"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/TimeIntfs[1]}",
+                            "Interface": "bmc.kepler.Managers.Time",
+                            "Source": {
+                                "TimeZoneName": "${Statements/CheckTimeZoneConfigurable()}"
+                            },
+                            "CallIf": {
+                                "${ReqBody/DateTimeLocalOffset}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/TimeIntfs[1]}",
+                            "Interface": "bmc.kepler.Managers.Time",
+                            "Name": "SetDateTime",
+                            "Params": [
+                                {
+                                    "TimeStamp": "${Statements/GetTimestamp()}",
+                                    "TimeZone": "${Statements/GetTimezone()}"
+                                }
+                            ],
+                            "CallIf": {
+                                "${ReqBody/DateTime}": "#WITH"
+                            },
+                            "RelatedProperties": [
+                                "DateTime"
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },  
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/LogServices/SEL/ClearLogActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/LogServices/SEL/ClearLogActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "ClearLogActionInfo",
+                        "Name": "Clear Log Action Info",
+                        "Parameters": [],
+                        "Oem": {}
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/LogServices/SEL/Actions/LogService.ClearLog",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {}
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Chassis/1/Sensors",
+                            "Interface": "bmc.kepler.Chassis.Sensors",
+                            "Name": "ClearSel",
+                            "Params": []
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/LogServices/SEL/Entries",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true,
+                        "${Statements/IsValidSkip()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#LogEntryCollection.LogEntryCollection",
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/LogServices/SEL/Entries",
+                        "@odata.type": "#LogEntryCollection.LogEntryCollection",
+                        "Name": "Log Service Collection",
+                        "Members@odata.count": "${ProcessingFlow[1]/Destination/CurEventCount}",
+                        "Members": "${Statements/Members()}",
+                        "Members@odata.nextLink": "${Statements/NextLink()}"
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        },
+                        "IsValidSkip": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/LogServices/Entries/check_is_valid_skip.lua"
+                                }
+                            ]
+                        },
+                        "Members": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.sel.get_members(ProcessingFlow[1].Destination.CurEventCount, Query.Skip, Query.Top)"
+                                },
+                                {
+                                    "Type": "L-Pair",
+                                    "Formula": "@odata.id"
+                                }
+                            ]
+                        },
+                        "NextLink": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.managers.get_next_link(Uri.managerid, 'SEL', ProcessingFlow[1].Destination.CurEventCount, Query.Skip, Query.Top)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Chassis/1/Sensors",
+                            "Interface": "bmc.kepler.Chassis.Sensors",
+                            "Name": "GetReportedSel",
+                            "Params": [
+                                0,
+                                65535
+                            ],
+                            "Destination": {
+                                "Total": "CurEventCount"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },  
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/LogServices/SEL/Entries/:entriesid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true,
+                        "${Statements/IsEntriesIdNumber()}": true,
+                        "${Statements/IsEntriesIdValid()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#LogEntry.LogEntry",
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/LogServices/SEL/Entries/${Uri/entriesid}",
+                        "@odata.type": "#LogEntry.v1_20_0.LogEntry",
+                        "Id": "${Uri/entriesid}",
+                        "Name": "Log Entry ${Uri/entriesid}",
+                        "Created": "${Statements/TimestampRes()}",
+                        "EntryType": "SEL",
+                        "EventId": "${Statements/EventCode()}",
+                        "EventTimestamp": "${Statements/TimestampRes()}",
+                        "EventType": "Alert",
+                        "GeneratorId": "${Statements/GeneratorId()}",
+                        "Message": "${Statements/Description()}",
+                        "MessageArgs": [],
+                        "Persistency": true,
+                        "Resolution": "",
+                        "ResolutionSteps": [],
+                        "SensorNumber": "${Statements/SensorNumber()}",
+                        "SensorType": "${Statements/SensorType()}",
+                        "Severity": "${Statements/Severity()}",
+                        "SpecificEventExistsInGroup": false
+                    },
+                    "Statements": {
+                        "IsEntriesIdNumber": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if string.sub(Uri.entriesid, 1, 1) == '0' then return false end local id = tonumber(Uri.entriesid) return id ~= nil and id <= 65535 and id > 0"
+                                }
+                            ]
+                        },
+                        "IsEntriesIdValid": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.sel.is_valid_entries_id(ProcessingFlow[1].Destination.Total, Uri.entriesid)"
+                                }
+                            ]
+                        },
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        },
+                        "Timestamp": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.entries.get_timestamp(ProcessingFlow[3].Destination.SelList)"
+                                }
+                            ]
+                        },
+                        "TimestampRes": {
+                            "Input": "${Statements/Timestamp()}",
+                            "Steps": [
+                                {
+                                    "Type": "DateFormat",
+                                    "Formula": [
+                                        "%Y-%m-%dT%H:%M:%S",
+                                        true
+                                    ]
+                                }
+                            ]
+                        },
+                        "EventCode": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.sel.get_code(ProcessingFlow[3].Destination.SelList)"
+                                }
+                            ]
+                        },
+                        "GeneratorId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.sel.get_generator(ProcessingFlow[3].Destination.SelList)"
+                                }
+                            ]
+                        },
+                        "Description": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.sel.get_desc(ProcessingFlow[3].Destination.SelList)"
+                                }
+                            ]
+                        },
+                        "SensorNumber": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.sel.get_sensor_number(ProcessingFlow[3].Destination.SelList)"
+                                }
+                            ]
+                        },
+                        "SensorType": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.sel.get_sensor_type(ProcessingFlow[3].Destination.SelList)"
+                                }
+                            ]
+                        },
+                        "Severity": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.sel.get_severity(ProcessingFlow[3].Destination.SelList)"
+                                }
+                            ]
+                        },
+                        "RecordSeq": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.sel.get_record_seq(ProcessingFlow[2].Destination.SelList, Uri.entriesid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Chassis/1/Sensors",
+                            "Interface": "bmc.kepler.Chassis.Sensors",
+                            "Name": "GetReportedSel",
+                            "Params": [
+                                0,
+                                65535
+                            ],
+                            "Destination": {
+                                "Total": "Total",
+                                "SelList": "SelList"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Chassis/1/Sensors",
+                            "Interface": "bmc.kepler.Chassis.Sensors",
+                            "Name": "GetReportedSel",
+                            "Params": [
+                                0,
+                                1
+                            ],
+                            "Destination": {
+                                "Total": "Total",
+                                "SelList": "SelList"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Chassis/1/Sensors",
+                            "Interface": "bmc.kepler.Chassis.Sensors",
+                            "Name": "GetReportedSel",
+                            "Params": [
+                                "${Statements/RecordSeq()}",
+                                1
+                            ],
+                            "Destination": {
+                                "Total": "Total",
+                                "SelList": "SelList"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

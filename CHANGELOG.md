@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.362] 2025-12-08
+支持新增redfish标准SEL资源
+
 ## [1.90.361]25-12-08
 支持Sensor接口升级
 
