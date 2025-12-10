@@ -70,13 +70,16 @@ function m.get_policy_guidances(input)
 end
 
 function m.check_min_work_psu_count_valid(input)
-    if type(input) == 'number' and (input < 1 or input > 254) then
-        local err = custom_msg.PropertyValueOutOfRange(string.format("%.0f", input), "%MinWorkPSUCount", "1",
-                    tostring(input))
-        err.RelatedProperties = {'#/MinWorkPSUCount'}
-        error(err)
+    if type(input) == 'number' and input > 0 and input < 255 then
+        return true
     end
-    return true
+    if input == null then
+        return true
+    end
+    local err = custom_msg.PropertyValueOutOfRange(string.format("%.0f", input), "MinWorkPSUCount", "1",
+                tostring(input))
+    err.RelatedProperties = {'#/MinWorkPSUCount'}
+    error(err)
 end
 
 return m

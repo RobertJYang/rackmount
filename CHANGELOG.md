@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.369] 2025-12-10
+/redfish/v1/Managers/:managerid/EnergySavingService/Measurement修复入参校验
+
 ## [1.90.368] 2025-12-10
 NetworkDeviceFunctionMetrics相关资源支持redfish新标准
 
