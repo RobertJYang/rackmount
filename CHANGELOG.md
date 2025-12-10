@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.370] 2025-12-09
+优化Redfish的IpVersion设置
+
 ## [1.90.369] 2025-12-10
 /redfish/v1/Managers/:managerid/EnergySavingService/Measurement修复入参校验
 

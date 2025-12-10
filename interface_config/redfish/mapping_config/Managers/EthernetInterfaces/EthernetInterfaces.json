@@ -974,7 +974,7 @@
                             "Steps": [
                                 {
                                     "Type": "Script",
-                                    "Formula": "local id = ReqBody.VLAN.VLANId if ReqBody.VLAN.VLANEnable == false then return 0 end return id == nil and ProcessingFlow[1].Destination.VLANId or id"
+                                    "Formula": "local id = ReqBody.VLAN.VLANId if ReqBody.VLAN.VLANEnable == false then return 0 end return id == nil and ProcessingFlow[2].Destination.VLANId or id"
                                 }
                             ]
                         },
@@ -1049,7 +1049,7 @@
                             "Steps": [
                                 {
                                     "Type": "Script",
-                                    "Formula": "if ReqBody.IPv6Addresses == nil then return nil end return ReqBody.IPv6Addresses[1].Address == nil and ProcessingFlow[3].Destination.IpAddr or ReqBody.IPv6Addresses[1].Address"
+                                    "Formula": "if ReqBody.IPv6Addresses == nil then return nil end return ReqBody.IPv6Addresses[1].Address == nil and ProcessingFlow[4].Destination.IpAddr or ReqBody.IPv6Addresses[1].Address"
                                 }
                             ]
                         },
@@ -1058,7 +1058,7 @@
                             "Steps": [
                                 {
                                     "Type": "Script",
-                                    "Formula": "if ReqBody.IPv6Addresses == nil then return nil end return ReqBody.IPv6Addresses[1].PrefixLength == nil and ProcessingFlow[3].Destination.PrefixLength or ReqBody.IPv6Addresses[1].PrefixLength"
+                                    "Formula": "if ReqBody.IPv6Addresses == nil then return nil end return ReqBody.IPv6Addresses[1].PrefixLength == nil and ProcessingFlow[4].Destination.PrefixLength or ReqBody.IPv6Addresses[1].PrefixLength"
                                 }
                             ]
                         },
@@ -1081,7 +1081,7 @@
                             "Steps": [
                                 {
                                     "Type": "Script",
-                                    "Formula": "if ReqBody.IPv6StaticAddresses == nil then return nil end return ReqBody.IPv6StaticAddresses[1].Address == nil and ProcessingFlow[3].Destination.IpAddr or ReqBody.IPv6StaticAddresses[1].Address"
+                                    "Formula": "if ReqBody.IPv6StaticAddresses == nil then return nil end return ReqBody.IPv6StaticAddresses[1].Address == nil and ProcessingFlow[4].Destination.IpAddr or ReqBody.IPv6StaticAddresses[1].Address"
                                 }
                             ]
                         },
@@ -1111,19 +1111,11 @@
                             ]
                         },
                         "CheckIPv4Version": {
-                            "Input": "${ProcessingFlow[1]/Destination/IpVersion}",
+                            "Input": "${ReqBody/Oem/{{OemIdentifier}}/IPVersion}",
                             "Steps": [
                                 {
-                                    "Type": "Switch",
-                                    "Formula": [
-                                        {
-                                            "Case": "IPv6",
-                                            "To": false
-                                        },
-                                        {
-                                            "To": true
-                                        }
-                                    ]
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.bmc_network.check_ipv4_version(Input, ProcessingFlow[2].Destination.IpVersion)"
                                 }
                             ]
                         },
@@ -1147,7 +1139,7 @@
                             "Steps": [
                                 {
                                     "Type": "Script",
-                                    "Formula": "if ReqBody.IPv6StaticAddresses == nil then return false end return ProcessingFlow[3].Destination.IpMode ~= 'DHCPv6' or ReqBody.IPv6StaticAddresses[1].PrefixLength == nil"
+                                    "Formula": "if ReqBody.IPv6StaticAddresses == nil then return false end return ProcessingFlow[4].Destination.IpMode ~= 'DHCPv6' or ReqBody.IPv6StaticAddresses[1].PrefixLength == nil"
                                 }
                             ]
                         },
@@ -1160,19 +1152,11 @@
                             ]
                         },
                         "CheckIPv6Version": {
-                            "Input": "${ProcessingFlow[1]/Destination/IpVersion}",
+                            "Input": "${ReqBody/Oem/{{OemIdentifier}}/IPVersion}",
                             "Steps": [
                                 {
-                                    "Type": "Switch",
-                                    "Formula": [
-                                        {
-                                            "Case": "IPv4",
-                                            "To": false
-                                        },
-                                        {
-                                            "To": true
-                                        }
-                                    ]
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.bmc_network.check_ipv6_version(Input, ProcessingFlow[2].Destination.IpVersion)"
                                 }
                             ]
                         },
@@ -1274,7 +1258,7 @@
                             "Steps": [
                                 {
                                     "Type": "Script",
-                                    "Formula": "return string.lower(ProcessingFlow[1].Destination.Mac) == string.lower(Input)"
+                                    "Formula": "return string.lower(ProcessingFlow[2].Destination.Mac) == string.lower(Input)"
                                 }
                             ]
                         },
@@ -1358,7 +1342,7 @@
                             "Steps": [
                                 {
                                     "Type": "Plugin",
-                                    "Formula": "orchestrator.bmc_network.check_ipv6_enabled(Input, ProcessingFlow[8].Destination.IpVersion)"
+                                    "Formula": "orchestrator.bmc_network.check_ipv6_enabled(Input, ProcessingFlow[2].Destination.IpVersion)"
                                 }
                             ]
                         },
@@ -1367,7 +1351,7 @@
                             "Steps": [
                                 {
                                     "Type": "Plugin",
-                                    "Formula": "orchestrator.bmc_network.check_user_ntp_servers(Input, ProcessingFlow[8].Destination.IpVersion, ProcessingFlow[29].Destination.IpMode, ProcessingFlow[31].Destination.NTPMode)"
+                                    "Formula": "orchestrator.bmc_network.check_user_ntp_servers(Input, ProcessingFlow[2].Destination.IpVersion, ProcessingFlow[29].Destination.IpMode, ProcessingFlow[31].Destination.NTPMode)"
                                 }
                             ]
                         },
@@ -1406,6 +1390,15 @@
                         }
                     },
                     "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "${Statements/PatchMac()/EthernetInterfaces/Path}",
+                            "Interface": "${Statements/PatchMac()/EthernetInterfaces/Interface}",
+                            "Source": {
+                                "IpVersion": "${ReqBody/Oem/{{OemIdentifier}}/IPVersion}",
+                                "NetMode": "${ReqBody/Oem/{{OemIdentifier}}/NetworkPortMode}"
+                            }
+                        },
                         {
                             "Type": "Property",
                             "Path": "${Statements/PatchMac()/EthernetInterfaces/Path}",
@@ -1492,15 +1485,6 @@
                                 "${ReqBody/IPv4Addresses}": "#WITH",
                                 "${Statements/CheckIPv4Setting()}": true,
                                 "${Statements/CheckIPv4Version()}": true
-                            }
-                        },
-                        {
-                            "Type": "Property",
-                            "Path": "${Statements/PatchMac()/EthernetInterfaces/Path}",
-                            "Interface": "${Statements/PatchMac()/EthernetInterfaces/Interface}",
-                            "Source": {
-                                "IpVersion": "${ReqBody/Oem/{{OemIdentifier}}/IPVersion}",
-                                "NetMode": "${ReqBody/Oem/{{OemIdentifier}}/NetworkPortMode}"
                             }
                         },
                         {
@@ -1613,10 +1597,10 @@
                             "Interface": "${Statements/PatchMac()/EthernetInterfaces/Interface}",
                             "Name": "SetNetworkConfig",
                             "Params": [
-                                "${ProcessingFlow[1]/Destination/NetMode}",
+                                "${ProcessingFlow[2]/Destination/NetMode}",
                                 "${ProcessingFlow[15]/Destination/Id}",
-                                "${ProcessingFlow[1]/Destination/VLANEnable}",
-                                "${ProcessingFlow[1]/Destination/VLANId}"
+                                "${ProcessingFlow[2]/Destination/VLANEnable}",
+                                "${ProcessingFlow[2]/Destination/VLANId}"
                             ],
                             "CallIf": {
                                 "${ReqBody/Oem/{{OemIdentifier}}/ManagementNetworkPort/Type}": "#WITH",
@@ -1655,15 +1639,6 @@
                             "Foreach": "${ReqBody/Oem/{{OemIdentifier}}/AdaptivePort}",
                             "CallIf": {
                                 "${ReqBody/Oem/{{OemIdentifier}}/AdaptivePort}": "#WITH"
-                            }
-                        },
-                        {
-                            "Type": "Property",
-                            "Path": "${Statements/PatchMac()/EthernetInterfaces/Path}",
-                            "Interface": "${Statements/PatchMac()/EthernetInterfaces/Interface}",
-                            "Source": {
-                                "IpVersion": "${ReqBody/Oem/{{OemIdentifier}}/IPVersion}",
-                                "NetMode": "${ReqBody/Oem/{{OemIdentifier}}/NetworkPortMode}"
                             }
                         },
                         {
@@ -1766,6 +1741,14 @@
                             },
                             "CallIf": {
                                 "${ReqBody/DHCPv6/OperatingMode}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${Statements/PatchMac()/EthernetInterfaces/Path}",
+                            "Interface": "${Statements/PatchMac()/EthernetInterfaces/Interface}",
+                            "Destination": {
+                                "IpVersion": "IpVersion"
                             }
                         },
                         {
