@@ -1,0 +1,212 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Chassis/:chassisid/NetworkAdapters/:networkadapterid/NetworkDeviceFunctions/:networkdevicefunctionid/Metrics",
+            "IgnoreEtags": [
+                "RXFrames",
+                "RXMulticastFrames",
+                "RXUnicastFrames",
+                "TXFrames",
+                "TXMulticastFrames",
+                "TXUnicastFrames"
+            ],
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidChassisId()}": true,
+                        "${Statements/IsValidAdapterId()}": true,
+                        "${Statements/IsValidNetworkDeviceFunctionId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#NetworkDeviceFunctionMetrics.NetworkDeviceFunctionMetrics",
+                        "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/NetworkAdapters/${ProcessingFlow[2]/Destination/ID}/NetworkDeviceFunctions/${Uri/networkdevicefunctionid}/Metrics",
+                        "@odata.type": "#NetworkDeviceFunctionMetrics.v1_2_0.NetworkDeviceFunctionMetrics",
+                        "Id": "NetworkDeviceFunctionMetrics",
+                        "Name": "Network Device Function Metrics",
+
+                        "RXFrames": "${Statements/ConvertRXFrames()}",
+                        "RXMulticastFrames": "${Statements/ConvertRXMulticastFrames()}",
+                        "RXUnicastFrames": "${Statements/ConvertRXUnicastFrames()}",
+                        "TXFrames": "${Statements/ConvertTXFrames()}",
+                        "TXMulticastFrames": "${Statements/ConvertTXMulticastFrames()}",
+                        "TXUnicastFrames": "${Statements/ConvertTXUnicastFrames()}"
+                    },
+                    "Statements": {
+                        "IsValidChassisId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_chassis_id(Uri.chassisid)"
+                                }
+                            ]
+                        },
+                        "IsValidAdapterId": {
+                            "Input": "${ProcessingFlow[1]/Destination/Path}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": false
+                                        },
+                                        {
+                                            "To": true
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "IsValidNetworkDeviceFunctionId": {
+                            "Input": "${ProcessingFlow[4]/Destination/Path}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": false
+                                        },
+                                        {
+                                            "To": true
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+
+                        "ConvertRXFrames": {
+                            "Input": "${ProcessingFlow[5]/Destination/RXFrames}",
+                            "Steps": [
+                                {
+                                    "Type": "Convert",
+                                    "Formula": "StringToNumber"
+                                }
+                            ]
+                        },
+                        "GetPortID": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return Uri.networkdevicefunctionid - 1"
+                                }
+                            ]
+                        },
+                        "ConvertRXMulticastFrames": {
+                            "Input": "${ProcessingFlow[5]/Destination/RXMulticastFrames}",
+                            "Steps": [
+                                {
+                                    "Type": "Convert",
+                                    "Formula": "StringToNumber"
+                                }
+                            ]
+                        },
+                        "ConvertRXUnicastFrames": {
+                            "Input": "${ProcessingFlow[5]/Destination/RXUnicastFrames}",
+                            "Steps": [
+                                {
+                                    "Type": "Convert",
+                                    "Formula": "StringToNumber"
+                                }
+                            ]
+                        },
+                        "ConvertTXFrames": {
+                            "Input": "${ProcessingFlow[5]/Destination/TXFrames}",
+                            "Steps": [
+                                {
+                                    "Type": "Convert",
+                                    "Formula": "StringToNumber"
+                                }
+                            ]
+                        },
+                        "ConvertTXMulticastFrames": {
+                            "Input": "${ProcessingFlow[5]/Destination/TXMulticastFrames}",
+                            "Steps": [
+                                {
+                                    "Type": "Convert",
+                                    "Formula": "StringToNumber"
+                                }
+                            ]
+                        },
+                        "ConvertTXUnicastFrames": {
+                            "Input": "${ProcessingFlow[5]/Destination/TXUnicastFrames}",
+                            "Steps": [
+                                {
+                                    "Type": "Convert",
+                                    "Formula": "StringToNumber"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.NetworkAdapter",
+                                {
+                                    "NodeId": "${Uri/networkadapterid}"
+                                },
+                                true
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.NetworkAdapter",
+                            "Destination": {
+                                "NetworkPortCount": "NetworkPortCount",
+                                "NodeId": "ID"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}/Ports",
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.NetworkPort",
+                                {
+                                    "PortID": "${Statements/GetPortID()}",
+                                    "NetworkAdapterId": "${Uri/networkadapterid}"
+                                },
+                                true
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[4]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.NetworkPort.Metrics",
+                            "Destination": {
+                                "RXFrames": "RXFrames",
+                                "RXMulticastFrames": "RXMulticastFrames",
+                                "RXUnicastFrames": "RXUnicastFrames",
+                                "TXFrames": "TXFrames",
+                                "TXMulticastFrames": "TXMulticastFrames",
+                                "TXUnicastFrames": "TXUnicastFrames"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}
