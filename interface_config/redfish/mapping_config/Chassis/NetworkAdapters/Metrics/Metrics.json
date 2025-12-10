@@ -1,0 +1,126 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Chassis/:chassisid/NetworkAdapters/:networkadapterid/Metrics",
+            "IgnoreEtags": [
+                "RXMulticastFrames",
+                "RXUnicastFrames",
+                "TXMulticastFrames",
+                "TXUnicastFrames"
+            ],
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidChassisId()}": true,
+                        "${Statements/IsValidAdapterId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#NetworkAdapterMetrics.NetworkAdapterMetrics",
+                        "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/NetworkAdapters/${ProcessingFlow[2]/Destination/ID}/Metrics",
+                        "@odata.type": "#NetworkAdapterMetrics.v1_1_0.NetworkAdapterMetrics",
+                        "Id": "NetworkAdapterMetrics",
+                        "Name": "Network Adapter Metrics",
+                        "RXMulticastFrames": "${Statements/SumRXMulticastFrames()}",
+                        "RXUnicastFrames": "${Statements/SumRXUnicastFrames()}",
+                        "TXMulticastFrames": "${Statements/SumTXMulticastFrames()}",
+                        "TXUnicastFrames": "${Statements/SumTXUnicastFrames()}"
+                    },
+                    "Statements": {
+                        "IsValidChassisId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_chassis_id(Uri.chassisid)"
+                                }
+                            ]
+                        },
+                        "IsValidAdapterId": {
+                            "Input": "${ProcessingFlow[1]/Destination/Path}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": false
+                                        },
+                                        {
+                                            "To": true
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "SumRXMulticastFrames": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.network_port_sum.sum_port_frames_by_field(ProcessingFlow[3].Destination.Members, 'RXMulticastFrames')"
+                                }
+                            ]
+                        },
+                        "SumRXUnicastFrames": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.network_port_sum.sum_port_frames_by_field(ProcessingFlow[3].Destination.Members, 'RXUnicastFrames')"
+                                }
+                            ]
+                        },
+                        "SumTXMulticastFrames": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.network_port_sum.sum_port_frames_by_field(ProcessingFlow[3].Destination.Members, 'TXMulticastFrames')"
+                                }
+                            ]
+                        },
+                        "SumTXUnicastFrames": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.network_port_sum.sum_port_frames_by_field(ProcessingFlow[3].Destination.Members, 'TXUnicastFrames')"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.NetworkAdapter",
+                                {
+                                    "NodeId": "${Uri/networkadapterid}"
+                                },
+                                true
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.NetworkAdapter",
+                            "Destination": {
+                                "ID": "ID"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}/Ports",
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}
