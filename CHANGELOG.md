@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.381] 2025-12-11
+修复fru 80设备无法显示的问题
+
 ## [1.90.380] 2025-12-11
 NetworkDeviceFunction相关资源支持redfish新标准
 
