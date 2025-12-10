@@ -72,6 +72,9 @@
                         "Type": "object",
                         "Required": true,
                         "Properties": {
+                            "LocationIndicatorActive": {
+                                "Type": "boolean"
+                            },
                             "IndicatorLED": {
                                 "Type": "string",
                                 "Validator": [
@@ -210,6 +213,24 @@
                                 }
                             ]
                         },
+                        "LocationIndicatorActive": {
+                            "Input": "${ReqBody/LocationIndicatorActive}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": false,
+                                            "To": 0
+                                        },
+                                        {
+                                            "Case": true,
+                                            "To": 1
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
                         "IndicatorLED": {
                             "Input": "${ReqBody/IndicatorLED}",
                             "Steps": [
@@ -330,6 +351,18 @@
                             "Interface": "bmc.kepler.Systems.Storage.Drive",
                             "Name": "SetLocationIndicatorState",
                             "Params": [
+                                "${Statements/LocationIndicatorActive()}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/LocationIndicatorActive}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.Storage.Drive",
+                            "Name": "SetLocationIndicatorState",
+                            "Params": [
                                 "${Statements/IndicatorLED()}"
                             ],
                             "CallIf": {
@@ -437,7 +470,7 @@
                     "RspBody": {
                         "@odata.context": "/redfish/v1/$metadata#Drive.Drive",
                         "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/Drives/${ProcessingFlow[2]/Destination/NodeId}",
-                        "@odata.type": "#Drive.v1_1_0.Drive",
+                        "@odata.type": "#Drive.v1_21_0.Drive",
                         "Id": "${ProcessingFlow[2]/Destination/NodeId}",
                         "Name": "${ProcessingFlow[2]/Destination/Name}",
                         "Model": "${Statements/GetModel()}",
@@ -457,12 +490,24 @@
                         "IndicatorLED": "${Statements/GetIndicatorLED()}",
                         "HotspareType": "${Statements/GetHotspareType()}",
                         "StatusIndicator": "${Statements/StatusIndicator()}",
-                        "Location": [
+                        "PartNumber": "${Statements/GetPartNumber()}",
+                        "LocationIndicatorActive": "${Statements/GetLocationIndicatorActive()}",
+                        "DriveFormFactor": "${Statements/GetFormFactor()}",
+                        "Metrics": {
+                            "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/Drives/${ProcessingFlow[2]/Destination/NodeId}/Metrics"
+                        },
+                        "PhysicalLocation":
+                        {
+                            "Info": "${ProcessingFlow[2]/Destination/Name}",
+                            "InfoFormat": "DeviceName",
+                            "PartLocationContext": "${Statements/GetPhysicalLocation()}"
+                        },
+                       "Location": [
                             {
                                 "Info": "${ProcessingFlow[2]/Destination/Name}",
                                 "InfoFormat": "DeviceName"
                             }
-                        ],
+                       ],
                         "RotationSpeedRPM": "${Statements/GetRotationSpeedRPM()}",
                         "Oem": {
                             "{{OemIdentifier}}": "${Statements/GetOemDriveInfo()}"
@@ -950,6 +995,101 @@
                                     "Formula": "return tonumber(Input:match('/bmc/kepler/Systems/(%d+)/'))"
                                 }
                             ]
+                        },
+                        "GetPhysicalLocation": {
+                            "Input": "${ProcessingFlow[2]/Destination/PhysicalLocation}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "N/A",
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetLocationIndicatorActive": {
+                            "Input": "${ProcessingFlow[2]/Destination/LocationIndicatorState}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": false
+                                        },
+                                        {
+                                            "Case": 1,
+                                            "To": true
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetPartNumber": {
+                            "Input": "${ProcessingFlow[14]/Destination/PartNumber}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "N/A",
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetFormFactor": {
+                            "Input": "${ProcessingFlow[2]/Destination/FormFactor}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 2,
+                                            "To": "Drive3_5"
+                                        },
+                                        {
+                                            "Case": 3,
+                                            "To": "Drive2_5"
+                                        },
+                                        {
+                                            "Case": 7,
+                                            "To": "M2"
+                                        },
+                                        {
+                                            "Case": 1,
+                                            "To": "OEM"
+                                        },
+                                        {
+                                            "Case": 4,
+                                            "To": "OEM"
+                                        },
+                                        {
+                                            "Case": 5,
+                                            "To": "OEM"
+                                        },
+                                        {
+                                            "Case": 6,
+                                            "To": "OEM"
+                                        },
+                                        {
+                                            "Case": 8,
+                                            "To": "OEM"
+                                        },
+                                        {
+                                            "Case": 9,
+                                            "To": "OEM"
+                                        },
+                                        {
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
                         }
                     },
                     "ProcessingFlow": [
@@ -1014,7 +1154,8 @@
                                 "RefDiskArrayId": "RefDiskArrayId",
                                 "RefVolumeList": "RefVolumeList",
                                 "InAFailedArray": "InAFailedArray",
-                                "PredictiveFailure": "PredictiveFailure"
+                                "PredictiveFailure": "PredictiveFailure",
+                                "ContainerPhysicalContext": "PhysicalLocation"
                             }
                         },
                         {
@@ -1146,6 +1287,14 @@
                             ],
                             "Destination": {
                                 "Members": "CpuList"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Inventory.Hardware",
+                            "Destination": {
+                                "PartNumber": "PartNumber"
                             }
                         }
                     ]
