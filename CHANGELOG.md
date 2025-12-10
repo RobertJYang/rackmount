@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.366] 2025-12-10
+修复Managers新增schema文件漏加ref链接问题
+
 ## [1.90.365] 2025-12-09
 修复BMC启动时，传感器状态为Warning的问题
 
