@@ -1,5 +1,7 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.368] 2025-12-10
+NetworkDeviceFunctionMetrics相关资源支持redfish新标准
 
 ## [1.90.367] 2025-12-10
 Drive相关资源支持redfish新标准
