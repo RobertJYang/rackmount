@@ -279,6 +279,24 @@ function m.get_portid()
     return ethernet.PortId
 end
 
+function m.check_ipv4_version(new_version, old_version)
+    local ip_version = new_version or old_version
+    if ip_version == "IPv6" then
+        return false
+    else
+        return true
+    end
+end
+
+function m.check_ipv6_version(new_version, old_version)
+    local ip_version = new_version or old_version
+    if ip_version == "IPv4" then
+        return false
+    else
+        return true
+    end
+end
+
 function m.get_chassis_lan_subnet(group_paths)
     local subnet
     for _, group_path in ipairs(group_paths) do
