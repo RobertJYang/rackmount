@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.374] 2025-12-10
+NetworkAdapterMetrics相关资源支持redfish新标准
+
 ## [1.90.373] 2025-12-10
 PortMetrics相关资源支持redfish新标准
 
