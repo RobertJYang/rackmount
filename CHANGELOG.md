@@ -1,5 +1,11 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.383] 2025-12-11
+修复/UI/Rest/System/PowerControl接口ChassisType
+
+## [1.90.382] 2025-12-11
+NetworkAdapter相关资源支持redfish新标准
+
 ## [1.90.381] 2025-12-11
 修复fru 80设备无法显示的问题
 
