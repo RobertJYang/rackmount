@@ -1,0 +1,343 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Chassis/:chassisid/NetworkAdapters/:networkadapterid/Ports",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidChassisId()}": true,
+                        "${Statements/IsValidAdapterId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#PortCollection.PortCollection",
+                        "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/NetworkAdapters/${Uri/networkadapterid}/Ports",
+                        "@odata.type": "#PortCollection.PortCollection",
+                        "Name": "Port Collection",
+                        "Members@odata.count": "${Statements/GetPortCount()}",
+                        "Members": "${Statements/GetPorts()}"
+                    },
+                    "Statements": {
+                        "IsValidChassisId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_chassis_id(Uri.chassisid)"
+                                }
+                            ]
+                        },
+                        "IsValidAdapterId": {
+                            "Input": "${ProcessingFlow[1]/Destination/Path}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": false
+                                        },
+                                        {
+                                            "To": true
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetPorts": {
+                            "Input": "${ProcessingFlow[2]/Destination/Members}",
+                            "Steps": [
+                                {
+                                    "Type": "Expand",
+                                    "Formula": 1
+                                },
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local ids = {} for i in pairs(Input) do ids[#ids + 1] = Input[i].PortID + 1 end return ids"
+                                },
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/redfish/v1/Chassis/${Uri/chassisid}/NetworkAdapters/${Uri/networkadapterid}/Ports/"
+                                },
+                                {
+                                    "Type": "L-Pair",
+                                    "Formula": "@odata.id"
+                                }
+                            ]
+                        },
+                        "GetPortCount": {
+                            "Input": "${ProcessingFlow[2]/Destination/Members}",
+                            "Steps": [
+                                {
+                                    "Type": "Count"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.NetworkAdapter",
+                                {
+                                    "NodeId": "${Uri/networkadapterid}"
+                                },
+                                true
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}/Ports",
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Chassis/:chassisid/NetworkAdapters/:networkadapterid/Ports/:portid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidChassisId()}": true,
+                        "${Statements/IsValidAdapterId()}": true,
+                        "${Statements/IsValidPortId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#Port.Port",
+                        "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/NetworkAdapters/${ProcessingFlow[2]/Destination/ID}/Ports/${Uri/portid}",
+                        "@odata.type": "#Port.v1_17_0.Port",
+                        "Id": "${Uri/portid}",
+                        "Name": "${Uri/portid}",
+                        "LinkStatus": "${ProcessingFlow[5]/Destination/LinkStatus}",
+                        "LinkNetworkTechnology": "${Statements/GetLinkNetworkTechnology()}",
+                        "CurrentSpeedGbps": "${Statements/ConvertSpeedToGbps()}",
+                        "Ethernet": {
+                            "AssociatedMACAddresses": "${Statements/GetAssociatedMACAddresses()}",
+                            "LLDPEnabled": "${ProcessingFlow[5]/Destination/LLDPEnabled}",
+                            "LLDPReceive": {
+                                "ChassisId": "${ProcessingFlow[6]/Destination/ChassisId}",
+                                "ChassisIdSubtype": "${ProcessingFlow[6]/Destination/ChassisIdSubtype}",
+                                "ManagementVlanId": "${ProcessingFlow[6]/Destination/ManagementVlanId}",
+                                "PortId": "${ProcessingFlow[6]/Destination/PortId}",
+                                "PortIdSubtype": "${ProcessingFlow[6]/Destination/PortIdSubtype}",
+                                "SystemName": "${ProcessingFlow[6]/Destination/SystemName}"
+                            }
+                        },
+                        "Metrics": {
+                            "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/NetworkAdapters/${ProcessingFlow[2]/Destination/ID}/Ports/${Uri/portid}/Metrics"
+                        }
+                    },
+                    "Statements": {
+                        "IsValidChassisId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_chassis_id(Uri.chassisid)"
+                                }
+                            ]
+                        },
+                        "IsValidAdapterId": {
+                            "Input": "${ProcessingFlow[1]/Destination/Path}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": false
+                                        },
+                                        {
+                                            "To": true
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "IsValidPortId": {
+                            "Input": "${ProcessingFlow[4]/Destination/Path}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": false
+                                        },
+                                        {
+                                            "To": true
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetPortID": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return Uri.portid - 1"
+                                }
+                            ]
+                        },
+                        "ConvertSpeedToGbps": {
+                            "Input": "${ProcessingFlow[5]/Destination/SpeedMbps}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if Input == nil or Input == 0 then return nil else return tonumber(Input) / 1000 end"
+                                }
+                            ]
+                        },
+                        "GetLinkNetworkTechnology": {
+                            "Input": "${ProcessingFlow[5]/Destination/NetDevFuncType}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 1,
+                                            "To": "Ethernet"
+                                        },
+                                        {
+                                            "Case": 2,
+                                            "To": "FC"
+                                        },
+                                        {
+                                            "Case": 4,
+                                            "To": "iSCSI"
+                                        },
+                                        {
+                                            "Case": 8,
+                                            "To": "FCoE"
+                                        },
+                                        {
+                                            "Case": 16,
+                                            "To": "OPA"
+                                        },
+                                        {
+                                            "Case": 32,
+                                            "To": "IB"
+                                        },
+                                        {
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetAssociatedMACAddresses": {
+                            "Input": [
+                                "${ProcessingFlow[5]/Destination/NetDevFuncType}",
+                                "${ProcessingFlow[5]/Destination/MACAddress}",
+                                "${ProcessingFlow[7]/Destination/WWNN}",
+                                "${ProcessingFlow[7]/Destination/WWPN}"
+                            ],
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local netDevFuncType = Input[1]; local macAddress = Input[2]; local wwnn = Input[3]; local wwpn = Input[4]; local addresses = {}; if netDevFuncType == 1 and macAddress and macAddress ~= '' then table.insert(addresses, macAddress); elseif netDevFuncType == 2 then if wwnn and wwnn ~= '' then table.insert(addresses, wwnn); end; if wwpn and wwpn ~= '' then table.insert(addresses, wwpn); end; end; return addresses"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.NetworkAdapter",
+                                {
+                                    "NodeId": "${Uri/networkadapterid}"
+                                },
+                                true
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.NetworkAdapter",
+                            "Destination": {
+                                "NetworkPortCount": "NetworkPortCount",
+                                "NodeId": "ID"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}/Ports",
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.NetworkPort",
+                                {
+                                    "PortID": "${Statements/GetPortID()}",
+                                    "NetworkAdapterId": "${Uri/networkadapterid}"
+                                },
+                                true
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[4]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.NetworkPort",
+                            "Destination": {
+                                "LinkStatus": "LinkStatus",
+                                "SpeedMbps": "SpeedMbps",
+                                "MACAddress": "MACAddress",
+                                "LLDPEnabled": "LLDPEnabled",
+                                "NetDevFuncType": "NetDevFuncType"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[4]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.NetworkPort.LLDPReceive",
+                            "Destination": {
+                                "ChassisId": "ChassisId",
+                                "ChassisIdSubtype": "ChassisIdSubtype",
+                                "ManagementVlanId": "ManagementVlanId",
+                                "PortId": "PortId",
+                                "PortIdSubtype": "PortIdSubtype",
+                                "SystemName": "SystemName"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[4]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.NetworkPort.FibreChannel",
+                            "Destination": {
+                                "WWNN": "WWNN",
+                                "WWPN": "WWPN"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}
