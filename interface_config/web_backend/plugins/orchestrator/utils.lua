@@ -91,4 +91,53 @@ function m.is_valid_system_id(id)
     return rsp.Result
 end
 
+
+local function get_product_elabel(value)
+    local product_table = {}
+    product_table.ProductName = value.ProductName
+    product_table.AssetTag = value.AssetTag
+    product_table.ProductFRUFileID = value.ProductFRUFileID
+    product_table.ProductCustomInfo = value.ProductCustomInfo
+    product_table.ProductPartNumber = value.ProductPartNumber
+    product_table.ProductVersion = value.ProductVersion
+    product_table.ManufacturerName = value.ManufacturerName
+    product_table.ProductSerialNumber = value.ProductSerialNumber
+    return product_table
+end
+
+local function get_chassis_elabel(value)
+    local chassis_table = {}
+    chassis_table.ChassisPartNumber = value.ChassisPartNumber
+    chassis_table.ChassisCustomInfo = value.ChassisCustomInfo
+    chassis_table.ChassisType = value.ChassisType
+    chassis_table.ChassisSerialNumber = value.ChassisSerialNumber
+    return chassis_table
+end
+
+local function get_board_elabel(value)
+    local board_table = {}
+    board_table.MfgDate = value.MfgDate
+    board_table.BoardCustomInfo = value.BoardCustomInfo
+    board_table.BoardSerialNumber = value.BoardSerialNumber
+    board_table.BoardProductName = value.BoardProductName
+    board_table.BoardManufacturer = value.BoardManufacturer
+    board_table.BoardFRUFileID = value.BoardFRUFileID
+    board_table.BoardPartNumber = value.BoardPartNumber
+    return board_table
+end
+
+function m.get_fru_list(input)
+    local frus = {}
+    for _, value in pairs(input) do
+        local frudata = {}
+        frudata.FruId = tonumber(value.Items.FruId)
+        frudata.FruName = value.Items.FruName
+        frudata.ProductElabel = get_product_elabel(value.Items)
+        frudata.ChassisElabel = get_chassis_elabel(value.Items)
+        frudata.BoardElabel = get_board_elabel(value.Items)
+        frus[#frus + 1] = frudata
+    end
+    return frus
+end
+
 return m
