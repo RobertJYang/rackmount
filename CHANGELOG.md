@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.385] 2025-12-11
+双主机接口兼容性适配
+
 ## [1.90.384] 2025-12-11
   北向接口行为不一致排查整改
 

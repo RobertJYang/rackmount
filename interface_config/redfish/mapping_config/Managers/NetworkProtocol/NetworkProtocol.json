@@ -37,8 +37,8 @@
                             "Port": "${ProcessingFlow[3]/Destination/SNMPPort}"
                         },
                         "VirtualMedia": {
-                            "ProtocolEnabled": "${ProcessingFlow[4]/Destination/VirtualMediaProtocolEnabled}",
-                            "Port": "${ProcessingFlow[4]/Destination/VirtualMediaPort}"
+                            "ProtocolEnabled": "${Statements/GetVirtualMediaProtocolEnabled()}",
+                            "Port": "${Statements/GetVirtualMediaPort()}"
                         },
                         "IPMI": {
                             "ProtocolEnabled": "${ProcessingFlow[11]/Destination/RMCPPlusProtocolEnabled}",
@@ -49,8 +49,8 @@
                             "Port": "${ProcessingFlow[6]/Destination/SSHPort}"
                         },
                         "KVMIP": {
-                            "ProtocolEnabled": "${ProcessingFlow[7]/Destination/KVMIPProtocolEnabled}",
-                            "Port": "${ProcessingFlow[7]/Destination/KVMIPPort}"
+                            "ProtocolEnabled": "${Statements/GetKVMIPProtocolEnabled()}",
+                            "Port": "${Statements/GetKVMIPPort()}"
                         },
                         "SSDP": {
                             "ProtocolEnabled": "${ProcessingFlow[8]/Destination/SSDPProtocolEnabled}",
@@ -229,6 +229,74 @@
                                 {
                                     "Type": "Script",
                                     "Formula": "Managers/get_snmp_community_strings.lua"
+                                }
+                            ]
+                        },
+                        "GetKVMIPProtocolEnabled": {
+                            "Input": "${ProcessingFlow[21]/Destination/SystemIds}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": null,
+                                            "To": "${ProcessingFlow[22]/Destination/KVMIPProtocolEnabled}"
+                                        },
+                                        {
+                                            "To": "${ProcessingFlow[7]/Destination/KVMIPProtocolEnabled}"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetKVMIPPort": {
+                            "Input": "${ProcessingFlow[21]/Destination/SystemIds}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": null,
+                                            "To": "${ProcessingFlow[22]/Destination/KVMIPPort}"
+                                        },
+                                        {
+                                            "To": "${ProcessingFlow[7]/Destination/KVMIPPort}"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetVirtualMediaProtocolEnabled": {
+                            "Input": "${ProcessingFlow[21]/Destination/SystemIds}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": null,
+                                            "To": "${ProcessingFlow[23]/Destination/VirtualMediaProtocolEnabled}"
+                                        },
+                                        {
+                                            "To": "${ProcessingFlow[4]/Destination/VirtualMediaProtocolEnabled}"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetVirtualMediaPort": {
+                            "Input": "${ProcessingFlow[21]/Destination/SystemIds}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": null,
+                                            "To": "${ProcessingFlow[23]/Destination/VirtualMediaPort}"
+                                        },
+                                        {
+                                            "To": "${ProcessingFlow[4]/Destination/VirtualMediaPort}"
+                                        }
+                                    ]
                                 }
                             ]
                         }
@@ -425,6 +493,32 @@
                             },
                             "CallIf": {
                                 "${Statements/IsUserMgmt()}": true
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/SOC/Env",
+                            "Interface": "bmc.kepler.Managers.SOC.Env",
+                            "Destination": {
+                                "SystemIds": "SystemIds"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/NetworkProtocol/KVMIP",
+                            "Interface": "bmc.kepler.Managers.NetworkProtocol.PortConfig",
+                            "Destination": {
+                                "Enabled": "KVMIPProtocolEnabled",
+                                "Port": "KVMIPPort"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/NetworkProtocol/VirtualMedia",
+                            "Interface": "bmc.kepler.Managers.NetworkProtocol.PortConfig",
+                            "Destination": {
+                                "Enabled": "VirtualMediaProtocolEnabled",
+                                "Port": "VirtualMediaPort"
                             }
                         }
                     ]
@@ -941,6 +1035,23 @@
                                     "Formula": "return Input.RwRelatedProperties"
                                 }
                             ]
+                        },
+                        "HasSystemIds": {
+                            "Input": "${ProcessingFlow[35]/Destination/SystemIds}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": null,
+                                            "To": false
+                                        },
+                                        {
+                                            "To": true
+                                        }
+                                    ]
+                                }
+                            ]
                         }
                     },
                     "ProcessingFlow": [
@@ -989,7 +1100,8 @@
                                 "Port": "${ReqBody/VirtualMedia/Port}"
                             },
                             "CallIf": {
-                                "${ReqBody/VirtualMedia}": "#WITH"
+                                "${ReqBody/VirtualMedia}": "#WITH",
+                                "${Statements/HasSystemIds()}": true
                             }
                         },
                         {
@@ -1095,7 +1207,8 @@
                                 "Port": "${ReqBody/KVMIP/Port}"
                             },
                             "CallIf": {
-                                "${ReqBody/KVMIP}": "#WITH"
+                                "${ReqBody/KVMIP}": "#WITH",
+                                "${Statements/HasSystemIds()}": true
                             }
                         },
                         {
@@ -1341,6 +1454,40 @@
                             },
                             "CallIf": {
                                 "${ReqBody/SNMP/HideCommunityStrings}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/SOC/Env",
+                            "Interface": "bmc.kepler.Managers.SOC.Env",
+                            "Destination": {
+                                "SystemIds": "SystemIds"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/NetworkProtocol/KVMIP",
+                            "Interface": "bmc.kepler.Managers.NetworkProtocol.PortConfig",
+                            "Source": {
+                                "Enabled": "${ReqBody/KVMIP/ProtocolEnabled}",
+                                "Port": "${ReqBody/KVMIP/Port}"
+                            },
+                            "CallIf": {
+                                "${ReqBody/KVMIP}": "#WITH",
+                                "${Statements/HasSystemIds()}": false
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/NetworkProtocol/VirtualMedia",
+                            "Interface": "bmc.kepler.Managers.NetworkProtocol.PortConfig",
+                            "Source": {
+                                "Enabled": "${ReqBody/VirtualMedia/ProtocolEnabled}",
+                                "Port": "${ReqBody/VirtualMedia/Port}"
+                            },
+                            "CallIf": {
+                                "${ReqBody/VirtualMedia}": "#WITH",
+                                "${Statements/HasSystemIds()}": false
                             }
                         }
                     ]

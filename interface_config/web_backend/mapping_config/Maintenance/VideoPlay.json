@@ -40,10 +40,10 @@
                         }
                     },
                     "RspBody": {
-                        "Token": "${ProcessingFlow[1]/Destination/VideoPlayToken}",
-                        "Type": "${ProcessingFlow[1]/Destination/VideoType}",
+                        "Token": "${Statements/GetVideoPlayToken()}",
+                        "Type": "${Statements/GetVideoType()}",
                         "Title": "${Statements/GetTitle()}",
-                        "VideoPort": "${ProcessingFlow[2]/Destination/Port}",
+                        "VideoPort": "${ProcessingFlow[3]/Destination/Port}",
                         "VideoIP": "${Statements/GetServerName()}"
                     },
                     "Statements": {
@@ -59,7 +59,7 @@
                         "GetTitle": {
                             "Input": [
                                 "${Statements/GetServerName()}",
-                                "${ProcessingFlow[4]/Destination/SystemSerialNumber}"
+                                "${ProcessingFlow[5]/Destination/SystemSerialNumber}"
                             ],
                             "Steps": [
                                 {
@@ -84,9 +84,51 @@
                                     ]
                                 }
                             ]
+                        },
+                        "GetVideoPlayToken": {
+                            "Input": "${ProcessingFlow[1]/Destination/SystemIds}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": null,
+                                            "To": "${ProcessingFlow[2]/Destination/VideoPlayToken}"
+                                        },
+                                        {
+                                            "To": "${ProcessingFlow[6]/Destination/VideoPlayToken}"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetVideoType": {
+                            "Input": "${ProcessingFlow[1]/Destination/SystemIds}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": null,
+                                            "To": "${ProcessingFlow[2]/Destination/VideoType}"
+                                        },
+                                        {
+                                            "To": "${ProcessingFlow[6]/Destination/VideoType}"
+                                        }
+                                    ]
+                                }
+                            ]
                         }
                     },
                     "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/SOC/Env",
+                            "Interface": "bmc.kepler.Managers.SOC.Env",
+                            "Destination": {
+                                "SystemIds": "SystemIds"
+                            }
+                        },
                         {
                             "Type": "Method",
                             "Path": "/bmc/kepler/Managers/1/GraphicalConsole",
@@ -99,6 +141,9 @@
                             "Destination": {
                                 "VideoPlayToken": "VideoPlayToken",
                                 "VideoType": "VideoType"
+                            },
+                            "CallIf": {
+                                "${ProcessingFlow[1]/Destination/SystemIds}": "#WITHOUT"
                             }
                         },
                         {
@@ -127,10 +172,27 @@
                         },
                         {
                             "Type": "Property",
-                            "Path": "${ProcessingFlow[3]/Destination/MainBoardPath}",
+                            "Path": "${ProcessingFlow[4]/Destination/MainBoardPath}",
                             "Interface": "bmc.kepler.Systems.FruData.System",
                             "Destination": {
                                 "SystemSerialNumber": "SystemSerialNumber"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/${Statements/GetSystemId()}/GraphicalConsole",
+                            "Interface": "bmc.kepler.Managers.GraphicalConsole",
+                            "Name": "CreateVideoPlayToken",
+                            "Params": [
+                                "${Context/Token}",
+                                "${ReqBody/VideoType}"
+                            ],
+                            "Destination": {
+                                "VideoPlayToken": "VideoPlayToken",
+                                "VideoType": "VideoType"
+                            },
+                            "CallIf": {
+                                "${ProcessingFlow[1]/Destination/SystemIds}": "#WITH"
                             }
                         }
                     ]
