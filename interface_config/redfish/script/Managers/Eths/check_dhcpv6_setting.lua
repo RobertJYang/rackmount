@@ -11,7 +11,7 @@
 if ReqBody.IPv6Addresses ~= nil and ReqBody.IPv6Addresses[1].AddressOrigin == 'DHCPv6' then
     return false
 end
-if ProcessingFlow[3].Destination.IpMode == 'DHCPv6' and ReqBody.IPv6DefaultGateway ~= nil then
+if ProcessingFlow[4].Destination.IpMode == 'DHCPv6' and ReqBody.IPv6DefaultGateway ~= nil then
     if ReqBody.IPv6Addresses ~= nil and ReqBody.IPv6Addresses[1].Address ~= nil then
         return true
     end

@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.386] 2025-12-11
+修复Redfish的ETH-FLow顺序
+
 ## [1.90.385] 2025-12-11
 双主机接口兼容性适配
 
