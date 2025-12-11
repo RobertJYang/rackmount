@@ -24,7 +24,7 @@ if ReqBody.IPv4Addresses[1].AddressOrigin == 'DHCP' then
 end
 
 -- 如果当前模式为dhcp，但没传ip地址和静态ip模式，则掩码和网关都不能设置
-if ProcessingFlow[2].Destination.IpMode == 'DHCP' and ReqBody.IPv4Addresses[1].AddressOrigin ~=
+if ProcessingFlow[3].Destination.IpMode == 'DHCP' and ReqBody.IPv4Addresses[1].AddressOrigin ~=
     'Static' and ReqBody.IPv4Addresses[1].Address == nil then
     if ReqBody.IPv4Addresses[1].SubnetMask ~= nil and ReqBody.IPv4Addresses[1].Gateway ~= nil then
         local err = custom_messages.IPv4InfoConflictwithDHCP()
