@@ -22,6 +22,8 @@ local BUSCTL_STAND_INTERFACE<const> = 'bmc.kepler.Object.Properties'
 local DPUCARD_INTERFACE<const> = 'bmc.kepler.Systems.DPUCard'
 local NETWORKADAPTER_INTERFACE<const> = 'bmc.kepler.Systems.NetworkAdapter'
 local PCIE_ADDR_INFO_INTERFACE<const> = 'bmc.kepler.Systems.PcieAddrInfo'
+local CPU_INTERFACE<const> = 'bmc.kepler.Systems.Processor.CPU'
+local PROCESSOR_INTERFACE<const> = 'bmc.kepler.Systems.Processor'
 local PCIECARD_COMPONENT_TYPE<const> = 8
 local OCPCARD_COMPONENT_TYPE<const> = 83
 local PCIEDEVICE_NETWORKADAPTER<const> = 2
@@ -309,10 +311,47 @@ function m.get_slot_count(pcie_addr_infos)
     return count
 end
 
-function m.get_slot_members(chassis_id, pcie_addr_infos, pcie_cards, ocp_cards)
+function m.get_logical_physical_tab(cpu_list)
+    if not cpu_list or next(cpu_list) == nil then
+        return
+    end
+    local ok, obj
+    local system_id, logical_id, physical_id
+    local tab = {}
+    for _, path in ipairs(cpu_list) do
+        ok = pcall(function()
+            obj = mdb.get_object(bus, path, PROCESSOR_INTERFACE)
+        end)
+        if ok then
+            system_id = obj.SystemId
+        else
+            goto continue
+        end    
+        ok = pcall(function()
+            obj = mdb.get_object(bus, path, CPU_INTERFACE)
+        end)
+        if ok then
+            logical_id, physical_id = obj.LogicalId, obj.PhysicalId
+        else
+            goto continue
+        end   
+        if not tab[system_id] then
+            tab[system_id] = {}
+        end
+        tab[system_id][#(tab[system_id]) + 1] = {LogicalId = logical_id, PhysicalId = physical_id}
+        ::continue::
+    end
+    for _, v in pairs(tab) do
+        table.sort(v, function(a, b) return a['LogicalId'] < b['LogicalId'] end)
+    end
+    return tab
+end
+
+function m.get_slot_members(chassis_id, pcie_addr_infos, pcie_cards, ocp_cards, cpu_list)
     local members = {}
     if pcie_addr_infos then
         local ok, obj, obj_tbl, pcie_links
+        local cpu_tab = m.get_logical_physical_tab(cpu_list) 
         for _, v in ipairs(pcie_addr_infos) do
             ok, obj = pcall(mdb.get_object, bus, v, PCIE_ADDR_INFO_INTERFACE)
             if ok and (obj.ComponentType == PCIECARD_COMPONENT_TYPE or obj.ComponentType == OCPCARD_COMPONENT_TYPE) then
@@ -335,7 +374,37 @@ function m.get_slot_members(chassis_id, pcie_addr_infos, pcie_cards, ocp_cards)
                     obj_tbl['Links'] = {
                         ['PCIeDevice'] = pcie_links
                     }
+                end             
+                local processor_links = {}
+                local system_id = v:match("/bmc/kepler/Systems/(%w+)/")             
+                for key, system_cpu_tab in pairs(cpu_tab) do                 
+                    if tostring(key) == tostring(system_id) then
+                        local socket_id = obj.SocketID
+                        if socket_id == 0xfd then                       
+                            for i = 1, math.min(2, #system_cpu_tab) do
+                                processor_links[#processor_links + 1] = {
+                                    ['@odata.id'] = '/redfish/v1/Systems/' .. key .. '/Processors/' .. system_cpu_tab[i].PhysicalId
+                                }
+                            end
+                        elseif socket_id == 0xfc then                            
+                            for i = 1, math.min(4, #system_cpu_tab) do
+                                processor_links[#processor_links + 1] = {
+                                    ['@odata.id'] = '/redfish/v1/Systems/' .. key .. '/Processors/' .. system_cpu_tab[i].PhysicalId
+                                }
+                            end
+                        else                       
+                            for _, v1 in pairs(system_cpu_tab) do
+                                if v1.LogicalId == socket_id then
+                                    processor_links[#processor_links + 1] = {
+                                        ['@odata.id'] = '/redfish/v1/Systems/' .. key .. '/Processors/' .. v1.PhysicalId
+                                    }
+                                end
+                            end
+                        end
+                    end
                 end
+                obj_tbl['Links'] = obj_tbl['Links'] or {}
+                obj_tbl['Links']['Processors'] = processor_links
                 members[#members + 1] = obj_tbl
             end
         end
@@ -343,7 +412,7 @@ function m.get_slot_members(chassis_id, pcie_addr_infos, pcie_cards, ocp_cards)
     return members
 end
 
-function m.check_start_removing_device(DeviceName, FunctionClass, TargetReadyToRemove)
+ function m.check_start_removing_device(DeviceName, FunctionClass, TargetReadyToRemove)
     local networkadapter_path = bus:call('bmc.kepler.maca', '/bmc/kepler/MdbService', 'bmc.kepler.Mdb', 'GetPath', 
     'a{ss}ssb', context.new(), "bmc.kepler.Systems.NetworkAdapter", 
     cjson.encode({DeviceLocator = DeviceName}), false)
