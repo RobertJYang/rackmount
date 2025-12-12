@@ -3110,6 +3110,54 @@
                     ]
                 }
             ]
-        }
+        },
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/ProcessorSummary/ProcessorMetrics",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemsId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ProcessorMetrics.v1_7_0.ProcessorMetrics",
+                        "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/ProcessorSummary/ProcessorMetrics",
+                        "@odata.type": "#ProcessorMetrics.v1_7_0.ProcessorMetrics",
+                        "Name": "Processor Metrics",
+                        "Id": "Processor Metrics",
+                        "BandwidthPercent":"${Statements/GetCpuUsage()}"
+                    },
+                    "Statements": {
+                       "IsValidSystemsId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "GetCpuUsage": {
+                            "Input": "${ProcessingFlow[1]/Destination/BandwidthPercent}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if Input < 0 or Input >100 then return nil end return Input"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                       {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/Processors/CPU",
+                            "Interface": "bmc.kepler.Systems.Processor.ProcessorMetrics",
+                            "Destination": {
+                                "BandwidthPercent": "BandwidthPercent"  
+                            }
+                        }
+                    ]
+                }
+            ]
+        } 
     ]
 }

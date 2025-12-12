@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.390] 2025-12-12
+支持ProcessorMetrics接口新标准
+
 ## [1.90.389] 2025-12-12
 支持Redfish标准PCIeSlots属性
 
