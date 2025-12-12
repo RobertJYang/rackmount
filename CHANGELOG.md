@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.391] 2025-12-12
+redfish接口不支持的机型不显示节能度量接口
+
 ## [1.90.390] 2025-12-12
 支持ProcessorMetrics接口新标准
 

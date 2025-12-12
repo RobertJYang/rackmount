@@ -10,6 +10,7 @@
 
 local log = require 'mc.logging'
 local custom_msg = require 'messages.custom'
+local mdb_service = require 'mc.mdb.mdb_service'
 
 local m = {}
 
@@ -94,6 +95,23 @@ function m.check_min_work_psu_count_valid(input)
                 tostring(input))
     err.RelatedProperties = {'#/MinWorkPSUCount'}
     error(err)
+end
+
+function m.is_supported_energy_saving_measurement()
+    local ok, rsp = pcall(mdb_service.is_valid_path, bus, '/bmc/kepler/Chassis/1/EnergySavingMeasurement')
+    if not ok or not rsp.Result then
+        return false
+    end
+    return true
+end
+
+function m.get_measurement_id(manager_id)
+    if m.is_supported_energy_saving_measurement() then
+        return {
+            ["@odata.id"] = "/redfish/v1/Managers/" .. manager_id .. "/EnergySavingService/Measurement"
+        }
+    end
+    return lua_nil
 end
 
 return m
