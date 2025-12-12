@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.388] 2025-12-12
+修复NPU卡总线信息和设备总线信息显示不正常的问题
+
 ## [1.90.387] 2025-12-11
 双主机接口兼容性适配
 
