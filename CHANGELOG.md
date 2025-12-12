@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.392] 2025-12-12
+VMM会话支持不同主机管理
+
 ## [1.90.391] 2025-12-12
 支持MemoryMetrics接口新标准
 

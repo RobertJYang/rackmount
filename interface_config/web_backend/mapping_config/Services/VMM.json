@@ -8,8 +8,6 @@
                     "RspBody": {
                         "EncryptionConfigurable": false,
                         "EncryptionEnabled": true,
-                        "MaximumNumberOfSessions": 1,
-                        "NumberOfActiveSessions": "${ProcessingFlow[2]/Destination/ConnectNum}",
                         "VirtualMediaConfig": "${Statements/GetVirtualMediaConfig()}"
                     },
                     "Statements": {
@@ -17,29 +15,12 @@
                             "Steps": [
                                 {
                                     "Type": "Plugin",
-                                    "Formula": "orchestrator.vmm.get_virtual_media_config(ProcessingFlow[3].Destination.SystemIds)"
+                                    "Formula": "orchestrator.vmm.get_virtual_media_config(ProcessingFlow[1].Destination.SystemIds)"
                                 }
                             ]
                         }
                     },
                     "ProcessingFlow": [
-                        {
-                            "Type": "Property",
-                            "Path": "/bmc/kepler/Managers/1/NetworkProtocol/VirtualMedia",
-                            "Interface": "bmc.kepler.Managers.NetworkProtocol.PortConfig",
-                            "Destination": {
-                                "Enabled": "Enabled",
-                                "Port": "Port"
-                            }
-                        },
-                        {
-                            "Type": "Property",
-                            "Path": "/bmc/kepler/Managers/1/VirtualMedia/CD",
-                            "Interface": "bmc.kepler.Managers.VirtualMedia.CD",
-                            "Destination": {
-                                "ConnectNum": "ConnectNum"
-                            }
-                        },
                         {
                             "Type": "Property",
                             "Path": "/bmc/kepler/Managers/1/SOC/Env",
@@ -167,10 +148,31 @@
                                         ]
                                     }
                                 ]
+                            },
+                            "SystemId": {
+                                "Type": "integer",
+                                "Required": false,
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            1,
+                                            2
+                                        ]
+                                    }
+                                ]
                             }
                         }
                     },
                     "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/SOC/Env",
+                            "Interface": "bmc.kepler.Managers.SOC.Env",
+                            "Destination": {
+                                "SystemIds": "SystemIds"
+                            }
+                        },
                         {
                             "Type": "Task",
                             "Path": "/bmc/kepler/Managers/1/VirtualMedia/CD",
@@ -181,6 +183,21 @@
                                 "TaskId": "TaskId"
                             },
                             "CallIf": {
+                                "${ProcessingFlow[1]/Destination/SystemIds}": "#WITHOUT",
+                                "${ReqBody/VmmControlType}": "Disconnect"
+                            }
+                        },
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/Systems/${ReqBody/SystemId}/VirtualMedia/CD",
+                            "Interface": "bmc.kepler.Systems.VirtualMedia.CD",
+                            "Name": "EjectMedia",
+                            "Params": [],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            },
+                            "CallIf": {
+                                "${ProcessingFlow[1]/Destination/SystemIds}": "#WITH",
                                 "${ReqBody/VmmControlType}": "Disconnect"
                             }
                         }

@@ -15,28 +15,41 @@ local vmm = {}
 local VIRTUAL_MEDIA_PATH_PATTERN = "/bmc/kepler/Managers/1/NetworkProtocol/VirtualMedia/"
 local VIRTUAL_MEDIA_PATH = "/bmc/kepler/Managers/1/NetworkProtocol/VirtualMedia"
 local PORT_CONFIG_INTERFACE = "bmc.kepler.Managers.NetworkProtocol.PortConfig"
+local OLD_CD_PATH = "/bmc/kepler/Managers/1/VirtualMedia/CD"
+local OLD_CD_INTERFACE = "bmc.kepler.Managers.VirtualMedia.CD"
+local CD_PATH_PATTERN = "/bmc/kepler/Systems/%s/VirtualMedia/CD"
+local CD_INTERFACE = "bmc.kepler.Systems.VirtualMedia.CD"
 local DEFAULT_SYSTEM_ID = 1
+local DEFAULT_MAX_SESSION_NUM = 1
 
-local function get_virtual_media_config_once(system_id, virtual_media_path)
+local function get_virtual_media_config_once(system_id, virtual_media_path, cd_path, cd_intf)
     local data = cjson.json_object_new_object()
-    local vmm_obj = mdb.get_object(bus, virtual_media_path, PORT_CONFIG_INTERFACE)
-    if not vmm_obj then
+    local ok, vmm_obj = pcall(mdb.get_object, bus, virtual_media_path, PORT_CONFIG_INTERFACE)
+    if not ok then
         return data
     end
     data['SystemId'] = system_id
     data['Port'] = vmm_obj.Port
     data['Enabled'] = vmm_obj.Enabled
+    ok, vmm_obj = pcall(mdb.get_object, bus, cd_path, cd_intf)
+    if not ok then
+        return data
+    end
+    data['MaximumNumberOfSessions'] = DEFAULT_MAX_SESSION_NUM
+    data['NumberOfActiveSessions'] = vmm_obj.ConnectNum
     return data
 end
 
 function vmm.get_virtual_media_config(system_ids)
     local res = cjson.json_object_new_array()
     if not system_ids or system_ids == cjson.null or #system_ids == 0 then
-        res[#res+1] = get_virtual_media_config_once(DEFAULT_SYSTEM_ID, VIRTUAL_MEDIA_PATH)
+        res[#res+1] = get_virtual_media_config_once(DEFAULT_SYSTEM_ID, VIRTUAL_MEDIA_PATH, OLD_CD_PATH, OLD_CD_INTERFACE)
         return res
     end
+    local path
     for _, system_id in ipairs(system_ids) do
-        res[#res+1] = get_virtual_media_config_once(system_id, VIRTUAL_MEDIA_PATH_PATTERN .. system_id)
+        path = string.format(CD_PATH_PATTERN, system_id)
+        res[#res+1] = get_virtual_media_config_once(system_id, VIRTUAL_MEDIA_PATH_PATTERN .. system_id, path, CD_INTERFACE)
     end
     return res
 end
