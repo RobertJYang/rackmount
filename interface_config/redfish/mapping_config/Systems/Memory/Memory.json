@@ -1402,6 +1402,54 @@
                     ]
                 }
             ]
+        },
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/MemorySummary/MemoryMetrics",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemsId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#MemoryMetrics.v1_8_0.MemoryMetrics",
+                        "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/MemorySummary/MemoryMetrics",
+                        "@odata.type": "#MemoryMetrics.v1_8_0.MemoryMetrics",
+                        "Name": "Memory Metrics",
+                        "Id": "Memory Metrics",
+                        "BandwidthPercent":"${Statements/GetMemoryUsage()}"
+                    },
+                    "Statements": {
+                       "IsValidSystemsId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "GetMemoryUsage": {
+                            "Input": "${ProcessingFlow[1]/Destination/BandwidthPercent}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if Input < 0 or Input >100 then return nil end return Input"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                       {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/Memory",
+                            "Interface": "bmc.kepler.Systems.Memory.MemoryMetrics",
+                            "Destination": {
+                                "BandwidthPercent": "BandwidthPercent"
+                            }
+                        }
+                    ]
+                }
+            ]
         }
     ]
 }
