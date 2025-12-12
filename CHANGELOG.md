@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.394] 2025-12-12
+修复SerialInterfaces redfish接口响应404问题
+
 ## [1.90.393] 2025-12-12
 更新rackmount版本号
 
