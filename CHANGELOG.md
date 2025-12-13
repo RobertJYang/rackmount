@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.400] 2025-12-13
+修复进风口历史温度录波功能裁剪，但redfish清空数据接口仍返回成功
+
 ## [1.90.399] 2025-12-13
 ThermalEquipment资源支持redfish新标准
 
