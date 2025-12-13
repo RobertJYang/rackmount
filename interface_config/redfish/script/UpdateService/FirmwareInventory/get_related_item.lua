@@ -73,6 +73,13 @@ if map[id_table[1]] and not string.match(id, 'PSU') then
     return item_list
 end
 
+local psu_slot = string.match(id, "PSU(%d+)")
+if psu_slot then
+    item['@odata.id'] = '/redfish/v1/Chassis/1/Power#/PowerSupplies/' .. (tonumber(psu_slot) - 1)
+    item_list[1] = item
+    return item_list
+end
+
 item['@odata.id'] = "/redfish/v1/Managers/1"
 item_list[1] = item
 
