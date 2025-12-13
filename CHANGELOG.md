@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.398] 2025-12-13
+修复/redfish/v1/UpdateService/FirmwareInventory/chassisPSU1接口下RelatedItem下@odata.id显示不正常的问题
+
 ## [1.90.397] 2025-12-13
 ThermalSubsystem相关资源支持redfish新标准
 
