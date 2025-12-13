@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.401] 2025-12-13
+压缩预编译文件至一行
+
 ## [1.90.400] 2025-12-13
 修复进风口历史温度录波功能裁剪，但redfish清空数据接口仍返回成功
 

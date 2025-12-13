@@ -106,22 +106,21 @@ class AppConan(ConanBase):
                         file.write(content)
     
     def json_to_lua_table(self, data, indent=0):
-        indent_str = "    " * indent
         lua = ""
         if isinstance(data, dict):
             if not data:
                 return "{}"
-            lua += "{\n"
+            lua += "{"
             for key, value in data.items():
-                lua += f'{indent_str}    ["{key}"] = {self.json_to_lua_table(value, indent + 1)},\n'
-            lua += f'{indent_str}}}'
+                lua += f'["{key}"]={self.json_to_lua_table(value, indent + 1)},'
+            lua += f'}}'
         elif isinstance(data, list):
             if not data:
                 return "{}"
-            lua += "{\n"
+            lua += "{"
             for i, value in enumerate(data, start=1):
-                lua += f'{indent_str}    [{i}] = {self.json_to_lua_table(value, indent + 1)},\n'
-            lua += f'{indent_str}}}'
+                lua += f'[{i}]={self.json_to_lua_table(value, indent + 1)},'
+            lua += f'}}'
         elif isinstance(data, str):
             # 处理字符串中的特殊字符
             escaped_str = data.strip('"').replace('\\', '\\\\').replace('"', '\\"')
@@ -140,12 +139,12 @@ class AppConan(ConanBase):
                         
     def json_to_lua(self, intf, json_dir, lua_file_path, lua_mapper_file_path, lua_route_tree_path):
         json_files = self.get_sorted_json_files(json_dir)
-        lua_content = "Input.data =\n"
-        mapper_content = "Input.data =\n"
+        lua_content = "Input.data="
+        mapper_content = "Input.data="
         lua = {}
         mapper = {}
         if intf == "cli":
-            route_tree_content = "Input.data =\n"
+            route_tree_content = "Input.data="
             route_tree = {}
         for json_file in json_files:
             with open(json_file, 'r') as f:
@@ -227,7 +226,6 @@ class AppConan(ConanBase):
             f.write(mapper_content)
             self.output.info('{} package precompilation mapper file to {} successfully'\
                             .format(intf, lua_mapper_file_path))
-        
 
     def package(self):
         copy(self, "permissions.ini", src=os.path.join(self.source_folder, "dist"), dst=self.package_folder)
