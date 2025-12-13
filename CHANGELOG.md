@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.397] 2025-12-13
+ThermalSubsystem相关资源支持redfish新标准
+
 ## [1.90.396] 2025-12-13
 Pump资源新增PumpType、SerialNumber属性
 
