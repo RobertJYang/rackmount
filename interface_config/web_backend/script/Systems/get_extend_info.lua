@@ -12,7 +12,8 @@ local slot_id = ProcessingFlow[1].Destination.SlotID
 for _, v in ipairs(Input) do
     if slot_id == v.SlotNumber then
         return {
-            BoardId = string.format('0x%04x', ProcessingFlow[1].Destination.BoardID),
+            BoardId = (ProcessingFlow[1].Destination.BoardID == 65535) and cjson.null or
+                string.format('0x%04x', ProcessingFlow[1].Destination.BoardID),
             PCBVersion = ProcessingFlow[1].Destination.PcbVersion,
             ProductName = ProcessingFlow[1].Destination.BoardName
         }
@@ -20,7 +21,8 @@ for _, v in ipairs(Input) do
 end
 
 return {
-    BoardId = string.format('0x%04x', ProcessingFlow[1].Destination.BoardID),
+    BoardId = (ProcessingFlow[1].Destination.BoardID == 65535) and cjson.null or
+        string.format('0x%04x', ProcessingFlow[1].Destination.BoardID),
     PCBVersion = ProcessingFlow[1].Destination.PcbVersion,
     ProductName = ProcessingFlow[1].Destination.BoardName
 }
