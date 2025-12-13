@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.396] 2025-12-13
+Pump资源新增PumpType、SerialNumber属性
+
 ## [1.90.395] 2025-12-12
 修复web页面查看PCIeCard的Board ID为无效值时显示不正常的问题
 
