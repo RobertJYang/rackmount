@@ -13,5 +13,5 @@ local type = string.sub(Uri.nicid, 1, p1 - 1)
 if string.lower(type) == 'dedicated' then
     return ProcessingFlow[9].Destination.VLANEnable
 else
-    return ProcessingFlow[5].Destination.VLANEnable
+    return ProcessingFlow[10].Destination.VLANEnable
 end

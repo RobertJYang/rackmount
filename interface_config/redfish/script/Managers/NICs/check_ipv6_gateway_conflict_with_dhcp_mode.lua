@@ -8,7 +8,7 @@
 -- MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 -- See the Mulan PSL v2 for more details.
 
-if ProcessingFlow[5].Destination.IpMode == 'DHCPv6' and ReqBody.IPv6StaticDefaultGateways ~= nil then
+if ProcessingFlow[6].Destination.IpMode == 'DHCPv6' and ReqBody.IPv6StaticDefaultGateways ~= nil then
     if ReqBody.IPv6StaticAddresses ~= nil and ReqBody.IPv6StaticAddresses[1].Address ~= nil then
         return true
     end

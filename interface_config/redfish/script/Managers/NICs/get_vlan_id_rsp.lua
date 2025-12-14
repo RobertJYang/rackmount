@@ -16,8 +16,8 @@ if string.lower(type) == 'dedicated' then
     end
     return ProcessingFlow[9].Destination.VLANId
 else
-    if ProcessingFlow[5].Destination.VLANEnable == false then
+    if ProcessingFlow[10].Destination.VLANEnable == false then
         return 0
     end
-    return ProcessingFlow[5].Destination.VLANId
+    return ProcessingFlow[10].Destination.VLANId
 end
