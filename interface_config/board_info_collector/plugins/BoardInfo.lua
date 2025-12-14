@@ -48,7 +48,7 @@ function m.get_mainboard_pn(content)
     if not is_ok then
         return "N/A"
     end
-    
+
     local mainboard = json_obj.Motherboard
     if not mainboard then
         return "N/A"

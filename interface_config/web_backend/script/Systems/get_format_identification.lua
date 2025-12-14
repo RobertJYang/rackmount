@@ -9,7 +9,7 @@
 -- See the Mulan PSL v2 for more details.
 
 local process_id = ProcessingFlow[1].Destination.Identification
-local process_id_str = ProcessingFlow[1].Destination.ProcessorIDString
+local process_id_string = ProcessingFlow[1].Destination.ProcessorIDString
 
 local function format_identification(_process_id, process_id_str)
     if process_id_str then
@@ -26,4 +26,4 @@ local function format_identification(_process_id, process_id_str)
     return identification
 end
 
-return format_identification(process_id, process_id_str)
+return format_identification(process_id, process_id_string)

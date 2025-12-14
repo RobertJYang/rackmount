@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.402] 2025-12-14
+cleancode清理
+
 ## [1.90.401] 2025-12-13
 压缩预编译文件至一行
 

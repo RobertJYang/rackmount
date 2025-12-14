@@ -130,7 +130,8 @@ function m.get_severity_filter(ReqBody)
 end
 
 function m.get_community()
-    local status, new_community = libroutemapper_utils.get_line_without_echo('New Community:')
+    local status, new_community, confirm_community
+    status, new_community = libroutemapper_utils.get_line_without_echo('New Community:')
     if status ~= 0 or #new_community < SMTP_TRAP_COMMUNITY_MIN_LEN or #new_community > SMTP_TRAP_COMMUNITY_MAX_LEN then
         return {
             ok = false,
@@ -139,7 +140,7 @@ function m.get_community()
         }
     end
 
-    local status, confirm_community = libroutemapper_utils.get_line_without_echo('Confirm Community:')
+    status, confirm_community = libroutemapper_utils.get_line_without_echo('Confirm Community:')
     if status ~= 0 or confirm_community ~= new_community then
         return { ok = false, ret = 'Confirm community error.' }
     end

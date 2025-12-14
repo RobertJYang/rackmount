@@ -76,8 +76,7 @@ function m.get_log_type_tab(log_type)
         end
     end
 
-    local log_type_tab = {}
-    log_type_tab = split_log_type(log_type, comma_cnt)
+    local log_type_tab = split_log_type(log_type, comma_cnt)
 
     if not check_log_type_valid(log_type_tab) then
         error(base_messages.InternalError())

@@ -111,9 +111,9 @@ function m.get_new_session_by_cert(ReqHeader, mutual_state)
     elseif mutual_state and logoutbycert ~= nil then
         return -- 此场景stateCode将返回3，不需要调用NewSessionByCert
     end
-    local serial, issuer, subject, ip, cookie = ReqHeader["x-ssl_client_serial"] or "",
+    local serial, issuer, subject, ip = ReqHeader["x-ssl_client_serial"] or "",
         ReqHeader["x-ssl-client-issuer"] or "", ReqHeader["x-ssl-client-subject"] or "",
-        ReqHeader["x-real-ip"] or '127.0.0.1', ReqHeader["cookie"]
+        ReqHeader["x-real-ip"] or '127.0.0.1'
     local mutual_handler_obj = {Session = "", stateCode = 0, token = ""}
     local header = {}
     local ok, session_service_obj = pcall(mdb_access.get_object, bus, SESSIONS_PATH, SESSIONS_INTF)
