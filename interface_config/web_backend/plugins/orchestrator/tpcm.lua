@@ -10,7 +10,7 @@
 local m = {}
 local log = require 'mc.logging'
 local context = require 'mc.context'
-local mdb_service = require 'mc.mdb.mdb_service'
+local cjson = require 'cjson'
 
 local TPCM_MICROCOMPONENT_PATH <const> = '/bmc/kepler/tpcm/MicroComponent'
 local MDB_SERVICE_PATH <const> = '/bmc/kepler/MdbService'
@@ -19,9 +19,7 @@ local COMPONENT_MDB_INTF <const> = 'bmc.kepler.Systems.TPCM.Component'
 local MEASURED_MDB_INTF <const> = 'bmc.kepler.Managers.TPCM.Measured'
 local FRUCTRL_MDB_INTF <const> = 'bmc.kepler.Systems.FruCtrl'
 local VIRTUALMACHINE_PATH <const> = '/bmc/kepler/Systems/1/VirtualMachines'
-local VIRTUALMACHINE_MDB_INTF <const> = 'bmc.kepler.Systems.VirtualMachine'
-local VIRTUALMACHINE_TPCM_MDB_INTF <const> = 'bmc.kepler.Systems.VirtualMachine.TPCM'
-local TPCM_MEASURED_MDB_INTF = 'bmc.kepler.Managers.TPCM.Measured'
+local VIRTUALMACHINES_TPCM_MDB_INTF <const> = 'bmc.kepler.Systems.VirtualMachines.TPCM'
 
 function m.get_version_str(version)
     local t = {}
@@ -132,86 +130,35 @@ function m.get_tpcm_supported(tcm_precense)
     return valid.Result
 end
 
-local function get_vm_mdb_paths()
-    local ok, rsp = pcall(mdb_service.get_sub_paths, bus, VIRTUALMACHINE_PATH, 1, {VIRTUALMACHINE_MDB_INTF})
-    if not ok then
-        log:error('Get %s sub paths failed, err: %s', VIRTUALMACHINE_PATH, rsp)
-        return {}
-    end
-    local paths = rsp.SubPaths or {}
-    table.sort(paths)
-    return paths
-end
-
-local function get_vm_array_obj(vm_paths)
-    local ok
-    local obj
-    local vm_array_obj = {}
-    for i, path in ipairs(vm_paths) do
-        ok, obj = pcall(mdb.get_object, bus, path, VIRTUALMACHINE_MDB_INTF)
-        if ok then
-            vm_array_obj[path] = obj
-        else
-            log:error('Invalid Mdb Path %s, err: %s', path, obj)
-        end
-    end
-    return vm_array_obj
-end
-
 function m.get_virtual_machines_info()
+    local count = 0
     local virtual_machines_infos = {}
-    local vm_paths = get_vm_mdb_paths()
-    local count = #vm_paths
-    local vm_array_obj = get_vm_array_obj(vm_paths)
-
-    local measured_types_order = { "BIOS", "SHIM", "GRUB", "OSCfg", "OSKernel", "OSInitrd" }
- 
-    local measured_types = { ["BIOS"] = "Bios", ["SHIM"] = "Shim", ["GRUB"] = "Grub", ["OSCfg"] = "Grub.Cfg",
-    ["OSKernel"] = "Kernel", ["OSInitrd"] = "Initrd" }
-    local vm_tpcm_path, ok, vm_tpcm_obj, system_id, vm_id, measured_path, fw_index
-    local measured_obj, measured_object_path, ret, measured_object
-    for vm_path, virtual_machines_obj in pairs(vm_array_obj) do
-        vm_tpcm_path = vm_path .. '/TPCM'
-        ok, vm_tpcm_obj = pcall(mdb.get_object, bus, vm_tpcm_path, VIRTUALMACHINE_TPCM_MDB_INTF)
-        if not ok then
-            log:error('Get %s Mdb object failed, err: %s', vm_tpcm_path, vm_tpcm_obj)
-            goto continue
-        end
-
-        system_id, vm_id = string.match(vm_path, "/bmc/kepler/Systems/(%d+)/VirtualMachines/([%w_]+)")
-        local virtual_machines_info = {}
-        virtual_machines_info.Name = virtual_machines_obj.Name
-        virtual_machines_info.Id = vm_id
-        virtual_machines_info.UUID = virtual_machines_obj.UUID
-        virtual_machines_info.MeasureEnabled = vm_tpcm_obj.MeasureEnabled
-        virtual_machines_info.MeasureControlAllowed = vm_tpcm_obj.MeasureControlAllowed
-        virtual_machines_info.HostingSystemId = tonumber(system_id)
-        virtual_machines_info.Components = {}
-        measured_path = vm_path .. '/TPCM/Measured/'
-
-        fw_index = 1
-        for _, measured_type in ipairs(measured_types_order) do
-            measured_obj = measured_types[measured_type]
-            measured_object_path = measured_path .. measured_type
-            ret, measured_object = pcall(mdb.get_object, bus, measured_object_path, TPCM_MEASURED_MDB_INTF)
-            if not ret then
-                log:error('Get %s Mdb object failed, err %s', measured_object_path, measured_object)
-                goto continue
-            end
-            local virtual_machines_info_component = {}
-            virtual_machines_info_component.MeasuredObject = measured_obj
-            virtual_machines_info_component.Version = measured_object.Version
-            virtual_machines_info_component.ActualDigest = measured_object.ActualDigest
-            virtual_machines_info_component.StandardDigest = measured_object.StandardDigest
-            virtual_machines_info_component.vPCR = measured_object.PCRName
-            virtual_machines_info_component.IsMatch = measured_object.ComparedResult == 0
-            virtual_machines_info.Components[fw_index] = virtual_machines_info_component
-            fw_index = fw_index + 1
-            ::continue::
-        end
-        virtual_machines_infos[#virtual_machines_infos + 1] = virtual_machines_info
-        ::continue::
+    local ok, vms_tpcm_obj = pcall(mdb.get_object, bus, VIRTUALMACHINE_PATH, VIRTUALMACHINES_TPCM_MDB_INTF)
+    if not ok then
+        log:error('[TPCM] Get % mdb object failed, err: %s', VIRTUALMACHINE_PATH, vms_tpcm_obj)
+        return {count, virtual_machines_infos}
     end
+
+    local system_id = 1
+    local ret, rsp = pcall(function()
+        return vms_tpcm_obj:GetVMMeasurements(context.get_context(), system_id)
+    end)
+    if not ret then
+        log:error('[TPCM] Get virtual machines measurement failed, err: %s', rsp)
+        return {count, virtual_machines_infos}
+    end
+
+    local decode_ok, vm_info
+    for _, vm_json_str in ipairs(rsp.VMMeasurements) do
+        decode_ok, vm_info = pcall(cjson.decode, vm_json_str)
+        if not decode_ok then
+            log:error('[TPCM] Decode virtual machine measurement json failed, err: %s', vm_info)
+        else
+            count = count + 1
+            virtual_machines_infos[count] = vm_info
+        end
+    end
+
     return {count, virtual_machines_infos}
 end
 
