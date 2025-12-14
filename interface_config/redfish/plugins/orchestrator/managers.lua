@@ -433,7 +433,7 @@ function m.get_client_cert_chain_info(cert_id)
 end
 
 function m.get_task_details(details)
-    result = {}
+    local result = {}
     local scopes = {'BIOS', 'RAID', 'Disk', 'BMC'}
     for _, scope in ipairs(scopes) do
         if details[scope] then

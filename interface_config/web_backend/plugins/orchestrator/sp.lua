@@ -197,7 +197,7 @@ function m.get_delete_job_path(job_ids)
 end
 
 local function get_record_obj(job)
-    record = cjson.json_object_new_object()
+    local record = cjson.json_object_new_object()
     record.Id = job.Id
     record.EndTime = job.EndTime
     record.JobState = job.JobState
