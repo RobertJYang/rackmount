@@ -523,6 +523,147 @@
                     ]
                 }
             ]
+        },
+        {
+            "Uri": "/redfish/v1/AccountService/Accounts/:accountid/ChangePasswordActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "Get",
+                    "ResourceExist": {
+                        "${Statements/IsValidAccountId()}": true
+                    },
+                    "Statements": {
+                        "IsValidAccountId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.account.is_valid_account_id(${Uri/accountid})"
+                                }
+                            ]
+                        }
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/AccountService/Accounts/${Uri/accountid}/ChangePasswordActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "ChangePasswordActionInfo",
+                        "Name": "This action changes the account password",
+                        "Parameters": [
+                            {
+                                "Name": "NewPassword",
+                                "Required": true,
+                                "DataType": "String",
+                                "MaxLength": 512
+                            },
+                            {
+                                "Name": "SessionAccountPassword",
+                                "Required": true,
+                                "DataType": "String",
+                                "MaxLength": 512
+                            }
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/AccountService/Accounts/:accountid/Actions/ManagerAccount.ChangePassword",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "Privilege": "ConfigureSelf",
+                    "ResourceExist": {
+                        "${Statements/IsValidAccountId()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "NewPassword": {
+                                "Type": "string",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Length",
+                                        "Formula": [
+                                            0,
+                                            512
+                                        ]
+                                    }
+                                ]
+                            },
+                            "SessionAccountPassword": {
+                                "Type": "string",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Length",
+                                        "Formula": [
+                                            0,
+                                            512
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "RspBody": {
+                        "@odata.type": "#Message.v1_0_0.Message",
+                        "MessageId": "${Statements/GetMessageId()}",
+                        "RelatedProperties": [
+                            "#/ManagerAccount.ChangePassword"
+                        ],
+                        "Message": "Password change successfully.",
+                        "MessageArgs": [],
+                        "Severity": "OK",
+                        "Resolution": "None"
+                    },
+                    "Statements": {
+                        "IsValidAccountId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.account.is_valid_account_id(Uri.accountid)"
+                                }
+                            ]
+                        },
+                        "GetMessageId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.get_registry_prefix()"
+                                },
+                                {
+                                    "Type": "Suffix-Add",
+                                    "Formula": ".1.0.ChangePasswordSuccess"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/AccountService/Authentication",
+                            "Interface": "bmc.kepler.AccountService.Authentication",
+                            "Name": "Authenticate",
+                            "Params": [
+                                "${Context/UserName}",
+                                "${ReqBody/SessionAccountPassword}",
+                                ""
+                            ]
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/AccountService/Accounts/${Uri/accountid}",
+                            "Interface": "bmc.kepler.AccountService.ManagerAccount",
+                            "Name": "ChangePwd",
+                            "Params": [
+                                "${ReqBody/NewPassword}"
+                            ]
+                        }
+                    ]
+                }
+            ]
         }
     ]
 }
