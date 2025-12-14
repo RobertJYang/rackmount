@@ -133,7 +133,7 @@
                     "RspBody": {
                         "@odata.context": "/redfish/v1/$metadata#ManagerAccount.ManagerAccount",
                         "@odata.id": "/redfish/v1/AccountService/Accounts/${ProcessingFlow[1]/Destination/AccountId}",
-                        "@odata.type": "#ManagerAccount.v1_8_0.ManagerAccount",
+                        "@odata.type": "#ManagerAccount.ManagerAccount",
                         "Id": "${Statements/Id()}",
                         "Name": "User Account",
                         "Password": null,
@@ -142,6 +142,12 @@
                         "ReauthKey": "null",
                         "Locked": "${ProcessingFlow[2]/Destination/Locked}",
                         "Enabled": "${ProcessingFlow[2]/Destination/Enabled}",
+                        "Actions": {
+                            "#ManagerAccount.ChangePassword": {
+                                "target": "/redfish/v1/AccountService/Accounts/${ProcessingFlow[1]/Destination/AccountId}/Actions/ManagerAccount.ChangePassword",
+                                "@Redfish.ActionInfo": "/redfish/v1/AccountService/Accounts/${ProcessingFlow[1]/Destination/AccountId}/ChangePasswordActionInfo"
+                            }
+                        },
                         "Oem": {
                             "{{OemIdentifier}}": {
                                 "AccountInsecurePromptEnabled": "${ProcessingFlow[2]/Destination/AccountInsecurePromptEnabled}",
@@ -410,7 +416,7 @@
                     "RspBody": {
                         "@odata.context": "/redfish/v1/$metadata#ManagerAccount.ManagerAccount",
                         "@odata.id": "/redfish/v1/AccountService/Accounts/${ProcessingFlow[1]/Destination/Id}",
-                        "@odata.type": "#ManagerAccount.v1_8_0.ManagerAccount",
+                        "@odata.type": "#ManagerAccount.ManagerAccount",
                         "Id": "${Statements/Id()}",
                         "Name": "User Account",
                         "Password": null,
@@ -420,6 +426,12 @@
                         "Locked": "${ProcessingFlow[1]/Destination/Locked}",
                         "Enabled": "${ProcessingFlow[1]/Destination/Enabled}",
                         "HostBootstrapAccount": false,
+                        "Actions": {
+                            "#ManagerAccount.ChangePassword": {
+                                "target": "/redfish/v1/AccountService/Accounts/${Uri/accountid}/Actions/ManagerAccount.ChangePassword",
+                                "@Redfish.ActionInfo": "/redfish/v1/AccountService/Accounts/${Uri/accountid}/ChangePasswordActionInfo"
+                            }
+                        },
                         "Oem": {
                             "{{OemIdentifier}}": {
                                 "AccountInsecurePromptEnabled": "${ProcessingFlow[1]/Destination/AccountInsecurePromptEnabled}",
@@ -888,7 +900,16 @@
                             "Steps": [
                                 {
                                     "Type": "Plugin",
-                                    "Formula": "orchestrator.account.check_login_interface_condition(ReqBody.Oem.{{OemIdentifier}}.LoginInterface, ProcessingFlow[8].Destination.LoginInterface, ReqBody.Password, ProcessingFlow[2].Errors, ProcessingFlow[4].Errors)"
+                                    "Formula": "orchestrator.account.check_login_interface_condition(ReqBody.Oem.{{OemIdentifier}}.LoginInterface, ProcessingFlow[9].Destination.LoginInterface, ReqBody.Password, ProcessingFlow[3].Errors, ProcessingFlow[5].Errors)"
+                                }
+                            ]
+                        },
+                        "CheckRequireChangePasswordAction": {
+                            "Input": "${ProcessingFlow[2]/Destination/RequireChangePasswordAction}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if Input then error(base_messages.AccountNotModified()) end return false"
                                 }
                             ]
                         }
@@ -907,6 +928,14 @@
                             }
                         },
                         {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/AccountService",
+                            "Interface": "bmc.kepler.AccountService",
+                            "Destination": {
+                                "RequireChangePasswordAction": "RequireChangePasswordAction"
+                            }
+                        },
+                        {
                             "Type": "Method",
                             "Path": "/bmc/kepler/AccountService/Accounts/${Uri/accountid}",
                             "Interface": "bmc.kepler.AccountService.ManagerAccount",
@@ -916,7 +945,8 @@
                             ],
                             "CallIf": {
                                 "${ReqBody/Password}": "#WITH",
-                                "${ReqBody/Oem/{{OemIdentifier}}/SnmpV3AuthProtocol}": "#WITHOUT"
+                                "${ReqBody/Oem/{{OemIdentifier}}/SnmpV3AuthProtocol}": "#WITHOUT",
+                                "${Statements/CheckRequireChangePasswordAction()}": false
                             }
                         },
                         {
@@ -1011,7 +1041,7 @@
                     "RspBody": {
                         "@odata.context": "/redfish/v1/$metadata#ManagerAccount.ManagerAccount",
                         "@odata.id": "/redfish/v1/AccountService/Accounts/${Uri/accountid}",
-                        "@odata.type": "#ManagerAccount.v1_8_0.ManagerAccount",
+                        "@odata.type": "#ManagerAccount.ManagerAccount",
                         "Id": "${Statements/Id()}",
                         "Name": "User Account",
                         "Password": null,
@@ -1021,6 +1051,12 @@
                         "Locked": "${ProcessingFlow[1]/Destination/Locked}",
                         "Enabled": "${ProcessingFlow[1]/Destination/Enabled}",
                         "HostBootstrapAccount": false,
+                        "Actions": {
+                            "#ManagerAccount.ChangePassword": {
+                                "target": "/redfish/v1/AccountService/Accounts/${Uri/accountid}/Actions/ManagerAccount.ChangePassword",
+                                "@Redfish.ActionInfo": "/redfish/v1/AccountService/Accounts/${Uri/accountid}/ChangePasswordActionInfo"
+                            }
+                        },
                         "Oem": {
                             "{{OemIdentifier}}": {
                                 "AccountInsecurePromptEnabled": "${ProcessingFlow[1]/Destination/AccountInsecurePromptEnabled}",

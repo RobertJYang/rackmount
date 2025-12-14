@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.404] 2025-12-14
+新增ManagerAccount资源标准Action用于修改账户密码
+
 ## [1.90.403] 2025-12-14
 NICs redfish接口适配使能网口
 
