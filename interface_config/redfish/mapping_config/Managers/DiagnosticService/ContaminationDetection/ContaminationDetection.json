@@ -59,10 +59,9 @@
                     },
                     "RspBody": {
                         "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/DiagnosticService/ContaminationDetection/Detectors",
-                        "@odata.type": "#HwContaminationDetectorCollection.HwContaminationDetectorCollection",
-                        "@odata.context": "/redfish/v1/$metadata#HwContaminationDetectorCollection.HwContaminationDetectorCollection",
-                        "Id": "Detectors",
-                        "Name": "Contamination Detectors Collection",
+                        "@odata.type": "#HwDetectorCollection.HwDetectorCollection",
+                        "@odata.context": "/redfish/v1/$metadata#HwDetectorCollection.HwDetectorCollection",
+                        "Name": "Detector Collection",
                         "Members@odata.count": "${Statements/GetDetectorsNum()}", 
                         "Members": "${Statements/GetDetectors()}"
                     },
@@ -135,11 +134,15 @@
                     },
                     "RspBody": {
                         "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/DiagnosticService/ContaminationDetection/Detectors/${Uri/sn}",
-                        "@odata.type": "#HwContaminationDetector.v1_0_0.HwContaminationDetector",
-                        "@odata.context": "/redfish/v1/$metadata#HwContaminationDetector.HwContaminationDetector",
+                        "@odata.type": "#HwDetector.v1_0_0.HwDetector",
+                        "@odata.context": "/redfish/v1/$metadata#HwDetector.HwDetector",
                         "Id": "${Uri/sn}",
-                        "Name": "Contamination Detector",
-                        "Links": "${Statements/GetOpticalModules()}"
+                        "Name": "Detector",
+                        "Links": {
+                            "Transceiver": {
+                                "@odata.id": "${Statements/GetOpticalModule()}"
+                            }
+                        }
                     },
                     "Statements": {
                         "IsValidManagersId": {
@@ -150,7 +153,7 @@
                                 }
                             ]
                         },
-                        "GetOpticalModules": {
+                        "GetOpticalModule": {
                             "Input": "${ProcessingFlow[1]/Destination/Members}",
                             "Steps": [
                                 {
@@ -163,15 +166,11 @@
                                 },
                                 {
                                     "Type": "Script",
-                                    "Formula": "local res = {} for i in pairs(Input) do if Input[i].Presence == 1 and Input[i].SerialNumber == Uri.sn and Input[i].ContaminationDetectionSupported == true then res[#res + 1] = Input[i].OpticalId end end return res"
+                                    "Formula": "local res = '' for i in pairs(Input) do if Input[i].Presence == 1 and Input[i].SerialNumber == Uri.sn and Input[i].ContaminationDetectionSupported == true then res = Input[i].OpticalId break end end return res"
                                 },
                                 {
                                     "Type": "Prefix-Add",
                                     "Formula": "/redfish/v1/Chassis/1/Transceivers/"
-                                },
-                                {
-                                    "Type": "L-Pair",
-                                    "Formula": "@odata.id"
                                 }
                             ]
                         }
