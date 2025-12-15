@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.411] 2025-12-15
+优化脏污检测接口
+
 ## [1.90.410] 2025-12-15
 修复vnc活跃会话数与实际不一致问题
 
