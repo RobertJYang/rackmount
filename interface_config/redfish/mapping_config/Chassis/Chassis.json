@@ -64,6 +64,9 @@
                                     }
                                 ]
                             },
+                            "LocationIndicatorActive": {
+                                "Type": "boolean"                             
+                            },
                             "Oem": {
                                 "Type": "object",
                                 "Properties": {
@@ -155,6 +158,24 @@
                                         {
                                             "Case": "Blinking",
                                             "To": 5
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "SetLocationIndicatorActiveState": {
+                            "Input": "${ReqBody/LocationIndicatorActive}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                          {
+                                            "Case": true,
+                                            "To": 255
+                                        },
+                                        {
+                                            "Case": false,
+                                            "To": 0
                                         }
                                     ]
                                 }
@@ -298,6 +319,19 @@
                             "CallIf": {
                                 "${ReqBody/Oem/{{OemIdentifier}}/SSDMediaLifeLeftPercentThreshold}": "#WITH"
                             }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${Statements/GetUIDPath()}",
+                            "Interface": "bmc.kepler.Systems.Led",
+                            "Name": "SetState",
+                            "Params": [
+                                "${Statements/SetLocationIndicatorActiveState()}",
+                                0
+                            ],
+                            "CallIf": {
+                                "${ReqBody/LocationIndicatorActive}": "#WITH"
+                            }
                         }
                     ]
                 },
@@ -323,6 +357,7 @@
                         "MinPowerWatts": "${Statements/GetMinPowerWatts()}",
                         "MaxPowerWatts": "${Statements/GetMaxPowerWatts()}",
                         "PowerState": "${Statements/GetPowerState()}",
+                        "LocationIndicatorActive": "${Statements/GetLocationIndicatorActive()}",
                         "Oem": {
                             "{{OemIdentifier}}": {
                                 "ChassisID": null,
@@ -472,6 +507,27 @@
                         }
                     },
                     "Statements": {
+                        "GetLocationIndicatorActive": {
+                            "Input": "${ProcessingFlow[4]/Destination/State}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": false
+                                        },
+                                        {
+                                            "Case": 255,
+                                            "To": true
+                                        },
+                                        {
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
                         "GetProcessors": {
                             "Input": "${ProcessingFlow[30]/Destination/Members}",
                             "Steps": [
