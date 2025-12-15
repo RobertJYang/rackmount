@@ -1,5 +1,9 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+
+## [1.90.406] 2025-12-15
+修复ManagerAccount资源的@odata.type展示问题
+
 ## [1.90.405] 2025-12-14
 优化/UI/Rest/TrustedComputing/VirtualMachines接口性能
 
