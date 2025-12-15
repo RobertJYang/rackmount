@@ -687,14 +687,16 @@
                         "${Statements/IsValidPortLane()}": true
                     },
                     "RspBody": {
-                        "@odata.context": "/redfish/v1/$metadata#HwTransceiverLaneMappings.HwTransceiverLaneMappings",
-                        "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/Transceivers/OpticalModule_${ProcessingFlow[3]/Destination/ID}Port${Statements/GetPortNodeId()}",
-                        "@odata.type": "#HwTransceiverLaneMappings.v1_0_0.HwTransceiverLaneMappings",
-                        "LaneMappings": "${Statements/GetLaneMappings()}"
+                        "@odata.context": "/redfish/v1/$metadata#HwTransceiverLaneMappingCollection.HwTransceiverLaneMappingCollection",
+                        "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/Transceivers/OpticalModule_${Uri/opticalid}/LaneMappings",
+                        "@odata.type": "#HwTransceiverLaneMappingCollection.v1_0_0.HwTransceiverLaneMappingCollection",
+                        "Name": "${Statements/GetName()}",
+                        "Members@odata.count": "${Statements/GetLaneMappingsCount()}",
+                        "Members": "${Statements/GetLaneMappings()}"
                     },
                     "Statements":{
                         "GetLaneMappings": {
-                            "Input": "${ProcessingFlow[4]/Destination/NetworkPortLanes}",
+                            "Input": "${ProcessingFlow[3]/Destination/NetworkPortLanes}",
                             "Steps": [
                                 {
                                     "Type": "Plugin",
@@ -702,10 +704,28 @@
                                 },
                                 {
                                     "Type": "Prefix-Add",
-                                    "Formula": "/Expand/Chassis/${Uri/chassisid}/Transceivers/OpticalModule_${Uri/opticalid}/LaneMapping"
+                                    "Formula": "/redfish/v1/Chassis/${Uri/chassisid}/Transceivers/OpticalModule_${Uri/opticalid}/LaneMappings/"
                                 },
                                 {
-                                    "Type": "Expand"
+                                    "Type": "L-Pair",
+                                    "Formula": "@odata.id"
+                                }
+                            ]
+                        },
+                        "GetLaneMappingsCount": {
+                            "Input": "${Statements/GetLaneMappings()}",
+                            "Steps": [
+                                {
+                                    "Type": "Count"
+                                }
+                            ]
+                        },
+                        "GetName": {
+                            "Input": "${Uri/opticalid}",
+                            "Steps":[
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.transceivers.get_lane_mappings_name(Input)"
                                 }
                             ]
                         },
@@ -760,7 +780,7 @@
                             ]
                         },
                         "IsValidPortLane": {
-                            "Input": "${ProcessingFlow[4]/Destination/NetworkPortLanes}",
+                            "Input": "${ProcessingFlow[3]/Destination/NetworkPortLanes}",
                             "Steps": [
                                 {
                                     "Type": "Script",
@@ -833,11 +853,202 @@
                         },
                         {
                             "Type": "Property",
-                            "Path": "${ProcessingFlow[2]/Destination/Path}",
-                            "Interface": "bmc.kepler.Systems.NetworkAdapter",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}/OpticalModule",
+                            "Interface": "bmc.kepler.Systems.OpticalModule.RelatedItems",
                             "Destination": {
-                                "NodeId": "ID"
-                            }
+                                "NetworkPortLanes": "NetworkPortLanes"
+                            },
+                            "CallIf": "CheckUri"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Chassis/:chassisid/Transceivers/OpticalModule_:opticalid/LaneMappings/:laneid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidChassisId()}": true,
+                        "${Statements/IsValidPath()}": true,
+                        "${Statements/IsValidAdapterId()}": true,
+                        "${Statements/IsValidPortId()}": true,
+                        "${Statements/IsValidPortLane()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#HwTransceiverLaneMapping.HwTransceiverLaneMapping",
+                        "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/Transceivers/OpticalModule_${Uri/opticalid}/LaneMappings/${Uri/laneid}",
+                        "@odata.type": "#HwTransceiverLaneMapping.v1_0_0.HwTransceiverLaneMapping",
+                        "Name": "${Statements/GetName()}",
+                        "Id": "${Statements/GetId()}",
+                        "LaneId" : "${Statements/GetLaneId()}",
+                        "RelatedNetworkPortLane" : "${Statements/GetRelatedNetworkPortLane()}"
+                    },
+                    "Statements":{
+                        "GetLaneId": {
+                            "Input": "${Uri/laneid}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return tonumber(Input) "
+                                }
+                            ]
+                        },
+                        "GetRelatedNetworkPortLane": {
+                            "Input": "${ProcessingFlow[3]/Destination/NetworkPortLanes}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.transceivers.get_related_port_lane(Input, Uri.laneid)"
+                                },
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/Expand/Chassis/${Uri/chassisid}/Transceivers/OpticalModule_${Uri/opticalid}/LaneMapping/"
+                                },
+                                {
+                                    "Type": "Expand"
+                                }
+                            ]
+                        },
+                        "GetName": {
+                            "Input": "${Uri/opticalid}",
+                            "Steps":[
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.transceivers.get_lane_mapping_name(Input, Uri.laneid)"
+                                }
+                            ]
+                        },
+                        "GetId": {
+                            "Steps":[
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return string.format('OpticalModule%sLaneMapping%s', Uri.opticalid, Uri.laneid)"
+                                }
+                            ]
+                        },
+                        "IsValidChassisId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.chassisid)"
+                                }
+                            ]
+                        },
+                        "IsValidPath": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_path(ProcessingFlow[1].Destination.Path .. '/OpticalModule')"
+                                }
+                            ]
+                        },
+                        "IsValidAdapterId": {
+                            "Input": "${ProcessingFlow[2]/Destination/Path}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": false
+                                        },
+                                        {
+                                            "To": true
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "IsValidPortId": {
+                            "Input": "${ProcessingFlow[1]/Destination/Path}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": false
+                                        },
+                                        {
+                                            "To": true
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "IsValidPortLane": {
+                            "Input": "${ProcessingFlow[3]/Destination/NetworkPortLanes}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local id = tonumber(Uri.laneid) if Input and id and Input[id] and Input[id][2] and Input[id][2] ~= 255 then return true else return false end"
+
+                                }
+                            ]
+                        },
+                        "GetPortNodeId": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local opticalid = string.lower(Uri.opticalid) local a, b = string.match(opticalid, '(.+)port(.+)') return b"
+                                }
+                            ]
+                        },
+                        "GetPortId": {
+                            "Input": "${Statements/GetPortNodeId()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return (tonumber(Input) or 0) - 1"
+                                }
+                            ]
+                        },
+                        "GetAdapterNodeID": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local opticalid = string.lower(Uri.opticalid) local a, b = string.match(opticalid, '(.+)port(.+)') return a"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.NetworkPort",
+                                {
+                                    "PortID": "${Statements/GetPortId()}",
+                                    "NetworkAdapterId": "${Statements/GetAdapterNodeID()}"
+                                },
+                                true
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.NetworkAdapter",
+                                {
+                                    "NodeId": "${Statements/GetAdapterNodeID()}"
+                                },
+                                true
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
                         },
                         {
                             "Type": "Property",
@@ -858,15 +1069,21 @@
                 {
                     "Type": "GET",
                     "RspBody": {
-                        "LaneId": "${Uri/opticallaneid}",
-                        "RelatedNetworkPortLane": {
-                            "NetworkPort":{
-                                "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/NetworkAdapters/${ProcessingFlow[2]/Destination/ID}/Ports/${Uri/portid}"
-                            },
-                            "NetworkPortLaneId": "${Uri/portlaneid}"
-                        }
+                        "NetworkPort":{
+                            "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/NetworkAdapters/${ProcessingFlow[2]/Destination/ID}/Ports/${Uri/portid}"
+                        },
+                        "NetworkPortLaneId": "${Statements/GetNetworkPortLaneId()}"
                     },
                     "Statements": {
+                        "GetNetworkPortLaneId": {
+                            "Input": "${Uri/portlaneid}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return tonumber(Input) "
+                                }
+                            ]
+                        },
                         "GetAdapterNodeID": {
                             "Steps": [
                                 {
