@@ -35,7 +35,7 @@ end
 local function get_number_of_active_sessions(system_id, activated_id)
     local session_type
     local count = 0
-    if activated_id ~= cjson.null and activated_id ~= tonumber(system_id) then
+    if activated_id and activated_id ~= cjson.null and activated_id ~= tonumber(system_id) then
         return count
     end
     local ok, sessions = pcall(mdb.get_sub_objects, bus, SESSION_PATH, SESSION_INTF)
