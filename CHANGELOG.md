@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.408] 2025-12-15
+新增Redfish标准Chassis/Systems属性
+
 ## [1.90.407] 2025-12-15
 ThermalMetrics相关资源支持redfish新标准
 
