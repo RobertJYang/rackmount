@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.413] 2025-12-15
+修复部分Gpu管理redfish接口字段实现和标准不一致问题
+
 ## [1.90.411] 2025-12-15
 修复cli接口服务端口号与web不一致问题
 
