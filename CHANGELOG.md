@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.409] 2025-12-15
+/UI/Rest/System/Power下的PowerLimitExceptionAllowableValues属性变更为LimitExceptionAllowableValues
+
 ## [1.90.408] 2025-12-15
 新增Redfish标准Chassis/Systems属性
 
