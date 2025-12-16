@@ -10,7 +10,6 @@
 
 -- 网络端口多字段通用求和
 local network_port_sum = {}
-local cjson = require 'cjson'
 
 -- 工具函数：处理字段值的有效性转换
 local function get_valid_field_value(field_value)

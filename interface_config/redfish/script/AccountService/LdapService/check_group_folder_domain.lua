@@ -34,7 +34,6 @@ if cn_pos == nil then
     remain_str = GroupDomain
 else
     if pos == nil then
-        pos = string.len(GroupDomain)
         remain_str = ''
     else
         -- 此处截取+1是为了跳过","

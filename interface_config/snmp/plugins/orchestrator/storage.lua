@@ -210,7 +210,7 @@ function m.get_para_capacity_info(input_str)
         size_num = math.floor(size_num)
     end
     --业务映射表：m/M-0,g/G-1,t/T-2
-    uint_code = 0
+    local uint_code = 0
     return {size_num, uint_code}
 end
 
@@ -284,7 +284,7 @@ function m.get_para_io_policy(input_str)
     if not match_str then
         return 0xff
     end
-    local match_str = input_str:match('iop=%s*(%a+)%s*;*%s*')
+    match_str = input_str:match('iop=%s*(%a+)%s*;*%s*')
     local valid_policy = {
         ['cio'] = 0,
         ['dio'] = 1
