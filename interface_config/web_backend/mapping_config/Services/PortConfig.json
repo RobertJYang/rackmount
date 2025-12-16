@@ -16,7 +16,8 @@
                         "HTTP": "${Statements/GetHTTP()}",
                         "HTTPS": "${Statements/GetHTTPS()}",
                         "IPMILANRMCP": "${Statements/GetIPMILANRMCP()}",
-                        "IPMILANRMCPPlus": "${Statements/GetIPMILANRMCPPlus()}"
+                        "IPMILANRMCPPlus": "${Statements/GetIPMILANRMCPPlus()}",
+                        "WEBVNC": "${Statements/GetWEBVNC()}"
                     },
                     "Statements": {
                         "GetSSH": {
@@ -104,6 +105,14 @@
                                 {
                                     "Type": "Plugin",
                                     "Formula": "orchestrator.services.get_port_config(ProcessingFlow[11].Destination.RMCPPlusEnabled, nil, nil)"
+                                }
+                            ]
+                        },
+                        "GetWEBVNC": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.services.get_port_config(ProcessingFlow[13].Destination.WEBVNCEnabled, ProcessingFlow[13].Destination.WEBVNCPort, nil)"
                                 }
                             ]
                         }
@@ -214,6 +223,15 @@
                             "Interface": "bmc.kepler.Managers.SOC.Env",
                             "Destination": {
                                 "SystemIds": "SystemIds"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/NetworkProtocol/WEBVNC",
+                            "Interface": "bmc.kepler.Managers.NetworkProtocol.PortConfig",
+                            "Destination": {
+                                "Enabled": "WEBVNCEnabled",
+                                "Port": "WEBVNCPort"
                             }
                         }
                     ]
@@ -453,6 +471,26 @@
                                 "Properties": {
                                     "Enabled": {
                                         "Type": "boolean"
+                                    }
+                                }
+                            },
+                            "WEBVNC": {
+                                "Type": "object",
+                                "Properties": {
+                                    "Enabled": {
+                                        "Type": "boolean"
+                                    },
+                                    "Port": {
+                                        "Type": "integer",
+                                        "Validator": [
+                                            {
+                                                "Type": "Range",
+                                                "Formula": [
+                                                    1,
+                                                    65535
+                                                ]
+                                            }
+                                        ]
                                     }
                                 }
                             }
@@ -707,6 +745,18 @@
                             "CallIf": {
                                 "${ProcessingFlow[1]/Destination/SystemIds}": "#WITHOUT",
                                 "${Statements/GetVirtualMediaConfig()/1}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/NetworkProtocol/WEBVNC",
+                            "Interface": "bmc.kepler.Managers.NetworkProtocol.PortConfig",
+                            "Source": {
+                                "Enabled": "${ReqBody/WEBVNC/Enabled}",
+                                "Port": "${ReqBody/WEBVNC/Port}"
+                            },
+                            "CallIf": {
+                                "${ReqBody/WEBVNC}": "#WITH"
                             }
                         }
                     ]

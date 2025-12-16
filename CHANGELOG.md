@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.426] 2025-12-17
+支持webvnc服务的端口和端口状态管理
+
 ## [1.90.425] 2025-12-17
 Privilege Map优化
 
