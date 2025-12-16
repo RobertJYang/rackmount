@@ -88,8 +88,8 @@ end
 -- @return   group_name   拆解比对成功后实际的group_name
 -- @return   group_folder 拆解比对成功后实际的group_folder
 function m.get_group_name_folder_domain(GroupName, GroupFolder, GroupDomain, IsExist)
-    local group_name = ''
-    local group_folder = ''
+    local group_name
+    local group_folder
     if not GroupDomain then
         group_name = GroupName
         group_folder = GroupFolder
@@ -116,7 +116,7 @@ function m.get_group_name_folder_domain(GroupName, GroupFolder, GroupDomain, IsE
         end
         -- 此时remain_str期望为GroupDomain去掉"CN=***,"的部分
         local dc_pos = string.find(remain_str, 'DC=', 1)
-        local folder_str = nil
+        local folder_str
         -- remain_str为"***"的格式
         if not dc_pos then
             folder_str = remain_str

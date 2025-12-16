@@ -14,7 +14,7 @@ local m = {}
 
 function m.get_MemorysInfo(memorys_list)
     local list = cjson.json_object_new_array()
-    local record = nil
+    local record
     for _, memory in ipairs(memorys_list) do
         record = cjson.json_object_new_object()
         record.SystemId = string.format('%d', memory.SystemId)
@@ -54,7 +54,7 @@ local fpc_supported_list = {
 
 function m.get_fpc_members(license_status, managerid)
     local result = cjson.json_object_new_array()
-    local member = nil
+    local member
     if license_status == true then
         for index, info in ipairs(fpc_supported_list) do
             member = cjson.json_object_new_object()

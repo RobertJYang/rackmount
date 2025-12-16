@@ -41,8 +41,8 @@ function m.get_trusted_components(chassis_id, components)
 end
 
 function m.get_certificates(chassis_id, trusted_component_id, certs)
-    local uri_prefix = '/redfish/v1/Chassis/' .. chassis_id .. '/TrustedComponents/' .. trusted_component_id
-        .. '/Certificates/'
+    local uri_prefix = '/redfish/v1/Chassis/' .. chassis_id .. '/TrustedComponents/' .. trusted_component_id ..
+        '/Certificates/'
     local members = {}
     local count = 0
 

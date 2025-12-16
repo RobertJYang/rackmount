@@ -137,10 +137,10 @@ end
 ---@param cert_id int ca的范围为1-32，ssl只能为1
 ---@return unknown
 function m.get_certificate_information(cert_usage_type, cert_id)
-    local cert_usage_type = tonumber(cert_usage_type)
-    local cert_id = tonumber(cert_id)
+    local cert_usage_type_num = tonumber(cert_usage_type)
+    local cert_id_num = tonumber(cert_id)
     local cert_service_obj = mdb.get_object(bus, CERT_SERVICE_PATH, CERT_SERVICE_INTF)
-    local rsp = cert_service_obj:GetCertChainInfo(context.new(), cert_usage_type, cert_id)
+    local rsp = cert_service_obj:GetCertChainInfo(context.new(), cert_usage_type_num, cert_id_num)
     rsp = cjson.decode(rsp.CertInfo)
     local tmp_server_cert = cjson.json_object_new_object() -- cjson有序接口，生成的JSON对象数据保持与添加的顺序一致
     tmp_server_cert.ServerCert = cjson.json_object_new_object()

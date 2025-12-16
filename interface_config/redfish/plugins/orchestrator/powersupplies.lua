@@ -53,7 +53,7 @@ function m.get_output_power_watts(id, slot_number, sensor_list)
 end
 
 function m.get_rail_power_watts(id, slot_number, sensor_list)
-    local  identifier, sensor_pwr_2, sensor_pwr_3
+    local identifier, sensor_pwr_2, sensor_pwr_3
     local rail_power_watts = cjson.json_object_new_array()
 
     identifier = "BCU1 12V0_2 Pwr"
@@ -61,9 +61,9 @@ function m.get_rail_power_watts(id, slot_number, sensor_list)
     identifier = "BCU1 12V0_3 Pwr"
     sensor_pwr_3 = get_sensor(id, identifier, sensor_list)
 
-    local sensor_list = {sensor_pwr_2, sensor_pwr_3}
+    local new_sensor_list = {sensor_pwr_2, sensor_pwr_3}
     local rail_num = 1
-    for _, sensor in pairs(sensor_list) do
+    for _, sensor in pairs(new_sensor_list) do
         if sensor then
             rail_power_watts[rail_num] = cjson.json_object_new_object()
             rail_power_watts[rail_num]["DataSourceUri"] = sensor[1]
@@ -84,9 +84,9 @@ function m.get_rail_voltage(id, slot_number, sensor_list)
     identifier = "BCU1 VCC_12V0_3"
     sensor_vol_3 = get_sensor(id, identifier, sensor_list)
 
-    local sensor_list = {sensor_vol_2, sensor_vol_3}
+    local new_sensor_list = {sensor_vol_2, sensor_vol_3}
     local rail_num = 1
-    for _, sensor in pairs(sensor_list) do
+    for _, sensor in pairs(new_sensor_list) do
         if sensor then
             rail_voltage[rail_num] = cjson.json_object_new_object()
             rail_voltage[rail_num]["DataSourceUri"] = sensor[1]
