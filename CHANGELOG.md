@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.417] 2025-12-16
+cleancode问题扫描清理
+
 ## [1.90.416] 2025-12-16
 修复NICs接口设置ipv6请求体只有Address问题
 

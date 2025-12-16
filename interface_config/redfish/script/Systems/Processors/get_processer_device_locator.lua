@@ -15,8 +15,8 @@ if slot and info then
 elseif string.match(id, 'gpu%d+') then
     return 'GPU' .. string.match(id, '%d+')
 elseif string.match(id, 'npu%d+') then
-    local id = tonumber(string.match(id, '%d+')) - 1
-    return string.format('NPU%d-%d', (id // 2) + 1, (id % 2) + 1)
+    local npu_id = tonumber(string.match(id, '%d+')) - 1
+    return string.format('NPU%d-%d', (npu_id // 2) + 1, (npu_id % 2) + 1)
 elseif string.match(Uri.processorid, '%d+') then
     return ProcessingFlow[4].Destination.DeviceLocator
 end

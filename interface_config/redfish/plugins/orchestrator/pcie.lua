@@ -269,27 +269,24 @@ end
 
 local function get_slot_links(chassis_id, pcie_addr_obj, pcie_cards, ocp_cards)
     local uri_prefix = '/redfish/v1/Chassis/' .. chassis_id .. '/PCIeDevices/'
-    local members = {}, obj, ok
-    if pcie_addr_obj.ComponentType == PCIECARD_COMPONENT_TYPE then
-        if pcie_cards then
-            for _, v in ipairs(pcie_cards) do
-                ok, obj = pcall(mdb.get_object, bus, v, PCIECARD_INTERFACE)
-                if ok and pcie_addr_obj.SlotID == obj.SlotID then
-                    members[#members + 1] = {['@odata.id'] = uri_prefix .. (obj.NodeID or '')}
-                    return members
-                end
+    local members = {}
+    local obj, ok
+    if pcie_addr_obj.ComponentType == PCIECARD_COMPONENT_TYPE and pcie_cards then
+        for _, v in ipairs(pcie_cards) do
+            ok, obj = pcall(mdb.get_object, bus, v, PCIECARD_INTERFACE)
+            if ok and pcie_addr_obj.SlotID == obj.SlotID then
+                members[#members + 1] = {['@odata.id'] = uri_prefix .. (obj.NodeID or '')}
+                return members
             end
         end
     end
 
-    if pcie_addr_obj.ComponentType == OCPCARD_COMPONENT_TYPE then
-        if ocp_cards then
-            for _, v in ipairs(ocp_cards) do
-                ok, obj = pcall(mdb.get_object, bus, v, PCIECARD_INTERFACE)
-                if ok and pcie_addr_obj.SlotID == obj.SlotID then
-                    members[#members + 1] = {['@odata.id'] = uri_prefix .. (obj.NodeID or '')}
-                    return members
-                end
+    if pcie_addr_obj.ComponentType == OCPCARD_COMPONENT_TYPE and ocp_cards then
+        for _, v in ipairs(ocp_cards) do
+            ok, obj = pcall(mdb.get_object, bus, v, PCIECARD_INTERFACE)
+            if ok and pcie_addr_obj.SlotID == obj.SlotID then
+                members[#members + 1] = {['@odata.id'] = uri_prefix .. (obj.NodeID or '')}
+                return members
             end
         end
     end
