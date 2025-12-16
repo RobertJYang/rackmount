@@ -304,14 +304,16 @@ function m.set_tls_allowed_denied_signatureAlgorithms(allowed, denied)
             temp[v] = true
         end
         for k, v in pairs(temp) do
-            if not v then
-                if k == 'ECC' then
-                    return 0
-                end
-                if k == 'RSA' then
-                    return 1
-                end
+            if v then
+                goto continue
             end
+            if k == 'ECC' then
+                return 0
+            end
+            if k == 'RSA' then
+                return 1
+            end
+            ::continue::
         end
     end
 end

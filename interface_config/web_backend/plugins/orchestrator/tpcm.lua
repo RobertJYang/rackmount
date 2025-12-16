@@ -74,21 +74,22 @@ local function get_component_detail(path)
     return detail, compare_result
 end
 
+local function get_component_info(component_name, component_infos)
+    for _, comp in ipairs(component_infos) do
+        if comp.Name == component_name then
+            return comp
+        end
+    end
+    return nil
+end
+
 function m.get_components_info(component_paths)
     local component_infos = cjson.json_object_new_array()
     for _, path in ipairs(component_paths) do
         local detail, compare_result = get_component_detail(path)
         local component_name = string.match(path, "/TPCM/Measured/(%w+)/")
         local system_id = tonumber(string.match(path, '/Systems/(%d+)/'))
-        local component_info = nil
-        if #component_infos >= 1 then
-            for _, comp in ipairs(component_infos) do
-                if comp.Name == component_name then
-                    component_info = comp
-                    break
-                end
-            end
-        end
+        local component_info = get_component_info(component_name, component_infos)
         if not component_info then
             component_info = cjson.json_object_new_object()
             component_info.Name = component_name

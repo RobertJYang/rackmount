@@ -135,13 +135,14 @@ function M.get_role_members(Context)
         local role = ROLE_ID_TO_NAME[role_path:sub(i + 1)]
         if is_get_all then
             roles[#roles + 1] = '/redfish/v1/AccountService/Roles/' .. role
-        else
-            for _, user_role in ipairs(login_user_role) do
-                if user_role == role then
-                    roles[#roles + 1] = '/redfish/v1/AccountService/Roles/' .. role
-                end
+            goto continue
+        end
+        for _, user_role in ipairs(login_user_role) do
+            if user_role == role then
+                roles[#roles + 1] = '/redfish/v1/AccountService/Roles/' .. role
             end
         end
+        ::continue::
     end
 
     return roles
