@@ -50,7 +50,43 @@ local function get_linkstatus(obj, model)
     end
 end
 
-function m.get_simple_portproperties(paths, model)
+function m.get_port_related_processor_port(port_path, processor_map)
+    local related_key_str, transceiver_Lane
+    local related_processor_ports = cjson.json_object_new_array()
+    local ok, obj = pcall(mdb.get_object, bus, port_path, "bmc.kepler.Systems.NetworkPort.RelatedItems")
+    if ok and obj then
+        for _, processor_port in pairs(obj.ProcessorPorts) do
+            related_key_str = string.format("%s%s", processor_port[1], processor_port[2])
+            if processor_map[related_key_str] then
+                transceiver_Lane = cjson.json_object_new_object()
+                transceiver_Lane.ProcessorSilkText = processor_map[related_key_str][1]
+                transceiver_Lane.PortId = processor_map[related_key_str][2]
+                transceiver_Lane.IODieId = processor_map[related_key_str][3]
+                related_processor_ports[#related_processor_ports + 1] = transceiver_Lane
+            end
+        end
+    end
+    return related_processor_ports
+end
+
+function m.get_simple_portproperties(system_id, paths, model)
+    local ok, npu_objs, npu_port_objs, npu_name, npu_port_id, key_str
+    local processor_map = {}
+    -- NPU 路径 "/bmc/kepler/Systems/1/Processors/NPU/:ID"
+    ok, npu_objs = pcall(mdb.get_sub_objects, bus, "/bmc/kepler/Systems/" .. system_id .. "/Processors/NPU/", 'bmc.kepler.Systems.Processor')
+    if ok then
+        for _, npu_obj in pairs(npu_objs) do
+            -- NPUPort 路径 "/bmc/kepler/Systems/1/Processors/NPU/:ID/Ports/:ID"
+            ok, npu_port_objs = pcall(mdb.get_sub_objects, bus, npu_obj.path, 'bmc.kepler.Systems.Processor.Port', 2)
+            if ok then
+                for _, npu_port_obj in pairs(npu_port_objs) do
+                    key_str = string.format("%s%s", npu_obj.Name, npu_port_obj.Id)
+                    processor_map[key_str] = {npu_obj.Name, npu_port_obj.PortId, npu_port_obj.IODieId}
+                end
+            end
+        end
+    end
+
     local port_properties = cjson.json_object_new_array()
     for _, path in pairs(paths) do
         local basic_attribute_info = cjson.json_object_new_object()
@@ -61,6 +97,7 @@ function m.get_simple_portproperties(paths, model)
             basic_attribute_info.MediaType = get_media_type(obj.MediumType)
             basic_attribute_info.InterfaceType = obj.FunctionType
             basic_attribute_info.Name = obj.Name
+            basic_attribute_info.RelatedProcessorPorts = m.get_port_related_processor_port(path, processor_map)
         end
         ok, obj = pcall(mdb.get_object, bus, path, 'bmc.kepler.Systems.NetworkPort.FibreChannel')
         if ok and obj then
@@ -185,15 +222,34 @@ function m.get_lane_mappings(transceiver_lanes)
     return lane_mappings
 end
 
-function m.get_related_processor_ports(processor_ports)
+function m.get_related_processor_ports(system_id, processor_ports)
+    local ok, npu_objs, npu_port_objs, npu_name, npu_port_id, key_str, related_key_str, transceiver_Lane
+    local processor_map = {}
+    -- NPU 路径 "/bmc/kepler/Systems/1/Processors/NPU/:ID"
+    ok, npu_objs = pcall(mdb.get_sub_objects, bus, "/bmc/kepler/Systems/" .. system_id .. "/Processors/NPU/", 'bmc.kepler.Systems.Processor')
+    if ok then
+        for _, npu_obj in pairs(npu_objs) do
+            -- NPUPort 路径 "/bmc/kepler/Systems/1/Processors/NPU/:ID/Ports/:ID"
+            ok, npu_port_objs = pcall(mdb.get_sub_objects, bus, npu_obj.path, 'bmc.kepler.Systems.Processor.Port', 2)
+            if ok then
+                for _, npu_port_obj in pairs(npu_port_objs) do
+                    key_str = string.format("%s%s", npu_obj.Name, npu_port_obj.Id)
+                    processor_map[key_str] = {npu_obj.Name, npu_port_obj.PortId, npu_port_obj.IODieId}
+                end
+            end
+        end
+    end
 
     local related_processor_ports = cjson.json_object_new_array()
     for _, processor_port in pairs(processor_ports) do
-        local transceiver_Lane = cjson.json_object_new_object()
-        transceiver_Lane.ProcessorSilkText = processor_port[1]
-        transceiver_Lane.PortId = processor_port[2]
-        transceiver_Lane.IODieId = processor_port[3]
-        related_processor_ports[#related_processor_ports + 1] = transceiver_Lane
+        related_key_str = string.format("%s%s", processor_port[1], processor_port[2])
+        if processor_map[related_key_str] then
+            transceiver_Lane = cjson.json_object_new_object()
+            transceiver_Lane.ProcessorSilkText = processor_map[related_key_str][1]
+            transceiver_Lane.PortId = processor_map[related_key_str][2]
+            transceiver_Lane.IODieId = processor_map[related_key_str][3]
+            related_processor_ports[#related_processor_ports + 1] = transceiver_Lane
+        end
     end
     return related_processor_ports
 end

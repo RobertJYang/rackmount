@@ -248,7 +248,7 @@ function m.get_related_processor(processor_ports)
 end
 
 local PORT_URL_PATTERN<const> = '/redfish/v1/Chassis/%s/NetworkAdapters/%s/Ports/%s'
-function m.get_network_ports(port_id, io_die_Id, npu_name, systemid)
+function m.get_network_ports(npu_port_id, npu_name, systemid)
     local network_ports_list = {}
     -- 先查找符合预期的网卡Path
     local network_adapter_path = string.format('/bmc/kepler/Systems/%s/NetworkAdapters', systemid)
@@ -262,7 +262,7 @@ function m.get_network_ports(port_id, io_die_Id, npu_name, systemid)
             -- 根据网口RelatedItems接口下ProcessorPorts属性，1 NpuName，2 Processor的Port口 3 Processor的IO die
             for port_path, port in pairs(port_list) do
                 for _, processor_port in pairs(port.ProcessorPorts) do
-                    if processor_port[1] == npu_name and processor_port[2] == port_id and processor_port[3] == io_die_Id then
+                    if processor_port[1] == npu_name and processor_port[2] == npu_port_id then
                         port_obj = mdb.get_object(bus, port_path, 'bmc.kepler.Systems.NetworkPort')
                         network_ports_list[#network_ports_list + 1] =  {
                             ['@odata.id'] = string.format(PORT_URL_PATTERN, systemid, network_adapter.NodeId, port_obj.PortID + 1)

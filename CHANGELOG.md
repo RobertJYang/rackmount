@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.433] 2025-12-18
+修复光模块北向显示错误
+
 ## [1.90.432] 2025-12-18
 支持新增redfish标准PowerDistributionMetrics资源
 
