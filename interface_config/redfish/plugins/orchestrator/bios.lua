@@ -123,11 +123,11 @@ function m.get_messages(systemid)
     return content['Messages']
 end
 
-function m.get_certificates(cert_info_seq, cert_info)
+function m.get_certificates(secure_cert, cert)
     local obj = {}
-    local cert_info_seq = cjson.decode(cert_info_seq)
+    local cert_info_seq = cjson.decode(secure_cert)
     obj['SecureBoot'] = cert_info_seq['SecureBoot']
-    local cert_info = cjson.decode(cert_info)
+    local cert_info = cjson.decode(cert)
     obj['Boot'] = cert_info['Boot']
     if not obj.SecureBoot and not obj.Boot then
         obj = cjson.null
@@ -135,11 +135,11 @@ function m.get_certificates(cert_info_seq, cert_info)
     return obj
 end
 
-function m.count_secureboot_certificates(cert_info_seq, db_info)
-    if cert_info_seq == nil then
+function m.count_secureboot_certificates(cert_info, db_info)
+    if cert_info == nil then
         return nil
     end
-    local cert_info_seq = cjson.decode(cert_info_seq)
+    local cert_info_seq = cjson.decode(cert_info)
     if not cert_info_seq['SecureBoot'] or not cert_info_seq['SecureBoot'][db_info] then
         return nil
     end
@@ -181,11 +181,11 @@ Jul = '07', Aug = '08', Sep = '09', Sept = '09', Oct = '10', Nov = '11', Dec = '
     return data_str
 end
 
-function m.get_secureboot_certificate(cert_info_seq, db_info, certificateid)
-    if cert_info_seq == nil then
+function m.get_secureboot_certificate(cert_info, db_info, certificateid)
+    if cert_info == nil then
         return nil
     end
-    local cert_info_seq = cjson.json_object_ordered_decode(cert_info_seq)
+    local cert_info_seq = cjson.json_object_ordered_decode(cert_info)
     if not cert_info_seq['SecureBoot'] or not cert_info_seq['SecureBoot'][db_info] or not tonumber(certificateid) then
         return nil
     end
@@ -207,13 +207,13 @@ function m.is_valid_certificate_id(cert_info_seq, db_info, certificateid)
     return true
 end
 
-function m.get_boot_cert(cert_info)
-    local cert_info = cjson.decode(cert_info)
+function m.get_boot_cert(cert)
+    local cert_info = cjson.decode(cert)
     return cert_info['Boot']
 end
 
-function m.get_secureboot_cert(cert_info)
-    local cert_info = cjson.decode(cert_info)
+function m.get_secureboot_cert(secure_cert)
+    local cert_info = cjson.decode(secure_cert)
     return cert_info['SecureBoot']
 end
 
