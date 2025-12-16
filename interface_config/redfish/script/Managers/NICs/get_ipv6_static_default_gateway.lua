@@ -12,4 +12,4 @@ if ReqBody.IPv6StaticDefaultGateways == nil then
     return nil
 end
 return ReqBody.IPv6StaticDefaultGateways[1].Address == nil and
-    ProcessingFlow[5].Destination.DefaultGateway or ReqBody.IPv6StaticDefaultGateways[1].Address
+    ProcessingFlow[6].Destination.DefaultGateway or ReqBody.IPv6StaticDefaultGateways[1].Address

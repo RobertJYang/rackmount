@@ -12,4 +12,4 @@ if ReqBody.IPv6StaticAddresses == nil then
     return nil
 end
 return ReqBody.IPv6StaticAddresses[1].PrefixLength == nil and
-    ProcessingFlow[5].Destination.PrefixLength or ReqBody.IPv6StaticAddresses[1].PrefixLength
+    ProcessingFlow[6].Destination.PrefixLength or ReqBody.IPv6StaticAddresses[1].PrefixLength
