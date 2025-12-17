@@ -129,4 +129,29 @@ function m.get_status_health_by_type(objs, type)
     return get_drives_health(health)
 end
 
+function m.get_fan_info(names, presences, healths, types, type)
+    local present = 0
+    local health = 0
+    local count = #names
+    for index = 1, count do
+        if types[index] == COMPONENT_TYPE_FAN then
+            if presences[index] ~= 1 or names[index] == 'Fan' then
+                goto continue
+            end
+            present = present + 1
+        end
+        ::continue::
+        if types[index] == type then
+            if healths[index] and healths[index] > health then
+                health = healths[index]
+            end
+        end
+    end
+    local res = cjson.json_object_new_object()
+    res[1] = present
+    res[2] = get_drives_severity(health)
+    res[3] = get_drives_health(health)
+    return res
+end
+
 return m

@@ -44,10 +44,10 @@
                                 "FanTotalPowerWatts": "${Statements/GetFanTotalPowerWatts()}",
                                 "TemperatureSummary": "${Statements/GetThermalSensor()[1]}",
                                 "FanSummary": {
-                                    "Count": "${Statements/GetFanCount()}",
+                                    "Count": "${Statements/GetFanInfo()[1]}",
                                     "Status": {
-                                        "Severity": "${Statements/FanSeverity()}",
-                                        "HealthRollup": "${Statements/FanHealth()}"
+                                        "Severity": "${Statements/GetFanInfo()[2]}",
+                                        "HealthRollup": "${Statements/GetFanInfo()[3]}"
                                     }
                                 },
                                 "CoolingMedium": "${Statements/GetCoolingMedium()}",
@@ -234,42 +234,17 @@
                                 }
                             ]
                         },
-                        "ExpandComponent": {
-                            "Input": "${ProcessingFlow[11]/Destination/ComponentList}",
-                            "Steps": [
-                                {
-                                    "Type": "Prefix-Add",
-                                    "Formula": "/Expand/Thermal"
-                                },
-                                {
-                                    "Type": "Expand"
-                                }
-                            ]
-                        },
-                        "GetFanCount": {
-                            "Input": "${Statements/ExpandComponent()}",
+                        "GetFanInfo": {
+                            "Input": [
+                                "${ProcessingFlow[13]/Destination/Name}",
+                                "${ProcessingFlow[13]/Destination/Presence}",
+                                "${ProcessingFlow[13]/Destination/Health}",
+                                "${ProcessingFlow[13]/Destination/Type}"
+                            ],
                             "Steps": [
                                 {
                                     "Type": "Plugin",
-                                    "Formula": "orchestrator.systemoverview.get_present_fan_num(Input)"
-                                }
-                            ]
-                        },
-                        "FanSeverity": {
-                            "Input": "${Statements/ExpandComponent()}",
-                            "Steps": [
-                                {
-                                    "Type": "Plugin",
-                                    "Formula": "orchestrator.systemoverview.get_severity_by_type(Input, 4)"
-                                }
-                            ]
-                        },
-                        "FanHealth": {
-                            "Input": "${Statements/ExpandComponent()}",
-                            "Steps": [
-                                {
-                                    "Type": "Plugin",
-                                    "Formula": "orchestrator.systemoverview.get_status_health_by_type(Input, 4)"
+                                    "Formula": "orchestrator.systemoverview.get_fan_info(Input[1], Input[2], Input[3], Input[4], 4)"
                                 }
                             ]
                         }
@@ -398,6 +373,18 @@
                             "Destination": {
                                 "EstimatedTotalPowerWatts": "EstimatedTotalPowerWatts"
                             }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[11]/Destination/ComponentList[#INDEX]}",
+                            "Interface": "bmc.kepler.Systems.Component",
+                            "Destination": {
+                                "Name": "Name[#INDEX]",
+                                "Presence": "Presence[#INDEX]",
+                                "Health": "Health[#INDEX]",
+                                "Type": "Type[#INDEX]"
+                            },
+                            "Foreach": "${ProcessingFlow[11]/Destination/ComponentList}"
                         }
                     ]
                 },
@@ -1062,33 +1049,6 @@
                             "Params": [],
                             "Destination": {
                                 "RetData": "Data"
-                            }
-                        }
-                    ]
-                }
-            ]
-        },
-        {
-            "Uri": "/Expand/Thermal/bmc/kepler/Systems/:systemid/Components/:id",
-            "Interfaces": [
-                {
-                    "Type": "GET",
-                    "RspBody": {
-                        "Name": "${ProcessingFlow[1]/Destination/Name}",
-                        "Presence": "${ProcessingFlow[1]/Destination/Presence}",
-                        "Health": "${ProcessingFlow[1]/Destination/Health}",
-                        "Type": "${ProcessingFlow[1]/Destination/Type}"
-                    },
-                    "ProcessingFlow": [
-                        {
-                            "Type": "Property",
-                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/Components/${Uri/id}",
-                            "Interface": "bmc.kepler.Systems.Component",
-                            "Destination": {
-                                "Name": "Name",
-                                "Presence": "Presence",
-                                "Health": "Health",
-                                "Type":"Type"
                             }
                         }
                     ]
