@@ -12,6 +12,7 @@ local m = {}
 local cjson = require 'cjson'
 local log = require 'mc.logging'
 local mdb_service = require 'mc.mdb.mdb_service'
+local FAN_INTERFACE<const> = 'bmc.kepler.Systems.Fan'
 
 -- 获取进风口的自定义曲线数据
 function m.get_temperature(custom_inlet_policy_obj)
@@ -136,6 +137,63 @@ function m.get_single_expected_speed_ratio(exp_pwm, max_pwm)
         return math.floor((exp_pwm * 100 / max_pwm) + 0.5)
     end
     return 0
+end
+
+function m.get_sort_fans_info(input)
+    local table_input = cjson.json_object_to_table(input)
+    local fan_objs = {}
+    for _, path in pairs(table_input) do
+        local temp_obj = mdb.get_object(bus, path, FAN_INTERFACE)
+        local fan_obj = {}
+        local twins_obj = {}
+        if temp_obj.IsTwins then
+            -- 先添加前转子对象
+            fan_obj.Name = 'Fan' .. temp_obj.FanId .. ' Front'
+            fan_obj.Model = temp_obj.Model
+            fan_obj.Speed = temp_obj.FrontSpeed * temp_obj.Coefficient
+            fan_obj.SpeedRatio = m.get_single_speed_ratio(temp_obj.FrontSpeed, temp_obj.FrontMaxSpeed)
+            fan_obj.PartNumber = temp_obj.PartNumber
+            fan_obj.Presence = temp_obj.FrontPresence
+            fan_obj.FanId = temp_obj.FanId
+            fan_obj.ExpectedSpeedRatio =
+                m.get_single_expected_speed_ratio(temp_obj.ExpectedPWM, temp_obj.MaxSupportedPWM)
+            fan_obj.DutyCycle = temp_obj.PWMPercentage
+            table.insert(twins_obj, fan_obj)
+            -- 再添加后转子对象
+            fan_obj = {}
+            fan_obj.Name = 'Fan' .. temp_obj.FanId .. ' Rear'
+            fan_obj.Model = temp_obj.Model
+            fan_obj.Speed = temp_obj.RearSpeed * temp_obj.Coefficient
+            fan_obj.SpeedRatio = m.get_single_speed_ratio(temp_obj.RearSpeed, temp_obj.RearMaxSpeed)
+            fan_obj.PartNumber = temp_obj.PartNumber
+            fan_obj.Presence = temp_obj.RearPresence
+            fan_obj.FanId = temp_obj.FanId
+            fan_obj.ExpectedSpeedRatio =
+                m.get_single_expected_speed_ratio(temp_obj.ExpectedPWM, temp_obj.MaxSupportedPWM)
+            fan_obj.DutyCycle = temp_obj.PWMPercentage
+            table.insert(twins_obj, fan_obj)
+            -- 保证接口响应不变更，需嵌套保存数据
+            table.insert(fan_objs, twins_obj)
+        else
+            fan_obj.Name = 'Fan' .. temp_obj.FanId
+            fan_obj.Model = temp_obj.Model
+            fan_obj.Speed = m.get_speed(temp_obj.FrontSpeed, temp_obj.RearSpeed)
+            fan_obj.SpeedRatio = m.get_speed_ratio(temp_obj)
+            fan_obj.PartNumber = temp_obj.PartNumber
+            fan_obj.Presence = temp_obj.RearPresence
+            fan_obj.FanId = temp_obj.FanId
+            fan_obj.ExpectedSpeedRatio =
+                m.get_single_expected_speed_ratio(temp_obj.ExpectedPWM, temp_obj.MaxSupportedPWM)
+            fan_obj.DutyCycle = temp_obj.PWMPercentage
+            table.insert(twins_obj, fan_obj)
+            -- 保证接口响应不变更，需嵌套保存数据
+            table.insert(fan_objs, twins_obj)
+        end
+    end
+    table.sort(fan_objs, function(a, b)
+        return a[1].FanId < b[1].FanId
+    end)
+    return cjson.json_object_from_table(fan_objs)
 end
 
 return m
