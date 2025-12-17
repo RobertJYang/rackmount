@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.420] 2025-12-17
+修复redfish模拟告警接口未配置配置锁定问题
+
 ## [1.90.419] 2025-12-16
 cleancode清理
 
