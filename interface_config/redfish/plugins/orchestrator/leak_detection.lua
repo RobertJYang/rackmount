@@ -22,7 +22,7 @@ function m.get_health_rollup(leak_detector_paths)
             health_rollup = obj.State
         end
     end
-    
+
     return health_rollup
 end
 

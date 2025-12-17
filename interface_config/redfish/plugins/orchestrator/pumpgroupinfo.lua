@@ -31,7 +31,7 @@ function m.get_pumpgroups(chassisid)
     for _, obj in pairs(pumpgroups) do
         pumpgroup[#pumpgroup + 1] = {
             ['GroupId'] = obj.Id,
-            ['Pumps'] = get_pumps_in_a_group(chassisid, obj, obj.Id),
+            ['Pumps'] = get_pumps_in_a_group(chassisid, obj),
             ['ExpectedSpeedPercent'] = obj.ExpectedSpeedPercent
         }
     end
