@@ -41,7 +41,7 @@ for w in string.gmatch(id, '[^_]+') do
     table.insert(id_table, w)
 end
 
-if string.match(id, 'CPLD') or string.match(id, 'MCU') or string.match(id, 'SR') or 
+if string.match(id, 'CPLD') or string.match(id, 'MCU') or string.match(id, 'SR') or
   string.match(id, 'VRD') or string.match(id, 'Retimer') then
     for _, board in ipairs(Input) do
         -- 天工AI机型无挂耳,chassisBMC对象配置在扩展板上,需要单独判断chassisBMC

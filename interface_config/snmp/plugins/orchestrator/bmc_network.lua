@@ -212,8 +212,7 @@ function m.get_ipv4_info(eth_info)
 end
 
 function m.get_ip_version(ipv4_enable)
-    local ip_version = mdb.get_object(bus, ETHERNET_PATH, ETHERNET_INTERFACE)
-                           .IpVersion
+    local ip_version = mdb.get_object(bus, ETHERNET_PATH, ETHERNET_INTERFACE).IpVersion
     if ip_version == 'IPv4' and ipv4_enable == 1 then
         error(custom_messages.OperationNotAllowed())
     end

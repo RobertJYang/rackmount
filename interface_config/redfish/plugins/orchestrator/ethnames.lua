@@ -23,8 +23,8 @@ function m.get_ethname(path)
         NetworkAdapterId = network_adapter_id,
         PortID = port_id
     }
-    local ok, rsp = pcall(mdb_service.get_path, bus, VLANS_INTERFACE, cjson.encode(filter), true)
-    if not ok then
+    local res, rsp = pcall(mdb_service.get_path, bus, VLANS_INTERFACE, cjson.encode(filter), true)
+    if not res then
         return nil
     end
 

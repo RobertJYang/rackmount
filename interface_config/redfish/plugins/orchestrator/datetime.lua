@@ -78,7 +78,7 @@ function m.convert_datetime(date)
     if not(hour and min and sec and month and day and year)then
         return nil
     end
-    time = os.date("!%Y-%m-%dT%H:%M:%SZ", os.time({
+    local time = os.date("!%Y-%m-%dT%H:%M:%SZ", os.time({
         year = tonumber(year),
         month = tonumber(month),
         day = tonumber(day),

@@ -9,7 +9,6 @@
 -- See the Mulan PSL v2 for more details.
 local m = {}
 local cjson = require 'cjson'
-local log = require 'mc.logging'
 local mc_ctx = require 'mc.context'
 
 function m.get_expand_parameters(is_clear_conf)

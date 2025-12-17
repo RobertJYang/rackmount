@@ -335,7 +335,7 @@ local function get_threshold_sensor_rsp(sensor_obj, sensor_obj_display, sensor_o
     res.EntityHealth = sensor_obj_entity and HEALTH_STATUS_NUM[sensor_obj_entity.Health] or null
     res.State = state
     res.SensorId = string.format(string.gsub(sensor_obj.SensorName, " ", "") ..
-    '.' .. sensor_obj.SensorNumber) 
+    '.' .. sensor_obj.SensorNumber)
 
     local threshold = get_sensor_threshold_msg(sensor_obj.Capabilities, sensor_obj.ReadingMask, sensor_obj_display)
     if threshold.LowerNoncritical == null and threshold.LowerCritical == null and
@@ -377,7 +377,7 @@ local function get_discrete_sensor_rsp(sensor_obj, sensor_obj_display, sensor_ob
     res.EntityHealth = sensor_obj_entity and HEALTH_STATUS_NUM[sensor_obj_entity.Health] or null
     res.State = sensor_obj_display.Status
     res.SensorId = string.format(string.gsub(sensor_obj.SensorName, " ", "") ..
-    '.' .. sensor_obj.SensorNumber) 
+    '.' .. sensor_obj.SensorNumber)
 
     res.LowerNoncritical = lua_nil
     res.LowerCritical = lua_nil
@@ -422,10 +422,8 @@ function m.get_sensor_enabled(threshold_path, discrete_path)
             return false
         end
     end
-    
     if discrete_path ~= "" then
-        local obj = mdb.get_object(bus, discrete_path, "bmc.kepler.Systems.DiscreteSensor")
-        local obj_display = mdb.get_object(bus, discrete_path, "bmc.kepler.Systems.DiscreteSensorDisplay")    
+        local obj_display = mdb.get_object(bus, discrete_path, "bmc.kepler.Systems.DiscreteSensorDisplay")
         if obj_display.Status == "Enabled" then
             return true
         else
