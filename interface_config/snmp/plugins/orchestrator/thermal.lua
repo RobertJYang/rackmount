@@ -7,8 +7,6 @@
 -- EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
 -- MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 -- See the Mulan PSL v2 for more details.
-local mdb_service = require 'mc.mdb.mdb_service'
-local utils_core = require 'utils.core'
 local log = require 'mc.logging'
 local device_path = '/bmc/kepler/Chassis/1'
 local device_interface = 'bmc.kepler.Chassis'

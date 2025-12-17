@@ -31,7 +31,7 @@ function m.get_fangroups(chassisid)
     for _, obj in pairs(fangroups) do
         fangroup[#fangroup + 1] = {
             ['GroupId'] = obj.Id,
-            ['Fans'] = get_fans_in_a_group(chassisid, obj, obj.Id),
+            ['Fans'] = get_fans_in_a_group(chassisid, obj),
             ['ExpectedSpeedPercent'] = obj.ExpectedSpeedPercent
         }
     end

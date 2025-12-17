@@ -25,7 +25,7 @@ function m.is_valid_power_supplies_id(slot_number)
 end
 
 local function get_sensor(id, identifier, sensor_list)
-    local _, oid
+    local oid
     for _, obj in pairs(sensor_list) do
         if obj.SensorIdentifier == identifier then
             oid = '/redfish/v1/Chassis/' .. id .. '/Sensors/' ..
@@ -148,7 +148,6 @@ function m.get_status(id, slot_number, sensor_list)
         "PS" .. slot_number .. " POut",
         "PS" .. slot_number .. " Inlet Temp"
     }
-    local _, obj
     local state = 0
     local health = 0
     for _, obj in pairs(sensor_list) do

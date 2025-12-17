@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.422] 2025-12-17
+cleancode清理
+
 ## [1.90.421] 2025-12-17
 fix:Password通过插件抛错未关联属性
 

@@ -464,8 +464,8 @@ end
 
 function m.get_status(expect_mode)
     local health_code = m.get_chassis_ps_component_health()
-    State = health_code ~= 0 and "Disabled" or "Enabled"
-    Health = health[health_code]
+    local State = health_code ~= 0 and "Disabled" or "Enabled"
+    local Health = health[health_code]
     return {State, Health}
 end
 

@@ -29,7 +29,7 @@ function m.get_location_list(ServiceLabel, Reference)
     if Reference and Reference ~= "" and location_reference_value[Reference] then
         part_location_list["Reference"] = Reference
     end
-    
+
     if not next(part_location_list) then
         return lua_nil
     end
