@@ -552,4 +552,21 @@ function m.is_port_null(type, members)
     return true
 end
 
+function m.get_dedicated_vlan(group_paths, dedicated_vlan, vlan_id)
+    local multi_ethernet_interface_supported = m.is_multi_ethernet_interface_supported(group_paths)
+    if multi_ethernet_interface_supported then
+        return nil
+    end
+    local dedicated_vlan_info = {}
+    dedicated_vlan_info.VLANId = 0
+    if dedicated_vlan.VLANEnabled then
+        dedicated_vlan_info.VLANId = dedicated_vlan.VLANId
+    end
+    dedicated_vlan_info.Enabled = dedicated_vlan.VLANEnabled
+    dedicated_vlan_info.MinVLANId = vlan_id.MinVLANId
+    dedicated_vlan_info.MaxVLANId = vlan_id.MaxVLANId
+
+    return dedicated_vlan_info
+end
+
 return m

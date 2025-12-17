@@ -358,20 +358,20 @@ end
 
 function m.patch_nic_id(manager_id, nic_id)
     -- nic_id DedicatedPort1 PCIePort1 PCIEPort2
-    local type, portNumber = string.match(nic_id, "^(%a+)Port(%d+)$")
+    local nic_id_lower = string.lower(nic_id)
+    local type, portNumber = string.match(nic_id_lower, "^(%a+)port(%d+)$")
     if not type or not portNumber or type == "" or portNumber == "" then
         log.error("get type/portNumber failed form nic_id")
         return create_base_setting()
     end
 
     local port_objs = mdb.get_sub_objects(bus, ETH_OBJ_PATH, ETH_PORT_INTERFACE)
-    local lower_port_type, lower_search_type
+    local lower_port_type
     local current_group_id
     local ncsi_setting = create_base_setting()
     for _, port_o in pairs(port_objs) do
         lower_port_type = string.lower(port_o.Type)
-        lower_search_type = string.lower(type)
-        if string.find(lower_port_type, lower_search_type, 1, true) and port_o.DevicePortId == tonumber(portNumber) then
+        if string.find(lower_port_type, type, 1, true) and port_o.DevicePortId == tonumber(portNumber) then
             current_group_id = port_o.CurrentGroupId
             if current_group_id == 0 then
                 ncsi_setting = get_netinterface_data()
@@ -384,6 +384,24 @@ function m.patch_nic_id(manager_id, nic_id)
     end
 
     return create_base_setting()
+end
+
+function m.check_single_network_port()
+    local is_single_network_port = true
+    local ok, rsp = pcall(mdb_service.get_sub_paths, bus, ETH_OBJ_PATH .. "/EthGroup", 1, {ETH_GROUP_INTERFACE})
+    if not ok then
+        log:debug('Incorrect parent path or interface, path = %s, interface = %s', ETH_OBJ_PATH, ETH_GROUP_INTERFACE)
+        return false
+    end
+    for _, sub_path in pairs(rsp.SubPaths) do
+        local ethgroup_object = mdb.get_object(bus, sub_path, ETH_GROUP_INTERFACE)
+        if ethgroup_object and ethgroup_object.OutType == 2 then
+            is_single_network_port = false
+            error(custom_messages.PropertyModificationNotSupported('DedicatedVLAN'))
+        end
+    end
+
+    return is_single_network_port
 end
 
 return m
