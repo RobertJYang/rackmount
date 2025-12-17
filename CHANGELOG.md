@@ -1,5 +1,7 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.425] 2025-12-17
+Privilege Map优化
 
 ## [1.90.424] 2025-12-17
 支持PowerSubsystem接口(升级)
