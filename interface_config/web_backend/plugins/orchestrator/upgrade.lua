@@ -43,36 +43,44 @@ function m.get_active_task_uri(task_obj_list)
     return nil
 end
 
+local function compare_power_components(a, b)
+    local num_a = tonumber(string.match(a.Name, "%d+"))
+    local num_b = tonumber(string.match(b.Name, "%d+"))
+    if num_a and num_b then
+        return num_a < num_b
+    elseif num_a then
+        return true
+    elseif num_b then
+        return false
+    else
+        return a.Name < b.Name
+    end
+end
+
+local function compare_cpu_board_components(a, b)
+    local tmp1, type1 = string.match(a.Name, 'CpuBoard(%d+)(%s%w+)')
+    local tmp2, type2 = string.match(b.Name, 'CpuBoard(%d+)(%s%w+)')
+    if not tmp1 and not tmp2 then
+        return a.Name < b.Name
+    elseif not tmp1 then
+        return true
+    elseif not tmp2 then
+        return false
+    elseif tonumber(tmp1) == tonumber(tmp2) then
+        return type1 < type2
+    else
+        return tonumber(tmp1) < tonumber(tmp2)
+    end
+end
+
 local function append_upgrade_resource(fw_list, version_list, index)
     for _, objs in pairs(fw_list) do
         table.sort(objs, function (a, b)
             if a.Type == 'Power' and b.Type == 'Power' then
-                local num_a = tonumber(string.match(a.Name, "%d+"))
-                local num_b = tonumber(string.match(b.Name, "%d+"))
-                if num_a and num_b then
-                    return num_a < num_b
-                elseif num_a then
-                    return true
-                elseif num_b then
-                    return false
-                else
-                    return a.Name < b.Name
-                end
+                return compare_power_components(a, b)
             end
             if a.Type == 'CpuBoard' and b.Type == 'CpuBoard' then
-                local tmp1, type1 = string.match(a.Name, 'CpuBoard(%d+)(%s%w+)')
-                local tmp2, type2 = string.match(b.Name, 'CpuBoard(%d+)(%s%w+)')
-                if not tmp1 and not tmp2 then
-                    return a.Name < b.Name
-                elseif not tmp1 then
-                    return true
-                elseif not tmp2 then
-                    return false
-                elseif tonumber(tmp1) == tonumber(tmp2) then
-                    return type1 < type2
-                else
-                    return tonumber(tmp1) < tonumber(tmp2)
-                end
+                return compare_cpu_board_components(a, b)
             end
             return a.Name < b.Name
         end)

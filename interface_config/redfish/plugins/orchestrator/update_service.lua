@@ -189,10 +189,10 @@ function m.get_oem_firmware_inventory_info(fw_info)
             component_info = cjson.json_object_new_array()
         end
         data.ComponentInfo = component_info
-        local ok, version = pcall(function ()
+        local res, version = pcall(function ()
             return get_bios_version(systemId)
         end)
-        if not ok then
+        if not res then
             data.BaseVersion = ''
             data.PatchVersion = ''
         else

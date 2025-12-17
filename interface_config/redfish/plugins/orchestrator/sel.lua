@@ -7,8 +7,6 @@
 -- EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
 -- MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 -- See the Mulan PSL v2 for more details.
-local mc_utils = require 'mc.utils'
-
 local m = {}
 
 local SEVERITY_MAP = {
@@ -22,7 +20,6 @@ local function get_value_by_key(sel_list, key)
     if not sel_list then
         return
     end
-    
     for _, v in pairs(sel_list) do
         if v.MappingTable[1].Key == key then
             return v.MappingTable[1].Value

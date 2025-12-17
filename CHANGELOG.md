@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.419] 2025-12-16
+cleancode清理
+
 ## [1.90.418] 2025-12-16
 修复Thermal接口访问超时问题
 

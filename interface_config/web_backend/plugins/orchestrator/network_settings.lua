@@ -291,9 +291,9 @@ local function get_ethernet_interface_group(eth_obj, ipv4_obj, ipv6_obj, managem
     return ethernet_interface_group
 end
 
-local function process_network_ports(group_id, port_obj, management_network_ports)
+local function process_network_ports(group_id, obj, management_network_ports)
     -- 处理匹配GroupId且连接正常的端口
-    local port_obj = mdb.get_object(bus, ETH_OBJ_PATH .. '/' .. port_obj.Id, ETH_PORT_INTERFACE)
+    local port_obj = mdb.get_object(bus, ETH_OBJ_PATH .. '/' .. obj.Id, ETH_PORT_INTERFACE)
     
     if port_obj.CurrentGroupId == group_id then
         local management_network_port = {
