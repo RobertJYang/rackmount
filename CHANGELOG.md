@@ -1,5 +1,9 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+
+## [1.90.424] 2025-12-17
+支持PowerSubsystem接口(升级)
+
 ## [1.90.423] 2025-12-17
 fix:ManagerAccount接口改密时二次认证失败后仍完成改密
 
