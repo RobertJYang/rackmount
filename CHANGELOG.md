@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.436] 2025-12-18
+修复存在OCP卡时切换网口模式为自动选择会提示操作失败的问题
+
 ## [1.90.435] 2025-12-18
 优化redfish的Thermal接口访问时间
 
