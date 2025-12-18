@@ -265,13 +265,15 @@ local function get_status(sensor_obj, sensor_obj_display)
     local state = 'Disabled'
     local reading = null
     if sensor_obj_display.Status == 'Enabled' then
-        if sensor_obj.ReadingStatus == 1 then
-            health = 'Warning'
-            state = 'UnavailableOffline'
-        else
+        local reading_status = sensor_obj.ReadingStatus
+        if reading_status == 0 then
             health = HEALTH_STATUS_STR[sensor_obj_display.Health]
             state = 'Enabled'
             reading = sensor_obj_display.ReadingDisplay
+        else
+            health = (reading_status == 1) and 'Warning' or 'OK'
+            state = 'UnavailableOffline'
+            reading = null
         end
     end
     return health, state, reading
