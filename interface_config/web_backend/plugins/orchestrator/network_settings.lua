@@ -537,7 +537,7 @@ function m.is_port_null(type, members)
     for _, dedicated_port_info in ipairs(members) do
         local device_port_id = dedicated_port_info.PortNumber
         for _, obj in pairs(port_obj) do
-            if device_port_id and device_port_id == obj.DevicePortId and tostring(type) == obj.Type then
+            if device_port_id and device_port_id == obj.DevicePortId and type_switch_table.web_to_mdb[type] == obj.Type then
                 match = true
             end
         end
