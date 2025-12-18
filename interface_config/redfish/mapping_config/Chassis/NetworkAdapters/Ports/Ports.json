@@ -135,9 +135,66 @@
                         },
                         "Metrics": {
                             "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/NetworkAdapters/${ProcessingFlow[2]/Destination/ID}/Ports/${Uri/portid}/Metrics"
+                        },
+                        "Links": {
+                            "Oem": {
+                                "{{OemIdentifier}}": {
+                                    "Processors": "${Statements/GetProcessors()}"
+                                }
+                            }
                         }
                     },
                     "Statements": {
+                        "GetProcessorList": {
+                            "Input": "${ProcessingFlow[8]/Destination/ProcessorPorts}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Chassis/NetworkAdapters/get_port_processor.lua"
+                                }
+                            ]
+                        },
+                        "GetProcessors": {
+                            "Input": "${Statements/GetProcessorList()}",
+                            "Steps": [
+                                {
+                                    "Type": "Count"
+                                },
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": null
+                                        },
+                                        {
+                                            "To": "${Statements/GetProcessorUri()}"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetProcessorUri": {
+                            "Input": "${Statements/GetProcessorList()}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/Expand/Ports/"
+                                },
+                                {
+                                    "Type": "Expand",
+                                    "Formula": 1
+                                },
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local ids = {} for i in pairs(Input) do ids[#ids + 1] = Input[i].Processor end return ids"
+                                },
+                                {
+                                    "Type": "L-Pair",
+                                    "Formula": "@odata.id"
+                                }
+                            ]
+                        },
                         "IsValidChassisId": {
                             "Steps": [
                                 {
@@ -333,6 +390,62 @@
                             "Destination": {
                                 "WWNN": "WWNN",
                                 "WWPN": "WWPN"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[4]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.NetworkPort.RelatedItems",
+                            "Destination": {
+                                "ProcessorPorts": "ProcessorPorts"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/Expand/Ports/:processorid/:processorname",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "Processor": "${Statements/GetProcessor()}"
+                    },
+                    "Statements": {
+                        "GetProcessor": {
+                            "Input": "${ProcessingFlow[2]/Destination/SystemId}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return string.format('/redfish/v1/Systems/%s/Processors/NPU%s', Input, Uri.processorid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.Processor",
+                                {
+                                    "Name": "${Uri/processorname}"
+                                },
+                                true
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.Processor",
+                            "Destination": {
+                                "SystemId": "SystemId"
                             }
                         }
                     ]

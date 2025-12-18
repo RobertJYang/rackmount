@@ -8,15 +8,29 @@
 -- MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 -- See the Mulan PSL v2 for more details.
 local m = {}
-local log = require 'mc.logging'
 
 function m.get_lanes_map(input)
-    local LanesMap = {}
-    for k, v in ipairs(input) do
-        log:error_easy('aaaaaaaaaaaaaa' .. k .. 'aaaaaaaa' .. v[1] .. 'aaaaaa' .. v[2])
-        LanesMap[#LanesMap + 1] = string.format('/Lane_%s/to/NetWorkPort_%s/Lane_%s', k, v[1] + 1, v[2])
+    local lanes_map = {}
+    for k, _ in pairs(input) do
+        lanes_map[k] = k
     end
-    return LanesMap
+    return lanes_map
+end
+
+function m.get_lane_mappings_name(optical_id)
+    local adapter_node_id, port_id = string.match(optical_id, '(.+)Port(.+)')
+    return string.format('OpticalModule %s Port%s Lane Mapping Collection', adapter_node_id, port_id)
+end
+
+function m.get_lane_mapping_name(optical_id, lane_id)
+    local adapter_node_id, port_id = string.match(optical_id, '(.+)Port(.+)')
+    return string.format('OpticalModule %s Port%s LaneMapping %s', adapter_node_id, port_id, lane_id)
+end
+
+function m.get_related_port_lane(net_port_lane, lane_id)
+    local id = tonumber(lane_id)
+    return string.format('Lane_%s/to/NetWorkPort_%s/Lane_%s', 
+        id, net_port_lane[id][1] + 1, net_port_lane[id][2])
 end
 
 return m
