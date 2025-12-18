@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.429] 2025-12-18
+cleancode清理
+
 ## [1.90.428] 2025-12-18
 支持新增redfish标准PowerEquipment资源
 

@@ -190,8 +190,8 @@ end
  
 function m.get_supply_list(input)
     local supply_list = cjson.json_object_new_array()
-    local supply_paths = mdb_service.get_sub_paths(bus, POWER_SUPPLY_PATH, INTERFACE_COUNT, {POWER_SUPPLY_INTERFACE})
-                             .SubPaths
+    local supply_paths = mdb_service.get_sub_paths(bus, POWER_SUPPLY_PATH, INTERFACE_COUNT,
+        {POWER_SUPPLY_INTERFACE}).SubPaths
     local psu_map = {}
     local psu_metrics_map = {}
     for _, supply_path in pairs(supply_paths) do
