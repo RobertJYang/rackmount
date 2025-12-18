@@ -36,12 +36,7 @@
                             "MinVLANId": "${ProcessingFlow[9]/Destination/MinVLANId}",
                             "MaxVLANId": "${ProcessingFlow[9]/Destination/MaxVLANId}"
                         },
-                        "DedicatedVLAN": {
-                            "VLANId": "${Statements/GetDedicatedVLANId()}",
-                            "Enabled": "${ProcessingFlow[6]/Destination/VLANEnabled}",
-                            "MinVLANId": "${ProcessingFlow[9]/Destination/MinVLANId}",
-                            "MaxVLANId": "${ProcessingFlow[9]/Destination/MaxVLANId}"
-                        },
+                        "DedicatedVLAN": "${Statements/GetDedicatedVLAN()}",
                         "LLDP": {
                             "Enabled": "${ProcessingFlow[7]/Destination/Enabled}",
                             "TxDelaySeconds": "${ProcessingFlow[7]/Destination/TxDelaySeconds}",
@@ -69,7 +64,7 @@
                             ]
                         },
                         "IsMultiEthernetInterfaceSupported": {
-                             "Steps": [
+                            "Steps": [
                                 { 
                                     "Type": "Plugin", 
                                     "Formula": "orchestrator.network_settings.is_multi_ethernet_interface_supported(ProcessingFlow[10].Destination.group_list)" 
@@ -109,21 +104,12 @@
                                 }
                             ]
                         },
-                        "GetDedicatedVLANId": {
-                            "Input": "${ProcessingFlow[6]/Destination/VLANEnable}",
+                        "GetDedicatedVLAN": {
                             "Steps": [
-                                {
-                                    "Type": "Switch",
-                                    "Formula": [
-                                        {
-                                            "Case": false,
-                                            "To": 0
-                                        },
-                                        {
-                                            "To": "${ProcessingFlow[6]/Destination/VLANId}"
-                                        }
-                                    ]
-                                }
+                                { 
+                                    "Type": "Plugin", 
+                                    "Formula": "orchestrator.network_settings.get_dedicated_vlan(ProcessingFlow[10].Destination.group_list, ProcessingFlow[6].Destination, ProcessingFlow[9].Destination)" 
+                                } 
                             ]
                         }
                     },
@@ -792,6 +778,14 @@
                                     "Formula": "orchestrator.network_settings.is_port_null('Dedicated', ReqBody.NetworkPort.Members.Dedicated)"
                                 }
                             ]
+                        },
+                        "CheckSingleNetworkPort": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.multi_patch.check_single_network_port()"
+                                }
+                            ]
                         }
                     },
                     "ProcessingFlow": [
@@ -1037,8 +1031,8 @@
                         },
                         {
                             "Type": "Method",
-                            "Path": "${Statements/PatchMac()/EthernetInterfaces/Path}",
-                            "Interface": "${Statements/PatchMac()/EthernetInterfaces/Interface}",
+                            "Path": "/bmc/kepler/Managers/1/EthernetInterfaces",
+                            "Interface": "bmc.kepler.Managers.EthernetInterfaces",
                             "Name": "SetVLANConfig",
                             "Params": [
                                 "${Statements/SetDedicatedVLAN()[1]}",
@@ -1046,7 +1040,8 @@
                                 "${Statements/SetDedicatedVLAN()[3]}"
                             ],
                             "CallIf": {
-                                "${ReqBody/DedicatedVLAN}": "#WITH"
+                                "${ReqBody/DedicatedVLAN}": "#WITH",
+                                "${Statements/CheckSingleNetworkPort()}": true
                             }
                         },
                         {

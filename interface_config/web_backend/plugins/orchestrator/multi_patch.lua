@@ -207,4 +207,22 @@ function m.patch_eth_info(mac_id, network_port)
     return create_base_setting()
 end
 
+function m.check_single_network_port()
+    local is_single_network_port = true
+    local ok, rsp = pcall(mdb_service.get_sub_paths, bus, ETH_OBJ_PATH .. "/EthGroup", 1, {ETH_GROUP_INTERFACE})
+    if not ok then
+        log:debug('Incorrect parent path or interface, path = %s, interface = %s', ETH_OBJ_PATH, ETH_GROUP_INTERFACE)
+        return false
+    end
+    for _, sub_path in pairs(rsp.SubPaths) do
+        local ethgroup_object = mdb.get_object(bus, sub_path, ETH_GROUP_INTERFACE)
+        if ethgroup_object and ethgroup_object.OutType == 2 then
+            is_single_network_port = false
+            error(custom_messages.PropertyModificationNotSupported('DedicatedVLAN'))
+        end
+    end
+
+    return is_single_network_port
+end
+
 return m

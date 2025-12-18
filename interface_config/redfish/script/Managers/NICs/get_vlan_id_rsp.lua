@@ -8,8 +8,9 @@
 -- MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 -- See the Mulan PSL v2 for more details.
 
-local p1 = string.find(Uri.nicid, 'Port')
-local type = string.sub(Uri.nicid, 1, p1 - 1)
+local nic_id_lower = string.lower(Uri.nicid)
+local p1 = string.find(nic_id_lower, 'port')
+local type = string.sub(nic_id_lower, 1, p1 - 1)
 if string.lower(type) == 'dedicated' then
     if ProcessingFlow[9].Destination.VLANEnable == false then
         return 0
