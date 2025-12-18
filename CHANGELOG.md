@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.437] 2025-12-18
+cleancode 清理
+
 ## [1.90.436] 2025-12-18
 修复存在OCP卡时切换网口模式为自动选择会提示操作失败的问题
 

@@ -29,7 +29,7 @@ end
 
 function m.get_related_port_lane(net_port_lane, lane_id)
     local id = tonumber(lane_id)
-    return string.format('Lane_%s/to/NetWorkPort_%s/Lane_%s', 
+    return string.format('Lane_%s/to/NetWorkPort_%s/Lane_%s',
         id, net_port_lane[id][1] + 1, net_port_lane[id][2])
 end
 
