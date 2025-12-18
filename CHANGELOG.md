@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.439] 2025-12-18
+修复RAID卡条带大小异常值显示错误的问题
+
 ## [1.90.438] 2025-12-18
 多网口场景-专用网口vlan设置能力裁剪
 
