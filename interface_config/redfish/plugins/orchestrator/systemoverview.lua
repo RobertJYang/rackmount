@@ -9,6 +9,7 @@
 -- See the Mulan PSL v2 for more details.
 local cjson = require 'cjson'
 local log = require 'mc.logging'
+local mdb_service = require 'mc.mdb.mdb_service'
 
 local COMPONENT_TYPE_FAN<const> = 4
 
@@ -129,21 +130,38 @@ function m.get_status_health_by_type(objs, type)
     return get_drives_health(health)
 end
 
-function m.get_fan_info(names, presences, healths, types, type)
+function m.get_fan_components()
+    local fan_component_objs = {}
+    local component_paths = mdb_service.get_sub_paths(bus, '/bmc/kepler/Systems/1/Components', 1,
+        { 'bmc.kepler.Systems.Component' }).SubPaths
+    for _, path in pairs(component_paths) do
+        local component_obj = mdb.get_object(bus, path, 'bmc.kepler.Systems.Component')
+        if component_obj.Type == COMPONENT_TYPE_FAN then
+            table.insert(fan_component_objs, {
+                Name = component_obj.Name,
+                Presence = component_obj.Presence,
+                Health = component_obj.Health,
+                Type = component_obj.Type
+            })
+        end
+    end
+    return fan_component_objs
+end
+
+function m.get_fan_infos(fan_component_objs)
     local present = 0
     local health = 0
-    local count = #names
-    for index = 1, count do
-        if types[index] == COMPONENT_TYPE_FAN then
-            if presences[index] ~= 1 or names[index] == 'Fan' then
+    for _, fan_obj in ipairs(fan_component_objs) do
+        if fan_obj.Type == COMPONENT_TYPE_FAN then
+            if fan_obj.Presence ~= 1 or fan_obj.Name == 'Fan' then
                 goto continue
             end
             present = present + 1
         end
         ::continue::
-        if types[index] == type then
-            if healths[index] and healths[index] > health then
-                health = healths[index]
+        if fan_obj.Type == COMPONENT_TYPE_FAN then
+            if fan_obj.Health and fan_obj.Health > health then
+                health = fan_obj.Health
             end
         end
     end
