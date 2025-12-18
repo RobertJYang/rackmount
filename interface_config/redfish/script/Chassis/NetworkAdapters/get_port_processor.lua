@@ -8,24 +8,24 @@
 -- MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.	
 -- See the Mulan PSL v2 for more details.	
 
-local processor_ports = Input	
-local processor_exit = {}	
-local processor_list = {}	
+local processor_ports = Input
+local processor_exit = {}
+local processor_list = {}
 local id
 local processor_id
-for _, v in pairs(processor_ports) do	
-    if not processor_exit[v[1]] and string.match(v[1], 'NPU') then	
-        id = string.lower(v[1])	
+for _, v in pairs(processor_ports) do
+    if not processor_exit[v[1]] and string.match(v[1], 'NPU') then
+        id = string.lower(v[1])
         local a, b = string.match(id, 'npu(%d+)%-(%d+)')
         if a and b then
-            processor_id = 2*tonumber(a) + tonumber(b) -2   
+            processor_id = 2*tonumber(a) + tonumber(b) -2
         else
             a = string.match(id, 'npu(%d+)')
             processor_id = tonumber(a)
         end
         processor_list[#processor_list+1] = string.format('%s/%s', processor_id, v[1])
-        processor_exit[v[1]] = true	
-    end	
-end	
+        processor_exit[v[1]] = true
+    end
+end
 
 return processor_list

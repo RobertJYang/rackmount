@@ -9,7 +9,6 @@
 -- See the Mulan PSL v2 for more details.
 
 local log = require 'mc.logging'
-local mdb_service = require 'mc.mdb.mdb_service'
 local json = require 'cjson'
 local context = require 'mc.context'
 
