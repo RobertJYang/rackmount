@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.435] 2025-12-18
+优化redfish的Thermal接口访问时间
+
 ## [1.90.434] 2025-12-18
 支持PowerSupplyMetrics接口
 
