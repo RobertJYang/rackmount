@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.434] 2025-12-18
+支持PowerSupplyMetrics接口
+
 ## [1.90.433] 2025-12-18
 修复光模块北向显示错误
 

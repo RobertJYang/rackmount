@@ -263,6 +263,17 @@
         },
         {
             "Uri": "/redfish/v1/Chassis/:chassisid/PowerSubsystem/PowerSupplies/:powersuppliesid/Metrics",
+            "IgnoreEtags": [
+                "EnergykWh/Reading",
+                "FrequencyHz/Reading",
+                "InputCurrentAmps/Reading",
+                "InputCurrentAmps/Reading",
+                "InputCurrentAmps/Reading",
+                "InputPowerWatts/Reading",
+                "InputVoltage/Reading",
+                "OutputPowerWatts/Reading",
+                "TemperatureCelsius/Reading"
+            ],
             "Interfaces": [
                 {
                     "Type": "GET",
@@ -276,22 +287,47 @@
                         "@odata.type": "#PowerSupplyMetrics.v1_1_2.PowerSupplyMetrics",
                         "Id": "Metrics",
                         "Name": "Metrics for Power Supply ${Uri/powersuppliesid}",
+                        "EnergykWh":{
+                            "ApparentkVAh":"${ProcessingFlow[3]/Destination/EnergyApparentkVAh}",
+                            "DataSourceUri": "",
+                            "LifetimeReading":"${ProcessingFlow[3]/Destination/EnergyLifetimekWh}",
+                            "ReactivekVARh":"${ProcessingFlow[3]/Destination/EnergyReactivekVARh}",
+                            "Reading": "${Statements/GetEnergykWhReading()}",
+                            "SensorResetTime":"${ProcessingFlow[3]/Destination/EnergySensorResetTime}"
+                        },
+                        "FanSpeedsPercent":[],
+                        "FrequencyHz":{
+                            "DataSourceUri":"",
+                            "Reading":"${Statements/GetFrequencyHzReading()}"
+                        },
                         "InputCurrentAmps": {
                             "DataSourceUri": "${Statements/GetInputCurrentAmps()[1]}",
-                            "Reading": "${Statements/GetInputCurrentAmps()[2]}"
+                            "Reading": "${Statements/GetInputCurrentAmps()[2]}",
+                            "CrestFactor":"${ProcessingFlow[3]/Destination/InputCurrentAmpsCrestFactor}",
+                            "THDPercent":"${ProcessingFlow[3]/Destination/InputCurrentAmpsTHDPercent}"
                         },
                         "InputPowerWatts": {
                             "DataSourceUri": "${Statements/GetInputPowerWatts()[1]}",
-                            "Reading": "${Statements/GetInputPowerWatts()[2]}"
+                            "Reading": "${Statements/GetInputPowerWatts()[2]}",
+                            "ApparentVA":"${ProcessingFlow[3]/Destination/InputPowerWattsApparentVA}",
+                            "PhaseAngleDegrees":"${ProcessingFlow[3]/Destination/InputPowerWattsPhaseAngleDegrees}",
+                            "PowerFactor":"${ProcessingFlow[3]/Destination/InputPowerWattsPowerFactor}",
+                            "ReactiveVAR":"${ProcessingFlow[3]/Destination/InputPowerWattsReactiveVAR}"
                         },
                         "InputVoltage": {
                             "DataSourceUri": "${Statements/GetInputVoltage()[1]}",
-                            "Reading": "${Statements/GetInputVoltage()[2]}"
+                            "Reading": "${Statements/GetInputVoltage()[2]}",
+                            "CrestFactor":"${ProcessingFlow[3]/Destination/InputVoltageCrestFactor}"
                         },
                         "OutputPowerWatts": {
                             "DataSourceUri": "${Statements/GetOutputPowerWatts()[1]}",
-                            "Reading": "${Statements/GetOutputPowerWatts()[2]}"
+                            "Reading": "${Statements/GetOutputPowerWatts()[2]}",
+                            "ApparentVA":"${ProcessingFlow[3]/Destination/OutputPowerWattsApparentVA}",
+                            "PhaseAngleDegrees":"${ProcessingFlow[3]/Destination/OutputPowerWattsPhaseAngleDegrees}",
+                            "PowerFactor":"${ProcessingFlow[3]/Destination/OutputPowerWattsPowerFactor}",
+                            "ReactiveVAR":"${ProcessingFlow[3]/Destination/OutputPowerWattsReactiveVAR}"
                         },
+                        "RailCurrentAmps":[],
                         "RailPowerWatts": "${Statements/GetRailPowerWatts()}",
                         "RailVoltage": "${Statements/GetRailVoltage()}",
                         "TemperatureCelsius": {
@@ -301,8 +337,13 @@
                         "Status": {
                             "State": "${Statements/GetStatus()[1]}",
                             "Health": "${Statements/GetStatus()[2]}"
-                        }
-                    },
+                        },
+                         "Actions": {
+                            "#PowerSupplyMetrics.ResetMetrics": {
+                                "target": "/redfish/v1/Chassis/${Uri/chassisid}/PowerSubsystem/PowerSupplies/${Uri/powersuppliesid}/Metrics/Actions/PowerSupplyMetrics.ResetMetrics"
+                            }
+                    }
+                },
                     "Statements": {
                         "IsValidChassisId": {
                             "Steps": [
@@ -383,6 +424,33 @@
                                 }
                             ]
                         },
+                        "GetEnergykWhReading": {
+                            "Input": "${ProcessingFlow[3]/Destination/EnergykWh}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula":  "return (Input ~= nil) and Input or lua_nil"
+                                }
+                            ]
+                        },
+                        "GetFrequencyHzReading": {
+                            "Input": "${ProcessingFlow[4]/Destination/InputFrequencyHz}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula":  "return (Input ~= nil) and Input or lua_nil"
+                                }
+                            ]
+                        },
+                        "PowerSuppliesIdNum": {
+                            "Input": "${Uri/powersuppliesid}",
+                            "Steps": [
+                                {
+                                    "Type": "Convert",
+                                    "Formula": "StringToNumber"
+                                }
+                            ]
+                        },
                         "GetStatus": {
                             "Input": "${ProcessingFlow[1]/Destination/SensorList}",
                             "Steps": [
@@ -402,6 +470,100 @@
                             "Params": [],
                             "Destination": {
                                 "SensorList": "SensorList"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/PowerMgmt",
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[2]/Destination/Members[${Statements/PowerSuppliesIdNum()}]}",
+                            "Interface": "bmc.kepler.Chassis.PowerSubsystem.PowerSupply.Metrics",
+                            "Destination": {
+                                    "EnergykWh": "EnergykWh",
+                                    "EnergySensorResetTime": "EnergySensorResetTime",
+                                    "EnergyApparentkVAh":"EnergyApparentkVAh",
+                                    "EnergyLifetimekWh":"EnergyLifetimekWh",
+                                    "EnergyReactivekVARh":"EnergyReactivekVARh",
+                                    "InputCurrentAmpsCrestFactor":"InputCurrentAmpsCrestFactor",
+                                    "InputCurrentAmpsTHDPercent":"InputCurrentAmpsTHDPercent",
+                                    "InputPowerWattsApparentVA":"InputPowerWattsApparentVA",
+                                    "InputPowerWattsPhaseAngleDegrees":"InputPowerWattsPhaseAngleDegrees",
+                                    "InputPowerWattsPowerFactor":"InputPowerWattsPowerFactor",
+                                    "InputPowerWattsReactiveVAR":"InputPowerWattsReactiveVAR",
+                                    "InputVoltageCrestFactor":"InputVoltageCrestFactor",  
+                                    "OutputPowerWattsApparentVA":"OutputPowerWattsApparentVA",
+                                    "OutputPowerWattsPhaseAngleDegrees":"OutputPowerWattsPhaseAngleDegrees",
+                                    "OutputPowerWattsPowerFactor":"OutputPowerWattsPowerFactor",
+                                    "OutputPowerWattsReactiveVAR":"OutputPowerWattsReactiveVAR"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[2]/Destination/Members[${Statements/PowerSuppliesIdNum()}]}",
+                            "Interface": "bmc.kepler.Systems.PowerMgmt.OnePower.Metrics",
+                            "Destination": {
+                                    "InputFrequencyHz":"InputFrequencyHz"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Chassis/:chassisid/PowerSubsystem/PowerSupplies/:powersuppliesid/Metrics/Actions/PowerSupplyMetrics.ResetMetrics",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ResourceExist": {
+                        "${Statements/IsValidChassisId()}": true,
+                        "${Statements/IsValidPowerSuppliesId()}": true
+                    },
+                    "Statements": {
+                        "IsValidChassisId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_chassis_id(Uri.chassisid)"
+                                }
+                            ]
+                        },
+                        "IsValidPowerSuppliesId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.powersupplies.is_valid_power_supplies_id(Uri.powersuppliesid)"
+                                }
+                            ]
+                        },
+                        "PowerSuppliesIdNum": {
+                            "Input": "${Uri/powersuppliesid}",
+                            "Steps": [
+                                {
+                                    "Type": "Convert",
+                                    "Formula": "StringToNumber"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                         {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/PowerMgmt",
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/Members[${Statements/PowerSuppliesIdNum()}]}",
+                            "Interface": "bmc.kepler.Chassis.PowerSubsystem.PowerSupply.Metrics",
+                            "Name": "Reset",
+                            "Destination": {     
                             }
                         }
                     ]
