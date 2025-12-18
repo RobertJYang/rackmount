@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.432] 2025-12-18
+支持新增redfish标准PowerDistributionMetrics资源
+
 ## [1.90.431] 2025-12-18
 修复/redfish/v1/CHassis/chassis_id/NetworkAdapters/networkadapters_id下Links接口和层级不一致的问题
 
