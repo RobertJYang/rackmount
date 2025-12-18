@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.427] 2025-12-18
+支持新增redfish标准PowerDistribution资源
+
 ## [1.90.426] 2025-12-17
 支持webvnc服务的端口和端口状态管理
 
