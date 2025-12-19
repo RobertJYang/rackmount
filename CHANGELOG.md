@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.446] 2025-12-19
+修复"BMC作为PCIe EP故障"的告警缺失SNMP Trap OID配置的问题
+
 ## [1.90.445] 2025-12-19
 修复ReadingStatus显示reading问题
 
