@@ -175,4 +175,32 @@ function m.get_status(components, pump_list, fan_list)
     return status_obj
 end
 
+function m.get_redundancy_groups(input)
+    local res = cjson.json_object_new_array()
+    for _, fan_group_path in ipairs(input[1]) do
+        -- 获取风扇组信息
+        local ok, fan_group = pcall(mdb.get_object, bus, fan_group_path, 'bmc.kepler.Chassis.FanGroup')
+        if not ok then
+            goto continue
+        end
+        local redundancy_group = cjson.json_object_new_object()
+        redundancy_group.RedundancyType = "NotRedundant"
+        redundancy_group.MaxSupportedInGroup = #fan_group.FanSlots
+        redundancy_group.MinNeededInGroup = #fan_group.FanSlots
+        table.sort(fan_group.FanSlots, function(a, b) return tonumber(a) < tonumber(b) end)
+        local group_info = cjson.json_object_new_array()
+        for _, fan_slot in ipairs(fan_group.FanSlots) do
+            local odata_obj = cjson.json_object_new_object()
+            local uri = string.format('/redfish/v1/Chassis/%s/ThermalSubsystem/Fans/%s', input[2], fan_slot)
+            odata_obj['@odata.id'] = uri
+            group_info[#group_info + 1] = odata_obj
+        end
+        redundancy_group.RedundancyGroup = group_info
+        redundancy_group.Status = m.get_fan_status(input[3], fan_group.FanSlots, input[4])
+        res[#res+1] = redundancy_group
+        ::continue::
+    end
+    return res
+end
+
 return m
