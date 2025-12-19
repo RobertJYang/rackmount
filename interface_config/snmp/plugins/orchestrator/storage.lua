@@ -31,8 +31,8 @@ local SML_LD_CAPACITY_UNIT_TB<const> = 2
 local m = {}
 
 --逻辑盘相关处理接口
-local function get_disk_array_path(id)
-    local filter = cjson.encode({Id = id})
+local function get_disk_array_path(disk_array_id, ref_raid_controller_id)
+    local filter = cjson.encode({Id = disk_array_id, RefControllerId = ref_raid_controller_id})
     local ok, rsp = pcall(mdb_service.get_path, bus, DISK_ARRAY_INTERFACE, filter, false)
     if not ok then
         log:error("Get disk array path failed, ret: %s", rsp)
@@ -41,12 +41,12 @@ local function get_disk_array_path(id)
     return rsp.Path
 end
 
-local function get_disk_array_obj(id)
+local function get_disk_array_obj(disk_array_id, ref_raid_controller_id)
     if id == 0xffff then
         return nil
     end
 
-    local path = get_disk_array_path(id)
+    local path = get_disk_array_path(disk_array_id, ref_raid_controller_id)
     if path == nil then
         return nil
     end
@@ -63,12 +63,14 @@ end
 
 --同一个volume下的span，必须配置相同个数的disk
 --返回值{span个数， 每个span有几个Drive}
-function m.get_spans_info(ref_disk_array_list)
+function m.get_spans_info(input)
     local array_list = {}
     local span_list = {}
+    local ref_disk_array_list = input[1]
+    local ref_raid_controller_id = input[2]
 
     for index, disk_array_id in ipairs(ref_disk_array_list) do
-        local obj = get_disk_array_obj(disk_array_id)
+        local obj = get_disk_array_obj(disk_array_id, ref_raid_controller_id)
         if not obj then
             goto continue
         end
