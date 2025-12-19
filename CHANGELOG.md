@@ -1,6 +1,9 @@
 # Changelog
 All notable changes to this project will be documented in this file.
 
+## [1.90.445] 2025-12-19
+webrest接口BMA相关属性名调整
+
 ## [1.90.444] 2025-12-19
 修复redfish DriveMetrics接口属性名称异常问题
 
