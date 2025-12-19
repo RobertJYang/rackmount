@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.448] 2025-12-19
+修复redfish接口的PCIeFunctions的Members里的属性没有@odata.id的问题
+
 ## [1.90.447] 2025-12-19
 修复双 RAID 场景下多处 Disk Array 呈现有误的问题
 

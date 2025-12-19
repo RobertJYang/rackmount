@@ -449,13 +449,13 @@ function m.get_function_member_and_count(chassisid, id, func_paths)
 
     if not func_paths or next(func_paths) == nil then
         functions_infos.Count = 1
-        functions_infos.Members[1] = uri_prefix .. "1"
+        functions_infos.Members[1] = { ["@odata.id"] = uri_prefix .. "1" }
         return functions_infos
     end
 
     for i = 1, #func_paths do
         functions_infos.Count = functions_infos.Count + 1
-        functions_infos.Members[functions_infos.Count] = uri_prefix .. i
+        functions_infos.Members[functions_infos.Count] = { ["@odata.id"] = uri_prefix .. i }
     end
 
     return functions_infos
