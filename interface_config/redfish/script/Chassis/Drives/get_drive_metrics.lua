@@ -21,8 +21,8 @@ function get_nvme_smart()
     -- 使用cjson接口构建NVMeSMART属性对象
     local nvme_smart = cjson.json_object_new_object()
     nvme_smart.PowerOnHours = get_value_or_nil(power_on_hours, 4294967295)
-    nvme_smart.AvailableSpare = get_value_or_nil(available_spare, 255)
-    nvme_smart.UsedPercentage = get_value_or_nil(percentage_used, 255)
+    nvme_smart.AvailableSparePercent = get_value_or_nil(available_spare, 255)
+    nvme_smart.PercentageUsed = get_value_or_nil(percentage_used, 255)
 
     -- 使用cjson接口构建CriticalWarnings对象
     local critical_warnings = cjson.json_object_new_object()
