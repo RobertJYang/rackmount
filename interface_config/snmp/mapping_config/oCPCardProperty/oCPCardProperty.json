@@ -104,7 +104,7 @@
                     "Access": "Readonly"
                 },
                 {
-                    "Name": "pCIeAvailability",
+                    "Name": "oCPCardAvailability",
                     "Type": "integer",
                     "Access": "Readonly"
                 },
@@ -152,17 +152,18 @@
                     },
                     "Statements": {
                         "GetOcpCardInfo": {
+                            "Input": "${ProcessingFlow[1]/Destination/Members}",
                             "Steps": [
                                 {
-                                    "Type": "Plugin",
-                                    "Formula": "orchestrator.network_adapter.get_ocp_card_list(ProcessingFlow[1].Destination.NetCardList, ProcessingFlow[2].Destination.ComponentList)"
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/Expand/OCPCard"
                                 },
                                 {
                                     "Type": "Expand"
                                 },
                                 {
-                                    "Type": "Plugin",
-                                    "Formula": "orchestrator.network_adapter.get_list_index(Input)"
+                                    "Type": "Script",
+                                    "Formula": "get_ocp_card_list.lua"
                                 }
                             ]
                         }
@@ -170,17 +171,83 @@
                     "ProcessingFlow": [
                         {
                             "Type": "List",
-                            "Path": "/bmc/kepler/Systems/1/NetworkAdapters",
+                            "Path": "/bmc/kepler/Systems/1/PCIeDevices/OCPCards",
+                            "Interface": "bmc.kepler.Systems.PCIeDevices.PCIeCard",
                             "Destination": {
-                                "Members": "NetCardList"
+                                "Members": "Members"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/Expand/OCPCard/bmc/kepler/Systems/:systemid/PCIeDevices/OCPCards/:id",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "oCPCardIndex": "${ProcessingFlow[1]/Destination/SlotID}",
+                        "oCPCardPresence": 2,
+                        "oCPCardVID": "${ProcessingFlow[1]/Destination/VendorID}",
+                        "oCPCardDID": "${ProcessingFlow[1]/Destination/DeviceID}",
+                        "oCPCardManufacturer": "${ProcessingFlow[1]/Destination/Manufacturer}",
+                        "oCPCardDescription": "${ProcessingFlow[1]/Destination/Description}",
+                        "oCPCardStatus": "${ProcessingFlow[1]/Destination/Health}",
+                        "oCPCardLocation": "${ProcessingFlow[1]/Destination/Position}",
+                        "oCPCardName": "${ProcessingFlow[1]/Destination/DeviceName}",
+                        "oCPCardAvailability": "${Statements/GetAvailability()}"
+                    },
+                    "Statements": {
+                        "GetAvailability": {
+                            "Input": "${ProcessingFlow[3]/Destination/PowerState}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "ON",
+                                            "To": 4
+                                        },
+                                        {
+                                            "Case": "OFF",
+                                            "To": 1
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/PCIeDevices/OCPCards/${Uri/id}",
+                            "Interface": "bmc.kepler.Systems.PCIeDevices.PCIeCard",
+                            "Destination": {
+                                "SlotID": "SlotID",
+                                "VendorID": "VendorID",
+                                "DeviceID": "DeviceID",
+                                "Manufacturer": "Manufacturer",
+                                "Description": "Description",
+                                "Health": "Health",
+                                "Position": "Position",
+                                "DeviceName": "DeviceName"
                             }
                         },
                         {
                             "Type": "List",
-                            "Path": "/bmc/kepler/Systems/1/Components",
-                            "Interface": "bmc.kepler.Systems.Component",
+                            "Path": "/bmc/kepler/Systems/1/FruCtrl",
+                            "Interface": "bmc.kepler.Systems.FruCtrl",
                             "Destination": {
-                                "Members": "ComponentList"
+                                "Members": "fru_list"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[2]/Destination/fru_list[1]}",
+                            "Interface": "bmc.kepler.Systems.FruCtrl",
+                            "Destination": {
+                                "PowerState": "PowerState"
                             }
                         }
                     ]
