@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.442] 2025-12-19
+修复RAID卡web接口条带大小显示错误的问题
+
 ## [1.90.441] 2025-12-19
 AI辅助生成北向接口DT
 
