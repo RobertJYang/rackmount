@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.441] 2025-12-19
+AI辅助生成北向接口DT
+
 ## [1.90.440] 2025-12-18
 修复处理器path获取不到，网口关联处理器Uri显示异常的问题
 
