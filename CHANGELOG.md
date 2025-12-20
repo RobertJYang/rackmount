@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.450] 2025-12-20
+修复redfish 资源和标准资源不符的情况
+
 ## [1.90.449] 2025-12-20
 修复redfish ThermalSubsystem接口FanRedundancy属性异常超时问题
 

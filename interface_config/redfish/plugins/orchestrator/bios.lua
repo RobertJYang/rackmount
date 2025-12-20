@@ -197,6 +197,12 @@ function m.get_secureboot_certificate(cert_info, db_info, certificateid)
     obj['SerialNumber'] = m.deal_cert_regex(obj['SerialNumber'])
     obj['ValidNotBefore'] = m.deal_data_time(obj['ValidNotBefore'])
     obj['ValidNotAfter'] = m.deal_data_time(obj['ValidNotAfter'])
+
+    obj.Issuer.OrganizationalUnit = obj.Issuer.OrganizationUnit
+    obj.Issuer.OrganizationUnit = nil
+    obj.Subject.OrganizationalUnit = obj.Subject.OrganizationUnit
+    obj.Subject.OrganizationUnit = nil
+
     return obj
 end
 
