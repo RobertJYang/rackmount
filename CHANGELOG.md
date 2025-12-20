@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.449] 2025-12-20
+修复redfish ThermalSubsystem接口FanRedundancy属性异常超时问题
+
 ## [1.90.448] 2025-12-19
 修复redfish接口的PCIeFunctions的Members里的属性没有@odata.id的问题
 
