@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.453] 2025-12-20
+修复redfish 资源NetworkDeviceFunction多余字段
+
 ## [1.90.452] 2025-12-22
 修复NetworkAdapters资源下boardid不符合预期问题
 
