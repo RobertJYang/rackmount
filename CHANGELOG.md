@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.452] 2025-12-22
+修复NetworkAdapters资源下boardid不符合预期问题
+
 ## [1.90.451] 2025-12-22
 修复redfish CurrentSpeedGbps误将默认值当成有效值的问题
 
