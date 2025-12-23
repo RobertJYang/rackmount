@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.455] 2025-12-23
+修复DT获取配置路径
+
 ## [1.90.454] 2025-12-23
 修复DT运行失败问题
 
