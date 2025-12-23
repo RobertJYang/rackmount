@@ -50,7 +50,7 @@ end
 function TestWebBackend:test()
     print('========== web_backend DT start! ==========')
     local tree = m_tree.new()
-    local mapper = m_mapper.new(build_dir .. '/opt/bmc/apps/web_backend/interface_config/web_backend/mapping_config', {})
+    local mapper = m_mapper.new(build_dir .. '/opt/bmc/apps/web_backend/interface_config/mapping_config', {})
     self:load(project_dir .. '/test/unit/cases/web_backend', tree, mapper)
     print('========== web_backend DT end! ==========')
 end

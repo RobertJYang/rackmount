@@ -50,7 +50,7 @@ end
 function TestRedfish:test()
     print('========== redfish DT start! ==========')
     local tree = m_tree.new()
-    local mapper = m_mapper.new(build_dir .. '/opt/bmc/apps/redfish/interface_config/redfish/mapping_config', {})
+    local mapper = m_mapper.new(build_dir .. '/opt/bmc/apps/redfish/interface_config/mapping_config', {})
     self:load(project_dir .. '/test/unit/cases/redfish', tree, mapper)
     print('========== redfish DT end! ==========')
 end
