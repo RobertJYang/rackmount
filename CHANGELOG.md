@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.454] 2025-12-23
+修复DT运行失败问题
+
 ## [1.90.453] 2025-12-20
 修复redfish 资源NetworkDeviceFunction多余字段
 

@@ -14,6 +14,7 @@ local utils_core = require 'utils.core'
 local m_tree = require 'tree'
 
 local project_dir = os.getenv('PROJECT_DIR')
+local build_dir = os.getenv('ROOT_DIR')
 
 TestRedfish = {}
 
@@ -49,7 +50,7 @@ end
 function TestRedfish:test()
     print('========== redfish DT start! ==========')
     local tree = m_tree.new()
-    local mapper = m_mapper.new(project_dir .. '/interface_config/redfish/mapping_config', {})
+    local mapper = m_mapper.new(build_dir .. '/opt/bmc/apps/redfish/interface_config/redfish/mapping_config', {})
     self:load(project_dir .. '/test/unit/cases/redfish', tree, mapper)
     print('========== redfish DT end! ==========')
 end
