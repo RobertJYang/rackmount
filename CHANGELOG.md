@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.459] 2026-1-5
+添加EventService的DT测试用例
+
 ## [1.90.458] 2026-1-4
 修复web电源转换器显示信息丢失问题
 
@@ -7,7 +10,7 @@ All notable changes to this project will be documented in this file.
 修复光模块资产信息odata.id显示错误的问题
 
 ## [1.90.456] 2025-12-26
-修复web端修改网口前端不显示网口的问题 
+修复web端修改网口前端不显示网口的问题
 
 ## [1.90.455] 2025-12-23
 修复DT获取配置路径
