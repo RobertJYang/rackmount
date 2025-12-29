@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.457] 2025-12-29
+修复光模块资产信息odata.id显示错误的问题
+
 ## [1.90.456] 2025-12-26
 修复web端修改网口前端不显示网口的问题 
 

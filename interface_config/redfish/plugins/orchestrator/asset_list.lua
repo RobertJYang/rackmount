@@ -17,11 +17,6 @@ local NETWORKADAPTER_INTERFACE <const> = "bmc.kepler.Systems.NetworkAdapter"
 
 local m = {}
 
-local FILTER_KEYS = {
-    'SerialNumber',
-    'Manufacturer',
-    'PartNumber'
-}
 local URL_MAP = {
     ['CPU']               = '/redfish/v1/Systems/%s/Processors/%s',
     ['NPU']               = '/redfish/v1/Systems/%s/Processors/%s',
@@ -42,25 +37,10 @@ local function get_system_id(path)
     return system_id
 end
 
-local function get_filter(data)
-    local filter = {}
-    for _, key in ipairs(FILTER_KEYS) do
-        if data[key] and data[key] ~= 'N/A' then
-            filter[key] = data[key]
-        end
-    end
-    return filter
-end
-
 local function get_optical_module_odata_id(obj, url_pattern)
-    local filter = get_filter(obj)
-    local ok, rsp = pcall(mdb_service.get_path, bus, OPTICALMODULE_INTERFACE, cjson.encode(filter), false)
-    if not ok then
-        log:info("Get OpticalModule path failed, err: %s.", rsp)
-        return cjson.null
-    end
-    local port_id = string.match(rsp.Path, "NetworkPort_(%d+)_")
-    local network_adapter_path = string.match(rsp.Path, "(.+)/Ports")
+    local port_id = string.match(obj.path, "NetworkPort_(%d+)_")
+    local network_adapter_path = string.match(obj.path, "^(.-)/Ports/")
+    log:info('port_id:%s network_adapter_path: %s', port_id, network_adapter_path)
     ok, rsp = pcall(mdb.get_object, bus, network_adapter_path, NETWORKADAPTER_INTERFACE)
     if not ok then
         log:info("Get NetworkAdapter object failed, err: %s.", rsp)
