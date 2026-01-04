@@ -280,18 +280,15 @@ function m.get_power_converter_list(input)
         psu_map[supply_path.Name] = supply_path
     end
 
-    local psu_cnt = 0
     local power_converter_slots = {}
 
     if not input[2] then
         return supply_list
     end
-    
+
     for i = 1, #input[2] do  -- 由关键字Expand得到的数组
         for j = 1, #input[2][i] do  -- 资源树返回的值本身是一个二维数组
-            if input[2][i][j][1] and input[2][i][j][1] == 'Psu' then
-                psu_cnt, _ = get_component_info(input[2][i][j])
-            elseif input[2][i][j][1] and input[2][i][j][1] == 'PowerConverter' then
+            if input[2][i][j][1] and input[2][i][j][1] == 'PowerConverter' then
                 _, power_converter_slots = get_component_info(input[2][i][j])
             end
         end
@@ -299,8 +296,10 @@ function m.get_power_converter_list(input)
 
     -- 电源接口统一，Input输入值不能直接使用，手动构造json对象
     -- 类型为普通电源时不显示默认信息
-    for n = 1, psu_cnt do
-        local power_converter_name = string.format('PowerConverter%d', n)
+    local power_converter_name
+    table.sort(power_converter_slots)
+    for index, slot in ipairs(power_converter_slots) do
+        power_converter_name = string.format('PowerConverter%d', slot)
         if psu_map[power_converter_name] then
             local supply = cjson.json_object_new_object()
             supply.Manufacturer = psu_map[power_converter_name].Manufacturer
@@ -314,7 +313,7 @@ function m.get_power_converter_list(input)
             supply.LineInputVoltage = psu_map[power_converter_name].LineInputVoltage
             supply.PowerCapacityWatts = psu_map[power_converter_name].PowerCapacityWatts
             supply_list[#supply_list + 1] = supply
-        elseif is_include(power_converter_slots, n) then
+        elseif is_include(power_converter_slots, slot) then
             supply_list[#supply_list + 1] = get_defult_power_converter(power_converter_name)
         end
     end
