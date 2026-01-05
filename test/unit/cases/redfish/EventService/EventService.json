@@ -1,0 +1,246 @@
+{
+    "mocks": {
+        "EventService": {
+            "path": "/bmc/kepler/EventService",
+            "interface": "bmc.kepler.EventService",
+            "properties": {
+                "ServiceEnabled": true,
+                "DeliveryRetryAttempts": 3,
+                "DeliveryRetryIntervalSeconds": 60,
+                "ServerIdentitySource": "System",
+                "ShieldResources": ""
+            },
+            "methods": {
+                "Rearm": {
+                    "rsp": {}
+                },
+                "SubmitTestEvent": {
+                    "rsp": {}
+                }
+            }
+        },
+        "Systems_1_Events": {
+            "path": "/bmc/kepler/Systems/1/Events",
+            "interface": "bmc.kepler.Systems.Events",
+            "methods": {
+                "MockEvent": {
+                    "rsp": {}
+                },
+                "MaskEvent": {
+                    "rsp": {}
+                },
+                "SetEventSeverity": {
+                    "rsp": {}
+                }
+            }
+        },
+        "EventService_Subscriptions_Redfish_1": {
+            "path": "/bmc/kepler/EventService/Subscriptions/Redfish",
+            "interface": "bmc.kepler.EventService.Subscriptions.Redfish",
+            "properties": {
+                "AlertLanguage": "en-US",
+                "EventType": "Event"
+            }
+        },
+        "EventService_Subscriptions_Snmp_1": {
+            "path": "/bmc/kepler/EventService/Subscriptions/Snmp",
+            "interface": "bmc.kepler.EventService.Subscriptions.Snmp",
+            "properties": {
+                "EventType": "Event"
+            }
+        }
+    },
+    "cases": [
+        {
+            "name": "EventService_GetEventService_Case1",
+            "input": {
+                "uri": "/redfish/v1/EventService",
+                "method": "GET"
+            },
+            "mocks": [
+                "EventService",
+                "Systems_1_Events",
+                "EventService_Subscriptions_Redfish_1",
+                "EventService_Subscriptions_Snmp_1"
+            ],
+            "output": {
+                "expect": {
+                    "@odata.context": "/redfish/v1/$metadata#EventService.EventService",
+                    "@odata.id": "/redfish/v1/EventService",
+                    "@odata.type": "#EventService.v1_0_2.EventService",
+                    "Id": "EventService",
+                    "Name": "Event Service",
+                    "Status": {
+                        "State": "Enabled",
+                        "Oem": {
+                            "openUBMC": {
+                                "Severity": "Informational"
+                            }
+                        },
+                        "Health": "OK"
+                    },
+                    "ServiceEnabled": true,
+                    "DeliveryRetryAttempts": 3,
+                    "DeliveryRetryIntervalSeconds": 60,
+                    "EventTypesForSubscription": [
+                        "StatusChange",
+                        "ResourceUpdated",
+                        "ResourceAdded",
+                        "ResourceRemoved",
+                        "Alert",
+                        "MetricReport"
+                    ],
+                    "Subscriptions": {
+                        "@odata.id": "/redfish/v1/EventService/Subscriptions"
+                    },
+                    "Actions": {
+                        "#EventService.SubmitTestEvent": {
+                            "target": "/redfish/v1/EventService/Actions/EventService.SubmitTestEvent",
+                            "@Redfish.ActionInfo": "/redfish/v1/EventService/SubmitTestEventActionInfo"
+                        },
+                        "Oem": {
+                            "openUBMC": {
+                                "#EventService.Rearm": {
+                                    "target": "/redfish/v1/EventService/Actions/Oem/openUBMC/EventService.Rearm",
+                                    "@Redfish.ActionInfo": "/redfish/v1/EventService/RearmActionInfo"
+                                },
+                                "#EventService.MockPreciseAlarm": {
+                                    "target": "/redfish/v1/EventService/Actions/Oem/openUBMC/EventService.MockPreciseAlarm",
+                                    "@Redfish.ActionInfo": "/redfish/v1/EventService/MockPreciseAlarmActionInfo"
+                                },
+                                "#EventService.ShieldSystemAlert": {
+                                    "target": "/redfish/v1/EventService/Actions/Oem/openUBMC/EventService.ShieldSystemAlert",
+                                    "@Redfish.ActionInfo": "/redfish/v1/EventService/ShieldSystemAlertActionInfo"
+                                },
+                                "#EventService.SetEventSeverityLevel": {
+                                    "target": "/redfish/v1/EventService/Actions/Oem/openUBMC/EventService.SetEventSeverityLevel",
+                                    "@Redfish.ActionInfo": "/redfish/v1/EventService/SetEventSeverityLevelActionInfo"
+                                }
+                            }
+                        }
+                    },
+                    "Oem": {
+                        "openUBMC": {
+                            "ServerIdentitySource": "System",
+                            "ShieldResourcesForSubscriptions": [],
+                            "ShieldSystemAlert": null,
+                            "AlertLanguage": "en-US",
+                            "ReportType": "OemEvent",
+                            "SnmpReportType": "OemEvent",
+                            "HeartbeatSupported": true
+                        }
+                    }
+                }
+            },
+            "cleanup": "Skip"
+        },
+        {
+            "name": "EventService_PatchEventService",
+            "input": {
+                "uri": "/redfish/v1/EventService",
+                "method": "PATCH",
+                "reqBody": {
+                    "ServiceEnabled": true,
+                    "DeliveryRetryAttempts": 5,
+                    "DeliveryRetryIntervalSeconds": 120,
+                    "Oem": {
+                        "openUBMC": {
+                            "ServerIdentitySource": "BoardSN",
+                            "AlertLanguage": "en",
+                            "SnmpReportType": "SEL",
+                            "ShieldResourcesForSubscriptions": [
+                                {
+                                    "Resource": "/redfish/v1/Systems/1",
+                                    "Attributes": ["PowerState", "Health"]
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "mocks": [
+                "EventService",
+                "EventService_Subscriptions_Redfish_1",
+                "EventService_Subscriptions_Snmp_1"
+            ],
+            "output": {
+                "expect": {
+                    "@odata.context": "/redfish/v1/$metadata#EventService.EventService",
+                    "@odata.id": "/redfish/v1/EventService",
+                    "@odata.type": "#EventService.v1_0_2.EventService",
+                    "Id": "EventService",
+                    "Name": "Event Service",
+                    "Status": {
+                        "State": "Enabled",
+                        "Oem": {
+                            "openUBMC": {
+                                "Severity": "Informational"
+                            }
+                        },
+                        "Health": "OK"
+                    },
+                    "ServiceEnabled": true,
+                    "DeliveryRetryAttempts": 5,
+                    "DeliveryRetryIntervalSeconds": 120,
+                    "EventTypesForSubscription": [
+                        "StatusChange",
+                        "ResourceUpdated",
+                        "ResourceAdded",
+                        "ResourceRemoved",
+                        "Alert",
+                        "MetricReport"
+                    ],
+                    "Subscriptions": {
+                        "@odata.id": "/redfish/v1/EventService/Subscriptions"
+                    },
+                    "Actions": {
+                        "#EventService.SubmitTestEvent": {
+                            "target": "/redfish/v1/EventService/Actions/EventService.SubmitTestEvent",
+                            "@Redfish.ActionInfo": "/redfish/v1/EventService/SubmitTestEventActionInfo"
+                        },
+                        "Oem": {
+                            "openUBMC": {
+                                "#EventService.Rearm": {
+                                    "target": "/redfish/v1/EventService/Actions/Oem/openUBMC/EventService.Rearm",
+                                    "@Redfish.ActionInfo": "/redfish/v1/EventService/RearmActionInfo"
+                                },
+                                "#EventService.MockPreciseAlarm": {
+                                    "target": "/redfish/v1/EventService/Actions/Oem/openUBMC/EventService.MockPreciseAlarm",
+                                    "@Redfish.ActionInfo": "/redfish/v1/EventService/MockPreciseAlarmActionInfo"
+                                },
+                                "#EventService.ShieldSystemAlert": {
+                                    "target": "/redfish/v1/EventService/Actions/Oem/openUBMC/EventService.ShieldSystemAlert",
+                                    "@Redfish.ActionInfo": "/redfish/v1/EventService/ShieldSystemAlertActionInfo"
+                                },
+                                "#EventService.SetEventSeverityLevel": {
+                                    "target": "/redfish/v1/EventService/Actions/Oem/openUBMC/EventService.SetEventSeverityLevel",
+                                    "@Redfish.ActionInfo": "/redfish/v1/EventService/SetEventSeverityLevelActionInfo"
+                                }
+                            }
+                        }
+                    },
+                    "Oem": {
+                        "openUBMC": {
+                            "ServerIdentitySource": "BoardSN",
+                            "ShieldResourcesForSubscriptions": [
+                                {
+                                    "Attributes": [
+                                        "PowerState",
+                                        "Health"
+                                    ],
+                                    "Resource": "/redfish/v1/Systems/1"
+                                }
+                            ],
+                            "ShieldSystemAlert": null,
+                            "AlertLanguage": "en",
+                            "ReportType": "OemEvent",
+                            "SnmpReportType": "SEL",
+                            "HeartbeatSupported": true
+                        }
+                    }
+                }
+            },
+            "cleanup": "Skip"
+        }
+    ]
+}
