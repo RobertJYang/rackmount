@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.460] 2026-01-06
+北向接口DT用例开发
+
 ## [1.90.459] 2026-1-5
 添加EventService的DT测试用例
 

@@ -1,0 +1,161 @@
+{
+    "mocks": {
+        "Managers_1": {
+            "path": "/bmc/kepler/Managers/1",
+            "interface": "bmc.kepler.Managers"
+        },
+        "EventService_Smtp": {
+            "path": "/bmc/kepler/EventService/Subscriptions/Smtp",
+            "interface": "bmc.kepler.EventService.Subscriptions.Smtp",
+            "properties": {
+                "Enabled": true,
+                "Address": "smtp.example",
+                "Port": 25,
+                "TLSEnabled": false,
+                "ServerAuthEnabled": true,
+                "SeverityFilter": 3,
+                "EventType": 1
+            }
+        },
+        "EventService_Smtp_Email": {
+            "path": "/bmc/kepler/EventService/Subscriptions/Smtp/Email",
+            "interface": "bmc.kepler.EventService.Subscriptions.Smtp.Email",
+            "properties": {
+                "AnonymousEnabled": false,
+                "EmailSubject": "test",
+                "EmailSubjectContains": []
+            }
+        },
+        "EventService_Smtp_Sender": {
+            "path": "/bmc/kepler/EventService/Subscriptions/Smtp/Sender",
+            "interface": "bmc.kepler.EventService.Subscriptions.Smtp.Sender",
+            "properties": {
+                "Username": "user",
+                "FromAddress": "from@example.com"
+            },
+            "methods": {
+                "SetPassword": { "rsp": {} },
+                "SetUsername": { "rsp": {} }
+            }
+        },
+        "EventService_Smtp_Receiver_1": {
+            "path": "/bmc/kepler/EventService/Subscriptions/Smtp/Receivers/1",
+            "interface": "bmc.kepler.EventService.Subscriptions.Smtp.Receiver",
+            "properties": {
+                "Enabled": true,
+                "ToAddress": "to@example.com",
+                "Description": "primary receiver"
+            },
+            "methods": {
+                "SubmitTestEvent": { "rsp": {} }
+            }
+        },
+        "Managers_1_Security_File": {
+            "path": "/bmc/kepler/Managers/1/Security/File",
+            "interface": "bmc.kepler.Managers.Security.File",
+            "methods": {
+                "IsPermitted": { "rsp": { "Result": true } }
+            }
+        },
+        "CertificateService": {
+            "path": "/bmc/kepler/CertificateService",
+            "interface": "bmc.kepler.CertificateService",
+            "methods": {
+                "ImportCertificate": { "rsp": { "TaskId": "10" } }
+            }
+        }
+    },
+    "cases": [
+        {
+            "name": "SmtpService_Case1",
+            "input": {
+                "uri": "/redfish/v1/Managers/1/SmtpService/SubmitTestEventActionInfo",
+                "method": "GET"
+            },
+            "mocks": [
+                "Managers_1"
+            ],
+            "output": {
+                "expect": {
+                    "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                    "@odata.id": "/redfish/v1/Managers/1/SmtpService/SubmitTestEventActionInfo",
+                    "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                    "Id": "SubmitTestEventActionInfo",
+                    "Name": "Submit Test Event Action Info",
+                    "Parameters": [
+                        { "Name": "MemberId", "Required": true, "DataType": "String" }
+                    ],
+                    "Oem": {}
+                }
+            },
+            "cleanup": "Skip"
+        },
+        {
+            "name": "SmtpService_Case2",
+            "input": {
+                "uri": "/redfish/v1/Managers/1/SmtpService/ImportRootCertificateActionInfo",
+                "method": "GET"
+            },
+            "mocks": [
+                "Managers_1"
+            ],
+            "output": {
+                "expect": {
+                    "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                    "@odata.id": "/redfish/v1/Managers/1/SmtpService/ImportRootCertificateActionInfo",
+                    "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                    "Id": "ImportRootCertificateActionInfo",
+                    "Name": "Import Root Certificate Action Info",
+                    "Parameters": [
+                        { "Name": "Type", "Required": true, "DataType": "String", "AllowableValues": ["text","URI"] },
+                        { "Name": "Content", "Required": true, "DataType": "String" }
+                    ],
+                    "Oem": {}
+                }
+            },
+            "cleanup": "Skip"
+        },
+        {
+            "name": "SmtpService_Case3",
+            "input": {
+                "uri": "/redfish/v1/Managers/1/SmtpService/Actions/SmtpService.ImportRootCertificate",
+                "method": "POST",
+                "reqBody": {
+                    "Type": "text",
+                    "Content": "-----BEGIN CERT-----..."
+                }
+            },
+            "mocks": [
+                "Managers_1",
+                "Managers_1_Security_File",
+                "CertificateService"
+            ],
+            "output": {
+                "expect": {
+                    "MessageId": "openUBMC.1.0.CertImportOKNone",
+                    "Message": "The certificate has been imported successfully."
+                }
+            },
+            "cleanup": "Skip"
+        },
+        {
+            "name": "SmtpService_Case4",
+            "input": {
+                "uri": "/bmc/kepler/EventService/Subscriptions/Smtp/Receivers/1",
+                "method": "GET"
+            },
+            "mocks": [
+                "EventService_Smtp_Receiver_1"
+            ],
+            "output": {
+                "expect": {
+                    "MemberId": "0",
+                    "Enabled": true,
+                    "EmailAddress": "to@example.com",
+                    "Description": "primary receiver"
+                }
+            },
+            "cleanup": "Skip"
+        }
+    ]
+}

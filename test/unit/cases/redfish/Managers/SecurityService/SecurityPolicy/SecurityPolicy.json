@@ -1,0 +1,261 @@
+{
+    "mocks": {
+        "Managers_1": {
+            "path": "/bmc/kepler/Managers/1",
+            "interface": "bmc.kepler.Managers"
+        },
+        "Managers_1_Security_TlsConfig_TlsVersion": {
+            "path": "/bmc/kepler/Managers/1/Security/TlsConfig/TlsVersion",
+            "interface": "bmc.kepler.Managers.Security.TlsConfig.TlsVersion",
+            "properties": {
+                "TLS_1_0_Enabled": true,
+                "TLS_1_1_Enabled": true,
+                "TLS_1_2_Enabled": true,
+                "TLS_1_3_Enabled": true
+            },
+            "methods": {
+                "GetTlsCapabilities": {
+                    "rsp": {
+                        "TlsCapabilities": [
+                            {
+                                "TlsName": "TLS1.0",
+                                "IsSupported": true
+                            },
+                            {
+                                "TlsName": "TLS1.1",
+                                "IsSupported": true
+                            },
+                            {
+                                "TlsName": "TLS1.2",
+                                "IsSupported": true
+                            },
+                            {
+                                "TlsName": "TLS1.3",
+                                "IsSupported": true
+                            }
+                        ]
+                    }
+                }
+            }
+        },
+        "Managers_1_Security_TlsConfig_TlsVersion_Patch": {
+            "path": "/bmc/kepler/Managers/1/Security/TlsConfig/TlsVersion",
+            "interface": "bmc.kepler.Managers.Security.TlsConfig.TlsVersion",
+            "properties": {
+                "TLS_1_0_Enabled": false,
+                "TLS_1_1_Enabled": false,
+                "TLS_1_2_Enabled": true,
+                "TLS_1_3_Enabled": true
+            },
+            "methods": {
+                "GetTlsCapabilities": {
+                    "rsp": {
+                        "TlsCapabilities": [
+                            {
+                                "TlsName": "TLS1.0",
+                                "IsSupported": true
+                            },
+                            {
+                                "TlsName": "TLS1.1",
+                                "IsSupported": true
+                            },
+                            {
+                                "TlsName": "TLS1.2",
+                                "IsSupported": true
+                            },
+                            {
+                                "TlsName": "TLS1.3",
+                                "IsSupported": true
+                            }
+                        ]
+                    }
+                }
+            }
+        },
+        "Managers_1_Security_TlsConfig_CipherSuits": {
+            "path": "/bmc/kepler/Managers/1/Security/TlsConfig/CipherSuits",
+            "interface": "bmc.kepler.Managers.Security.TlsConfig.CipherSuits",
+            "methods": {
+                "SetSslCipherSuit": {
+                    "rsp": {}
+                }
+            }
+        },
+        "CertificateService": {
+            "path": "/bmc/kepler/CertificateService",
+            "interface": "bmc.kepler.CertificateService",
+            "properties": {
+                "SSLCertAlgorithm": 0
+            }
+        },
+        "CertificateService_ECC": {
+            "path": "/bmc/kepler/CertificateService",
+            "interface": "bmc.kepler.CertificateService",
+            "properties": {
+                "SSLCertAlgorithm": 1
+            }
+        }
+    },
+    "cases": [
+        {
+            "name": "SecurityPolicy_Case1",
+            "input": {
+                "uri": "/redfish/v1/Managers/1/SecurityPolicy",
+                "method": "GET"
+            },
+            "mocks": [
+                "Managers_1",
+                "Managers_1_Security_TlsConfig_TlsVersion",
+                "CertificateService"
+            ],
+            "output": {
+                "expect": {
+                    "@odata.context": "/redfish/v1/$metadata#SecurityPolicy.SecurityPolicy",
+                    "@odata.id": "/redfish/v1/Managers/1/SecurityPolicy",
+                    "@odata.type": "#SecurityPolicy.v1_0_2.SecurityPolicy",
+                    "Id": "SecurityPolicy",
+                    "Name": "Security Policy",
+                    "TLS": {
+                        "Server": {
+                            "VerifyCertificate": false,
+                            "TrustedCertificates": {
+                                "@odata.id": "/redfish/v1/Managers/1/Certificates"
+                            },
+                            "Allowed": {
+                                "Versions": ["1.0", "1.1", "1.2", "1.3"],
+                                "Algorithms": {
+                                    "CipherSuites": null,
+                                    "SignatureAlgorithms": ["RSA"]
+                                }
+                            },
+                            "Denied": {
+                                "Versions": ["NONE"],
+                                "Algorithms": {
+                                    "CipherSuites": null,
+                                    "SignatureAlgorithms": ["ECC"]
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "cleanup": "Skip"
+        },
+        {
+            "name": "SecurityPolicy_Case2",
+            "input": {
+                "uri": "/redfish/v1/Managers/1/SecurityPolicy",
+                "method": "PATCH",
+                "reqBody": {
+                    "TLS": {
+                        "Server": {
+                            "Allowed": {
+                                "Versions": ["1.2", "1.3"]
+                            },
+                            "Denied": {
+                                "Versions": ["1.0", "1.1"]
+                            }
+                        }
+                    }
+                }
+            },
+            "mocks": [
+                "Managers_1",
+                "Managers_1_Security_TlsConfig_TlsVersion_Patch",
+                "CertificateService"
+            ],
+            "output": {
+                "expect": {
+                    "@odata.context": "/redfish/v1/$metadata#SecurityPolicy.SecurityPolicy",
+                    "@odata.id": "/redfish/v1/Managers/1/SecurityPolicy",
+                    "@odata.type": "#SecurityPolicy.v1_0_2.SecurityPolicy",
+                    "Id": "SecurityPolicy",
+                    "Name": "Security Policy",
+                    "TLS": {
+                        "Server": {
+                            "VerifyCertificate": false,
+                            "TrustedCertificates": {
+                                "@odata.id": "/redfish/v1/Managers/1/Certificates"
+                            },
+                            "Allowed": {
+                                "Versions": ["1.2", "1.3"],
+                                "Algorithms": {
+                                    "CipherSuites": null,
+                                    "SignatureAlgorithms": ["RSA"]
+                                }
+                            },
+                            "Denied": {
+                                "Versions": ["1.0", "1.1"],
+                                "Algorithms": {
+                                    "CipherSuites": null,
+                                    "SignatureAlgorithms": ["ECC"]
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "cleanup": "Skip"
+        },
+        {
+            "name": "SecurityPolicy_Case3",
+            "input": {
+                "uri": "/redfish/v1/Managers/1/SecurityPolicy",
+                "method": "PATCH",
+                "reqBody": {
+                    "TLS": {
+                        "Server": {
+                            "Allowed": {
+                                "Algorithms": {
+                                    "CipherSuites": ["TLS_AES_256_GCM_SHA384", "TLS_AES_128_GCM_SHA256"]
+                                }
+                            },
+                            "Denied": {
+                                "Algorithms": {
+                                    "CipherSuites": ["ECDHE_RSA_AES256_GCM_SHA384"]
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "mocks": [
+                "Managers_1",
+                "Managers_1_Security_TlsConfig_TlsVersion",
+                "Managers_1_Security_TlsConfig_CipherSuits"
+            ],
+            "output": {
+                "expect": {
+                    "@odata.context": "/redfish/v1/$metadata#SecurityPolicy.SecurityPolicy",
+                    "@odata.id": "/redfish/v1/Managers/1/SecurityPolicy",
+                    "@odata.type": "#SecurityPolicy.v1_0_2.SecurityPolicy",
+                    "Id": "SecurityPolicy",
+                    "Name": "Security Policy",
+                    "TLS": {
+                        "Server": {
+                            "VerifyCertificate": false,
+                            "TrustedCertificates": {
+                                "@odata.id": "/redfish/v1/Managers/1/Certificates"
+                            },
+                            "Allowed": {
+                                "Versions": ["1.0", "1.1", "1.2", "1.3"],
+                                "Algorithms": {
+                                    "CipherSuites": null,
+                                    "SignatureAlgorithms": ["RSA"]
+                                }
+                            },
+                            "Denied": {
+                                "Versions": ["NONE"],
+                                "Algorithms": {
+                                    "CipherSuites": null,
+                                    "SignatureAlgorithms": ["ECC"]
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "cleanup": "Skip"
+        }
+    ]
+}
