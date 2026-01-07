@@ -1,0 +1,147 @@
+{
+    "mocks": {
+        "Systems_NetworkBondings": {
+            "path": "/bmc/kepler/Systems/1/NetworkBondings",
+            "interface": "bmc.kepler.Systems.NetworkBonding",
+            "properties": {
+            }
+        },
+        "Systems_NetworkBonding_1": {
+            "path": "/bmc/kepler/Systems/1/NetworkBondings/1",
+            "interface": "bmc.kepler.Systems.NetworkBonding",
+            "properties": {
+                "Name": "Bond1",
+                "WorkMode": 1,
+                "LinkMonitorPeriodMS": 100
+            }
+        },
+        "Systems_NetworkBonding_1_Ports": {
+            "path": "/bmc/kepler/Systems/1/NetworkBondings/1/Ports",
+            "interface": "bmc.kepler.Systems.ContainedPort",
+            "properties": {
+            }
+        },
+        "Systems_NetworkBonding_1_Port_1": {
+            "path": "/bmc/kepler/Systems/1/NetworkBondings/1/Ports/1",
+            "interface": "bmc.kepler.Systems.ContainedPort",
+            "properties": {
+                "NodeId": "Bond1Port1"
+            }
+        },
+        "MdbService_GetPath_Bonding": {
+            "path": "/bmc/kepler/MdbService",
+            "interface": "bmc.kepler.Mdb",
+            "methods": {
+                "GetPath": {
+                    "mocks": ["Systems_NetworkBonding_1"],
+                    "rsp": {
+                        "Path": "/bmc/kepler/Systems/1/NetworkBondings/1"
+                    }
+                }
+            }
+        },
+        "MdbService_GetPath_Port": {
+            "path": "/bmc/kepler/MdbService",
+            "interface": "bmc.kepler.Mdb",
+            "methods": {
+                "GetPath": {
+                    "mocks": ["Systems_NetworkBonding_1_Port_1"],
+                    "rsp": {
+                        "Path": "/bmc/kepler/Systems/1/NetworkBondings/1/Ports/1"
+                    }
+                }
+            }
+        },
+        "Systems_NetworkAdapters_Task": {
+            "path": "/bmc/kepler/Systems/1/NetworkAdapters",
+            "interface": "bmc.kepler.Systems.NetworkBondings",
+            "methods": {
+                "CreateBond": {
+                    "mocks": [],
+                    "rsp": {
+                        "TaskId": "task123"
+                    }
+                },
+                "DeleteBond": {
+                    "mocks": [],
+                    "rsp": {
+                        "TaskId": "task456"
+                    }
+                },
+                "SetLinkMonitorPeriodMS": {
+                    "mocks": [],
+                    "rsp": {
+                        "TaskId": "task789"
+                    }
+                }
+            }
+        }
+    },
+    "cases": [
+        {
+            "name": "NetworkBondings_Collection_Case1",
+            "input": {
+                "uri": "/redfish/v1/Systems/1/NetworkBondings",
+                "method": "GET"
+            },
+            "mocks": [
+                "Systems_NetworkBondings",
+                "Systems_NetworkBonding_1"
+            ],
+            "output": {
+                "expect": {
+                    "@odata.context": "/redfish/v1/$metadata#Systems/Members/1/NetworkBondings/$entity",
+                    "@odata.id": "/redfish/v1/Systems/1/NetworkBondings",
+                    "@odata.type": "#HwNetworkBondingCollection.HwNetworkBondingCollection",
+                    "Name": "Ethernet Bonding Collection",
+                    "Members@odata.count": 1,
+                    "Members": [
+                        {
+                            "@odata.id": "/redfish/v1/Systems/1/NetworkBondings/1"
+                        }
+                    ]
+                }
+            },
+            "Cleanup": "Skip"
+        },
+        {
+            "name": "NetworkBondings_Post_Case1",
+            "input": {
+                "uri": "/redfish/v1/Systems/1/NetworkBondings",
+                "method": "POST",
+                "reqBody": {
+                    "Name": "NewBond",
+                    "BondingType": 1,
+                    "MIILinkMonitoringFrequencyMS": 200
+                }
+            },
+            "mocks": [
+                "Systems_NetworkAdapters_Task"
+            ],
+            "output": {
+                "expect": {              
+                }
+            },
+            "Cleanup": "Skip"
+        },
+        {
+            "name": "NetworkBondings_Action_Configure_Case1",
+            "input": {
+                "uri": "/redfish/v1/Systems/1/NetworkBondings/1/Actions/NetworkBonding.Configure",
+                "method": "POST",
+                "reqBody": {
+                    "MIILinkMonitoringFrequencyMS": 300
+                }
+            },
+            "mocks": [
+                "MdbService_GetPath_Bonding",
+                "Systems_NetworkAdapters_Task"
+            ],
+            "output": {
+                "expect": {              
+                }
+            },
+            "Cleanup": "Skip"
+        }
+    ]
+}

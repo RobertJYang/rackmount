@@ -1,0 +1,177 @@
+{
+    "mocks": {
+        "SessionService_Sessions": {
+            "path": "/bmc/kepler/SessionService/Sessions",
+            "interface": "bmc.kepler.SessionService.Session",
+            "properties": {
+            }
+        },
+        "SessionService_Sessions_New": {
+            "path": "/bmc/kepler/SessionService/Sessions",
+            "interface": "bmc.kepler.SessionService.Sessions",
+            "methods": {
+                "NewSession": {
+                    "mocks": [],
+                    "rsp": {
+                        "Token": "session_token_123",
+                        "SessionId": "1"
+                    }
+                }
+            }
+        },
+        "SessionService_Session_1": {
+            "path": "/bmc/kepler/SessionService/Sessions/1",
+            "interface": "bmc.kepler.SessionService.Session",
+            "properties": {
+                "UserName": "admin",
+                "CreatedTime": "2023-01-01T12:00:00Z",
+                "AccountId": "1",
+                "ClientOriginIPAddress": "192.168.1.100",
+                "Role": "Administrator",
+                "SessionType": "Redfish"
+            }
+        },
+        "AccountService_Account_1": {
+            "path": "/bmc/kepler/AccountService/Accounts/1",
+            "interface": "bmc.kepler.AccountService.ManagerAccount",
+            "properties": {
+                "PasswordExpiration": 4294967295,
+                "PasswordChangeRequired": false
+            }
+        },
+        "MdbService_IsValidPath": {
+            "path": "/bmc/kepler/MdbService",
+            "interface": "bmc.kepler.Mdb",
+            "methods": {
+                "IsValidPath": {
+                    "mocks": [],
+                    "rsp": {
+                        "Valid": true
+                    }
+                }
+            }
+        },
+        "SessionService_Session_Delete": {
+            "path": "/bmc/kepler/SessionService/Sessions/1",
+            "interface": "bmc.kepler.SessionService.Session",
+            "methods": {
+                "SessionDelete": {
+                    "mocks": [],
+                    "rsp": {}
+                }
+            }
+        }
+    },
+    "cases": [
+        {
+            "name": "Sessions_Collection_Case1",
+            "input": {
+                "uri": "/redfish/v1/SessionService/Sessions",
+                "method": "GET"
+            },
+            "mocks": [
+                "SessionService_Sessions"
+            ],
+            "output": {
+                "expect": {
+                    "@odata.context": "/redfish/v1/$metadata#SessionCollection.SessionCollection",
+                    "@odata.id": "/redfish/v1/SessionService/Sessions",
+                    "@odata.type": "#SessionCollection.SessionCollection",
+                    "Name": "Session Collection",
+                    "Members@odata.count": 0,
+                    "Members": [                       
+                    ],
+                    "Members@odata.nextLink": null
+                }
+            },
+            "Cleanup": "Skip"
+        },
+        {
+            "name": "Sessions_Instance_Case1",
+            "input": {
+                "uri": "/redfish/v1/SessionService/Sessions/1",
+                "method": "GET"
+            },
+            "mocks": [
+                "SessionService_Session_1",
+                "AccountService_Account_1",
+                "MdbService_IsValidPath"
+            ],
+            "output": {
+                "expect": {
+                    "@odata.context": "/redfish/v1/$metadata#Session.Session",
+                    "@odata.id": "/redfish/v1/SessionService/Sessions/1",
+                    "@odata.type": "#Session.v1_7_2.Session",
+                    "Id": "1",
+                    "Name": "User Session",
+                    "ClientOriginIPAddress": "192.168.1.100",
+                    "CreatedTime": "2023-01-01T12:00:00Z",
+                    "Roles": "Administrator",
+                    "SessionType": "Redfish",
+                    "OemSessionType": "Redfish",
+                    "Oem": {
+                        "openUBMC": {
+                            "UserAccount": "admin",
+                            "LoginTime": "2023-01-01T12:00:00Z",
+                            "UserIP": "192.168.1.100",
+                            "UserTag": "Redfish",
+                            "MySession": false,
+                            "UserId": 1,
+                            "UserValidDays": null,
+                            "AccountInsecurePromptEnabled": false,
+                            "UserRole": "Administrator"
+                        }
+                    }
+                }
+            },
+            "Cleanup": "Skip"
+        },
+        {
+            "name": "Sessions_Post_Case1",
+            "input": {
+                "uri": "/redfish/v1/SessionService/Sessions",
+                "method": "POST",
+                "reqBody": {
+                    "UserName": "admin",
+                    "Password": "password"
+                }
+            },
+            "mocks": [
+                "SessionService_Sessions_New",
+                "SessionService_Session_1",
+                "AccountService_Account_1"
+            ],
+            "output": {
+                "expect": {
+                    "@odata.context": "/redfish/v1/$metadata#Session.Session",
+                    "@odata.type": "#Session.v1_7_2.Session",
+                    "@odata.id": "/redfish/v1/SessionService/Sessions/1",
+                    "Name": "User Session",
+                    "Id": "1",
+                    "ClientOriginIPAddress": "192.168.1.100",
+                    "CreatedTime": "2023-01-01T12:00:00Z",
+                    "Roles": "Administrator",
+                    "SessionType": "Redfish",
+                    "OemSessionType": "Redfish",
+                    "Oem": {
+                        "openUBMC": {
+                            "UserAccount": "admin",
+                            "LoginTime": "2023-01-01T12:00:00Z",
+                            "UserId": 1,
+                            "UserValidDays": null,
+                            "AccountInsecurePromptEnabled": false,
+                            "UserIP": "192.168.1.100",
+                            "UserTag": "Redfish",
+                            "MySession": true,
+                            "UserRole": "Administrator"
+                        }
+                    }
+                },
+                "headers": {
+                    "X-Auth-Token": "session_token_123"
+                }
+            },
+            "Cleanup": "Skip"
+        }      
+    ]
+}
