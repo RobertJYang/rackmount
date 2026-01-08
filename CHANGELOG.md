@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.462] 2026-01-08
+修复redfish PowerHistoryData、Measurement接口odata.id显示错误的问题
+
 ## [1.90.461] 2026-01-07
 新增DT测试用例
 
