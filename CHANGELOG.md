@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.19] 2026-01-27
+支持标准资源和oem资源的json schema独立管理
+
 ## [1.100.18] 2026-01-27
 EnergySavingService 资源新增对象EnergySavingStatusPerDomain表示场景化节能器件的生效状态
 

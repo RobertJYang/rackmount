@@ -10,5 +10,5 @@ if (EXISTS "${CMAKE_BINARY_DIR}/conanbuildinfo.cmake")
 endif()
 
 foreach(INTERFACE redfish web_backend cli snmp)
-    install(DIRECTORY interface_config/${INTERFACE}/ DESTINATION opt/bmc/apps/${INTERFACE}/interface_config OPTIONAL)
+    install(DIRECTORY interface_config/${INTERFACE}/ DESTINATION opt/bmc/apps/${INTERFACE}/interface_config OPTIONAL PATTERN "README.md" EXCLUDE)
 endforeach()
