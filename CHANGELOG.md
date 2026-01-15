@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.463] 2026-01-15
+并行升级支持子任务查询
+
 ## [1.90.462] 2026-01-08
 修复redfish PowerHistoryData、Measurement接口odata.id显示错误的问题
 
