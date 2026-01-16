@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.464] 2026-01-16
+支持web显示NPU模组固件版本号
+
 ## [1.90.463] 2026-01-15
 并行升级支持子任务查询
 
