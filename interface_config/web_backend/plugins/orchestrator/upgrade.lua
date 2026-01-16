@@ -22,7 +22,8 @@ local BOARD_MAP <const> = {
     PSR = 'Product',
     L1 = 'ExpBoard',
     PEU = 'PeuBoard',
-    LinkBoard = 'LCN'
+    LinkBoard = 'LCN',
+    ACU = 'NpuBoard'
 }
 
 local m = {}
@@ -143,10 +144,18 @@ function m.get_upgrade_resource(active_version, fw_obj_list)
             goto continue
         end
 
+        if string.match(obj.Id, "NPU") then
+            insert_tmp_resource(t_all, obj.Name, 'NpuBoard', obj.Version)
+            goto continue
+        end
+
         local split = utils.split(obj.Id, '_')
         -- 使用Id来获取对应归属单板，split后单板简称可能在第一个元素或第二个元素
         local board_name = BOARD_MAP[split[1]] or BOARD_MAP[split[2]]
         if board_name then
+            if board_name == 'NpuBoard' and not string.match(obj.Id, "SR_ACU") then
+                goto continue
+            end
             insert_tmp_resource(t_all, obj.Name, board_name, obj.Version)
         end
         ::continue::
