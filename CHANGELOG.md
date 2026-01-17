@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.467] 2026-01-17
+添加subtask子任务说明的README
+
 ## [1.90.466] 2026-01-17
 北向 Gpu温度查询
 
