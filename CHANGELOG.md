@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.5] 2026-01-21
+支持web设置显示raid卡慢盘检测模式
+
 ## [1.100.4] 2026-01-21
 北向接口支持查询硬盘固件版本信息
 
