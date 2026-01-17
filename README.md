@@ -738,7 +738,8 @@ busctl --user call bmc.kepler.event /bmc/kepler/Systems/Events bmc.kepler.System
         0
     ],
     "Destination": {
-        "TaskId": "TaskId"
+        "TaskId": "TaskId",
+        "SubTaskIds": "SubTaskIds"
     },
     "PostTaskProcess": [
         {
@@ -752,6 +753,10 @@ busctl --user call bmc.kepler.event /bmc/kepler/Systems/Events bmc.kepler.System
 ```
 
 `Task`是一种特殊的Method，用于异步执行的方法。对任务机制做通用定义，对资源协作接口格式有一定要求，请学习通用任务机制。
+
+* `TaskId`：任务id。要求任务方法的响应体含有`TaskId`属性，该属性的取值为创建任务后的返回值。
+
+* `SubTaskIds`：子任务id数组。当异步任务中含有多个任务，且需要单独查询每个任务的进度时配置；要求任务方法的响应体含有`TaskId`属性和`SubTaskIds`属性，`SubTaskIds`属性的取值为创建子任务时的返回值的集合。
 
 * `PostTaskProcess`, 任务后置操作,用于配置在task执行完毕后执行指定操作。Type指明操作类型，目前已支持在文件导出任务后执行修改文件属主和权限。
   * `ChangeOwner`: 修改文件属主为当前用户，修改文件权限为600，参数：本地文件绝对路径（不支持远程文件路径）
