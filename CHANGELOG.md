@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.1] 2026-01-17
+新增web接口获取框内通信使能状态字段
+
 ## [1.90.467] 2026-01-17
 添加subtask子任务说明的README
 
