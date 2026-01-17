@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.466] 2026-01-17
+北向 Gpu温度查询
+
 ## [1.90.465] 2026-01-16
 北向接口 实现Gpu温度查询
 
