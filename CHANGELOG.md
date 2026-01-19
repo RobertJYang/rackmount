@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.2] 2026-01-19
+多系统机型适配数据采集许可证
+
 ## [1.100.1] 2026-01-17
 新增web接口获取框内通信使能状态字段
 
