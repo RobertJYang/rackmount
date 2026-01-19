@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.4] 2026-01-21
+北向接口支持查询硬盘固件版本信息
+
 ## [1.100.3] 2026-01-20
 新增web接口支持BBU显示故障详细信息
 
