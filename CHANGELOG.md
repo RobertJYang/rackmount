@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.3] 2026-01-20
+新增web接口支持BBU显示故障详细信息
+
 ## [1.100.2] 2026-01-19
 多系统机型适配数据采集许可证
 
