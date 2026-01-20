@@ -200,6 +200,25 @@ function m.is_valid_volume_id(volumeid)
     return true
 end
 
+function m.decode_faultcode(faultcode)
+    if faultcode == 0 then
+        return cjson.null
+    end
+
+    local res = cjson.json_object_new_array()
+    for i = 1, 7, 1 do
+        if bit.band(faultcode, bit.lshift(1, i - 1)) ~= 0 then
+            res[#res + 1] = i
+        end
+    end
+
+    if #res == 0 then
+        return cjson.null
+    end
+
+    return res
+end
+
 function m.if_unknown_to_null(str)
     local unknown = {
         ['N/A'] = true,
