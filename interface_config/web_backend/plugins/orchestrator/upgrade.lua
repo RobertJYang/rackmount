@@ -23,7 +23,8 @@ local BOARD_MAP <const> = {
     L1 = 'ExpBoard',
     PEU = 'PeuBoard',
     LinkBoard = 'LCN',
-    ACU = 'NpuBoard'
+    ACU = 'NpuBoard',
+    Drive = 'Drive'
 }
 
 local m = {}
@@ -115,6 +116,11 @@ function m.get_upgrade_resource(active_version, fw_obj_list)
         t_all[value] = {}
     end
     for _, obj in pairs(fw_obj_list) do
+        if string.match(obj.Id, "HDDPlaneDisk") then
+            insert_tmp_resource(t_all, string.match(obj.Id, "Disk%d+"), 'Drive', obj.Version)
+            goto continue
+        end
+
         if string.match(obj.Name, "Bios") then
             insert_tmp_resource(t_all, string.upper(obj.Id), 'CpuBoard', obj.Version)
             goto continue

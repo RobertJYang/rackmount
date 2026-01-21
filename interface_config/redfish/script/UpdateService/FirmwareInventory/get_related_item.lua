@@ -18,6 +18,12 @@ if id == "ActiveUboot" or id == "BackupUboot" then
     return item_list
 end
 
+if string.match(id, "HDDPlaneDisk") then
+    item['@odata.id'] = '/redfish/v1/Chassis/1/Drives/' .. id
+    item_list[1] = item
+    return item_list
+end
+
 if string.match(id, "LinkBoard") then
     item['@odata.id'] = '/redfish/v1/Oem/{{OemIdentifier}}/LCNService/LCNDevices/LinkBoard' .. string.match(id, "%d+")
     item_list[1] = item
