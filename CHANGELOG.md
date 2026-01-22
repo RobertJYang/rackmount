@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.6] 2026-01-22
+支持根据机型裁剪web接口
+
 ## [1.100.5] 2026-01-21
 支持web设置显示raid卡慢盘检测模式
 
