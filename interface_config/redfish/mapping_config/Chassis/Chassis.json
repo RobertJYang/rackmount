@@ -111,6 +111,25 @@
                                                                 ]
                                                             }
                                                         ]
+                                                    },
+                                                    "TopologyType": {
+                                                        "Type": "integer",
+                                                        "Validator": [
+                                                            {
+                                                                "Type": "Enum",
+                                                                "Formula": [
+                                                                    0,
+                                                                    1,
+                                                                    2
+                                                                ]
+                                                            }
+                                                        ]
+                                                    },
+                                                    "IsUBFabricMode": {
+                                                        "Type": "boolean"
+                                                    },
+                                                    "IsUBControlNode": {
+                                                        "Type": "boolean"
                                                     }
                                                 }
                                             },
@@ -224,6 +243,64 @@
                                     "Formula": "for _, path in pairs(ProcessingFlow[3].Destination.led_list) do if string.match(path, 'UIDLed') then return path end end"
                                 }
                             ]
+                        },
+                        "SetIsUBFabricMode": {
+                            "Input": "${ReqBody/Oem/{{OemIdentifier}}/SuperPodLabel/IsUBFabricMode}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                          {
+                                            "Case": true,
+                                            "To": 1
+                                        },
+                                        {
+                                            "Case": false,
+                                            "To": 0
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "SetIsUBControlNode": {
+                            "Input": "${ReqBody/Oem/{{OemIdentifier}}/SuperPodLabel/IsUBControlNode}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                          {
+                                            "Case": true,
+                                            "To": 1
+                                        },
+                                        {
+                                            "Case": false,
+                                            "To": 0
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "PackSuperPodLabelProperties": {
+                            "Input": [
+                                "${ReqBody/Oem/{{OemIdentifier}}/SuperPodLabel/TopologyType}",
+                                "${Statements/SetIsUBFabricMode()}",
+                                "${Statements/SetIsUBControlNode()}"
+                            ],
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Chassis/pack_superpod_properties.lua"
+                                }
+                            ]
+                        },
+                        "SuperPodCount": {
+                            "Input": "${Statements/PackSuperPodLabelProperties()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if #Input > 0 then return true end return false"
+                                }
+                            ]
                         }
                     },
                     "ProcessingFlow": [
@@ -332,7 +409,20 @@
                             "CallIf": {
                                 "${ReqBody/LocationIndicatorActive}": "#WITH"
                             }
-                        }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Chassis/${Uri/chassisid}/SuperPodLabel",
+                            "Interface": "bmc.kepler.Chassis.SuperPodLabel",
+                            "Name": "SetSuperPodLabel",
+                            "Params": [
+                                3,
+                                "${Statements/PackSuperPodLabelProperties()}"
+                            ],
+                            "CallIf": {
+                               "${Statements/SuperPodCount()}": true
+                            }
+                        }                        
                     ]
                 },
                 {
@@ -360,7 +450,7 @@
                         "LocationIndicatorActive": "${Statements/GetLocationIndicatorActive()}",
                         "Oem": {
                             "{{OemIdentifier}}": {
-                                "ChassisID": null,
+                                "ChassisID": "${ProcessingFlow[20]/Destination/LogicalSlotNumber}",
                                 "InletTemperatureCelsius": "${Statements/GetInletTemperatureCelsius()}",
                                 "Switches": null,
                                 "Units": null,
@@ -419,7 +509,11 @@
                                 "SuperPodLabel": {
                                     "SuperPodId": "${ProcessingFlow[20]/Destination/SuperPodId}",
                                     "ServerIndex": "${ProcessingFlow[20]/Destination/ServerIndex}",
-                                    "SuperPodSize": "${ProcessingFlow[20]/Destination/SuperPodSize}"
+                                    "SuperPodSize": "${ProcessingFlow[20]/Destination/SuperPodSize}",
+                                    "TopologyType": "${ProcessingFlow[20]/Destination/TopologyType}",
+                                    "UBMDeployMode": "${Statements/GetUBMDeployMode()}",
+                                    "IsUBFabricMode": "${ProcessingFlow[20]/Destination/IsUBFabricMode}",
+                                    "IsUBControlNode": "${ProcessingFlow[20]/Destination/IsUBControlNode}"
                                 },
                                 "TopologyConfig": {
                                     "Id": "${ProcessingFlow[13]/Destination/TopologyConfigId}"
@@ -812,6 +906,28 @@
                                     "Formula": "return Input ~= 0 and Input or nil"
                                 }
                             ]
+                        },
+                        "GetUBMDeployMode": {
+                            "Input": "${ProcessingFlow[20]/Destination/UBMDeployMode}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": "OutofBand"
+                                        },
+                                        {
+                                            "Case": 1,
+                                            "To": "InBandPhysicalOS"
+                                        },
+                                        {
+                                            "Case": 2,
+                                            "To": "InBandVirtualOS"
+                                        }
+                                    ]
+                                }
+                            ]
                         }
                     },
                     "ProcessingFlow": [
@@ -1021,7 +1137,13 @@
                             "Destination": {
                                 "SuperPodId": "SuperPodId",
                                 "ServerIndex": "ServerIndex",
-                                "SuperPodSize": "SuperPodSize"
+                                "SuperPodSize": "SuperPodSize",
+                                "TopologyType": "TopologyType",
+                                "ChassisId": "ChassisId",
+                                "UBMDeployMode": "UBMDeployMode",
+                                "IsUBFabricMode": "IsUBFabricMode",
+                                "IsUBControlNode": "IsUBControlNode",
+                                "LogicalSlotNumber": "LogicalSlotNumber"
                             }
                         },
                         {

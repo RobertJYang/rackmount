@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.8] 2026-01-22
+支持组网机型配置查询
+
 ## [1.100.7] 2026-01-22
 支持Chassis资源下电子保单
 
