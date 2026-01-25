@@ -38,14 +38,36 @@
                         "Type": "object",
                         "Required": true,
                         "Properties": {
-                            "Content": {
+                            "OperateType": {
                                 "Type": "string",
-                                "Required": true
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": ["Create", "Delete"]
+                                    },
+                                    {
+                                        "Type": "Script",
+                                        "Formula": "if ReqBody.OperateType == 'Create' and not ReqBody.Content then error(base_messages.PropertyMissing('Content')) elseif ReqBody.OperateType == 'Delete' and not ReqBody.Id then error(base_messages.PropertyMissing('Id')) end return true"
+                                    }
+                                ]
+                            },
+                            "Content": {
+                                "Type": "string"
+                            },
+                            "Id": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Script",
+                                        "Formula": "if ReqBody.OperateType ~= 'Delete' then return true end if ReqBody.Id > '20' or ReqBody.Id < '1' then error(custom_message.InvalidRecoredId()) else return true end"
+                                    }
+                                ]
                             }
                         }
                     },
                     "RspBody": {
-                        "TotalNumber": "${ProcessingFlow[2]/Destination/Count}",
+                        "TotalNumber": "${ProcessingFlow[3]/Destination/Count}",
                         "List": "${Statements/Records()}"
                     },
                     "Statements": {
@@ -53,7 +75,7 @@
                             "Steps": [
                                 {
                                     "Type": "Plugin",
-                                    "Formula": "orchestrator.maintenance.get_work_records(ProcessingFlow[2].Destination.List)"
+                                    "Formula": "orchestrator.maintenance.get_work_records(ProcessingFlow[3].Destination.List)"
                                 }
                             ]
                         }
@@ -66,7 +88,22 @@
                             "Name": "Add",
                             "Params": [
                                 "${ReqBody/Content}"
-                            ]
+                            ],
+                            "CallIf": {
+                                "${ReqBody/OperateType}": "Create"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/1/DiagnosisService/WorkRecord",
+                            "Interface": "bmc.kepler.Managers.DiagnosticService.WorkRecord",
+                            "Name": "Delete",
+                            "Params": [
+                                "${ReqBody/Id}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/OperateType}": "Delete"
+                            }
                         },
                         {
                             "Type": "Method",
@@ -106,60 +143,6 @@
                                 "${ReqBody/ID}",
                                 "${ReqBody/Content}"
                             ]
-                        }
-                    ]
-                }
-            ]
-        },
-        {
-            "Uri": "/UI/Rest/Maintenance/WorkRecord/:workrecord_id",
-            "Interfaces": [
-                {
-                    "Type": "DELETE",
-                    "ResourceExist": {
-                        "${Statements/IsValid()}": true
-                    },
-                    "RspBody": {
-                        "TotalNumber": "${ProcessingFlow[2]/Destination/Count}",
-                        "List": "${Statements/Records()}"
-                    },
-                    "Statements": {
-                        "Records": {
-                            "Steps": [
-                                {
-                                    "Type": "Plugin",
-                                    "Formula": "orchestrator.maintenance.get_work_records(ProcessingFlow[2].Destination.List)"
-                                }
-                            ]
-                        },
-                        "IsValid": {
-                            "Steps": [
-                                {
-                                    "Type": "Script",
-                                    "Formula": "if Uri.workrecord_id > 20 or Uri.workrecord_id < 1 then error(custom_message.InvalidRecoredId()) else return true end"
-                                }
-                            ]
-                        }
-                    },
-                    "ProcessingFlow": [
-                        {
-                            "Type": "Method",
-                            "Path": "/bmc/kepler/Managers/1/DiagnosisService/WorkRecord",
-                            "Interface": "bmc.kepler.Managers.DiagnosticService.WorkRecord",
-                            "Name": "Delete",
-                            "Params": [
-                                "${Uri/workrecord_id}"
-                            ]
-                        },
-                        {
-                            "Type": "Method",
-                            "Path": "/bmc/kepler/Managers/1/DiagnosisService/WorkRecord",
-                            "Interface": "bmc.kepler.Managers.DiagnosticService.WorkRecord",
-                            "Name": "Get",
-                            "Destination": {
-                                "Count": "Count",
-                                "List": "List"
-                            }
                         }
                     ]
                 }

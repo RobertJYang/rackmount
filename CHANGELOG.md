@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.10] 2026-01-25
+整改删除手动截屏、删除sp系统擦除配置文件、删除工作记录的web接口为Post操作
+
 ## [1.100.9] 2026-01-25
 web和Redfish接口新增升级参数校验版本是否一致
 
