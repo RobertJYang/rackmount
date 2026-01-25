@@ -11,11 +11,17 @@ local m = {}
 local cjson = require 'cjson'
 local mc_ctx = require 'mc.context'
 
-function m.get_expand_parameters(is_clear_conf)
+function m.get_expand_parameters(is_clear_conf, force_update)
     local ret_paras = {}
 
     if is_clear_conf then
         ret_paras.RestoreFactorySettings = 'true'
+    end
+
+    if force_update == nil or force_update == true then
+        ret_paras.ForceUpdate = 'true'
+    else
+        ret_paras.ForceUpdate = 'false'
     end
 
     return ret_paras
@@ -64,9 +70,14 @@ function m.get_pending_list(list)
     return res
 end
 
-function m.get_packages(path)
-    local res = {}
-    local package = {path, {}}
+function m.get_packages(param)
+    local res, package, options = {}, {}, {}
+    if param.ForceUpdate == nil or param.ForceUpdate == true then
+        options['ForceUpdate'] = 'true'
+    else
+        options['ForceUpdate'] = 'false'
+    end    
+    package = {param.FilePath, options}
     res[#res + 1] = package
     return res
 end

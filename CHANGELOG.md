@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.9] 2026-01-25
+web和Redfish接口新增升级参数校验版本是否一致
+
 ## [1.100.8] 2026-01-22
 支持组网机型配置查询
 
