@@ -28,7 +28,7 @@ function m.check_system_id_valid(system_id)
     return true
 end
 
-function m.get_expand_parameters(is_clear_conf, active_mode, upgrade_type)
+function m.get_expand_parameters(is_clear_conf, active_mode, upgrade_type, force_update)
     local ret_paras = {}
 
     if active_mode == 'ResetBMC' and is_clear_conf then
@@ -43,7 +43,11 @@ function m.get_expand_parameters(is_clear_conf, active_mode, upgrade_type)
     end
 
     ret_paras.UpgradeType = upgrade_type
-
+    if force_update == nil or force_update == true then
+        ret_paras.ForceUpdate = 'true'
+    else
+        ret_paras.ForceUpdate = 'false'
+    end
     return ret_paras
 end
 
@@ -232,6 +236,11 @@ function m.get_packages(params)
         options = {}
         options['TransferProtocol'] = param.TransferProtocol
         options['SystemId'] = param.SystemId
+        if param.ForceUpdate == nil or param.ForceUpdate == true then
+            options['ForceUpdate'] = 'true'
+        else
+            options['ForceUpdate'] = 'false'
+        end
         package = {param.ImageURI, options}
         res[#res + 1] = package
     end
