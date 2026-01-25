@@ -247,6 +247,19 @@
                             },
                             "DiagnosisEnabled": {
                                 "Type": "boolean"
+                            },
+                            "OperateType": {
+                                "Type": "string",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "Create",
+                                            "Delete"
+                                        ]
+                                    }
+                                ]
                             }
                         }
                     },
@@ -300,66 +313,20 @@
                                 "${Statements/GetRoleId()}",
                                 "${Statements/GetAssignedPrivileges()}",
                                 "${Statements/GetOemPrivileges()}"
-                            ]
-                        }
-                    ]
-                }
-            ]
-        },
-        {
-            "Uri": "/UI/Rest/AccessMgnt/RightManagement/:id",
-            "Interfaces": [
-                {
-                    "Type": "DELETE",
-                    "ResourceExist": {
-                        "${Statements/CheckRoleExist()}": true
-                    },
-                    "ReqBody": {
-                        "Type": "object",
-                        "Required": true,
-                        "Properties": {
-                            "ReauthKey": {
-                                "Sensitive": true,
-                                "Type": "string",
-                                "Validator": [
-                                    {
-                                        "Type": "Length",
-                                        "Formula": [
-                                            1,
-                                            128
-                                        ]
-                                    }
-                                ]
+                            ],
+                            "CallIf": {
+                                "${ReqBody/OperateType}": "Create"
                             }
-                        }
-                    },
-                    "Reauth": "${ReqBody/ReauthKey}",
-                    "Statements": {
-                        "CheckRoleExist": {
-                            "Steps": [
-                                {
-                                    "Type": "Plugin",
-                                    "Formula": "orchestrator.account.check_role_exist(Uri.id)"
-                                }
-                            ]
                         },
-                        "GetRoleId": {
-                            "Input": "${Uri/id}",
-                            "Steps": [
-                                {
-                                    "Type": "Script",
-                                    "Formula": "local role_id = tonumber(Input) if role_id < 9 or role_id > 21 or role_id == 15 then error(base_messages.ResourceMissingAtURI(Uri)) end return role_id < 15 and role_id or role_id - 1"
-                                }
-                            ]
-                        }
-                    },
-                    "ProcessingFlow": [
                         {
                             "Type": "Method",
                             "Path": "/bmc/kepler/AccountService/Roles/${Statements/GetRoleId()}",
                             "Interface": "bmc.kepler.AccountService.Role",
                             "Name": "Delete",
-                            "Params": []
+                            "Params": [],
+                            "CallIf": {
+                                "${ReqBody/OperateType}": "Delete"
+                            }
                         }
                     ]
                 }

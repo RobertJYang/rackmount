@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.11] 2026-01-25
+安全能效rest接口整改
+
 ## [1.100.10] 2026-01-25
 整改删除手动截屏、删除sp系统擦除配置文件、删除工作记录的web接口为Post操作
 
