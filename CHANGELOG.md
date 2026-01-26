@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.17] 2026-01-27
+支持导入/查询身份证书的北向接口
+
 ## [1.100.16] 2026-01-27
 增加固件暂存生效的路径判断
 修复固件暂存生效的方法拼写错误问题

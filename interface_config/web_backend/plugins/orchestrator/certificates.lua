@@ -117,4 +117,19 @@ function m.get_gm_cert_chain_info(sig_cert_info, enc_cert_info, sig_subject, enc
             GmTlsSupported = gm_tls_supported(tls_caps.TlsCapabilities)}
 end
 
+
+function m.get_inter_chassis_certificate_id(inter_list)
+    local tmp_cert_id
+    if not inter_list then
+        return nil
+    end
+    for _, path in pairs(inter_list) do
+        tmp_cert_id = tonumber(string.match(path, "InterChassisAuth/Certificates/(%d+)"))
+        if tmp_cert_id == 2 then
+            break
+        end
+    end
+    return tmp_cert_id
+end
+
 return m
