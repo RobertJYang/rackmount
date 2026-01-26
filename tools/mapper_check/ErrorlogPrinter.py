@@ -12,7 +12,7 @@
 
 from collections import defaultdict
 
-ErrorlogPath = 'mapper_check/error_log.txt'
+ERROR_LOG_PATH = 'mapper_check/error_log.txt'
 
 
 class ErrorlogPrinter:
@@ -64,7 +64,7 @@ class ErrorlogPrinter:
             error_ruleinfo = '{}, {}'.format(self.error_ruleinfo_table[rule_id], error_info[5])
         else:
             error_ruleinfo = self.error_ruleinfo_table[rule_id]
-        errorlog_file = open(ErrorlogPath, 'a+')
+        errorlog_file = open(ERROR_LOG_PATH, 'a+')
         rtl_path = self.get_relpath_under_rackmount(error_info[0])
         print('=============reference errors found in file:', rtl_path, file=errorlog_file)
         print('[Rule {}]: {}, 错误值:{}, 错误位置: URI:{}, Type:{}, location:{}'.format(

@@ -49,7 +49,6 @@ UriDic = {}
 ScriptDic = {}
 PluginDic = {}
 PluginFuncDic = {}
-IsMemberInDict = {}
 
 ErrorlogPath = 'mapper_check/error_log.txt'
 ep = ErrorlogPrinter()
@@ -87,7 +86,7 @@ def remove_array_subscript(member):
     return member
 
 
-def IsMemberInDict(dic, member):
+def is_member_in_dict(dic, member):
     # 如果member末尾有数组下标,则去除
     if not isinstance(dic, dict):
         return False
@@ -181,7 +180,7 @@ class IntfRefChecker:
         self.check_ref_source_table['Query'] = self.check_ref_query
         self.check_ref_source_table['Context'] = self.check_ref_context
         self.check_ref_source_table['Statements'] = self.check_ref_statements
-        self.check_ref_source_table['#INDEX'] = self.check_ref_INDEX
+        self.check_ref_source_table['#INDEX'] = self.check_ref_index
 
     def default_ref_func(self):
         return self.check_ref_processingflow
@@ -309,7 +308,7 @@ class IntfRefChecker:
             self.is_success = False
             return
         for statement in self.statements:
-            if IsMemberInDict({'statement': statement + '()'}, members[1]) is True:
+            if is_member_in_dict({'statement': statement + '()'}, members[1]) is True:
                 return
         ep.print_errorlog('2-8', 
                           self.path, 
@@ -319,7 +318,7 @@ class IntfRefChecker:
                           location)
         self.is_success = False
 
-    def check_ref_INDEX(self, members, content, location):
+    def check_ref_index(self, members, content, location):
         return
     
     def check_ref_processingflow(self, members, content, location):
@@ -349,7 +348,7 @@ class IntfRefChecker:
             index = int(index_str[0])
             process = self.processing_flow[index - 1]
             # 检查引用的Desctionation成员是否存在
-            if process.get('Destination') is None or (len(members) == 3 and IsMemberInDict(process['Destination'], members[2]) is False):
+            if process.get('Destination') is None or (len(members) == 3 and is_member_in_dict(process['Destination'], members[2]) is False):
                 ep.print_errorlog('2-7', 
                                   self.path, 
                                   content, 
@@ -426,7 +425,7 @@ class IntfRefChecker:
             elif isinstance(target[key], list):
                 lists = target[key]
                 for i in range(len(lists)):
-                    location = parent + '.' + key + '[{}]'.format(i+1)
+                    location = parent + '.' + key + '[{}]'.format(i + 1)
                     if isinstance(lists[i], dict):
                         self.check_rsp_body(lists[i], location)
                     else:
@@ -438,14 +437,14 @@ class IntfRefChecker:
     def check_processing_flow(self):
         for i in range(len(self.processing_flow)):
             process = self.processing_flow[i]
-            location = self.get_obj_path('ProcessingFlow[{}].'.format(i+1))
+            location = self.get_obj_path('ProcessingFlow[{}].'.format(i + 1))
             self.check_ref_source(process['Path'], location + 'Path')
             self.check_ref_source(process.get('Interface'), location + 'Interface')
             self.check_ref_source(process.get('Name'), location + 'Name')
             self.check_ref_source(process.get('Foreach'), location + 'Foreach')
             for p in range(len(process.get('Params', {}))):
                 param = process['Params'][p]
-                self.check_ref_source(param, location + 'Params[{}]'.format(p+1))
+                self.check_ref_source(param, location + 'Params[{}]'.format(p + 1))
             for key in process.get('Source', {}):
                 self.check_ref_source(process['Source'][key], location + 'Source.' + key)
             callif = process.get('CallIf', {})
@@ -480,7 +479,7 @@ class IntfRefChecker:
     def check_plugin_func_existence(self, step, step_location):
         func_path = re.findall(r'(.*)\(.*\)', step)[0]
         if func_path == 'orchestrator.sp.get_file_list':
-            return True
+            return
         if PluginFuncDic.get(func_path) is None:
             self.is_success = False
             ep.print_errorlog('4-3', 
@@ -514,7 +513,7 @@ class IntfRefChecker:
             if statement.get('Input') is not None:
                 self.check_ref_source(statement['Input'], location + 'Input')
             for i in range(len(statement.get('Steps', {}))):
-                step_location = location + 'Steps[{}].Formula'.format(i+1)
+                step_location = location + 'Steps[{}].Formula'.format(i + 1)
                 step = statement['Steps'][i].get('Formula', {})
                 self.check_ref_source(step, step_location)
                 type = statement['Steps'][i].get('Type', {})
@@ -702,7 +701,7 @@ class ReferenceChecker:
 
 class MapperChecker:
     def __init__(self):
-        self.schema_path = os.path.abspath('mapper_check/data_mapping_schema.json')
+        self.schema_path = os.path.abspath('tools/mapper_check/data_mapping_schema.json')
         self.is_success = True
 
     @staticmethod

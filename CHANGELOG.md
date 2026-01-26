@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100] 2026-01-26
+支持redfish_potocol_validator工具
+
 ## [1.100.14] 2026-01-26
 支持固件暂存与暂存固件生效
 

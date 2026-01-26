@@ -59,7 +59,8 @@ class AppConan(ConanBase):
         super(AppConan, self).build()
         
         with chdir(self, self.source_folder):
-            sys.path.append(self.source_folder)
+            tools_path = os.path.join(self.source_folder, "tools")
+            sys.path.append(tools_path)
             from mapper_check import MapperCheck
             MapperCheck.check()
             schema_check = str(self.options.schema_check)
