@@ -11,6 +11,7 @@ local log = require 'mc.logging'
 local cjson = require 'cjson'
 local vos = require 'utils.vos'
 local mdb_service = require 'mc.mdb.mdb_service'
+local context = require 'mc.context'
 
 -- Desription: 升级管理
 local m = {}
@@ -28,7 +29,7 @@ function m.check_system_id_valid(system_id)
     return true
 end
 
-function m.get_expand_parameters(is_clear_conf, active_mode, upgrade_type, force_update)
+function m.get_expand_parameters(is_clear_conf, active_mode, force_update, stage)
     local ret_paras = {}
 
     if active_mode == 'ResetBMC' and is_clear_conf then
@@ -42,12 +43,12 @@ function m.get_expand_parameters(is_clear_conf, active_mode, upgrade_type, force
         ret_paras.ActiveMode = "Immediately"
     end
 
-    ret_paras.UpgradeType = upgrade_type
     if force_update == nil or force_update == true then
         ret_paras.ForceUpdate = 'true'
     else
         ret_paras.ForceUpdate = 'false'
     end
+    ret_paras.Stage = stage and 'true' or 'false'
     return ret_paras
 end
 
@@ -241,6 +242,8 @@ function m.get_packages(params)
         else
             options['ForceUpdate'] = 'false'
         end
+
+        options['Stage'] = tostring(param.Stage)
         package = {param.ImageURI, options}
         res[#res + 1] = package
     end
@@ -312,6 +315,148 @@ function m.get_firmware_integrity_crl(contents)
     end
 
     return res
+end
+
+function m.get_allow_staging(members)
+    local list = {}
+    local temp = {}
+    local obj
+    for _, path in pairs(members) do
+        obj = mdb.get_object(bus, path, 'bmc.kepler.UpdateService.FirmwareInfo')
+        if not obj.StageSupported then
+            goto continue
+        end
+        for _, v in pairs(obj.RelatedItem) do
+            if not temp[v] then
+                temp[v] = true
+                table.insert(list, v)
+            end
+        end
+        ::continue::
+    end
+    return list
+end
+
+local function search_id(id_table, firmware_type, id, board)
+    -- 部分机型无挂耳,chassisBMC对象配置在扩展板上,需要单独判断
+    if board.NodeId == 'chassisBMC' then
+        -- PSR仅有SR需要升级,无其它固件
+        if string.match(id, 'PSR') ~= nil then
+            return board.NodeId .. 'PSR'
+        end
+        return
+    end
+    if board.Id == id_table[#id_table] and type(board.NodeId) == 'string' then
+        if firmware_type == 'SR' then
+            return board.NodeId .. 'HWSR'
+        end
+        if firmware_type == 'VRD' and board.Type == 'BCU' then
+            --BCU的VRD不需要类型
+            return string.match(board.NodeId, '(CpuBoard%d+)') .. 'VRD'
+        end
+        if firmware_type == 'CPLD' and id_table[2] == 'DPU' then
+            return board.NodeId .. id_table[1]
+        end
+        if firmware_type == 'CPLD' and string.match(id_table[2], 'CPLD')  then
+            return board.NodeId .. id_table[2]
+        end
+        if firmware_type == 'Retimer' and string.match(id_table[2], 'Retimer')  then
+            return board.NodeId .. id_table[2]
+        end
+        return board.NodeId .. firmware_type
+    end
+end
+
+local function get_firmwareid_via_uriid(input, id)
+    if string.match(id, '_PSU%d+') then
+        return 'chassis' .. string.match(id, 'PSU%d+')
+    end
+
+    if string.match(id, 'LinkBoard') then
+        if string.match(id, 'Patch') then
+            return 'LCN' .. string.match(id, 'LinkBoard%d+') .. string.match(id, 'Patch')
+        end
+        if string.match(id, 'Software') then
+            return 'LCN' .. string.match(id, 'LinkBoard%d+') .. string.match(id, 'Software')
+        end
+    end
+
+    local id_table = {} -- 资源树id格式末尾为_position
+    for w in string.gmatch(id, '[^_]+') do
+        table.insert(id_table, w)
+    end
+
+    local firmware_types = {
+        'FPGA',
+        'CPLD',
+        'MCU',
+        'SR',
+        'VRD',
+        'Retimer'
+    }
+
+    local firmware_type = ''
+    for _, v in ipairs(firmware_types) do
+        if string.match(id, v) ~= nil then
+            firmware_type = v
+            break
+        end
+    end
+
+    if firmware_type ~= '' then
+        for _, board in ipairs(input) do
+            local firmware_id = search_id(id_table, firmware_type, id, board)
+            if firmware_id then
+                return firmware_id
+            end
+        end
+    end
+
+    return id
+end
+
+function m.get_firmware_id_by_odata(targets, input, members)
+    local list = {}
+    local temp = {}
+    local obj, obj_id, uriid
+    for _, target in pairs(targets) do
+        for _, path in pairs(members) do
+            obj = mdb.get_object(bus, path, 'bmc.kepler.UpdateService.FirmwareInfo')
+            obj_id = obj.Id
+            uriid = get_firmwareid_via_uriid(input, obj.Id)
+            if target["@odata.id"]:match('([^/]+)$'):gsub('_staged$', '') == uriid and not temp[obj_id] then
+                table.insert(list, obj_id)
+                temp[obj_id] = true
+            end
+        end
+    end
+    return list
+end
+
+local function is_staged(firmware_id)
+    local path = bus:call('bmc.kepler.maca', '/bmc/kepler/MdbService', 'bmc.kepler.Mdb', 'GetPath',
+        'a{ss}ssb', context.new(), "bmc.kepler.UpdateService.FirmwareInfo.Stage",
+        cjson.encode({FirmwareId = firmware_id}), false)
+    return path ~= ''
+end
+
+function m.get_firmware_id(input, firmware_list)
+    local member = {}
+    local stage_list = {}
+    for _, path in ipairs(firmware_list) do
+        local uriid = string.match(path, '/bmc/kepler/UpdateService/FirmwareInventory/(.*)')
+        if uriid and uriid ~= '' then
+            local firmware_id = get_firmwareid_via_uriid(input, uriid)
+            member[#member + 1] = '/redfish/v1/UpdateService/FirmwareInventory/' .. firmware_id
+            if is_staged(uriid) then
+                stage_list[#stage_list + 1] = member[#member] .. '_staged'
+            end
+        end
+    end
+    for _, value in pairs(stage_list) do
+        table.insert(member, value)
+    end
+    return member
 end
 
 return m

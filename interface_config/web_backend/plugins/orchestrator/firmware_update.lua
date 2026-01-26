@@ -11,7 +11,7 @@ local m = {}
 local cjson = require 'cjson'
 local mc_ctx = require 'mc.context'
 
-function m.get_expand_parameters(is_clear_conf, force_update)
+function m.get_expand_parameters(is_clear_conf, force_update, stage)
     local ret_paras = {}
 
     if is_clear_conf then
@@ -23,6 +23,8 @@ function m.get_expand_parameters(is_clear_conf, force_update)
     else
         ret_paras.ForceUpdate = 'false'
     end
+
+    ret_paras.Stage = stage and 'true' or 'false'
 
     return ret_paras
 end
@@ -51,6 +53,7 @@ function m.get_upgrade_progress(progress)
         object['ErrorCode'] = tonumber(value.ErrorCode or value[7])
         -- 固件预计升级的剩余时间
         object['EstimatedRemainingTime'] = value.EstimatedRemainingTime and tonumber(value.EstimatedRemainingTime)
+        object['FirmwareId'] = value.FirmwareInstance or value[3]
         res[#res + 1] = object
     end
     return res
@@ -76,7 +79,8 @@ function m.get_packages(param)
         options['ForceUpdate'] = 'true'
     else
         options['ForceUpdate'] = 'false'
-    end    
+    end
+    options['Stage'] = param.Stage and 'true' or 'false'
     package = {param.FilePath, options}
     res[#res + 1] = package
     return res
@@ -99,6 +103,25 @@ function m.get_active_policy(policy)
     end
 
     return {ActivationControl = res}
+end
+
+-- 当前仅做去重处理
+function m.get_stage_list(input)
+    if not input or #input == 0 then
+        return {}
+    end
+    local temp = {}
+    local list = {}
+    local id
+    for _, value in pairs(input) do
+        id = value.FirmwareId
+        if not temp[id] then
+            temp[id] = true
+            table.insert(list, id)
+        end
+    end
+
+    return list
 end
 
 return m
