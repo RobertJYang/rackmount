@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.12] 2026-01-26
+新增0x080000BB告警SNMP适配
+
 ## [1.100.11] 2026-01-25
 安全能效rest接口整改
 
