@@ -50,7 +50,7 @@ end
 if string.match(id, 'CPLD') or string.match(id, 'MCU') or string.match(id, 'SR') or
   string.match(id, 'VRD') or string.match(id, 'Retimer') then
     for _, board in ipairs(Input) do
-        -- 天工AI机型无挂耳,chassisBMC对象配置在扩展板上,需要单独判断chassisBMC
+        -- 部分机型无挂耳,chassisBMC对象配置在扩展板上,需要单独判断chassisBMC
         if board.NodeId == 'chassisBMC' then
             -- PSR仅有SR需要升级,无其它固件
             if string.match(id, 'PSR') ~= nil then

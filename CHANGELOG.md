@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.14] 2026-01-26
+支持固件暂存与暂存固件生效
+
 ## [1.100.13] 2026-01-26
 修复设置非法NTP轮询间隔不报错问题
 

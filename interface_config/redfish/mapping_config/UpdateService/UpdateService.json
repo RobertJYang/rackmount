@@ -26,6 +26,10 @@
                                 "target": "/redfish/v1/UpdateService/Actions/UpdateService.SimpleUpdate",
                                 "@Redfish.ActionInfo": "/redfish/v1/UpdateService/SimpleUpdateActionInfo"
                             },
+                            "#UpdateService.Activate": {
+                                "target": "/redfish/v1/UpdateService/Actions/UpdateService.Activate",
+                                "@Redfish.ActionInfo": "/redfish/v1/UpdateService/ActivateActionInfo"
+                            },
                             "Oem": {
                                 "{{OemIdentifier}}": {
                                     "#UpdateService.ActivateBios": {
@@ -39,12 +43,19 @@
                                     "#UpdateService.ParallelUpdate": {
                                         "target": "/redfish/v1/UpdateService/Actions/Oem/{{OemIdentifier}}/UpdateService.ParallelUpdate",
                                         "@Redfish.ActionInfo": "/redfish/v1/UpdateService/ParallelUpdateActionInfo"
+                                    },
+                                    "#UpdateService.DiscardStagedFirmwares": {
+                                        "target": "/redfish/v1/UpdateService/Actions/Oem/{{OemIdentifier}}/UpdateService.DiscardStagedFirmwares",
+                                        "@Redfish.ActionInfo": "/redfish/v1/UpdateService/Oem/{{OemIdentifier}}/DiscardStagedFirmwaresActionInfo"
                                     }
                                 }
                             }
                         },
                         "FirmwareInventory": {
                             "@odata.id": "/redfish/v1/UpdateService/FirmwareInventory"
+                        },
+                        "UpdateServiceCapabilities": {
+                            "@odata.id": "/redfish/v1/UpdateService/UpdateServiceCapabilities"
                         },
                         "HttpPushUri": "/redfish/v1/UpdateService/FirmwareInventory",
                         "MaxImageSizeBytes": null,
@@ -414,6 +425,9 @@
                             },
                             "ForceUpdate": {
                                 "Type": "boolean"
+                            },
+                            "Stage": {
+                                "Type": "boolean"
                             }
 
                         }
@@ -472,7 +486,7 @@
                             "Steps": [
                                 {
                                     "Type": "Plugin",
-                                    "Formula": "orchestrator.update_service.get_expand_parameters(ReqBody.RestoreFactorySettings, ReqBody.ActiveMode, ReqBody.ForceUpdate)"
+                                    "Formula": "orchestrator.update_service.get_expand_parameters(ReqBody.RestoreFactorySettings, ReqBody.ActiveMode, ReqBody.ForceUpdate, ReqBody.Stage)"
                                 }
                             ]
                         }
@@ -626,6 +640,9 @@
                                         },
                                         "ForceUpdate": {
                                             "Type": "boolean"
+                                        },
+                                        "Stage": {
+                                            "Type": "boolean"
                                         }
                                     }
                                 }
@@ -706,6 +723,256 @@
                         "Parameters": [
                             {
                                 "Name": "Packages",
+                                "Required": "true",
+                                "DataType": "Array"
+                            }
+                        ],
+                        "Oem": {}
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/UpdateService/Actions/UpdateService.Activate",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "Targets": {
+                                "Type": "array",
+                                "Required": true,
+                                "Items": {
+                                    "Type": "object",
+                                    "Properties": {
+                                        "@odata.id": {
+                                            "Type": "string",
+                                            "Required": true
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "GetBoardsAndPCIeCards": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.update_service.get_boards_and_pcie_cards(ProcessingFlow[1].Destination.Members, ProcessingFlow[2].Destination.Members)"
+                                }
+                            ]
+                        },
+                        "GetFirmwareId": {
+                            "Input": "${Statements/GetBoardsAndPCIeCards()}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.update_service.get_firmware_id_by_odata(ReqBody.Targets, Input, ProcessingFlow[3].Destination.Members)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems",
+                            "Interface": "bmc.kepler.Systems.Board",
+                            "Params": [
+                                4
+                            ],
+                            "Destination": {
+                                "Members": "Members"
+                            },
+                            "CallIf": {
+                                "${ReqBody/Targets[1]}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/PCIeDevices/PCIeCards",
+                            "Params": [
+                                2
+                            ],
+                            "Destination": {
+                                "Members": "Members"
+                            },
+                            "CallIf": {
+                                "${ReqBody/Targets[1]}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/UpdateService/FirmwareInventory",
+                            "Interface": "bmc.kepler.UpdateService.FirmwareInfo",
+                            "Destination": {
+                                "Members": "Members"
+                            },
+                            "CallIf": {
+                                "${ReqBody/Targets[1]}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/UpdateService",
+                            "Interface": "bmc.kepler.UpdateService",
+                            "Name": "ActiveStagedFirmwwares",
+                            "Params": [
+                                "${Statements/GetFirmwareId()}"
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId",
+                                "SubTaskIds": "SubTaskIds"
+                            },
+                            "CallIf": {
+                                "${ReqBody/Targets[1]}": "#WITH"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/UpdateService/ActivateActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/UpdateService/ActivateActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "ActivateActionInfo",
+                        "Name": "Activate Staged Firmwwares Action Info",
+                        "Parameters": [
+                            {
+                                "Name": "Targets",
+                                "Required": "true",
+                                "DataType": "Array"
+                            }
+                        ],
+                        "Oem": {}
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/UpdateService/Actions/Oem/{{OemIdentifier}}/UpdateService.DiscardStagedFirmwares",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "Targets": {
+                                "Type": "array",
+                                "Required": true,
+                                "Items": {
+                                    "Type": "object",
+                                    "Properties": {
+                                        "@odata.id": {
+                                            "Type": "string",
+                                            "Required": true
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "GetBoardsAndPCIeCards": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.update_service.get_boards_and_pcie_cards(ProcessingFlow[1].Destination.Members, ProcessingFlow[2].Destination.Members)"
+                                }
+                            ]
+                        },
+                        "GetFirmwareId": {
+                            "Input": "${Statements/GetBoardsAndPCIeCards()}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.update_service.get_firmware_id_by_odata(ReqBody.Targets, Input, ProcessingFlow[3].Destination.Members)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems",
+                            "Interface": "bmc.kepler.Systems.Board",
+                            "Params": [
+                                4
+                            ],
+                            "Destination": {
+                                "Members": "Members"
+                            },
+                            "CallIf": {
+                                "${ReqBody/Targets[1]}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/PCIeDevices/PCIeCards",
+                            "Params": [
+                                2
+                            ],
+                            "Destination": {
+                                "Members": "Members"
+                            },
+                            "CallIf": {
+                                "${ReqBody/Targets[1]}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/UpdateService/FirmwareInventory",
+                            "Interface": "bmc.kepler.UpdateService.FirmwareInfo",
+                            "Destination": {
+                                "Members": "Members"
+                            },
+                            "CallIf": {
+                                "${ReqBody/Targets[1]}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/UpdateService",
+                            "Interface": "bmc.kepler.UpdateService",
+                            "Name": "DiscardStagedFirmwares",
+                            "Params": [
+                                "${Statements/GetFirmwareId()}"
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId",
+                                "SubTaskIds": "SubTaskIds"
+                            },
+                            "CallIf": {
+                                "${ReqBody/Targets[1]}": "#WITH"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/UpdateService/Oem/{{OemIdentifier}}/DiscardStagedFirmwaresActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/UpdateService/Oem/{{OemIdentifier}}/DiscardStagedFirmwaresActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "DiscardStagedFirmwaresActionInfo",
+                        "Name": "Discard Staged Firmwares Action Info",
+                        "Parameters": [
+                            {
+                                "Name": "Targets",
                                 "Required": "true",
                                 "DataType": "Array"
                             }
