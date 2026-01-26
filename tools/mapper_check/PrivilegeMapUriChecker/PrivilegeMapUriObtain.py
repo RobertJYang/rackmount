@@ -28,7 +28,7 @@ class Base:
         return temp_file
 
     def _init_config(self):
-        self.root_path = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        self.root_path = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
         self.temp_path = os.path.join(self.root_path, "temp")
 
 
