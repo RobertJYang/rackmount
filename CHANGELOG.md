@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.18] 2026-01-27
+EnergySavingService 资源新增对象EnergySavingStatusPerDomain表示场景化节能器件的生效状态
+
 ## [1.100.17] 2026-01-27
 支持导入/查询身份证书的北向接口
 
