@@ -18,13 +18,16 @@ local vos = require 'utils.vos'
 -- 证书资源树路径
 local CERTS_MDB_PATH<const> = '/bmc/kepler/Managers/%d/Certificates'
 local CERT_MDB_PATH_FMT<const> = '/bmc/kepler/Managers/%d/Certificates/%d'
-local SSL_CERT_MDB_PATH_FMT<const> = '/bmc/kepler/Managers/%d/NetworkProtocol/HTTPS/Certificates/%d'
+local SSL_CERT_MDB_PATH_FMT<const> = '/bmc/kepler/Managers/%s/NetworkProtocol/HTTPS/Certificates/%s'
 local CERT_SERVICE_PATH<const> = '/bmc/kepler/CertificateService'
 local CERT_SERVICE_INTF<const> = 'bmc.kepler.CertificateService'
 local CERT_CSR<const> = '/data/trust/cert/server.csr'  -- SSL证书CSR生成导出固定路径
 local CSR_KEY_PAIR<const> = '/data/trust/cert/csr_key.pem'  -- CSR公私钥对
 local CA_ODATA_ID<const> = '^/redfish/v1/Managers/1/Certificates/(%d+)$'
 local SSL_ODATA_ID<const> = '^/redfish/v1/Managers/1/NetworkProtocol/HTTPS/Certificates/(%d+)$'
+local INTER_CHASSIS_CERT_MDB_PATH_FMT<const> = '/bmc/kepler/Managers/%s/InterChassisAuth/Certificates/%s'
+local INTER_CHASSIS_SUBJECT_FMT<const> = '/bmc/kepler/Managers/%s/InterChassisAuth/Certificates/%s/Subject'
+local CERT_SUBJECT_PATH_FMT<const> = '/bmc/kepler/Managers/%s/NetworkProtocol/HTTPS/Certificates/%s/Subject'
 
 local m = {}
 
@@ -44,15 +47,27 @@ function m.get_ca_certificate_paths(cert_list)
 end
 
 ---获取当前BMC系统的所有SSL证书的资源树路径，按照Id属性升序排列
-function m.get_ssl_certificate_paths(cert_list)
+function m.get_ssl_certificate_paths(cert_list, inter_list)
     local paths = {}
     local ids = {}
+    local inter_ids = {}
     for _, path in pairs(cert_list) do
         local cert_id = string.match(path, "Certificates/(%d+)")
         cert_id = tonumber(cert_id) and tonumber(cert_id) or cert_id
         ids[cert_id] = {['@odata.id'] = string.gsub(path, '/bmc/kepler', '/redfish/v1')}
     end
+    local new_path
+    for _, path in pairs(inter_list) do
+        new_path = string.gsub(path, '/bmc/kepler', '/redfish/v1')
+        new_path = string.gsub(new_path, '/InterChassisAuth', '/NetworkProtocol/HTTPS')
+        new_path = string.gsub(new_path, 'Certificates/[^/]+$', 'Certificates/InterChassisAuthCertificate')
+        inter_ids[1] = {['@odata.id'] = new_path}
+    end
     for _, value in pairs(ids) do
+        paths[#paths+1] = value
+    end
+
+    for _, value in pairs(inter_ids) do
         paths[#paths+1] = value
     end
     return paths
@@ -507,6 +522,46 @@ function m.get_certificate_usage_type_and_id(certificate_uri, certificate_type, 
 
     -- 非法URI
     error(base_messages.ResourceMissingAtURI(cert_odata_id))
+end
+
+function m.get_inter_chassis_certificate_id(inter_list)
+    local tmp_cert_id
+    if not inter_list then
+        return nil
+    end
+    for _, path in pairs(inter_list) do
+        tmp_cert_id = tonumber(string.match(path, "InterChassisAuth/Certificates/(%d+)"))
+        if tmp_cert_id == 2 then
+            break
+        end
+    end
+    return tmp_cert_id
+end
+
+function m.get_ssl_cert_path(manager_id, cert_id, tmp_cert_id)
+    local path
+    if cert_id == 'InterChassisAuthCertificate' then
+        local inter_id = tonumber(tmp_cert_id)
+        path = string.format(INTER_CHASSIS_CERT_MDB_PATH_FMT, manager_id, inter_id)
+    else
+        local cert_id = tonumber(cert_id)
+        path = string.format(SSL_CERT_MDB_PATH_FMT, manager_id, cert_id)
+    end
+
+    return path
+end
+
+function m.get_subject_path(manager_id, cert_id, tmp_cert_id)
+    local path
+    if cert_id == 'InterChassisAuthCertificate' then
+        local inter_id = tonumber(tmp_cert_id)
+        path = string.format(INTER_CHASSIS_SUBJECT_FMT, manager_id, inter_id)
+    else
+        local cert_id = tonumber(cert_id)
+        path = string.format(CERT_SUBJECT_PATH_FMT, manager_id, cert_id)
+    end
+
+    return path
 end
 
 return m

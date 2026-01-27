@@ -204,6 +204,65 @@
             ]
         },
         {
+            "Uri": "/UI/Rest/AccessMgnt/CertMgnt/CertsInformation/InterChassisCertificateAuthCert",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": "${Statements/GetInterChassisCertInfo()}",
+                    "Statements": {
+                        "GetInterChassisCertId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.certificates.get_inter_chassis_certificate_id(ProcessingFlow[1].Destination.CertificatesList)"
+                                }
+                            ]
+                        },
+                        "GetInterChassisCertInfo": {
+                            "Input": "${ProcessingFlow[2]/Destination/CertInfo}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.certificates.get_cert_chain_info(Input, ProcessingFlow[3].Destination)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Managers/1/InterChassisAuth/Certificates",
+                            "Interface": "bmc.kepler.CertificateService.Certificate",
+                            "Destination": {
+                                "Members": "CertificatesList"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/CertificateService",
+                            "Interface": "bmc.kepler.CertificateService",
+                            "Name": "GetCertChainInfo",
+                            "Params": [
+                                6,
+                                "${Statements/GetInterChassisCertId()}"
+                            ],
+                            "Destination": {
+                                "CertInfo": "CertInfo"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/InterChassisAuth/Certificates/${Statements/GetInterChassisCertId()}/Subject",
+                            "Interface": "bmc.kepler.CertificateService.Certificate.Entity",
+                            "Destination": {
+                                "AlternativeNames": "AlternativeNames"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
             "Uri": "/Expand/CertsInformation/bmc/kepler/Managers/1/Certificates/:certid",
             "Interfaces": [
                 {

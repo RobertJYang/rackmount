@@ -14,7 +14,7 @@
                         "@odata.type": "#CertificateCollection.CertificateCollection",
                         "Name": "Manager SSL Certificates",
                         "Id": "ManagerSSLCertificates",
-                        "Members@odata.count": "${Statements/CertCount()}",
+                        "Members@odata.count": "${Statements/CertCountSum()}",
                         "Members": "${Statements/CertPaths()}"
                     },
                     "Statements": {
@@ -34,11 +34,28 @@
                                 }
                             ]
                         },
+                        "InterChassisAuthCertList": {
+                            "Input": "${ProcessingFlow[2]/Destination/InterChassisAuthCertCount",
+                            "Steps": [
+                                {
+                                    "Type": "Count"
+                                }
+                            ]
+                        },
+                        "CertCountSum": {
+                            "Input": ["${Statements/CertCount()}", "${Statements/InterChassisAuthCertList()}"],
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return Input[1] + (Input[2] > 0 and 1 or 0)"
+                                }
+                            ]
+                        },
                         "CertPaths": {
                             "Steps": [
                                 {
                                     "Type": "Plugin",
-                                    "Formula": "orchestrator.certificate.get_ssl_certificate_paths(ProcessingFlow[1].Destination.CertificatesList)"
+                                    "Formula": "orchestrator.certificate.get_ssl_certificate_paths(ProcessingFlow[1].Destination.CertificatesList, ProcessingFlow[2].Destination.InterChassisAuthCertCount)"
                                 }
                             ]
                         }
@@ -50,6 +67,14 @@
                             "Interface": "bmc.kepler.CertificateService.Certificate",
                             "Destination": {
                                 "Members": "CertificatesList"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Managers/1/InterChassisAuth/Certificates",
+                            "Interface": "bmc.kepler.CertificateService.Certificate",
+                            "Destination": {
+                                "Members": "InterChassisAuthCertCount"
                             }
                         }
                     ]
@@ -75,7 +100,7 @@
                         "Subject": "${Statements/GetCertSubjectWithSan()/Subject}",
                         "Issuer": "${Statements/GetCertIssuerAndSubject()/Issuer}",
                         "SerialNumber": "${Statements/GetFormattedSerialNumber()}",
-                        "SignatureAlgorithm": "${ProcessingFlow[2]/Destination/SignatureAlgorithm}",
+                        "SignatureAlgorithm": "${ProcessingFlow[3]/Destination/SignatureAlgorithm}",
                         "KeyUsage": "${Statements/GetFormattedKeyUsage()}",
                         "Fingerprint": "${Statements/GetFormattedFingerprint()}",
                         "FingerprintHashAlgorithm": "${Statements/GetFormattedFingerprintHashAlgorithm()}"
@@ -89,6 +114,41 @@
                                 }
                             ]
                         },
+                        "GetInterChassisAuthId": {
+                            "Input": "${ProcessingFlow[1]/Destination/CertificatesList}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.certificate.get_inter_chassis_certificate_id(Input)"
+                                }
+                            ]
+                        },
+                        "CheckCertificateInformation": {
+                            "Input": "${Uri/certificateid}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "InterChassisAuthCertificate",
+                                            "To": "${Statements/GetCertificateInterInformation()}"
+                                        },
+                                        {
+                                            "To": "${Statements/GetCertificateInformation()}"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetCertificateInterInformation": {
+                            "Input": "${Statements/GetInterChassisAuthId()}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.certificate.get_certificate_information(6, Input)"
+                                }
+                            ]
+                        },
                         "GetCertificateInformation": {
                             "Steps": [
                                 {
@@ -98,7 +158,7 @@
                             ]
                         },
                         "GetCertString": {
-                            "Input": "${ProcessingFlow[2]/Destination/FilePath}",
+                            "Input": "${ProcessingFlow[3]/Destination/FilePath}",
                             "Steps": [
                                 {
                                     "Type": "Plugin",
@@ -107,7 +167,7 @@
                             ]
                         },
                         "GetCertType": {
-                            "Input": "${ProcessingFlow[2]/Destination/CertificateType}",
+                            "Input": "${ProcessingFlow[3]/Destination/CertificateType}",
                             "Steps": [
                                 {
                                     "Type": "Switch",
@@ -132,7 +192,7 @@
                             "Steps": [
                                 {
                                     "Type": "Script",
-                                    "Formula": "local f_str = ProcessingFlow[2].Destination.Fingerprint return (#f_str % 2 == 1 and '0' .. f_str or f_str):gsub('(%x%x)', '%1:'):sub(1, -2)"
+                                    "Formula": "local f_str = ProcessingFlow[3].Destination.Fingerprint return (#f_str % 2 == 1 and '0' .. f_str or f_str):gsub('(%x%x)', '%1:'):sub(1, -2)"
                                 }
                             ]
                         },
@@ -140,7 +200,7 @@
                             "Steps": [
                                 {
                                     "Type": "Plugin",
-                                    "Formula": "orchestrator.certificate.get_formatted_key_usage(ProcessingFlow[2].Destination.KeyUsage, '')"
+                                    "Formula": "orchestrator.certificate.get_formatted_key_usage(ProcessingFlow[3].Destination.KeyUsage, '')"
                                 }
                             ]
                         },
@@ -148,12 +208,12 @@
                             "Steps": [
                                 {
                                     "Type": "Script",
-                                    "Formula": "local sn_str = ProcessingFlow[2].Destination.SerialNumber return sn_str:gsub(' ', ':')"
+                                    "Formula": "local sn_str = ProcessingFlow[3].Destination.SerialNumber return sn_str:gsub(' ', ':')"
                                 }
                             ]
                         },
                         "GetCertIssuerAndSubject": {
-                            "Input": ["${Statements/GetCertificateInformation()/ServerCert/Issuer}", "${Statements/GetCertificateInformation()/ServerCert/Subject}"],
+                            "Input": ["${Statements/CheckCertificateInformation()/ServerCert/Issuer}", "${Statements/CheckCertificateInformation()/ServerCert/Subject}"],
                             "Steps": [
                                 {
                                     "Type": "Plugin",
@@ -163,9 +223,9 @@
                         },
                         "GetCertSubjectWithSan": {
                             "Input": [
-                                "${Statements/GetCertificateInformation()/ServerCert/Issuer}",
-                                "${Statements/GetCertificateInformation()/ServerCert/Subject}",
-                                "${ProcessingFlow[1].Destination.AlternativeNames}"
+                                "${Statements/CheckCertificateInformation()/ServerCert/Issuer}",
+                                "${Statements/CheckCertificateInformation()/ServerCert/Subject}",
+                                "${ProcessingFlow[2].Destination.AlternativeNames}"
                             ],
                             "Steps": [
                                 {
@@ -178,15 +238,49 @@
                             "Steps": [
                                 {
                                     "Type": "Script",
-                                    "Formula": "return 'TPM_ALG_'..ProcessingFlow[2].Destination.FingerprintHashAlgorithm"
+                                    "Formula": "return 'TPM_ALG_'..ProcessingFlow[3].Destination.FingerprintHashAlgorithm"
+                                }
+                            ]
+                        },
+                        "GetCertPath": {
+                            "Input": [
+                                "${Uri/managerid}",
+                                "${Uri/certificateid}",
+                                "${Statements/GetInterChassisAuthId()}"
+                            ],
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.certificate.get_ssl_cert_path(Input[1], Input[2], Input[3])"
+                                }
+                            ]
+                        },
+                        "GetCertSubjectPath": {
+                            "Input": [
+                                "${Uri/managerid}",
+                                "${Uri/certificateid}",
+                                "${Statements/GetInterChassisAuthId()}"
+                            ],
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.certificate.get_subject_path(Input[1], Input[2], Input[3])"
                                 }
                             ]
                         }
                     },
                     "ProcessingFlow": [
                         {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Managers/1/InterChassisAuth/Certificates",
+                            "Interface": "bmc.kepler.CertificateService.Certificate",
+                            "Destination": {
+                                "Members": "CertificatesList"
+                            }
+                        },
+                        {
                             "Type": "Property",
-                            "Path": "/bmc/kepler/Managers/1/NetworkProtocol/HTTPS/Certificates/${Uri/certificateid}/Subject",
+                            "Path": "${Statements/GetCertSubjectPath()}",
                             "Interface": "bmc.kepler.CertificateService.Certificate.Entity",
                             "Destination": {
                                 "AlternativeNames": "AlternativeNames"
@@ -194,7 +288,7 @@
                         },
                         {
                             "Type": "Property",
-                            "Path": "/bmc/kepler/Managers/${Uri/managerid}/NetworkProtocol/HTTPS/Certificates/${Uri/certificateid}",
+                            "Path": "${Statements/GetCertPath()}",
                             "Interface": "bmc.kepler.CertificateService.Certificate",
                             "Destination": {
                                 "Subject": "Subject",
