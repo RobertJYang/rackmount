@@ -418,17 +418,22 @@ end
 function m.get_firmware_id_by_odata(targets, input, members)
     local list = {}
     local temp = {}
-    local obj, obj_id, uriid
+    local obj, obj_id, uriid, odata_id
     for _, target in pairs(targets) do
+        odata_id = (target["@odata.id"]:match('^/redfish/v1/UpdateService/FirmwareInventory/([^/]+)$') or ''):gsub('_staged$', '')
+        if odata_id == '' then
+            goto continue
+        end
         for _, path in pairs(members) do
             obj = mdb.get_object(bus, path, 'bmc.kepler.UpdateService.FirmwareInfo')
             obj_id = obj.Id
             uriid = get_firmwareid_via_uriid(input, obj.Id)
-            if target["@odata.id"]:match('([^/]+)$'):gsub('_staged$', '') == uriid and not temp[obj_id] then
+            if odata_id == uriid and not temp[obj_id] then
                 table.insert(list, obj_id)
                 temp[obj_id] = true
             end
         end
+        ::continue::
     end
     return list
 end

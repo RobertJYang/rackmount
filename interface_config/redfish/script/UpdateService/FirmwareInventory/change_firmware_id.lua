@@ -9,6 +9,9 @@
 -- See the Mulan PSL v2 for more details.
 
 local id = string.upper(Uri.id)
+if id:sub(-7) == '_STAGED' then
+    id = id:sub(1, -8) -- 去掉后缀
+end
 
 -- 处理电源/电源砖场景
 local psu_idx = string.match(id, '^CHASSISPSU(%d+)$')
