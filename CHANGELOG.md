@@ -1,5 +1,10 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.16] 2026-01-27
+增加固件暂存生效的路径判断
+修复固件暂存生效的方法拼写错误问题
+适配查询暂存固件路径
+
 ## [1.100] 2026-01-26
 支持redfish_potocol_validator工具
 
