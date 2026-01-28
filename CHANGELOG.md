@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.20] 2026-01-28
+删除逻辑盘delete操作整改
+
 ## [1.100.19] 2026-01-27
 支持标准资源和oem资源的json schema独立管理
 

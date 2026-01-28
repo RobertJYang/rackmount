@@ -547,7 +547,7 @@
                                         ]
                                     }
                                 ],
-                                "Required": true
+                                "Required": false
                             },
                             "SpanNumber": {
                                 "Type": "number"
@@ -557,7 +557,7 @@
                                 "Items": {
                                     "Type": "number"
                                 },
-                                "Required": true
+                                "Required": false
                             },
                             "ArrayId": {
                                 "Type": "number"
@@ -595,6 +595,26 @@
                                 "Items": {
                                     "Type": "string"
                                 }
+                            },
+                            "RequestMethod": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "POST",
+                                            "DELETE"
+                                        ]
+                                    }
+                                ],
+                                "Required": false
+                            },
+                            "VolumeIds": {
+                                "Type": "array",
+                                "Items": {
+                                    "Type": "string"
+                                },
+                                "Required": false
                             }
                         }
                     },
@@ -982,6 +1002,28 @@
                                     "Formula": "return 0"
                                 }
                             ]
+                        },
+                        "RequestMethodIsPost": {
+                            "Input": "${ReqBody/RequestMethod}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if not Input or Input == 'POST' then return true else return false end"
+                                }
+                            ]
+                        },
+                        "GetVolumeId": {
+                            "Input": "${ReqBody/VolumeIds[1]}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Trim",
+                                    "Formula": "LogicalDrive"
+                                },
+                                {
+                                    "Type": "Convert",
+                                    "Formula": "StringToNumber"
+                                }
+                            ]
                         }
                     },
                     "ProcessingFlow": [
@@ -1026,6 +1068,7 @@
                                 "TaskId": "TaskId"
                             },
                             "CallIf": {
+                                "${Statements/RequestMethodIsPost()}": true,
                                 "${Statements/IsValidRefDiskArrayId()}": false,
                                 "${ReqBody/CreateCacheCadeFlag}": false
                             }
@@ -1050,6 +1093,7 @@
                                 "TaskId": "TaskId"
                             },
                             "CallIf": {
+                                "${Statements/RequestMethodIsPost()}": true,
                                 "${Statements/DriveNumEqualToOne()}": true,
                                 "${Statements/IsValidRefDiskArrayId()}": false,
                                 "${ReqBody/CreateCacheCadeFlag}": true
@@ -1081,6 +1125,7 @@
                                 "TaskId": "TaskId"
                             },
                             "CallIf": {
+                                "${Statements/RequestMethodIsPost()}": true,
                                 "${Statements/IsValidRefDiskArrayId()}": true
                             }
                         },
@@ -1090,6 +1135,18 @@
                             "Interface": "bmc.kepler.Systems.Storage.Controller",
                             "Destination": {
                                 "TypeId": "TypeId"
+                            }
+                        },
+                        {
+                            "Type": "Task",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.Storage.Controller.VolumeManage",
+                            "Name": "DeleteVolume",
+                            "Params": [
+                                "${Statements/GetVolumeId()}"
+                            ],
+                            "CallIf": {
+                                "${Statements/RequestMethodIsPost()}": false
                             }
                         }
                     ]
@@ -2179,84 +2236,6 @@
                             "CallIf": {
                                 "${ReqBody/OptimumIOSizeBytes}": "#WITH"
                             }
-                        }
-                    ]
-                },
-                {
-                    "Type": "DELETE",
-                    "ResourceExist": {
-                        "${Statements/IsValidStorageId()}": true,
-                        "${Statements/IsValidVolumeId()}": true
-                    },
-                    "Statements": {
-                        "IsValidStorageId": {
-                            "Steps": [
-                                {
-                                    "Type": "Plugin",
-                                    "Formula": "orchestrator.storage.is_valid_controller_id(Uri.controllerid)"
-                                }
-                            ]
-                        },
-                        "IsValidVolumeId": {
-                            "Steps": [
-                                {
-                                    "Type": "Plugin",
-                                    "Formula": "orchestrator.storage.is_valid_volume_id(Uri.volumeid)"
-                                }
-                            ]
-                        },
-                        "GetControllerId": {
-                            "Input": "${Uri/controllerid}",
-                            "Steps": [
-                                {
-                                    "Type": "Prefix-Trim",
-                                    "Formula": "RAIDStorage"
-                                },
-                                {
-                                    "Type": "Convert",
-                                    "Formula": "StringToNumber"
-                                }
-                            ]
-                        },
-                        "GetVolumeId": {
-                            "Input": "${Uri/volumeid}",
-                            "Steps": [
-                                {
-                                    "Type": "Prefix-Trim",
-                                    "Formula": "LogicalDrive"
-                                },
-                                {
-                                    "Type": "Convert",
-                                    "Formula": "StringToNumber"
-                                }
-                            ]
-                        }
-                    },
-                    "ProcessingFlow": [
-                        {
-                            "Type": "Method",
-                            "Path": "/bmc/kepler/MdbService",
-                            "Interface": "bmc.kepler.Mdb",
-                            "Name": "GetPath",
-                            "Params": [
-                                "bmc.kepler.Systems.Storage.Controller",
-                                {
-                                    "Id": "${Statements/GetControllerId()}"
-                                },
-                                false
-                            ],
-                            "Destination": {
-                                "Path": "Path"
-                            }
-                        },
-                        {
-                            "Type": "Task",
-                            "Path": "${ProcessingFlow[1]/Destination/Path}",
-                            "Interface": "bmc.kepler.Systems.Storage.Controller.VolumeManage",
-                            "Name": "DeleteVolume",
-                            "Params": [
-                                "${Statements/GetVolumeId()}"
-                            ]
                         }
                     ]
                 }
