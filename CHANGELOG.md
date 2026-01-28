@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.21] 2026-01-28
+整改操作工作记录的web接口
+
 ## [1.100.20] 2026-01-28
 删除逻辑盘delete操作整改
 
