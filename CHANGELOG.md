@@ -4,6 +4,9 @@ All notable changes to this project will be documented in this file.
 整改操作工作记录的web接口
 
 ## [1.100.20] 2026-01-28
+修复SerialInterfaces接口odataid显示错误问题
+
+## [1.100.20] 2026-01-28
 删除逻辑盘delete操作整改
 
 ## [1.100.19] 2026-01-27
