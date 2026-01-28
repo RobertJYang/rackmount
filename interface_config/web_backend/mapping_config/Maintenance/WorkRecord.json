@@ -38,29 +38,30 @@
                         "Type": "object",
                         "Required": true,
                         "Properties": {
-                            "OperateType": {
+                            "RequestMethod": {
                                 "Type": "string",
-                                "Required": true,
                                 "Validator": [
                                     {
                                         "Type": "Enum",
-                                        "Formula": ["Create", "Delete"]
-                                    },
-                                    {
-                                        "Type": "Script",
-                                        "Formula": "if ReqBody.OperateType == 'Create' and not ReqBody.Content then error(base_messages.PropertyMissing('Content')) elseif ReqBody.OperateType == 'Delete' and not ReqBody.Id then error(base_messages.PropertyMissing('Id')) end return true"
+                                        "Formula": ["POST", "DELETE"]
                                     }
                                 ]
                             },
                             "Content": {
-                                "Type": "string"
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Script",
+                                        "Formula": "maintenance/check_work_record_content.lua"
+                                    }
+                                ]
                             },
                             "Id": {
                                 "Type": "string",
                                 "Validator": [
                                     {
                                         "Type": "Script",
-                                        "Formula": "if ReqBody.OperateType ~= 'Delete' then return true end if ReqBody.Id > '20' or ReqBody.Id < '1' then error(custom_message.InvalidRecoredId()) else return true end"
+                                        "Formula": "maintenance/check_work_record_id.lua"
                                     }
                                 ]
                             }
@@ -78,6 +79,17 @@
                                     "Formula": "orchestrator.maintenance.get_work_records(ProcessingFlow[3].Destination.List)"
                                 }
                             ]
+                        },
+                        "GetRequestMethod": {
+                            "Input": [
+                                "${ReqBody/RequestMethod}"
+                            ],
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if not Input[1] or Input[1] == cjson.null then return 'POST' end return Input[1]"
+                                }
+                            ]
                         }
                     },
                     "ProcessingFlow": [
@@ -90,7 +102,7 @@
                                 "${ReqBody/Content}"
                             ],
                             "CallIf": {
-                                "${ReqBody/OperateType}": "Create"
+                                "${Statements/GetRequestMethod()}": "POST"
                             }
                         },
                         {
@@ -102,7 +114,7 @@
                                 "${ReqBody/Id}"
                             ],
                             "CallIf": {
-                                "${ReqBody/OperateType}": "Delete"
+                                "${Statements/GetRequestMethod()}": "DELETE"
                             }
                         },
                         {
