@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.22] 2026-01-28
+修复snmp的DomainName未配置
+
 ## [1.100.21] 2026-01-28
 整改操作工作记录的web接口
 
