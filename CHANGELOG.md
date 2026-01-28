@@ -1,6 +1,9 @@
 # Changelog
 All notable changes to this project will be documented in this file.
 ## [1.100.22] 2026-01-28
+支持将历史json schema文件转换为xml schema文件
+
+## [1.100.22] 2026-01-28
 修复snmp的DomainName未配置
 
 ## [1.100.21] 2026-01-28
