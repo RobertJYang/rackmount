@@ -10,11 +10,18 @@
 
 local path = ProcessingFlow[4].Destination.Path
 local id = string.match(path, '/bmc/kepler/UpdateService/FirmwareInventory/(.*)')
+local locate_id = ProcessingFlow[5].Destination.Location
 
 local item_list = cjson.json_object_new_array() -- cjson有序接口，生成的JSON对象数据保持与添加的顺序一致
 local item = cjson.json_object_new_object()
 
 if id == "ActiveUboot" or id == "BackupUboot" then
+    return item_list
+end
+
+if string.match(id, "SP686C") then
+    item['@odata.id'] = '/redfish/v1/Systems/1/Storage/RAIDStorage' .. locate_id
+    item_list[1] = item
     return item_list
 end
 
