@@ -20,8 +20,23 @@ class InteropValidator(BaseValidator):
     def name(self) -> str:
         return "interop"
 
+    @property
+    def package_name(self) -> str:
+        return "redfish_interop_validator"
+
+    @property
+    def command_name(self) -> str:
+        return "rf_interop_validator"
+
     def parse_tsv_excluded(self, file_path: str, white_list: dict | None = None):
         raise NotImplementedError("Interop validator TSV 解析尚未实现")
 
     def parse_html_excluded(self, file_path: str, white_list: dict | None = None):
         raise NotImplementedError("Interop validator HTML 解析尚未实现")
+
+    def get_mapped_args(self) -> dict:
+        """返回参数映射字典，将通用参数映射到 interop 特定参数"""
+        return {
+            "user": "--username",
+            "rhost": "--ip"
+        }

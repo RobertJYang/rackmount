@@ -52,3 +52,19 @@ class BaseValidator(ABC):
         :return: (过滤后的HTML内容, 统计结果字典)
         """
         pass
+
+    def get_run_args(self) -> list:
+        """获取运行校验器的命令参数"""
+        import sys
+        module_map = {
+            "protocol": "redfish_protocol_validator.console_scripts",
+            "service": "redfish_service_validator.console_scripts",
+            "interop": "redfish_interop_validator.RedfishInteropValidator",
+        }
+        module = module_map.get(self.name, f"redfish_{self.name}.console_scripts")
+        script = f"from {module} import main; main()"
+        return [sys.executable, "-c", script]
+
+    def get_mapped_args(self) -> dict:
+        """返回参数映射字典，子类可覆盖以提供自定义映射"""
+        return {}
