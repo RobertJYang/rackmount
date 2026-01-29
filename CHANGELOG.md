@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.24] 2026-01-29
+修复模组命名规则改变导致北向接口查询资产信息失败问题
+
 ## [1.100.22] 2026-01-28
 支持将历史json schema文件转换为xml schema文件
 
