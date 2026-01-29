@@ -344,6 +344,53 @@ def _build_interop_args(args) -> list:
         cmd_args.append("--warnrecommended")
     return cmd_args
 
+def _build_service_args(args) -> list:
+    """构建 service 校验器的参数"""
+    cmd_args = []
+    # -v, -vv, -vvv 风格的详细程度参数
+    if args.verbose > 0:
+        cmd_args.append("-" + "v" * min(args.verbose, 3))
+    if args.description:
+        cmd_args.extend(["--description", args.description])
+    if args.forceauth:
+        cmd_args.append("--forceauth")
+    if args.authtype:
+        cmd_args.extend(["--authtype", args.authtype])
+    if args.token:
+        cmd_args.extend(["--token", args.token])
+    if args.ext_http_proxy:
+        cmd_args.extend(["--ext_http_proxy", args.ext_http_proxy])
+    if args.ext_https_proxy:
+        cmd_args.extend(["--ext_https_proxy", args.ext_https_proxy])
+    if args.serv_http_proxy:
+        cmd_args.extend(["--serv_http_proxy", args.serv_http_proxy])
+    if args.serv_https_proxy:
+        cmd_args.extend(["--serv_https_proxy", args.serv_https_proxy])
+    if args.payload:
+        # payload 参数需要按空格分割为多个参数
+        payload_parts = args.payload.split()
+        cmd_args.extend(["--payload"] + payload_parts)
+    if args.logdir:
+        cmd_args.extend(["--logdir", args.logdir])
+    if args.nooemcheck:
+        cmd_args.append("--nooemcheck")
+    if args.uricheck:
+        cmd_args.append("--uricheck")
+    if args.debugging:
+        cmd_args.append("--debugging")
+    if args.schema_directory:
+        cmd_args.extend(["--schema_directory", args.schema_directory])
+    if args.mockup:
+        cmd_args.extend(["--mockup", args.mockup])
+    if args.collectionlimit:
+        # collectionlimit 参数需要按空格分割为多个参数
+        limit_parts = args.collectionlimit.split()
+        cmd_args.extend(["--collectionlimit"] + limit_parts)
+    if args.requesttimeout:
+        cmd_args.extend(["--requesttimeout", str(args.requesttimeout)])
+    if args.requestattempts:
+        cmd_args.extend(["--requestattempts", str(args.requestattempts)])
+    return cmd_args
 
 def run_validator(validator_type: str, args, extra_args: list | None = None) -> bool:
     """
@@ -368,8 +415,13 @@ def run_validator(validator_type: str, args, extra_args: list | None = None) -> 
     cmd.extend([user_arg, args.user, "--password", args.password, rhost_arg, args.rhost])
 
     # 根据校验器类型添加特有参数
-    cmd.extend(_build_protocol_args(args))
-    cmd.extend(_build_interop_args(args))
+    match validator_type:
+        case "protocol":
+            cmd.extend(_build_protocol_args(args))
+        case "interop":
+            cmd.extend(_build_interop_args(args))
+        case "service":
+            cmd.extend(_build_service_args(args))
 
     # 透传额外参数
     if extra_args:
@@ -558,14 +610,31 @@ def main():
     check_parser.add_argument("--avoid-http-redirect", action="store_true", help="避免为不支持HTTP的服务生成HTTP重定向（protocol）")
     check_parser.add_argument("--no-cert-check", action="store_true", help="禁用主机SSL证书验证（protocol）")
     check_parser.add_argument("--ca-bundle", help="包含受信任CA的文件或目录（protocol）")
-    # interop 常用参数（其他参数通过透传处理）
-    check_parser.add_argument("-v", "--verbose", action="count", default=0, help="详细输出级别（interop）")
+    # Service Validator 和 Interop Validator 共享参数
+    check_parser.add_argument("-v", "--verbose", action="count", default=0, help="详细程度，可多次使用 -v/-vv/-vvv")
+    check_parser.add_argument("--logdir", help="日志文件目录，默认: \"./logs\"")
+    check_parser.add_argument("--debugging", action="store_true", help="输出调试日志")
+    check_parser.add_argument("--nooemcheck", action="store_true", help="不检查OEM项")
+    # interop 常用参数
     check_parser.add_argument("-c", "--config", help="配置文件路径（interop）")
-    check_parser.add_argument("--logdir", help="日志文件目录（interop，默认: \"./logs\"）")
-    check_parser.add_argument("--debugging", action="store_true", help="输出调试日志（interop）")
-    check_parser.add_argument("--nooemcheck", action="store_true", help="不检查OEM项（interop）")
     check_parser.add_argument("--no-online-profiles", "--no_online_profiles", dest="no_online_profiles", action="store_true", help="不自动获取在线配置文件（interop）")
     check_parser.add_argument("--warnrecommended", action="store_true", help="对推荐项警告（interop）")
+    # Service Validator 专用参数
+    check_parser.add_argument("--description", help="系统描述信息，用于标识被测系统，会出现在测试报告中 (Service Validator)")
+    check_parser.add_argument("--forceauth", action="store_true", help="强制认证，忽略会话状态强制重新认证 (Service Validator)")
+    check_parser.add_argument("--authtype", choices=["None", "Basic", "Session", "Token"], help="认证类型: None/Basic/Session/Token (Service Validator)")
+    check_parser.add_argument("--token", help="Token 认证令牌，当 authtype=Token 时使用 (Service Validator)")
+    check_parser.add_argument("--payload", help="Payload 模式和资源，格式: '模式 资源'，如 'Single /redfish/v1/AccountService' (Service Validator)")
+    check_parser.add_argument("--uricheck", action="store_true", help="允许 URI 检查，用于 RedfishVersion < 1.6.0 (Service Validator)")
+    check_parser.add_argument("--schema-directory", help="本地 schema 文件目录路径，用于离线验证 (Service Validator)")
+    check_parser.add_argument("--mockup", help="本地 mockup 文件目录路径，用于离线测试 (Service Validator)")
+    check_parser.add_argument("--ext_http_proxy", help="外部 HTTP 代理地址，格式: http://proxy.example.com:8080 (Service Validator)")
+    check_parser.add_argument("--ext_https_proxy", help="外部 HTTPS 代理地址，格式: https://proxy.example.com:8443 (Service Validator)")
+    check_parser.add_argument("--serv_http_proxy", help="服务端 HTTP 代理地址 (Service Validator)")
+    check_parser.add_argument("--serv_https_proxy", help="服务端 HTTPS 代理地址 (Service Validator)")
+    check_parser.add_argument("--collectionlimit", help="设置按类型（schema 名称）从集合中收集的链接数量限制。示例: 'ComputerSystem 20' 或 'ComputerSystem 20 LogEntry 10' (Service Validator)")
+    check_parser.add_argument("--requesttimeout", type=int, help="HTTP 请求超时时间，单位秒 (Service Validator)")
+    check_parser.add_argument("--requestattempts", type=int, help="HTTP 请求失败后重试次数 (Service Validator)")
 
     args, extra_args = parser.parse_known_args()
 

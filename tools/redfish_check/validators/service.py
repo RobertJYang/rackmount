@@ -14,11 +14,22 @@ from .base import BaseValidator
 
 
 class ServiceValidator(BaseValidator):
-    """Redfish Service 服务验证器（待实现）"""
 
     @property
     def name(self) -> str:
         return "service"
+
+    @property
+    def package_name(self) -> str:
+        return "redfish_service_validator"
+
+    @property
+    def command_name(self) -> str:
+        return "rf_service_validator"
+
+    def get_mapped_args(self) -> dict:
+        """Service Validator 使用 -u/-p/-r 格式"""
+        return {"user": "-u", "rhost": "-r"}
 
     def parse_tsv_excluded(self, file_path: str, white_list: dict | None = None):
         raise NotImplementedError("Service validator TSV 解析尚未实现")

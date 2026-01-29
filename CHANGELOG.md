@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.30] 2026-01-29
+支持redfish_service_validator部署工具及执行检测
+
 ## [1.100.29] 2026-01-29
 新增适配jbog
 

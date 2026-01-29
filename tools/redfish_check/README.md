@@ -25,7 +25,7 @@
 | 校验器 | 说明 | 状态 |
 |--------|------|------|
 | **redfish_protocol_validator** | 测试 HTTP 协议行为合规性 | ✅ 已实现 |
-| **redfish_service_validator** | 验证器件接口与 Schema 的合规性 | 🔧 待扩展 |
+| **redfish_service_validator** | 验证器件接口与 Schema 的合规性 | 🔧 待扩展（目前支持部署和扫描）|
 | **redfish_interop_validator** | 根据配置文件验证接口操作 | 🔧 待扩展 |
 
 ### 主要功能
@@ -39,6 +39,8 @@
 ---
 
 ## 快速开始
+
+### Protocol Validator 使用示例
 
 ```bash
 # 1. 安装校验器
@@ -57,6 +59,19 @@ python redfish_validator.py convert -i report.tsv -f csv -o report.csv
 python redfish_validator.py analyze -t protocol -i ./reports -f html -o ./output -e exclude.json
 ```
 
+### Service Validator 使用示例
+
+```bash
+# 1. 安装校验器
+python redfish_validator.py deploy -t service
+
+# 2. 执行校验
+python redfish_validator.py validate -t service -u admin -p password -r https://192.168.1.100
+
+# 3. 执行校验（带详细输出，使用 -vv 提高详细程度）
+python redfish_validator.py validate -t service -u admin -p password -r https://192.168.1.100 -vv
+```
+
 ---
 
 ## 安装部署
@@ -70,8 +85,13 @@ python redfish_validator.py deploy -t protocol
 # 安装指定版本
 python redfish_validator.py deploy -t protocol -v 1.3.0
 
-# 安装其他校验器（待实现）
+# 安装最新版本的 service validator
 python redfish_validator.py deploy -t service
+
+# 安装指定版本的 service validator
+python redfish_validator.py deploy -t service -v 2.5.1
+
+# 安装 interop validator
 python redfish_validator.py deploy -t interop
 ```
 
@@ -114,18 +134,129 @@ python redfish_validator.py validate \
 
 ### validate 子命令参数
 
+#### 通用参数（所有校验器）
+
 | 参数 | 说明 | 是否必需 |
 |------|------|----------|
 | `-t, --type` | 校验器类型 | 是 |
 | `-u, --user` | 认证用户名 | 是 |
 | `-p, --password` | 认证密码 | 是 |
 | `-r, --rhost` | Redfish 服务地址（需包含协议） | 是 |
+
+#### Protocol Validator 参数
+
+| 参数 | 说明 | 是否必需 |
+|------|------|----------|
 | `--log-level` | 日志级别（DEBUG/INFO/WARNING/ERROR/CRITICAL） | 否 |
 | `--report-dir` | 生成报告文件的目录 | 否 |
 | `--report-type` | 报告类型（html/tsv/both） | 否 |
 | `--avoid-http-redirect` | 避免为不支持HTTP的服务生成HTTP重定向 | 否 |
 | `--no-cert-check` | 禁用主机SSL证书验证 | 否 |
 | `--ca-bundle` | 包含受信任CA的文件或目录 | 否 |
+
+#### Service Validator 参数
+
+| 参数 | 说明 | 是否必需 |
+|------|------|----------|
+| `--verbose, -v` | 详细程度，可多次使用（-v/-vv/-vvv） | 否 |
+| `--description` | 系统描述 | 否 |
+| `--forceauth` | 强制认证 | 否 |
+| `--authtype` | 认证类型（None/Basic/Session/Token） | 否 |
+| `--token` | Token（当 authtype=Token 时使用） | 否 |
+| `--payload` | Payload 模式和资源（详见下方说明） | 否 |
+| `--logdir` | 生成报告文件的目录，默认为 'logs' | 否 |
+| `--nooemcheck` | 不检查 OEM 项 | 否 |
+| `--uricheck` | 允许 URI 检查（用于 RedfishVersion < 1.6.0） | 否 |
+| `--debugging` | 输出调试语句 | 否 |
+| `--schema-directory` | 本地 schema 文件目录 | 否 |
+| `--mockup` | 本地 mockup 文件目录 | 否 |
+| `--ext_http_proxy` | 外部 HTTP 代理地址 | 否 |
+| `--ext_https_proxy` | 外部 HTTPS 代理地址 | 否 |
+| `--serv_http_proxy` | 服务 HTTP 代理地址 | 否 |
+| `--serv_https_proxy` | 服务 HTTPS 代理地址 | 否 |
+| `--collectionlimit` | Collection 链接限制（详见下方说明） | 否 |
+| `--requesttimeout` | HTTP 请求超时时间（秒） | 否 |
+| `--requestattempts` | HTTP 请求失败后重试次数 | 否 |
+
+#### Service Validator 参数详细说明
+
+**`--authtype` 认证类型**
+
+可选值：
+- `None` - 不认证
+- `Basic` - HTTP 基本认证
+- `Session` - 会话认证
+- `Token` - Token 认证
+
+**`--payload` Payload 模式**
+
+Payload 选项用于控制验证范围，接受两个字符串参数。
+
+**格式：** `模式 目标`
+
+第一个参数指定测试模式：
+- `Single` - 测试单个资源并生成报告
+- `SingleFile` - 测试本地文件中的单个资源并生成报告
+- `Tree` - 测试资源及其所有链接并生成报告
+- `TreeFile` - 测试本地文件中的资源及其所有链接并生成报告
+
+第二个参数指定目标：
+- `Single`/`Tree`: 在线资源的 URI
+- `SingleFile`/`TreeFile`: 本地文件的路径
+
+| 模式 | 目标类型 | 说明 | 示例 |
+|------|----------|------|------|
+| `Single` | URI | 测试单个在线资源 | `--payload "Single /redfish/v1/AccountService"` |
+| `SingleFile` | 文件路径 | 测试本地文件中的单个资源 | `--payload "SingleFile /path/to/file.json"` |
+| `Tree` | URI | 测试在线资源及其所有链接 | `--payload "Tree /redfish/v1/Systems/1"` |
+| `TreeFile` | 文件路径 | 测试本地文件中的资源及其所有链接 | `--payload "TreeFile /path/to/file.json"` |
+
+**使用示例：**
+
+```bash
+# 1. 验证单个资源（AccountService）
+python redfish_validator.py validate -t service -u admin -p password -r https://192.168.1.100 \
+  --payload "Single /redfish/v1/AccountService"
+
+# 2. 验证本地文件中的单个资源
+python redfish_validator.py validate -t service -u admin -p password -r https://192.168.1.100 \
+  --payload "SingleFile /path/to/account_service.json"
+
+# 3. 验证系统资源及其所有链接
+python redfish_validator.py validate -t service -u admin -p password -r https://192.168.1.100 \
+  --payload "Tree /redfish/v1/Systems/1"
+
+# 4. 验证本地文件中的资源及其所有链接
+python redfish_validator.py validate -t service -u admin -p password -r https://192.168.1.100 \
+  --payload "TreeFile /path/to/systems.json"
+```
+
+**注意事项：**
+- `Tree` 和 `TreeFile` 会递归验证所有链接资源，可能耗时较长
+- 不指定 `--payload` 时，默认验证整个服务的所有资源
+
+**`--collectionlimit` Collection 链接限制**
+
+设置按类型（schema 名称）从集合中收集的链接数量限制。
+
+格式：`类型1 数量1 [类型2 数量2 ...]`
+
+示例：
+```bash
+# 将 ComputerSystemCollection 限制为 20 个链接
+python redfish_validator.py validate -t service -u admin -p password -r https://192.168.1.100 \
+  --collectionlimit "ComputerSystem 20"
+
+# 将 ComputerSystemCollection 限制为 20 个链接，LogEntryCollection 限制为 10 个链接
+python redfish_validator.py validate -t service -u admin -p password -r https://192.168.1.100 \
+  --collectionlimit "ComputerSystem 20 LogEntry 10"
+```
+
+**`--report-dir` 与 `--logdir`**
+
+不同校验器使用不同的报告目录参数：
+- **Protocol Validator**: 使用 `--report-dir`，默认值为 `reports`
+- **Service Validator**: 使用 `--logdir`，默认值为 `logs`
 
 ---
 
