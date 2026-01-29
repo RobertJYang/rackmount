@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.38] 2026-01-31
+支持ipmi命令下发Nmi中断
+
 ## [1.100.37] 2026-01-30
 支持redfish接口指定硬盘进行升级
 
