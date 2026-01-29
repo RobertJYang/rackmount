@@ -57,14 +57,14 @@
                                 "Type": "string",
                                 "Required": true
                             },
-                            "OperateType": {
+                            "RequestMethod": {
                                 "Type": "string",
                                 "Required": true,
                                 "Validator": [
                                     {
                                         "Type": "Enum",
                                         "Formula": [
-                                            "Delete"
+                                            "DELETE"
                                         ]
                                     }
                                 ]
@@ -73,9 +73,6 @@
 
                     },
                     "LockdownAllow": true,
-                    "ResourceExist": {
-                        "${ProcessingFlow[1]/Destination/Valid}": true
-                    },
                     "Statements": {
                         "GetSessionId": {
                             "Input": "${ReqBody/SessionId}",
@@ -94,22 +91,18 @@
                                     "Formula": "if not Context.SessionId then return 2 end return (string.lower(Context.SessionId) == Input) and 0 or 2"
                                 }
                             ]
-                        }
+                        },
+                        "SessionIdValid": {
+                            "Input": "${Statements/GetSessionId()}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula":"orchestrator.session.is_valid_session_id(Input)"
+                                }
+                            ]
+                        }           
                     },
                     "ProcessingFlow": [
-                        {
-                            "Type": "Method",
-                            "Path": "/bmc/kepler/MdbService",
-                            "Interface": "bmc.kepler.Mdb",
-                            "Name": "IsValidPath",
-                            "Params": [
-                                "/bmc/kepler/SessionService/Sessions/${Statements/GetSessionId()}"
-                            ],
-                            "Destination": {
-                                "Valid": "Valid"
-                            },
-                            "CallIf": "CheckUri"
-                        },
                         {
                             "Type": "Method",
                             "Path": "/bmc/kepler/SessionService/Sessions/${Statements/GetSessionId()}",
@@ -119,7 +112,8 @@
                                 "${Statements/GetOpType()}"
                             ],
                             "CallIf": {
-                                "${ReqBody/OperateType}": "Delete"
+                                "${ReqBody/RequestMethod}": "DELETE",
+                                "${Statements/SessionIdValid()}": true
                             }
                         }
                     ]

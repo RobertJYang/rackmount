@@ -53,6 +53,18 @@
                         "Type": "object",
                         "Required": true,
                         "Properties": {
+                            "RequestMethod": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "POST",
+                                            "DELETE"
+                                        ]
+                                    }
+                                ]
+                            },
                             "ID": {
                                 "Type": "integer",
                                 "Validator": [
@@ -62,11 +74,14 @@
                                             2,
                                             17
                                         ]
+                                    },
+                                    {
+                                        "Type": "Script",
+                                        "Formula": "if ReqBody.RequestMethod == 'DELETE' and not Input then error(base_messages.PropertyMissing('ID')) end return true"
                                     }
                                 ]
                             },
                             "UserName": {
-                                "Required": true,
                                 "Type": "string",
                                 "Validator": [
                                     {
@@ -75,11 +90,18 @@
                                             1,
                                             16
                                         ]
+                                    },
+                                    {
+                                        "Type": "Script",
+                                        "Formula": "if ReqBody.RequestMethod == 'DELETE' and Input then local err = base_messages.PropertyUnknown('UserName') err.RelatedProperties = {'#/UserName'} error(err) end return true"
+                                    },
+                                    {
+                                        "Type": "Script",
+                                        "Formula": "if ReqBody.RequestMethod == 'POST' or not ReqBody.RequestMethod then if not Input then error(base_messages.PropertyMissing('UserName')) end end return true"
                                     }
                                 ]
                             },
                             "RoleID": {
-                                "Required": true,
                                 "Type": "string",
                                 "Validator": [
                                     {
@@ -106,11 +128,18 @@
                                             "CustomRole15",
                                             "CustomRole16"
                                         ]
+                                    },
+                                    {
+                                        "Type": "Script",
+                                        "Formula": "if ReqBody.RequestMethod == 'DELETE' and Input then local err = base_messages.PropertyUnknown('RoleID') err.RelatedProperties = {'#/RoleID'} error(err) end return true"
+                                    },
+                                    {
+                                        "Type": "Script",
+                                        "Formula": "if ReqBody.RequestMethod == 'POST' or not ReqBody.RequestMethod then if not Input then error(base_messages.PropertyMissing('RoleID')) end end return true"
                                     }
                                 ]
                             },
                             "Password": {
-                                "Required": true,
                                 "Sensitive": true,
                                 "Type": "string",
                                 "Validator": [
@@ -120,6 +149,14 @@
                                             1,
                                             20
                                         ]
+                                    },
+                                    {
+                                        "Type": "Script",
+                                        "Formula": "if ReqBody.RequestMethod == 'DELETE' and Input then local err = base_messages.PropertyUnknown('Password') err.RelatedProperties = {'#/Password'} error(err) end return true"
+                                    },
+                                    {
+                                        "Type": "Script",
+                                        "Formula": "if ReqBody.RequestMethod == 'POST' or not ReqBody.RequestMethod then if not Input then error(base_messages.PropertyMissing('Password')) end end return true"
                                     }
                                 ]
                             },
@@ -139,6 +176,10 @@
                                                 "Local",
                                                 "Redfish"
                                             ]
+                                        },
+                                        {
+                                        "Type": "Script",
+                                        "Formula": "if ReqBody.RequestMethod == 'DELETE' and Input then local err = base_messages.PropertyUnknown('LoginInterface') err.RelatedProperties = {'#/LoginInterface'} error(err) end return true"
                                         }
                                     ]
                                 }
@@ -155,6 +196,10 @@
                                                 "Rule2",
                                                 "Rule3"
                                             ]
+                                        },
+                                        {
+                                        "Type": "Script",
+                                        "Formula": "if ReqBody.RequestMethod == 'DELETE' and Input then local err = base_messages.PropertyUnknown('LoginRule') err.RelatedProperties = {'#/LoginRule'} error(err) end return true"
                                         }
                                     ]
                                 }
@@ -173,7 +218,6 @@
                                 ]
                             },
                             "FirstLoginPolicy": {
-                                "Required": true,
                                 "Type": "number",
                                 "Validator": [
                                     {
@@ -182,6 +226,14 @@
                                             1,
                                             2
                                         ]
+                                    },
+                                    {
+                                        "Type": "Script",
+                                        "Formula": "if ReqBody.RequestMethod == 'DELETE' and Input then local err = base_messages.PropertyUnknown('FirstLoginPolicy') err.RelatedProperties = {'#/FirstLoginPolicy'} error(err) end return true"
+                                    },
+                                    {
+                                        "Type": "Script",
+                                        "Formula": "if ReqBody.RequestMethod == 'POST' or not ReqBody.RequestMethod then if not Input then error(base_messages.PropertyMissing('FirstLoginPolicy')) end end return true"
                                     }
                                 ]
                             }
@@ -261,6 +313,15 @@
                                     "Type": "Count"
                                 }
                             ]
+                        },
+                        "GetRequestMethod": {
+                            "Input": "${ReqBody/RequestMethod}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if not Input or Input == 'POST' then return true else return false end"
+                                }
+                            ]
                         }
                     },
                     "ProcessingFlow": [
@@ -279,6 +340,9 @@
                             ],
                             "Destination": {
                                 "AccountId": "AccountId"
+                            },
+                            "CallIf": {
+                                "${Statements/GetRequestMethod()}": true
                             }
                         },
                         {
@@ -307,6 +371,16 @@
                             "Interface": "bmc.kepler.AccountService.ManagerAccount",
                             "Destination": {
                                 "Members": "AccountPaths"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/AccountService/Accounts/${ReqBody/ID}",
+                            "Interface": "bmc.kepler.AccountService.ManagerAccount",
+                            "Name": "Delete",
+                            "Params":[],
+                            "CallIf": {
+                                "${Statements/GetRequestMethod()}": false
                             }
                         }
                     ]
@@ -439,66 +513,6 @@
         {
             "Uri": "/UI/Rest/AccessMgnt/Accounts/:accountid",
             "Interfaces": [
-                {
-                    "Type": "POST",
-                    "ResourceExist": {
-                        "${Statements/IsValidAccountId()}": true
-                    },
-                    "ReqBody": {
-                        "Type": "object",
-                        "Required": true,
-                        "Properties": {
-                            "ReauthKey": {
-                                "Sensitive": true,
-                                "Type": "string",
-                                "Validator": [
-                                    {
-                                        "Type": "Length",
-                                        "Formula": [
-                                            1,
-                                            128
-                                        ]
-                                    }
-                                ]
-                            },
-                            "OperateType": {
-                                "Type": "string",
-                                "Required": true,
-                                "Validator": [
-                                    {
-                                        "Type": "Enum",
-                                        "Formula": [
-                                            "Delete"
-                                        ]
-                                    }
-                                ]
-                            }
-                        }
-                    },
-                    "Reauth": "${ReqBody/ReauthKey}",
-                    "Statements": {
-                        "IsValidAccountId": {
-                            "Steps": [
-                                {
-                                    "Type": "Plugin",
-                                    "Formula": "orchestrator.account.is_valid_account_id(Uri.accountid)"
-                                }
-                            ]
-                        }
-                    },
-                    "ProcessingFlow": [
-                        {
-                            "Type": "Method",
-                            "Path": "/bmc/kepler/AccountService/Accounts/${Uri/accountid}",
-                            "Interface": "bmc.kepler.AccountService.ManagerAccount",
-                            "Name": "Delete",
-                            "Params": [],
-                            "CallIf": {
-                                "${ReqBody/OperateType}": "Delete"
-                            }
-                        }
-                    ]
-                },
                 {
                     "Type": "PATCH",
                     "ResourceExist": {
