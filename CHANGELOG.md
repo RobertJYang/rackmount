@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.28] 2026-01-28
+rest接口整改相关delete方法
+
 ## [1.100.27] 2026-01-29
 修复指定EthernetInterfaces接口校验ethernetinterfaceid错误问题
 

@@ -8,6 +8,9 @@
 -- MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 -- See the Mulan PSL v2 for more details.
 local cjson = require 'cjson'
+local mdb_service = require 'mc.mdb.mdb_service'
+local log = require 'mc.logging'
+local custom_msg = require 'messages.custom'
 
 local m = {}
 local config = {
@@ -40,6 +43,16 @@ function m.get_rsp_body(session_id, privilege, username, expand_body_list)
         ::continue::
     end
     return ret
+end
+
+function m.is_valid_session_id(session_id)
+    local path = '/bmc/kepler/SessionService/Sessions/' .. tostring(session_id)
+    local ok, rsp = pcall(mdb_service.is_valid_path, bus, path)
+    if not ok or not rsp.Result then
+        log:error('the sessionid(%s) is invalid', session_id)
+        error(custom_msg.InvalidValue(tostring(session_id), 'SessionId'))
+    end
+    return true
 end
 
 return m
