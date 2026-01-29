@@ -307,22 +307,50 @@ def analyse_result(validator_type: str, input_dir: str, format: str = "tsv",
     return
 
 
-def run_validator(validator_type: str, user: str, password: str, rhost: str,
-                  log_level: str | None = None, report_dir: str | None = None,
-                  report_type: str | None = None, avoid_http_redirect: bool = False,
-                  no_cert_check: bool = False, ca_bundle: str | None = None) -> bool:
+def _build_protocol_args(args) -> list:
+    """构建 protocol 校验器的参数"""
+    cmd_args = []
+    if args.log_level:
+        cmd_args.extend(["--log-level", args.log_level])
+    if args.report_dir:
+        cmd_args.extend(["--report-dir", args.report_dir])
+    if args.report_type:
+        cmd_args.extend(["--report-type", args.report_type])
+    if args.avoid_http_redirect:
+        cmd_args.append("--avoid-http-redirect")
+    if args.no_cert_check:
+        cmd_args.append("--no-cert-check")
+    if args.ca_bundle:
+        cmd_args.extend(["--ca-bundle", args.ca_bundle])
+    return cmd_args
+
+
+def _build_interop_args(args) -> list:
+    """构建 interop 校验器的参数"""
+    cmd_args = []
+    if args.verbose:
+        cmd_args.extend(["-" + "v" * args.verbose])
+    if args.config:
+        cmd_args.extend(["--config", args.config])
+    if args.logdir:
+        cmd_args.extend(["--logdir", args.logdir])
+    if args.debugging:
+        cmd_args.append("--debugging")
+    if args.nooemcheck:
+        cmd_args.append("--nooemcheck")
+    if args.no_online_profiles:
+        cmd_args.append("--no_online_profiles")
+    if args.warnrecommended:
+        cmd_args.append("--warnrecommended")
+    return cmd_args
+
+
+def run_validator(validator_type: str, args, extra_args: list | None = None) -> bool:
     """
     执行指定的 Redfish 校验器命令
     :param validator_type: 校验器类型
-    :param user: 用户名
-    :param password: 密码
-    :param rhost: Redfish 服务地址
-    :param log_level: 日志级别
-    :param report_dir: 报告目录
-    :param report_type: 报告类型
-    :param avoid_http_redirect: 避免 HTTP 重定向
-    :param no_cert_check: 禁用 SSL 证书验证
-    :param ca_bundle: CA 证书包路径
+    :param args: 参数对象
+    :param extra_args: 额外的透传参数
     """
     try:
         validator = create_validator(validator_type)
@@ -330,21 +358,22 @@ def run_validator(validator_type: str, user: str, password: str, rhost: str,
         print(f"错误: {e}")
         return
 
-    cmd = [validator.command_name]
-    cmd.extend(["--user", user, "--password", password, "--rhost", rhost])
+    cmd = validator.get_run_args()
 
-    if log_level:
-        cmd.extend(["--log-level", log_level])
-    if report_dir:
-        cmd.extend(["--report-dir", report_dir])
-    if report_type:
-        cmd.extend(["--report-type", report_type])
-    if avoid_http_redirect:
-        cmd.append("--avoid-http-redirect")
-    if no_cert_check:
-        cmd.append("--no-cert-check")
-    if ca_bundle:
-        cmd.extend(["--ca-bundle", ca_bundle])
+    # 获取参数映射
+    arg_mapping = validator.get_mapped_args()
+    user_arg = arg_mapping.get("user", "--user")
+    rhost_arg = arg_mapping.get("rhost", "--rhost")
+
+    cmd.extend([user_arg, args.user, "--password", args.password, rhost_arg, args.rhost])
+
+    # 根据校验器类型添加特有参数
+    cmd.extend(_build_protocol_args(args))
+    cmd.extend(_build_interop_args(args))
+
+    # 透传额外参数
+    if extra_args:
+        cmd.extend(extra_args)
 
     try:
         print(f"执行校验器: {validator.package_name}")
@@ -511,24 +540,34 @@ def main():
         help="输出文件路径（可选，默认为输入文件同名但扩展名不同）"
     )
 
-    # check 子命令
-    check_parser = subparsers.add_parser("check", help="执行Redfish校验器")
+    # validate 子命令
+    check_parser = subparsers.add_parser("validate", help="执行Redfish校验器")
     check_parser.add_argument(
         "-t", "--type",
         required=True,
         help="校验器类型（protocol/service/interop）"
     )
-    check_parser.add_argument("-u", "--user", required=True, help="认证用户名")
+    # 通用认证参数
+    check_parser.add_argument("-u", "--user", "--username", dest="user", required=True, help="认证用户名")
     check_parser.add_argument("-p", "--password", required=True, help="认证密码")
-    check_parser.add_argument("-r", "--rhost", required=True, help="Redfish服务地址（需包含协议）")
-    check_parser.add_argument("--log-level", choices=["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"], help="日志级别")
-    check_parser.add_argument("--report-dir", help="生成报告文件的目录（默认: \"reports\"）")
-    check_parser.add_argument("--report-type", choices=["html", "tsv", "both"], help="报告类型: html, tsv 或 both")
-    check_parser.add_argument("--avoid-http-redirect", action="store_true", help="避免为不支持HTTP的服务生成HTTP重定向")
-    check_parser.add_argument("--no-cert-check", action="store_true", help="禁用主机SSL证书验证")
-    check_parser.add_argument("--ca-bundle", help="包含受信任CA的文件或目录")
+    check_parser.add_argument("-r", "--rhost", "--ip", dest="rhost", required=True, help="Redfish服务地址（需包含协议）")
+    # protocol 特有参数
+    check_parser.add_argument("--log-level", choices=["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"], help="日志级别（protocol）")
+    check_parser.add_argument("--report-dir", help="生成报告文件的目录（protocol，默认: \"reports\"）")
+    check_parser.add_argument("--report-type", choices=["html", "tsv", "both"], help="报告类型: html, tsv 或 both（protocol）")
+    check_parser.add_argument("--avoid-http-redirect", action="store_true", help="避免为不支持HTTP的服务生成HTTP重定向（protocol）")
+    check_parser.add_argument("--no-cert-check", action="store_true", help="禁用主机SSL证书验证（protocol）")
+    check_parser.add_argument("--ca-bundle", help="包含受信任CA的文件或目录（protocol）")
+    # interop 常用参数（其他参数通过透传处理）
+    check_parser.add_argument("-v", "--verbose", action="count", default=0, help="详细输出级别（interop）")
+    check_parser.add_argument("-c", "--config", help="配置文件路径（interop）")
+    check_parser.add_argument("--logdir", help="日志文件目录（interop，默认: \"./logs\"）")
+    check_parser.add_argument("--debugging", action="store_true", help="输出调试日志（interop）")
+    check_parser.add_argument("--nooemcheck", action="store_true", help="不检查OEM项（interop）")
+    check_parser.add_argument("--no-online-profiles", "--no_online_profiles", dest="no_online_profiles", action="store_true", help="不自动获取在线配置文件（interop）")
+    check_parser.add_argument("--warnrecommended", action="store_true", help="对推荐项警告（interop）")
 
-    args = parser.parse_args()
+    args, extra_args = parser.parse_known_args()
 
     if args.command == "deploy":
         install_package(args.type, args.version)
@@ -536,18 +575,11 @@ def main():
         analyse_result(args.type, args.input, args.format, args.output, args.exclude)
     elif args.command == "convert":
         convert_file(args.input, args.format, args.output)
-    elif args.command == "check":
+    elif args.command == "validate":
         run_validator(
             validator_type=args.type,
-            user=args.user,
-            password=args.password,
-            rhost=args.rhost,
-            log_level=args.log_level,
-            report_dir=args.report_dir,
-            report_type=args.report_type,
-            avoid_http_redirect=args.avoid_http_redirect,
-            no_cert_check=args.no_cert_check,
-            ca_bundle=args.ca_bundle
+            args=args,
+            extra_args=extra_args
         )
     else:
         parser.print_help()

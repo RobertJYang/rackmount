@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.26] 2026-01-29
+支持redfish_interop_validator部署工具及执行检测
+
 ## [1.100.25] 2026-01-29
 修复查询逻辑盘信息cli接口回显的拼写错误
 

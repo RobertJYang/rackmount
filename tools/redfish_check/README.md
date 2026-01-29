@@ -31,7 +31,7 @@
 ### 主要功能
 
 1. **deploy** - 通过 pip 安装 Redfish 校验器包
-2. **check** - 执行校验器并生成测试报告
+2. **validate** - 执行校验器并生成测试报告
 3. **analyze** - 解析和分析校验器测试结果，支持 TSV 和 HTML 两种格式
 4. **convert** - 将 TSV 文件转换为 CSV 或 XLSX 格式
 5. **白名单过滤** - 灵活过滤不需要统计的 Assertion，支持按 URI+Method 精确过滤
@@ -45,7 +45,7 @@
 python redfish_validator.py deploy -t protocol
 
 # 2. 执行校验
-python redfish_validator.py check -t protocol -u admin -p password -r https://192.168.1.100
+python redfish_validator.py validate -t protocol -u admin -p password -r https://192.168.1.100
 
 # 3. 分析结果（假设报告保存在 ./reports 目录）
 python redfish_validator.py analyze -t protocol -i ./reports -f html -o ./output
@@ -94,14 +94,14 @@ python redfish_validator.py deploy -t interop
 
 ## 执行校验
 
-### check 子命令
+### validate 子命令
 
 ```bash
 # 基本用法
-python redfish_validator.py check -t protocol -u admin -p password -r https://192.168.1.100
+python redfish_validator.py validate -t protocol -u admin -p password -r https://192.168.1.100
 
 # 完整参数示例
-python redfish_validator.py check \
+python redfish_validator.py validate \
   -t protocol \
   -u admin \
   -p password \
@@ -112,7 +112,7 @@ python redfish_validator.py check \
   --no-cert-check
 ```
 
-### check 子命令参数
+### validate 子命令参数
 
 | 参数 | 说明 | 是否必需 |
 |------|------|----------|
@@ -416,7 +416,7 @@ HTML 报告中每个测试行格式：
 python redfish_validator.py deploy -t protocol
 
 # 2. 执行校验
-python redfish_validator.py check -t protocol -u admin -p password -r https://192.168.1.100 --report-dir ./reports
+python redfish_validator.py validate -t protocol -u admin -p password -r https://192.168.1.100 --report-dir ./reports
 
 # 3. 查看原始统计（不过滤）
 python redfish_validator.py analyze -t protocol -i ./reports -f html -o ./output_raw
