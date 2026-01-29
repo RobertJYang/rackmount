@@ -56,8 +56,14 @@ end
 
 local function get_npu_odata_id(obj, url_pattern)
     local npuid, dieid = string.match(obj.AssetName, '(%d+)-(%d+)')
-    --例如npu的name格式为NPU6-1,代表NPU11
-    local id = (npuid - 1) * 2 + dieid
+    local id
+    if npuid then
+        --例如npu的name格式为NPU6-1,代表NPU11
+        id = (npuid - 1) * 2 + dieid
+    else
+        --例如npu的name格式为NPU1，npuid为nil，使用新的模式匹配
+        id = string.match(obj.AssetName, '%d+')
+    end
     return string.format(url_pattern, get_system_id(obj.path), 'Npu' .. tostring(id))
 end
 
