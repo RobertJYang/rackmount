@@ -12,6 +12,10 @@ local cjson = require 'cjson'
 local detection_path = '/bmc/kepler/Chassis/1/ThermalSubsystem/LeakDetection'
 local detection_interface = 'bmc.kepler.Chassis.LeakDetection'
 local log = require 'mc.logging'
+local context = require 'mc.context'
+local mdb_service = require 'mc.mdb.mdb_service'
+
+local EXPANSION_PATTERN = "/bmc/dev/Chassis/(%d+)/Expansions/"
 local m = {}
 
 function m.if_unknown_to_null(str)
@@ -159,7 +163,7 @@ function m.get_leakdetect_support()
     local ok, obj = pcall(mdb.get_object, bus, detection_path, detection_interface)
     local prop_name = 'Oem/{{OemIdentifier}}/LeakStrategy'
     local err = custom_messages.PropertyModificationNotSupported(prop_name)
-    err.RelatedProperties = {'#/' .. prop_name}
+    err.RelatedProperties = { '#/' .. prop_name }
 
     if not ok then
         log:error('Get leak detection obj failed, err_msg: %s', obj)
@@ -172,6 +176,95 @@ function m.get_leakdetect_support()
         error(err)
     end
     return true
+end
+
+function m.get_expansion_id(expansion_paths)
+    local ids = {}
+    local id
+    for _, path in ipairs(expansion_paths) do
+        local obj = mdb.get_object(bus, path, 'bmc.dev.Chassis')
+        id = obj.Id
+        if id then
+            table.insert(ids, id)
+            id = nil
+        end
+    end
+    return ids
+end
+
+function m.get_chassis_members()
+    local chassis_parent_path = "/bmc/kepler/Chassis"
+    local ok, res = pcall(mdb_service.get_sub_paths, bus, chassis_parent_path, 2, { "bmc.kepler.Chassis" })
+    if not ok then
+        return null
+    end
+
+    local chassis_paths = res.SubPaths
+    local ids = {}
+    local expansions = {}
+    for _, path in pairs(chassis_paths) do
+        local id = string.match(path, '/bmc/kepler/Chassis/([0-9]+)')
+        if id then
+            table.insert(ids, id)
+            id = nil
+        end
+    end
+    local expansion_path = '/bmc/dev'
+    local expansion_interface = "bmc.dev.Chassis"
+    ok, res = pcall(mdb_service.get_sub_objects, bus, expansion_path, 4, { 'bmc.dev.Chassis' })
+    if not ok then
+        table.sort(ids)
+        return ids
+    end
+    local expansion_objs = res.SubObjects
+    for path, v in pairs(expansion_objs) do
+        ok, res = pcall(mdb.get_object, bus, path, expansion_interface)
+        if not ok then
+            goto continue
+        end
+        local expansion_obj = res
+        table.insert(expansions, expansion_obj.Id)
+        ::continue::
+    end
+    for _, expansion_id in pairs(expansions) do
+        table.insert(ids, expansion_id)
+    end
+    table.sort(ids)
+    return ids
+end
+
+function m.get_expansion_path(expansionid)
+    local id = 'Expansion' .. expansionid
+
+    local path = bus:call('bmc.kepler.maca', '/bmc/kepler/MdbService', 'bmc.kepler.Mdb', 'GetPath',
+        'a{ss}ssb', context.new(), "bmc.dev.Chassis", cjson.encode({ Id = id }), false)
+    return path
+end
+
+function m.get_manager_path(managers)
+    local id = managers[1]
+
+    local path = bus:call('bmc.kepler.maca', '/bmc/kepler/MdbService', 'bmc.kepler.Mdb', 'GetPath',
+        'a{ss}ssb', context.new(), "bmc.dev.Manager", cjson.encode({ Id = id }), false)
+    return path
+end
+
+function m.get_head_node_id(chassisId)
+    local expansion_obj
+    local expansion_path = '/bmc/dev'
+    local expansion_interface = "bmc.dev.Chassis"
+    local ok, res = pcall(mdb_service.get_sub_objects, bus, expansion_path, 4, { 'bmc.dev.Chassis' })
+    if not ok then
+        return null
+    end
+    local expansion_objs = res.SubObjects
+    for path, v in pairs(expansion_objs) do
+        ok, res = pcall(mdb.get_object, bus, path, expansion_interface)
+        if ok then
+            return tonumber(res.RelatedHeadNodeId)
+        end
+    end
+    return null
 end
 
 return m
