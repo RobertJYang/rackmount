@@ -58,7 +58,7 @@ class BaseValidator(ABC):
         import sys
         module_map = {
             "protocol": "redfish_protocol_validator.console_scripts",
-            "service": "redfish_service_validator.console_scripts",
+            "service": "redfish_service_validator.RedfishServiceValidator",
             "interop": "redfish_interop_validator.RedfishInteropValidator",
         }
         module = module_map.get(self.name, f"redfish_{self.name}.console_scripts")
