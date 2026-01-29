@@ -503,4 +503,40 @@ function m.get_servers()
     return result
 end
 
+function m.get_manager_members()
+    local ids = {}
+    local managers = {}
+    table.insert(ids, "1")
+
+    local managers_path = '/bmc/dev'
+    local managers_interface = "bmc.dev.Manager"
+    local ok, res = pcall(mdb_service.get_sub_objects, bus, managers_path, 4, { 'bmc.dev.Manager' })
+    if not ok then
+        table.sort(ids)
+        return ids
+    end
+    local managers_objs = res.SubObjects
+    for path, v in pairs(managers_objs) do
+        ok, res = pcall(mdb.get_object, bus, path, managers_interface)
+        if not ok then
+            goto continue
+        end
+        local managers_obj = res
+        table.insert(managers, managers_obj.Id)
+        ::continue::
+    end
+    for _, managers_id in pairs(managers) do
+        table.insert(ids, managers_id)
+    end
+    table.sort(ids)
+    return ids
+end
+
+function m.get_manager_path(managerid)
+    local id = 'Expansion' .. managerid
+    local path = bus:call('bmc.kepler.maca', '/bmc/kepler/MdbService', 'bmc.kepler.Mdb', 'GetPath',
+        'a{ss}ssb', context.new(), "bmc.dev.Manager", cjson.encode({ Id = id }), false)
+    return path
+end
+
 return m

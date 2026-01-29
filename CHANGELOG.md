@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.33] 2026-01-30
+适配jbog相关查询
+
 ## [1.100.32] 2026-01-30
 配置断链事件mib文件
 
