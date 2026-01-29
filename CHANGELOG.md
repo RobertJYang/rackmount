@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.29] 2026-01-29
+新增适配jbog
+
 ## [1.100.28] 2026-01-28
 rest接口整改相关delete方法
 

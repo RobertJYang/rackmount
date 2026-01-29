@@ -10,12 +10,34 @@
                         "@odata.id": "/redfish/v1/Chassis",
                         "@odata.type": "#ChassisCollection.ChassisCollection",
                         "Name": "Chassis Collection",
-                        "Members@odata.count": 1,
-                        "Members": [
-                            {
-                                "@odata.id": "/redfish/v1/Chassis/1"
-                            }
-                        ]
+                        "Members@odata.count": "${Statements/GetMembersCount()}",
+                        "Members": "${Statements/GetMembers()}"
+                    },
+                    "Statements": {
+                        "GetMembers": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.chassis.get_chassis_members()"
+                                },
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/redfish/v1/Chassis/"
+                                },
+                                {
+                                    "Type": "L-Pair",
+                                    "Formula": "@odata.id"
+                                }
+                            ]
+                        },
+                        "GetMembersCount": {
+                            "Input": "${Statements/GetMembers()}",
+                            "Steps": [
+                                {
+                                    "Type": "Count"
+                                }
+                            ]
+                        }
                     }
                 }
             ]
@@ -457,6 +479,7 @@
                                 "DeviceSlotID": "${ProcessingFlow[27]/Destination/LocationId}",
                                 "EnclosureSerialNumber": "${ProcessingFlow[28]/Destination/EnclosureSerialNumber}",
                                 "CabinetSerialNumber": "${ProcessingFlow[28]/Destination/CabinetSerialNumber}",
+                                "HeadNodeId": "${Statements/GetHeadNodeId()}",
                                 "DriveSummary": {
                                     "Count": "${Statements/GetDriveSummaryInfo()/Count}",
                                     "Status": {
@@ -604,6 +627,14 @@
                         }
                     },
                     "Statements": {
+                        "GetHeadNodeId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.chassis.get_head_node_id(Uri.chassisid)"
+                                }
+                            ]
+                        },
                         "GetLocationIndicatorActive": {
                             "Input": "${ProcessingFlow[4]/Destination/State}",
                             "Steps": [
@@ -1244,6 +1275,112 @@
                             "Interface": "bmc.kepler.Chassis.Storage.StorageSetting",
                             "Destination": {
                                 "SSDMediaLifeLeftPercentThreshold": "SSDMediaLifeLeftPercentThreshold"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Chassis/Expansion:id",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidExpansionId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#Chassis.Chassis",
+                        "@odata.id": "/redfish/v1/Chassis/Expansion${Uri/id}",
+                        "@odata.type": "#Chassis.v1_7_0.Chassis",
+                        "Id": "Expansion${Uri/id}",
+                        "Name": "JBOG Chassis ${Uri/id}",
+                        "ChassisType": "Expansion",
+                        "SerialNumber": "${ProcessingFlow[2]/Destination/SN}",
+                        "Oem": {
+                            "{{OemIdentifier}}": {
+                                "BunchType": "${ProcessingFlow[1]/Destination/BunchType}",
+                                "BunchId": "${Statements/GetBunchId()}"
+                            }
+                        },
+                        "Links":{
+                            "ManagedBy": "${Statements/GetManagers()}"
+                        }
+                    },
+                    "Statements": {
+                        "GetExpansionPath": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.chassis.get_expansion_path(Uri.id)"
+                                }
+                            ]
+                        },
+                        "GetManagerPath": {
+                            "Input": "${ProcessingFlow[1]/Destination/ManagedBy}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.chassis.get_manager_path(Input)"
+                                }
+                            ]
+                        },
+                        "IsValidExpansionId": {
+                            "Input": "${Statements/GetExpansionPath()}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": false
+                                        },
+                                        {
+                                            "To": true
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetBunchId": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local id = tonumber(Uri.id) -1  return id"
+                                }
+                            ]
+                        },
+                        "GetManagers": {
+                            "Input": "${ProcessingFlow[1]/Destination/ManagedBy}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/redfish/v1/Managers/"
+                                },
+                                {
+                                    "Type": "L-Pair",
+                                    "Formula": "@odata.id"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "${Statements/GetExpansionPath()}",
+                            "Interface": "bmc.dev.Chassis",
+                            "Destination": {
+                                "BunchType": "BunchType",
+                                "Id": "Id",
+                                "ManagedBy": "ManagedBy"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${Statements/GetManagerPath()}",
+                            "Interface": "bmc.dev.Manager",
+                            "Destination": {
+                                "SN": "SN"
                             }
                         }
                     ]
