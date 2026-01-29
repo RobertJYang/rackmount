@@ -209,7 +209,7 @@ end
 function m.patch_eth_info(manager_id, eth_id, members)
     -- 格式化eth_id为Mac地址
     if #eth_id ~= 12 then
-        return false
+        return {IsValidId = false}
     end
     local mac_id = string.format('%s:%s:%s:%s:%s:%s', string.sub(eth_id, 1, 2), string.sub(eth_id, 3, 4),
     string.sub(eth_id, 5, 6), string.sub(eth_id, 7,8), string.sub(eth_id, 9, 10), string.sub(eth_id, 11, 12))

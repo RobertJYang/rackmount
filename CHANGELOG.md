@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.27] 2026-01-29
+修复指定EthernetInterfaces接口校验ethernetinterfaceid错误问题
+
 ## [1.100.26] 2026-01-29
 支持redfish_interop_validator部署工具及执行检测
 
