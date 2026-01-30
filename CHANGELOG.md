@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.32] 2026-01-30
+配置断链事件mib文件
+
 ## [1.100.31] 2026-01-29
 修复URI:/redfish/v1/Managers/:managerid/NetworkProtocol/HTTPS/Certificates/:certificateid,certificateid未做校验
 
