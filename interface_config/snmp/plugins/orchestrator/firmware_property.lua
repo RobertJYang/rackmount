@@ -34,6 +34,7 @@ local SNMP_FIRMWARE_FANBOARD_CPLD <const> = 20
 local SNMP_FIRMWARE_PEUBOARD_CPLD <const> = 21
 local SNMP_FIRMWARE_COPROCESSOR <const> = 22
 local SNMP_FIRMWARE_DRIVE <const> = 23
+local SNMP_FIRMWARE_RAID <const> = 24
 
 local firmware_type2snmp_type = {
     ActiveBMC = SNMP_FIRMWARE_ACTIVE_BMC,
@@ -49,7 +50,8 @@ local firmware_type2snmp_type = {
     PEU_CPLD = SNMP_FIRMWARE_PEUBOARD_CPLD,
     CoprocessorFirmware = SNMP_FIRMWARE_COPROCESSOR,
     Retimer = SNMP_FIRMWARE_RETIMER,
-    HDDPlaneDisk = SNMP_FIRMWARE_DRIVE
+    HDDPlaneDisk = SNMP_FIRMWARE_DRIVE,
+    SP686C = SNMP_FIRMWARE_RAID
 }
 
 local DEFAULT_FRU_ID <const> = 0
@@ -101,9 +103,10 @@ local function get_board_prop(id, board_paths, prop)
 end
 
 function m.get_fru_number(id, board_paths)
-    if string.match(id, 'HDDPlaneDisk') then
+    if string.match(id, 'HDDPlaneDisk') or string.match(id, 'SP686C') then
         return 255
     end
+
     return get_board_prop(id, board_paths, 'FruID') or DEFAULT_FRU_ID
 end
 
