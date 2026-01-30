@@ -12,6 +12,7 @@
 
 from abc import ABC, abstractmethod
 from collections import defaultdict
+from typing import Optional, Tuple, List, Dict
 
 
 class BaseValidator(ABC):
@@ -33,8 +34,13 @@ class BaseValidator(ABC):
         """命令名称"""
         return f"rf_{self.name}_validator"
 
+    @property
+    def supported_formats(self) -> list:
+        """支持的解析格式列表，子类可覆盖"""
+        return []
+
     @abstractmethod
-    def parse_tsv_excluded(self, file_path: str, white_list: dict | None = None) -> tuple[list, str, dict]:
+    def parse_tsv_excluded(self, file_path: str, white_list: Optional[dict] = None) -> Tuple[List[str], str, dict]:
         """
         解析TSV文件并返回过滤后的行和统计结果
         :param file_path: TSV文件路径
@@ -44,7 +50,7 @@ class BaseValidator(ABC):
         pass
 
     @abstractmethod
-    def parse_html_excluded(self, file_path: str, white_list: dict | None = None) -> tuple[str, dict]:
+    def parse_html_excluded(self, file_path: str, white_list: Optional[dict] = None) -> Tuple[str, dict]:
         """
         解析HTML文件并返回过滤后的内容和统计结果
         :param file_path: HTML文件路径
@@ -68,3 +74,11 @@ class BaseValidator(ABC):
     def get_mapped_args(self) -> dict:
         """返回参数映射字典，子类可覆盖以提供自定义映射"""
         return {}
+
+    def build_run_args(self, args) -> list:
+        """
+        构建校验器特有的运行参数
+        :param args: 参数对象
+        :return: 参数列表
+        """
+        return []
