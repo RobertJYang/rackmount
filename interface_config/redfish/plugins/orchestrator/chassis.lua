@@ -242,8 +242,11 @@ function m.get_expansion_path(expansionid)
 end
 
 function m.get_manager_path(managers)
-    local id = managers[1]
-
+    local num = string.match(managers[1] or "", "Manager(%d+)")
+    local id = num and ("Expansion" .. num) or nil
+    if not id then
+        return null
+    end
     local path = bus:call('bmc.kepler.maca', '/bmc/kepler/MdbService', 'bmc.kepler.Mdb', 'GetPath',
         'a{ss}ssb', context.new(), "bmc.dev.Manager", cjson.encode({ Id = id }), false)
     return path

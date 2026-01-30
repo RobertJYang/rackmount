@@ -10,12 +10,34 @@
                         "@odata.id": "/redfish/v1/Managers",
                         "@odata.type": "#ManagerCollection.ManagerCollection",
                         "Name": "Manager Collection",
-                        "Members@odata.count": 1,
-                        "Members": [
-                            {
-                                "@odata.id": "/redfish/v1/Managers/1"
-                            }
-                        ]
+                        "Members@odata.count": "${Statements/GetMembersCount()}",
+                        "Members": "${Statements/GetMembers()}"
+                    },
+                    "Statements": {
+                        "GetMembers": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.managers.get_manager_members()"
+                                },
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/redfish/v1/Managers/"
+                                },
+                                {
+                                    "Type": "L-Pair",
+                                    "Formula": "@odata.id"
+                                }
+                            ]
+                        },
+                        "GetMembersCount": {
+                            "Input": "${Statements/GetMembers()}",
+                            "Steps": [
+                                {
+                                    "Type": "Count"
+                                }
+                            ]
+                        }
                     }
                 }
             ]
@@ -780,7 +802,6 @@
                                 "Enabled":"ServiceEnabled"
                             }
                         }
-                        
                     ]
                 },
                 {
@@ -1215,6 +1236,78 @@
                                 "IpRule": "IP",
                                 "MacRule": "Mac",
                                 "TimeRule": "Time"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/Expansion:id",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidExpansionId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#Manager.Manager",
+                        "@odata.id": "/redfish/v1/Managers/Expansion${Uri/id}",
+                        "@odata.type": "#Manager.v1_22_0.Manager",
+                        "Id": "Expansion${Uri/id}",
+                        "Name": "JBOG Manager ${Uri/id}",
+                        "Links":{
+                            "ManagerForChassis": "${Statements/GetManagerForChassis()}"
+                        }
+                    },
+                    "Statements": {
+                        "GetManagerPath": {
+                            "Input": "${Uri/id}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.managers.get_manager_path(Input)"
+                                }
+                            ]
+                        },
+                        "IsValidExpansionId": {
+                            "Input": "${Statements/GetManagerPath()}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": false
+                                        },
+                                        {
+                                            "To": true
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetManagerForChassis": {
+                            "Input": "${ProcessingFlow[1]/Destination/ManagerForChassis}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/redfish/v1/Chassis/"
+                                },
+                                {
+                                    "Type": "L-Pair",
+                                    "Formula": "@odata.id"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "${Statements/GetManagerPath()}",
+                            "Interface": "bmc.dev.Manager",
+                            "Destination": {
+                                "ManagerForChassis": "ManagerForChassis"
                             }
                         }
                     ]
