@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.31] 2026-01-29
+修复URI:/redfish/v1/Managers/:managerid/NetworkProtocol/HTTPS/Certificates/:certificateid,certificateid未做校验
+
 ## [1.100.30] 2026-01-29
 支持redfish_service_validator部署工具及执行检测
 

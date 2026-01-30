@@ -43,6 +43,35 @@ function m.is_valid_managers_id(id)
     return rsp.Result
 end
 
+function m.is_valid_certificate_id(manager_id, cert_id, certificates_list)
+    local path
+    if not certificates_list or certificates_list == nil then
+        return false
+    end
+    if cert_id == 'InterChassisAuthCertificate' then
+        local tmp_cert_id
+        if #certificates_list == 0 then
+            return false
+        end
+        for _, v in ipairs(certificates_list) do
+            tmp_cert_id = tonumber(string.match(v, "InterChassisAuth/Certificates/(%d+)"))
+            if tmp_cert_id == 2 then
+                break
+            end
+        end
+        path = '/bmc/kepler/Managers/' ..manager_id ..'/InterChassisAuth/Certificates/' ..tmp_cert_id
+    else
+        path = '/bmc/kepler/Managers/' ..manager_id ..'/NetworkProtocol/HTTPS/Certificates/' ..cert_id
+    end
+    local ok, rsp = pcall(mdb_service.is_valid_path, bus, path)
+    if not ok then
+        log:error('is_valid_managers_id failed, err(%s)', rsp.message)
+        error(rsp)
+    end
+
+    return rsp.Result
+end
+
 function m.is_valid_system_id(id)
     local path = '/bmc/kepler/Systems/' .. id
 
