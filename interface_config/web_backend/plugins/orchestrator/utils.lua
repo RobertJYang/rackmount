@@ -140,4 +140,17 @@ function m.get_fru_list(input)
     return frus
 end
 
+function m.is_valid_inter_chassis_certificate_id(inter_list)
+    if #inter_list == 0 then
+        return false
+    end
+    for _, path in pairs(inter_list) do
+        local tmp_cert_id = tonumber(string.match(path, "Certificates/(%d+)"))
+        if tmp_cert_id == 2 then
+            break
+        end
+    end
+    return true
+end
+
 return m
