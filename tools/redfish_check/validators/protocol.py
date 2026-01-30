@@ -13,6 +13,7 @@
 import re
 import traceback
 from collections import defaultdict
+from typing import Optional, Tuple, List
 
 from .base import BaseValidator
 
@@ -32,7 +33,12 @@ class ProtocolValidator(BaseValidator):
     def command_name(self) -> str:
         return "rf_protocol_validator"
 
-    def parse_tsv_excluded(self, file_path: str, white_list: dict | None = None) -> tuple[list, str, dict]:
+    @property
+    def supported_formats(self) -> list:
+        """支持的解析格式：tsv 和 html"""
+        return ["tsv", "html"]
+
+    def parse_tsv_excluded(self, file_path: str, white_list: Optional[dict] = None) -> Tuple[List[str], str, dict]:
         """
         解析TSV文件并返回过滤后的行和统计结果
         :param file_path: TSV文件路径
@@ -91,7 +97,7 @@ class ProtocolValidator(BaseValidator):
 
         return filtered_lines, header_line, dict(result_counter)
 
-    def parse_html_excluded(self, file_path: str, white_list: dict | None = None) -> tuple[str, dict]:
+    def parse_html_excluded(self, file_path: str, white_list: Optional[dict] = None) -> Tuple[str, dict]:
         """
         解析HTML文件并返回过滤后的内容和统计结果
         :param file_path: HTML文件路径
@@ -195,6 +201,20 @@ class ProtocolValidator(BaseValidator):
 
             filtered_html = html_start + ''.join(filtered_html_parts) + html_end
 
+            # 更新 Results Summary
+            # 原格式: <center>Pass: 333, Warning: 0, Fail: 21, Not tested: 41</center>
+            summary_pattern = r'<center>(Pass:\s*\d+,\s*Warning:\s*\d+,\s*Fail:\s*\d+,\s*Not tested:\s*\d+)</center>'
+            summary_match = re.search(summary_pattern, filtered_html)
+            if summary_match:
+                pass_count = result_counter.get("pass", 0)
+                warning_count = result_counter.get("warn", 0) + result_counter.get("warning", 0)
+                fail_count = result_counter.get("fail", 0)
+                not_tested_count = result_counter.get("not_tested", 0) + result_counter.get("skip", 0)
+
+                new_summary = f'<center>Pass: {pass_count}, Warning: {warning_count}, Fail: {fail_count}, Not tested: {not_tested_count}</center>'
+                filtered_html = filtered_html[:summary_match.start()] + new_summary + filtered_html[summary_match.end():]
+                print(f"  更新 Results Summary: Pass={pass_count}, Warning={warning_count}, Fail={fail_count}, Not tested={not_tested_count}")
+
             print(f"  过滤掉 {excluded_count} 个Assertion，{excluded_row_count} 个结果行")
             return filtered_html, dict(result_counter)
 
@@ -205,3 +225,134 @@ class ProtocolValidator(BaseValidator):
             print(f"解析HTML文件时出错：{str(e)}")
             traceback.print_exc()
             return '', dict(result_counter)
+
+    def update_results_json(self, input_dir: str, output_dir: str, result_counter: dict):
+        """
+        更新results.json文件（Protocol 特有）
+        :param input_dir: 输入目录
+        :param output_dir: 输出目录
+        :param result_counter: 结果统计字典
+        """
+        import json
+        import os
+        from datetime import datetime
+
+        json_file = os.path.join(input_dir, 'results.json')
+
+        if not os.path.exists(json_file):
+            print(f"警告：未找到 results.json 文件")
+            return
+
+        try:
+            with open(json_file, 'r', encoding='utf-8') as f:
+                results_json_data = json.load(f)
+
+            if 'TestResults' in results_json_data:
+                for key in results_json_data['TestResults']:
+                    if isinstance(results_json_data['TestResults'][key], dict):
+                        result_counts = results_json_data['TestResults'][key]
+                        new_counts = {}
+                        for result_type in result_counts:
+                            result_key = "not_tested" if result_type.lower() == "skip" else result_type.lower()
+                            new_counts[result_type] = result_counter.get(result_key, 0)
+                        results_json_data['TestResults'][key] = new_counts
+
+                if 'Timestamp' in results_json_data:
+                    results_json_data['Timestamp']['DateTime'] = datetime.now().strftime('%Y-%m-%dT%H:%M:%S')
+
+            output_json_path = os.path.join(output_dir, 'results.json')
+            with open(output_json_path, 'w', encoding='utf-8') as f:
+                json.dump(results_json_data, f, indent=4, ensure_ascii=False)
+            print(f"已更新并保存 results.json 到 {output_json_path}")
+
+        except Exception as e:
+            print(f"处理 results.json 时出错：{str(e)}")
+
+    def print_results_summary(self, results_json_path: str):
+        """
+        美化输出results.json的统计信息（Protocol 特有）
+        :param results_json_path: results.json文件路径
+        """
+        import json
+        import os
+
+        if not os.path.exists(results_json_path):
+            print("未找到 results.json 文件")
+            return
+
+        try:
+            with open(results_json_path, 'r', encoding='utf-8') as f:
+                data = json.load(f)
+
+            print("\n" + "=" * 60)
+            print(" " * 15 + "Redfish 校验结果报告")
+            print("=" * 60)
+
+            tool_name = data.get("ToolName", "未知工具")
+            print(f"\n工具: {tool_name}")
+
+            timestamp = data.get("Timestamp", {})
+            if timestamp and "DateTime" in timestamp:
+                print(f"时间: {timestamp['DateTime']}")
+
+            service = data.get("Service", {})
+            if service:
+                print(f"\n服务信息:")
+                print(f"   地址: {service.get('BaseURL', 'N/A')}")
+                print(f"   制造商: {service.get('Manufacturer', 'N/A')}")
+                print(f"   产品: {service.get('Product', 'N/A')}")
+                print(f"   型号: {service.get('Model', 'N/A')}")
+                print(f"   固件版本: {service.get('FirmwareVersion', 'N/A')}")
+
+            test_results = data.get("TestResults", {})
+            if test_results:
+                print(f"\n测试统计:")
+
+                for key, value in test_results.items():
+                    if isinstance(value, dict) and key != "ErrorMessages":
+                        print(f"\n   {key}:")
+                        total = sum(v for v in value.values() if isinstance(v, int))
+                        for result_type, count in value.items():
+                            if isinstance(count, int):
+                                percentage = (count / total * 100) if total > 0 else 0
+                                icon = {"pass": "[PASS]", "fail": "[FAIL]", "skip": "[SKIP]", "warn": "[WARN]"}.get(result_type.lower(), "[INFO]")
+                                print(f"      {icon} {result_type.upper()}: {count} ({percentage:.1f}%)")
+
+                error_messages = test_results.get("ErrorMessages", [])
+                if error_messages:
+                    print(f"\n错误信息:")
+                    for error in error_messages:
+                        print(f"   - {error}")
+
+            print("\n" + "=" * 60)
+
+        except Exception as e:
+            print(f"读取结果文件时出错：{str(e)}")
+
+    def get_mapped_args(self) -> dict:
+        """返回参数映射字典，将通用参数映射到 protocol 特定参数"""
+        return {
+            "user": "-u",
+            "rhost": "-r"
+        }
+
+    def build_run_args(self, args) -> list:
+        """
+        构建 protocol 校验器特有的运行参数
+        :param args: 参数对象
+        :return: 参数列表
+        """
+        cmd_args = []
+        if hasattr(args, 'log_level') and args.log_level:
+            cmd_args.extend(["--log-level", args.log_level])
+        if hasattr(args, 'report_dir') and args.report_dir:
+            cmd_args.extend(["--report-dir", args.report_dir])
+        if hasattr(args, 'report_type') and args.report_type:
+            cmd_args.extend(["--report-type", args.report_type])
+        if hasattr(args, 'avoid_http_redirect') and args.avoid_http_redirect:
+            cmd_args.append("--avoid-http-redirect")
+        if hasattr(args, 'no_cert_check') and args.no_cert_check:
+            cmd_args.append("--no-cert-check")
+        if hasattr(args, 'ca_bundle') and args.ca_bundle:
+            cmd_args.extend(["--ca-bundle", args.ca_bundle])
+        return cmd_args

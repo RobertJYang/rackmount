@@ -16,7 +16,7 @@ import os
 import subprocess
 import sys
 from collections import defaultdict
-from datetime import datetime
+from typing import Optional, Union, List
 
 from validators import create_validator
 
@@ -60,14 +60,13 @@ def install_package(package_name, version=None):
         return
 
 
-def _load_white_list(white_list_path: str, validator_type: str) -> dict:
+def _load_white_list(white_list_path: str, validator_type: str) -> Union[dict, list]:
     """
     加载白名单文件
     :param white_list_path: 白名单文件路径
     :param validator_type: 验证器类型
-    :return: 白名单字典
+    :return: 白名单字典或列表（Interop 返回列表）
     """
-    white_list = {}
     try:
         with open(white_list_path, 'r', encoding='utf-8') as f:
             exclude_data = json.load(f)
@@ -75,6 +74,34 @@ def _load_white_list(white_list_path: str, validator_type: str) -> dict:
         validator = create_validator(validator_type)
         normalized_type = validator.package_name
 
+        # Interop 使用不同的格式（Name + URI 列表）
+        if validator_type == "interop":
+            white_list = []
+            for rule in exclude_data.get("ExcludeRules", []):
+                if rule.get("Validator") == normalized_type:
+                    white_list = rule.get("ExcludedAssertions", [])
+            print(f"已加载排除列表，过滤 {len(white_list)} 条规则")
+            return white_list
+
+        # Service 使用 Name 字段格式
+        if validator_type == "service":
+            white_list = {}
+            for rule in exclude_data.get("ExcludeRules", []):
+                if rule.get("Validator") == normalized_type:
+                    for item in rule.get("ExcludedAssertions", []):
+                        # Service 格式: {Name, URI} 或 {URI}
+                        # 使用 URI 作为 key，Name 作为子项
+                        uri = item.get("URI", "")
+                        name = item.get("Name", "")
+                        if uri not in white_list:
+                            white_list[uri] = []
+                        if name:
+                            white_list[uri].append(name)
+            print(f"已加载排除列表，过滤 {len(white_list)} 个URI")
+            return white_list
+
+        # Protocol 使用 AssertionName 格式
+        white_list = {}
         for rule in exclude_data.get("ExcludeRules", []):
             if rule.get("Validator") == normalized_type:
                 for item in rule.get("ExcludedAssertions", []):
@@ -87,112 +114,17 @@ def _load_white_list(white_list_path: str, validator_type: str) -> dict:
                             "Method": item.get("Method", "")
                         })
         print(f"已加载排除列表，过滤 {len(white_list)} 个Assertion")
+        return white_list
+
     except FileNotFoundError:
         print(f"警告：未找到排除列表文件 {white_list_path}，不进行过滤")
+        return {} if validator_type != "interop" else []
     except json.JSONDecodeError:
         print(f"警告：排除列表文件 {white_list_path} 格式错误，不进行过滤")
+        return {} if validator_type != "interop" else []
     except Exception as e:
         print(f"警告：读取排除列表文件时出错：{str(e)}，不进行过滤")
-
-    return white_list
-
-
-def _update_results_json(input_dir: str, output_dir: str, result_counter: dict):
-    """
-    更新results.json文件
-    :param input_dir: 输入目录
-    :param output_dir: 输出目录
-    :param result_counter: 结果统计字典
-    """
-    json_file = os.path.join(input_dir, 'results.json')
-
-    if not os.path.exists(json_file):
-        print(f"警告：未找到 results.json 文件")
-        return
-
-    try:
-        with open(json_file, 'r', encoding='utf-8') as f:
-            results_json_data = json.load(f)
-
-        if 'TestResults' in results_json_data:
-            for key in results_json_data['TestResults']:
-                if isinstance(results_json_data['TestResults'][key], dict):
-                    result_counts = results_json_data['TestResults'][key]
-                    new_counts = {}
-                    for result_type in result_counts:
-                        result_key = "not_tested" if result_type.lower() == "skip" else result_type.lower()
-                        new_counts[result_type] = result_counter.get(result_key, 0)
-                    results_json_data['TestResults'][key] = new_counts
-
-            if 'Timestamp' in results_json_data:
-                results_json_data['Timestamp']['DateTime'] = datetime.now().strftime('%Y-%m-%dT%H:%M:%S')
-
-        output_json_path = os.path.join(output_dir, 'results.json')
-        with open(output_json_path, 'w', encoding='utf-8') as f:
-            json.dump(results_json_data, f, indent=4, ensure_ascii=False)
-        print(f"已更新并保存 results.json 到 {output_json_path}")
-
-    except Exception as e:
-        print(f"处理 results.json 时出错：{str(e)}")
-
-
-def _print_results_summary(results_json_path: str):
-    """
-    美化输出results.json的统计信息
-    :param results_json_path: results.json文件路径
-    """
-    if not os.path.exists(results_json_path):
-        print("未找到 results.json 文件")
-        return
-
-    try:
-        with open(results_json_path, 'r', encoding='utf-8') as f:
-            data = json.load(f)
-
-        print("\n" + "=" * 60)
-        print(" " * 15 + "Redfish 校验结果报告")
-        print("=" * 60)
-
-        tool_name = data.get("ToolName", "未知工具")
-        print(f"\n工具: {tool_name}")
-
-        timestamp = data.get("Timestamp", {})
-        if timestamp and "DateTime" in timestamp:
-            print(f"时间: {timestamp['DateTime']}")
-
-        service = data.get("Service", {})
-        if service:
-            print(f"\n服务信息:")
-            print(f"   地址: {service.get('BaseURL', 'N/A')}")
-            print(f"   制造商: {service.get('Manufacturer', 'N/A')}")
-            print(f"   产品: {service.get('Product', 'N/A')}")
-            print(f"   型号: {service.get('Model', 'N/A')}")
-            print(f"   固件版本: {service.get('FirmwareVersion', 'N/A')}")
-
-        test_results = data.get("TestResults", {})
-        if test_results:
-            print(f"\n测试统计:")
-
-            for key, value in test_results.items():
-                if isinstance(value, dict) and key != "ErrorMessages":
-                    print(f"\n   {key}:")
-                    total = sum(v for v in value.values() if isinstance(v, int))
-                    for result_type, count in value.items():
-                        if isinstance(count, int):
-                            percentage = (count / total * 100) if total > 0 else 0
-                            icon = {"pass": "[PASS]", "fail": "[FAIL]", "skip": "[SKIP]", "warn": "[WARN]"}.get(result_type.lower(), "[INFO]")
-                            print(f"      {icon} {result_type.upper()}: {count} ({percentage:.1f}%)")
-
-            error_messages = test_results.get("ErrorMessages", [])
-            if error_messages:
-                print(f"\n错误信息:")
-                for error in error_messages:
-                    print(f"   - {error}")
-
-        print("\n" + "=" * 60)
-
-    except Exception as e:
-        print(f"读取结果文件时出错：{str(e)}")
+        return {} if validator_type != "interop" else []
 
 
 def _process_tsv_files(validator, input_dir: str, output_dir: str, white_list: dict) -> dict:
@@ -270,14 +202,14 @@ def _process_html_files(validator, input_dir: str, output_dir: str, white_list: 
 
 
 def analyse_result(validator_type: str, input_dir: str, format: str = "tsv",
-                   output_dir: str = "./output", white_list_path: str | None = None) -> bool:
+                   output_dir: str = "./output", white_list_path: Optional[str] = None):
     """
     分析Redfish检查器校验结果
     :param validator_type: 检查器类型
     :param input_dir: 输入目录路径
-    :param format: 输入文件格式，支持tsv和html
+    :param format: 输入文件格式
     :param output_dir: 输出目录路径
-    :param white_list_path: 白名单文件路径
+    :param white_list: 白名单文件路径
     """
     try:
         validator = create_validator(validator_type)
@@ -285,114 +217,38 @@ def analyse_result(validator_type: str, input_dir: str, format: str = "tsv",
         print(f"错误: {e}")
         return
 
-    if format.lower() not in ["tsv", "html"]:
-        print(f"错误：不支持的格式 {format}，仅支持 tsv 或 html")
+    # 校验格式是否被验证器支持
+    format_lower = format.lower()
+    supported_formats = [f.lower() for f in validator.supported_formats]
+    if format_lower not in supported_formats:
+        print(f"错误：验证器 {validator_type} 不支持格式 {format}，仅支持 {', '.join(validator.supported_formats)}")
         return
 
     white_list = _load_white_list(white_list_path, validator_type) if white_list_path else {}
     os.makedirs(output_dir, exist_ok=True)
 
     total_result_counter = (
-        _process_tsv_files(validator, input_dir, output_dir, white_list) if format.lower() == "tsv"
+        _process_tsv_files(validator, input_dir, output_dir, white_list) if format_lower == "tsv"
         else _process_html_files(validator, input_dir, output_dir, white_list)
     )
 
     if not total_result_counter:
         return
 
-    _update_results_json(input_dir, output_dir, total_result_counter)
-    _print_results_summary(os.path.join(output_dir, 'results.json'))
+    # 处理并美化TXT文件（仅限Interop）
+    if validator.name == "interop":
+        validator.process_txt_files(input_dir, output_dir, total_result_counter)
+
+    # Protocol 特有的 results.json 处理
+    if validator.name == "protocol":
+        validator.update_results_json(input_dir, output_dir, total_result_counter)
+        validator.print_results_summary(os.path.join(output_dir, 'results.json'))
 
     print(f"\n分析完成！结果已保存到 {output_dir} 目录")
     return
 
 
-def _build_protocol_args(args) -> list:
-    """构建 protocol 校验器的参数"""
-    cmd_args = []
-    if args.log_level:
-        cmd_args.extend(["--log-level", args.log_level])
-    if args.report_dir:
-        cmd_args.extend(["--report-dir", args.report_dir])
-    if args.report_type:
-        cmd_args.extend(["--report-type", args.report_type])
-    if args.avoid_http_redirect:
-        cmd_args.append("--avoid-http-redirect")
-    if args.no_cert_check:
-        cmd_args.append("--no-cert-check")
-    if args.ca_bundle:
-        cmd_args.extend(["--ca-bundle", args.ca_bundle])
-    return cmd_args
-
-
-def _build_interop_args(args) -> list:
-    """构建 interop 校验器的参数"""
-    cmd_args = []
-    if args.verbose:
-        cmd_args.extend(["-" + "v" * args.verbose])
-    if args.config:
-        cmd_args.extend(["--config", args.config])
-    if args.logdir:
-        cmd_args.extend(["--logdir", args.logdir])
-    if args.debugging:
-        cmd_args.append("--debugging")
-    if args.nooemcheck:
-        cmd_args.append("--nooemcheck")
-    if args.no_online_profiles:
-        cmd_args.append("--no_online_profiles")
-    if args.warnrecommended:
-        cmd_args.append("--warnrecommended")
-    return cmd_args
-
-def _build_service_args(args) -> list:
-    """构建 service 校验器的参数"""
-    cmd_args = []
-    # -v, -vv, -vvv 风格的详细程度参数
-    if args.verbose > 0:
-        cmd_args.append("-" + "v" * min(args.verbose, 3))
-    if args.description:
-        cmd_args.extend(["--description", args.description])
-    if args.forceauth:
-        cmd_args.append("--forceauth")
-    if args.authtype:
-        cmd_args.extend(["--authtype", args.authtype])
-    if args.token:
-        cmd_args.extend(["--token", args.token])
-    if args.ext_http_proxy:
-        cmd_args.extend(["--ext_http_proxy", args.ext_http_proxy])
-    if args.ext_https_proxy:
-        cmd_args.extend(["--ext_https_proxy", args.ext_https_proxy])
-    if args.serv_http_proxy:
-        cmd_args.extend(["--serv_http_proxy", args.serv_http_proxy])
-    if args.serv_https_proxy:
-        cmd_args.extend(["--serv_https_proxy", args.serv_https_proxy])
-    if args.payload:
-        # payload 参数需要按空格分割为多个参数
-        payload_parts = args.payload.split()
-        cmd_args.extend(["--payload"] + payload_parts)
-    if args.logdir:
-        cmd_args.extend(["--logdir", args.logdir])
-    if args.nooemcheck:
-        cmd_args.append("--nooemcheck")
-    if args.uricheck:
-        cmd_args.append("--uricheck")
-    if args.debugging:
-        cmd_args.append("--debugging")
-    if args.schema_directory:
-        cmd_args.extend(["--schema_directory", args.schema_directory])
-    if args.mockup:
-        cmd_args.extend(["--mockup", args.mockup])
-    if args.collectionlimit:
-        # collectionlimit 参数需要按空格分割为多个参数
-        limit_parts = args.collectionlimit.split()
-        cmd_args.extend(["--collectionlimit"] + limit_parts)
-    if args.requesttimeout:
-        cmd_args.extend(["--requesttimeout", str(args.requesttimeout)])
-    if args.requestattempts:
-        cmd_args.extend(["--requestattempts", str(args.requestattempts)])
-    return cmd_args
-
-def run_validator(validator_type: str, args, extra_args: list | None = None) -> bool:
+def run_validator(validator_type: str, args, extra_args: Optional[List[str]] = None):
     """
     执行指定的 Redfish 校验器命令
     :param validator_type: 校验器类型
@@ -414,14 +270,8 @@ def run_validator(validator_type: str, args, extra_args: list | None = None) -> 
 
     cmd.extend([user_arg, args.user, "--password", args.password, rhost_arg, args.rhost])
 
-    # 根据校验器类型添加特有参数
-    match validator_type:
-        case "protocol":
-            cmd.extend(_build_protocol_args(args))
-        case "interop":
-            cmd.extend(_build_interop_args(args))
-        case "service":
-            cmd.extend(_build_service_args(args))
+    # 添加校验器特有的参数
+    cmd.extend(validator.build_run_args(args))
 
     # 透传额外参数
     if extra_args:
@@ -432,7 +282,6 @@ def run_validator(validator_type: str, args, extra_args: list | None = None) -> 
         print(f"命令: {' '.join(cmd)}")
         result = subprocess.run(cmd)
         print(f"校验完成！")
-        return
     except subprocess.CalledProcessError as e:
         print(f"校验失败，返回码: {e.returncode}")
         return
@@ -444,13 +293,12 @@ def run_validator(validator_type: str, args, extra_args: list | None = None) -> 
         return
 
 
-def convert_file(input_path: str, output_format: str, output_path: str | None = None) -> bool:
+def convert_file(input_path: str, output_format: str, output_path: Optional[str] = None):
     """
     将TSV文件转换为CSV或XLSX格式
     :param input_path: 输入TSV文件路径
     :param output_format: 输出格式（csv或xlsx）
     :param output_path: 输出文件路径（可选）
-    :return: 转换是否成功
     """
     if not os.path.exists(input_path):
         print(f"错误：文件不存在 {input_path}")
@@ -492,7 +340,6 @@ def convert_file(input_path: str, output_format: str, output_path: str | None = 
                 writer = csv.writer(f)
                 writer.writerows(rows)
             print(f"已转换: {input_path} -> {output_path}")
-            return
         except Exception as e:
             print(f"错误：写入CSV失败 - {str(e)}")
             return
@@ -511,12 +358,9 @@ def convert_file(input_path: str, output_format: str, output_path: str | None = 
                 ws.append(row_data)
             wb.save(output_path)
             print(f"已转换: {input_path} -> {output_path}")
-            return
         except Exception as e:
             print(f"错误：写入XLSX失败 - {str(e)}")
             return
-
-    return
 
 
 def main():
@@ -593,48 +437,53 @@ def main():
     )
 
     # validate 子命令
-    check_parser = subparsers.add_parser("validate", help="执行Redfish校验器")
-    check_parser.add_argument(
+    validate_parser = subparsers.add_parser("validate", help="执行Redfish校验器")
+    validate_parser.add_argument(
         "-t", "--type",
         required=True,
         help="校验器类型（protocol/service/interop）"
     )
     # 通用认证参数
-    check_parser.add_argument("-u", "--user", "--username", dest="user", required=True, help="认证用户名")
-    check_parser.add_argument("-p", "--password", required=True, help="认证密码")
-    check_parser.add_argument("-r", "--rhost", "--ip", dest="rhost", required=True, help="Redfish服务地址（需包含协议）")
+    validate_parser.add_argument("-u", "--user", "--username", dest="user", required=True, help="认证用户名")
+    validate_parser.add_argument("-p", "--password", required=True, help="认证密码")
+    validate_parser.add_argument("-r", "--rhost", "--ip", dest="rhost", required=True, help="Redfish服务地址（需包含协议）")
+    # interop profile 参数（位置参数）
+    validate_parser.add_argument("profile", nargs="*", help="Interop profile 文件路径（interop）")
     # protocol 特有参数
-    check_parser.add_argument("--log-level", choices=["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"], help="日志级别（protocol）")
-    check_parser.add_argument("--report-dir", help="生成报告文件的目录（protocol，默认: \"reports\"）")
-    check_parser.add_argument("--report-type", choices=["html", "tsv", "both"], help="报告类型: html, tsv 或 both（protocol）")
-    check_parser.add_argument("--avoid-http-redirect", action="store_true", help="避免为不支持HTTP的服务生成HTTP重定向（protocol）")
-    check_parser.add_argument("--no-cert-check", action="store_true", help="禁用主机SSL证书验证（protocol）")
-    check_parser.add_argument("--ca-bundle", help="包含受信任CA的文件或目录（protocol）")
-    # Service Validator 和 Interop Validator 共享参数
-    check_parser.add_argument("-v", "--verbose", action="count", default=0, help="详细程度，可多次使用 -v/-vv/-vvv")
-    check_parser.add_argument("--logdir", help="日志文件目录，默认: \"./logs\"")
-    check_parser.add_argument("--debugging", action="store_true", help="输出调试日志")
-    check_parser.add_argument("--nooemcheck", action="store_true", help="不检查OEM项")
-    # interop 常用参数
-    check_parser.add_argument("-c", "--config", help="配置文件路径（interop）")
-    check_parser.add_argument("--no-online-profiles", "--no_online_profiles", dest="no_online_profiles", action="store_true", help="不自动获取在线配置文件（interop）")
-    check_parser.add_argument("--warnrecommended", action="store_true", help="对推荐项警告（interop）")
-    # Service Validator 专用参数
-    check_parser.add_argument("--description", help="系统描述信息，用于标识被测系统，会出现在测试报告中 (Service Validator)")
-    check_parser.add_argument("--forceauth", action="store_true", help="强制认证，忽略会话状态强制重新认证 (Service Validator)")
-    check_parser.add_argument("--authtype", choices=["None", "Basic", "Session", "Token"], help="认证类型: None/Basic/Session/Token (Service Validator)")
-    check_parser.add_argument("--token", help="Token 认证令牌，当 authtype=Token 时使用 (Service Validator)")
-    check_parser.add_argument("--payload", help="Payload 模式和资源，格式: '模式 资源'，如 'Single /redfish/v1/AccountService' (Service Validator)")
-    check_parser.add_argument("--uricheck", action="store_true", help="允许 URI 检查，用于 RedfishVersion < 1.6.0 (Service Validator)")
-    check_parser.add_argument("--schema-directory", help="本地 schema 文件目录路径，用于离线验证 (Service Validator)")
-    check_parser.add_argument("--mockup", help="本地 mockup 文件目录路径，用于离线测试 (Service Validator)")
-    check_parser.add_argument("--ext_http_proxy", help="外部 HTTP 代理地址，格式: http://proxy.example.com:8080 (Service Validator)")
-    check_parser.add_argument("--ext_https_proxy", help="外部 HTTPS 代理地址，格式: https://proxy.example.com:8443 (Service Validator)")
-    check_parser.add_argument("--serv_http_proxy", help="服务端 HTTP 代理地址 (Service Validator)")
-    check_parser.add_argument("--serv_https_proxy", help="服务端 HTTPS 代理地址 (Service Validator)")
-    check_parser.add_argument("--collectionlimit", help="设置按类型（schema 名称）从集合中收集的链接数量限制。示例: 'ComputerSystem 20' 或 'ComputerSystem 20 LogEntry 10' (Service Validator)")
-    check_parser.add_argument("--requesttimeout", type=int, help="HTTP 请求超时时间，单位秒 (Service Validator)")
-    check_parser.add_argument("--requestattempts", type=int, help="HTTP 请求失败后重试次数 (Service Validator)")
+    validate_parser.add_argument("--log-level", choices=["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"], help="日志级别（protocol）")
+    validate_parser.add_argument("--report-dir", help="生成报告文件的目录（protocol）")
+    validate_parser.add_argument("--report-type", choices=["html", "tsv", "both"], help="报告类型: html, tsv 或 both（protocol）")
+    validate_parser.add_argument("--avoid-http-redirect", action="store_true", help="避免为不支持HTTP的服务生成HTTP重定向（protocol）")
+    validate_parser.add_argument("--no-cert-check", action="store_true", help="禁用主机SSL证书验证（protocol）")
+    validate_parser.add_argument("--ca-bundle", help="包含受信任CA的文件或目录（protocol）")
+    # interop/service 常用参数
+    validate_parser.add_argument("-v", "--verbose", action="count", default=0, help="详细输出级别（interop/service）")
+    validate_parser.add_argument("-c", "--config", help="配置文件路径（interop/service）")
+    validate_parser.add_argument("--logdir", help="日志文件目录（interop/service，默认: \"./logs\"）")
+    validate_parser.add_argument("--debugging", action="store_true", help="输出调试日志（interop/service）")
+    validate_parser.add_argument("--nooemcheck", action="store_true", help="不检查OEM项（interop/service）")
+    validate_parser.add_argument("--no-online-profiles", "--no_online_profiles", dest="no_online_profiles", action="store_true", help="不自动获取在线配置文件（interop）")
+    validate_parser.add_argument("--warnrecommended", action="store_true", help="对推荐项警告（interop）")
+    # interop 特有参数
+    validate_parser.add_argument("--description", help="系统描述，用于标识日志（interop）")
+    validate_parser.add_argument("--forceauth", action="store_true", help="在非安全连接上强制认证（interop）")
+    validate_parser.add_argument("--authtype", choices=["None", "Basic", "Session", "Token"], help="授权类型: None, Basic, Session 或 Token（interop）")
+    validate_parser.add_argument("--token", help="Token，当 authtype 为 Token 时使用（interop）")
+    validate_parser.add_argument("--payload", action="append", nargs=2, metavar=("MODE", "VALUE"), help="验证负载模式，格式: --payload MODE VALUE（interop，可多次使用）")
+    validate_parser.add_argument("--required-profiles-dir", help="required profiles 根目录（interop）")
+    validate_parser.add_argument("--collectionlimit", nargs="+", help="应用集合限制，格式: RESOURCE1 COUNT1 RESOURCE2 COUNT2...（interop/service）")
+    validate_parser.add_argument("--schema", help="Schema 文件（interop）")
+    validate_parser.add_argument("--writecheck", action="store_true", help="允许 WriteRequirement 检查（interop）")
+    # service 特有参数
+    validate_parser.add_argument("--ext-http-proxy", help="访问外部站点的 HTTP 代理 URL（service）")
+    validate_parser.add_argument("--ext-https-proxy", help="访问外部站点的 HTTPS 代理 URL（service）")
+    validate_parser.add_argument("--serv-http-proxy", help="访问服务的 HTTP 代理 URL（service）")
+    validate_parser.add_argument("--serv-https-proxy", help="访问服务的 HTTPS 代理 URL（service）")
+    validate_parser.add_argument("--uricheck", action="store_true", help="允许对低于 RedfishVersion 1.6.0 的服务进行 URI 检查（service）")
+    validate_parser.add_argument("--schema-directory", help="本地 Schema 文件目录（service）")
+    validate_parser.add_argument("--mockup", help="启用本地 mockup 资源（service）")
+    validate_parser.add_argument("--requesttimeout", type=int, help="HTTP 请求响应超时时间（秒）（service）")
+    validate_parser.add_argument("--requestattempts", type=int, help="HTTP 请求失败后的重试次数（service）")
 
     args, extra_args = parser.parse_known_args()
 

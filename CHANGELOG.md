@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.36] 2026-01-30
+支持redfish_validator工具的分析
+
 ## [1.100.35] 2026-01-30
 支持Raid卡snmp, webrest, redfish固件版本相关适
 
