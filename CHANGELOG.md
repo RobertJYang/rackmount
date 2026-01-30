@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.34] 2026-01-30
+修复rest访问框内通信资源时资源不存在也能正常访问
+
 ## [1.100.33] 2026-01-30
 适配jbog相关查询
 
