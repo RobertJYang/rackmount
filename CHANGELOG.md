@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.37] 2026-01-30
+支持redfish接口指定硬盘进行升级
+
 ## [1.100.36] 2026-01-30
 支持redfish_validator工具的分析
 

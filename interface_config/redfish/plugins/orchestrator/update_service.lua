@@ -29,7 +29,7 @@ function m.check_system_id_valid(system_id)
     return true
 end
 
-function m.get_expand_parameters(is_clear_conf, active_mode, force_update, stage)
+function m.get_expand_parameters(is_clear_conf, active_mode, force_update, stage, targets)
     local ret_paras = {}
 
     if active_mode == 'ResetBMC' and is_clear_conf then
@@ -49,6 +49,13 @@ function m.get_expand_parameters(is_clear_conf, active_mode, force_update, stage
         ret_paras.ForceUpdate = 'false'
     end
     ret_paras.Stage = stage and 'true' or 'false'
+    local temp_targets
+    if targets then
+        temp_targets = table.concat(targets, ',')
+    end
+    if temp_targets and #temp_targets > 0 then
+        ret_paras.Targets = temp_targets
+    end
     return ret_paras
 end
 
