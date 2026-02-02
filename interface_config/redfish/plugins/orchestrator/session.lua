@@ -8,7 +8,7 @@
 -- MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 -- See the Mulan PSL v2 for more details.
 
-
+local cjson = require 'cjson'
 local log = require 'mc.logging'
 
 local M = {}
@@ -47,6 +47,38 @@ function M.get_redfish_session_members(Context)
     end
 
     return sessions
+end
+
+function M.get_web_session_mode(reqbody_oem)
+    if reqbody_oem == nil then
+        return nil
+    end
+
+    if reqbody_oem["{{OemIdentifier}}"].WebSessionMode ~= nil then
+        return reqbody_oem["{{OemIdentifier}}"].WebSessionMode
+    end
+
+    if reqbody_oem["{{OemIdentifier}}"].WebUI ~= nil then
+        return reqbody_oem["{{OemIdentifier}}"].WebUI.SessionMode
+    end
+
+    return nil
+end
+
+function M.get_web_session_timeout(reqbody_oem)
+    if reqbody_oem == nil then
+        return nil
+    end
+
+    if reqbody_oem["{{OemIdentifier}}"].WebSessionTimeoutMinutes ~= nil then
+        return reqbody_oem["{{OemIdentifier}}"].WebSessionTimeoutMinutes
+    end
+
+    if reqbody_oem["{{OemIdentifier}}"].WebUI ~= nil then
+        return reqbody_oem["{{OemIdentifier}}"].WebUI.SessionTimeoutMinutes
+    end
+
+    return nil
 end
 
 return M

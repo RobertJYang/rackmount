@@ -22,6 +22,8 @@
                         },
                         "Oem": {
                             "{{OemIdentifier}}": {
+                                "WebSessionTimeoutMinutes": "${Statements/GetWebTimeout()}",
+                                "WebSessionMode": "${Statements/GetWebSessionMode()}",
                                 "Redfish":{
                                     "SessionMode":"${Statements/GetRedfishSessionMode()}",
                                     "SessionMaxCount":"${ProcessingFlow[1]/Destination/SessionMaxCount}"
@@ -264,6 +266,30 @@
                                     "{{OemIdentifier}}": {
                                         "Type": "object",
                                         "Properties": {
+                                            "WebSessionTimeoutMinutes": {
+                                                "Type": "integer",
+                                                "Validator": [
+                                                    {
+                                                        "Type": "Range",
+                                                        "Formula": [
+                                                            5,
+                                                            480
+                                                        ]
+                                                    }
+                                                ]
+                                            },
+                                            "WebSessionMode": {
+                                                "Type": "string",
+                                                "Validator": [
+                                                    {
+                                                        "Type": "Enum",
+                                                        "Formula": [
+                                                            "Shared",
+                                                            "Private"
+                                                        ]
+                                                    }
+                                                ]
+                                            },
                                             "Redfish":{
                                                 "Type": "object",
                                                 "Properties":{
@@ -391,7 +417,15 @@
                             ]
                         },
                         "GetWebSessionMode": {
-                            "Input": "${ReqBody/Oem/{{OemIdentifier}}/WebUI/SessionMode}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.session.get_web_session_mode(ReqBody.Oem)"
+                                }
+                            ]
+                        },
+                        "ParseWebSessionMode": {
+                            "Input": "${Statements/GetWebSessionMode()}",
                             "Steps": [
                                 {
                                     "Type": "Switch",
@@ -403,17 +437,28 @@
                                         {
                                             "Case": "Private",
                                             "To": 1
+                                        },
+                                        {
+                                            "To": null
                                         }
                                     ]
                                 }
                             ]
                         },
                         "GetWebTimeout": {
-                            "Input": "${ReqBody/Oem/{{OemIdentifier}}/WebUI/SessionTimeoutMinutes}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.session.get_web_session_timeout(ReqBody.Oem)"
+                                }
+                            ]
+                        },
+                        "ParseWebTimeout": {
+                            "Input": "${Statements/GetWebTimeout()}",
                             "Steps": [
                                 {
                                     "Type": "Script",
-                                    "Formula": "return Input * 60"
+                                    "Formula": "if Input ~= null then return Input * 60 else return Input end"
                                 }
                             ]
                         },
@@ -469,8 +514,8 @@
                             "Path": "/bmc/kepler/SessionService/GUI",
                             "Interface": "bmc.kepler.SessionService",
                             "Source": {
-                                "SessionTimeout": "${Statements/GetWebTimeout()}",
-                                "SessionMode": "${Statements/GetWebSessionMode()}"
+                                "SessionTimeout": "${Statements/ParseWebTimeout()}",
+                                "SessionMode": "${Statements/ParseWebSessionMode()}"
                             }
                         },
                         {
