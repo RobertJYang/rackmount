@@ -1,5 +1,7 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.40] 2026-02-02
+SetSuperPodLabel接口权限不足时返回403
 
 ## [1.100.39] 2026-02-02
 修复 /redfish/v1/SessionService 资源缺失 WebSessionTimeoutMinutes、WebSessionMode 属性的问题
