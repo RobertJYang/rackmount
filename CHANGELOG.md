@@ -1,5 +1,9 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+
+## [1.100.39] 2026-02-02
+修复 /redfish/v1/SessionService 资源缺失 WebSessionTimeoutMinutes、WebSessionMode 属性的问题
+
 ## [1.100.38] 2026-01-31
 支持ipmi命令下发Nmi中断
 
