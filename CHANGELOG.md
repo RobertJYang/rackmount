@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.42] 2026-02-04
+支持Redfish性能数据采集查询接口光模块资源调整
+
 ## [1.100.41] 2026-02-02
 /redfish/v1/Chassis/${Uri/chassisid}下OEM的ChassisID数据来源改成SetSuperPodLabel对象的ChassisId
 
