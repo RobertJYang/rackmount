@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.41] 2026-02-02
+/redfish/v1/Chassis/${Uri/chassisid}下OEM的ChassisID数据来源改成SetSuperPodLabel对象的ChassisId
+
 ## [1.100.40] 2026-02-02
 SetSuperPodLabel接口权限不足时返回403
 
