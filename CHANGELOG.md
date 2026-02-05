@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.43] 2026-02-05
+网口模式设置为自动才提示缺少member参数
+
 ## [1.100.42] 2026-02-04
 支持Redfish性能数据采集查询接口光模块资源调整
 
