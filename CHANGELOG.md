@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.44] 2026-02-05
+SuperPodLabel对象UBMDeployMode属性枚举变更
+
 ## [1.100.43] 2026-02-05
 网口模式设置为自动才提示缺少member参数
 
