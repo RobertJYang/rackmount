@@ -405,16 +405,23 @@ function m.check_network_config(ncsi_vlan, network_port)
         return true
     end
     -- 设置网口固定模式
-    if network_port.ManagementNetworkPort ~= nil and network_port.Mode ~= nil then
+    if network_port.Mode == "Fixed" then
+        if network_port.ManagementNetworkPort == nil then
+            error(base_messages.PropertyMissing("ManagementNetworkPort"))
+        end
         return true
     end
     -- 设置网口自动模式
-    if network_port.Members ~= nil and network_port.Mode ~= nil then
-        return true
+    if network_port.Mode == "Automatic" then
+        -- Members 参数必须
+        if network_port.Members ~= nil then
+            return true
+        end
+        error(base_messages.PropertyMissing("Members"))
     end
     -- 入参校验 只传入Mode
-    if network_port.Members == nil and network_port.Mode ~= nil then
-        error(base_messages.PropertyMissing("Members"))
+    if network_port.Mode == nil or network_port.Mode == "" then
+        error(base_messages.PropertyValueNotInList(network_port.Mode, "Mode"))
     end
     return false
 end
