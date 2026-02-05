@@ -1,6 +1,9 @@
 # Changelog
 All notable changes to this project will be documented in this file.
 
+## [1.100.51] 2026-02-07
+修复systemoverview资源下manager显示异常
+
 ## [1.100.50] 2026-02-07
 调整紧急登录用户属性读取权限
 
