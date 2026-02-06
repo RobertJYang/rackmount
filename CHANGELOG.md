@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.45] 2026-02-05
+修复ldap用户获取角色失败的问题
+
 ## [1.100.44] 2026-02-05
 SuperPodLabel对象UBMDeployMode属性枚举变更
 

@@ -114,8 +114,7 @@ end
 
 function M.get_role_members(Context)
     local privs = Context.Privilege
-    local account_obj = mdb.get_object(bus, ACCOUNT_PATH .. Context.AccountId, ACCOUNT_INTF)
-    local login_user_role = { ROLE_ID_TO_NAME[tostring(account_obj.RoleId)] }
+    local login_user_role = { ROLE_ID_TO_NAME[tostring(Context.RoleId)] }
 
     local roles = {}
     local path = '/bmc/kepler/AccountService/Roles'
