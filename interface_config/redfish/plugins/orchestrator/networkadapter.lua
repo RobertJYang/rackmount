@@ -235,10 +235,20 @@ function m.get_dirty_test_results(input)
     for _, v in ipairs(input) do
         local result = cjson.json_object_new_object()
         result.DetectorId = v.Detection[1].Value
-        result.DetectionStatus = v.Detection[2].Value
+        result.DetectionPhase = v.Detection[2].Value
+        result.DetectionStatus = v.Detection[3].Value
         result.Result = cjson.json_object_new_object()
-        result.Result.ContaminationDetected = v.Detection[3].Value
-        result.Result.ContaminationDistance = tonumber(v.Detection[4].Value)
+        result.Result.ContaminationDetected = v.Detection[4].Value
+        result.Result.LocalContaminationDetected = v.Detection[5].Value
+        result.Result.RemoteContaminationDetected = v.Detection[6].Value
+        result.Result.FirstContaminationDistance = cjson.json_object_new_array()
+        for substring in string.gmatch(v.Detection[7].Value, "[^/]+") do
+            result.Result.FirstContaminationDistance[#result.Result.FirstContaminationDistance + 1] = tonumber(substring)
+        end
+        result.Result.SecondContaminationDistance = cjson.json_object_new_array()
+        for substring in string.gmatch(v.Detection[8].Value, "[^/]+") do
+            result.Result.SecondContaminationDistance[#result.Result.SecondContaminationDistance + 1] = tonumber(substring)
+        end
         results[#results + 1] = result
     end
     return results
@@ -254,12 +264,14 @@ function m.get_dirty_test_init_params(input)
     return params
 end
 
-function m.get_dirty_test_start_params(input)
+function m.get_dirty_test_start_params(detectors, operation)
     local params = {}
     local struct, k_v
-    for _, v in ipairs(input) do
+    for _, v in ipairs(detectors) do
         struct = {Detector = {}}
         k_v = {Key = 'DetectorId', Value = v or ''}
+        struct.Detector[#struct.Detector + 1] = k_v
+        k_v = {Key = 'Operation', Value = operation or ''}
         struct.Detector[#struct.Detector + 1] = k_v
         params[#params + 1] = struct
     end
