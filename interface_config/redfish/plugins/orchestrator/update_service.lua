@@ -249,8 +249,11 @@ function m.get_packages(params)
         else
             options['ForceUpdate'] = 'false'
         end
-
-        options['Stage'] = tostring(param.Stage)
+        if param.Stage == nil or param.Stage == false then
+            options['Stage'] = 'false'
+        else
+            options['Stage'] = 'true'
+        end
         package = {param.ImageURI, options}
         res[#res + 1] = package
     end
