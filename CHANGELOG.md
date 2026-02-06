@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.49] 2026-02-06
+修复MutualHandler接口返回了userdata:NULL的异常cookie
+
 ## [1.100.48] 2026-02-06
 修复/redfish/v1/Systems/:systemid/Actions/ComputerSystem.Reset 接口返回200但是环境没有AC
 
