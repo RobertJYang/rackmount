@@ -1,5 +1,9 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+
+## [1.100.50] 2026-02-07
+调整紧急登录用户属性读取权限
+
 ## [1.100.49] 2026-02-06
 修复MutualHandler接口返回了userdata:NULL的异常cookie
 
