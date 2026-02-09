@@ -12,6 +12,7 @@ local log = require 'mc.logging'
 local utils_file = require 'utils.file'
 local cjson = require 'cjson'
 local mdb_service = require 'mc.mdb.mdb_service'
+local custom_messages = require 'messages.custom'
 
 local m = {}
 
@@ -657,6 +658,16 @@ function m.get_act_role_id(id)
         error(custom_messages.PropertyValueOutOfRange(id, 'ID'))
     end
     return id > 15 and id - 1 or id
+end
+
+function m.get_user_id_valid(id)
+    local path = '/bmc/kepler/AccountService/Accounts/' .. tostring(id)
+    local ok, rsp = pcall(mdb_service.is_valid_path, bus, path)
+    if not ok or not rsp.Result then
+        log:error('the accountid(%s) is not exist', id)
+        error(custom_messages.PropertyValueOutOfRange(id, 'ID'))
+    end
+    return true
 end
 
 return m

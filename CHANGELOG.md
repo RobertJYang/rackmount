@@ -1,5 +1,7 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.52] 2026-02-05
+修复rest接口删除不存在用户时返回500报错
 
 ## [1.100.51] 2026-02-07
 修复systemoverview资源下manager显示异常
