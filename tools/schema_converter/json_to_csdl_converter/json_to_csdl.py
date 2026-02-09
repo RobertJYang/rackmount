@@ -107,7 +107,8 @@ class JsonToCsdlConverter:
             完整的类型名称
         """
         # 例如: http://redfish.dmtf.org/schemas/v1/Resource.json#/definitions/Oem
-        if 'schemas/' in ref and '.json' in ref:
+        # 或: /redfish/v1/Schemas/openUBMCBackupBatteryUnitCollection.json#/definitions/openUBMCBackupBatteryUnitCollection
+        if '.json' in ref:
             match = re.search(r'/([^/]+)\.json', ref)
             if match:
                 schema_name = match.group(1)
@@ -115,6 +116,10 @@ class JsonToCsdlConverter:
                 if '#/definitions/' in ref:
                     def_name = ref.split('#/definitions/')[-1]
                     return f"{schema_name}.{def_name}"
+                # 如果只有版本号（如 v1_0_0），直接返回 schema_name
+                if '.v1_' in schema_name:
+                    # 对于 openUBMCXXX.v1_0_0.json 这样的文件，schema_name 就是完整名称
+                    pass
                 return schema_name
         return ref
 
@@ -1323,3 +1328,4 @@ def main():
 
 if __name__ == '__main__':
     main()
+

@@ -12,7 +12,7 @@
 
 from collections import defaultdict
 
-ERROR_LOG_PATH = 'mapper_check/error_log.txt'
+ERROR_LOG_PATH = 'tools/mapper_check/error_log.txt'
 
 
 class ErrorlogPrinter:
