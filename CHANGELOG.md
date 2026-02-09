@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.53] 2026-02-10
+支持查询风扇位置信息
+
 ## [1.100.52] 2026-02-05
 修复rest接口删除不存在用户时返回500报错
 

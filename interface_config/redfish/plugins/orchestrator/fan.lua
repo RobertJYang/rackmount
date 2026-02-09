@@ -105,4 +105,12 @@ function m.get_fan_speed(id, slot_number, sensor_list)
     end
 end
 
+function m.get_fan_position(position, slot_num)
+    if string.lower(position):find("slot") then
+        return position
+    else
+        return position .. ' Slot' .. slot_num
+    end
+end
+
 return m
