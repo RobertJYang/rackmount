@@ -65,41 +65,64 @@ function m.set_power_limit_value(limit_value, current_limit_enable)
     return {limit_enable ~= current_limit_enable, limit_enable}
 end
 
-function m.get_power_working_mode_from_req(chassis_id, expected_redundancy)
-    local prefix_str = "/redfish/v1/Chassis/" .. chassis_id .. "/Power#/Redundancy/"
-    if string.sub(expected_redundancy['@odata.id'], 1, #expected_redundancy['@odata.id'] - 1) ~= prefix_str then
-        local args = 'PowerControl/0/Oem/{{OemIdentifier}}/ExpectedRedundancy/@odata.id'
-        error(custom_msg.InvalidOdataId(args, expected_redundancy['@odata.id']))
+function m.is_set_power_working_mode(expected_redundancy, expected_active_psu_table)
+    if (expected_redundancy ~= nil and expected_redundancy ~= null) or
+        (expected_active_psu_table ~= nil and expected_active_psu_table ~= null) then
+        return true
     end
-    if expected_redundancy['@odata.id'] == prefix_str .. '0' then
-        return 'LoadBalancing'
-    elseif expected_redundancy['@odata.id'] == prefix_str .. '1' then
-        return 'Active/Standby'
-    else
-        return 'Unknown'
-    end
+    return false
 end
 
-function m.get_expected_activePSU_from_req(chassis_id, expected_active_psu_table)
-    local ret = {}
-    if not expected_active_psu_table then
-        return ret
+function m.get_power_working_mode_params(chassis_id, expected_redundancy, expected_active_psu_table)
+    local redundancy_args = 'PowerControl/0/Oem/{{OemIdentifier}}/ExpectedRedundancy/@odata.id'
+    local active_psu_table_args = 'PowerControl/0/Oem/{{OemIdentifier}}/ExpectedActivePSU'
+    local err
+
+    if expected_redundancy == nil or expected_redundancy == null then
+        err = custom_msg.ExpectedRedundancyUnset(redundancy_args, active_psu_table_args)
+        err.RelatedProperties = {'#/PowerControl/0/Oem/{{OemIdentifier}}/ExpectedActivePSU'}
+        error(err)
     end
-    local prefix_str = "/redfish/v1/Chassis/" .. chassis_id .. "/Power#/PowerSupplies/"
-    local args = 'PowerControl/0/Oem/{{OemIdentifier}}/ExpectedActivePSU/0/@odata.id'
-    local odata_id
-    for _, obj_active_psu in pairs(expected_active_psu_table) do
-        if not obj_active_psu['@odata.id'] then
-            goto continue
+
+    local prefix_str = "/redfish/v1/Chassis/" .. chassis_id .. "/Power#/Redundancy/"
+    local power_working_mode
+    if expected_redundancy['@odata.id'] == prefix_str .. '0' then
+        power_working_mode = 'LoadBalancing'
+    elseif expected_redundancy['@odata.id'] == prefix_str .. '1' then
+        power_working_mode = 'Active/Standby'
+    else
+        err = custom_msg.InvalidOdataId(expected_redundancy['@odata.id'], redundancy_args)
+        if expected_active_psu_table ~= nil and expected_active_psu_table ~= null then
+            err.RelatedProperties = {'#/PowerControl/0/Oem/{{OemIdentifier}}/ExpectedRedundancy/@odata.id',
+            '#/PowerControl/0/Oem/{{OemIdentifier}}/ExpectedActivePSU'}
+        else
+            err.RelatedProperties = {'#/PowerControl/0/Oem/{{OemIdentifier}}/ExpectedRedundancy/@odata.id'}
         end
-        if prefix_str ~= string.sub(obj_active_psu['@odata.id'], 1, #obj_active_psu['@odata.id'] - 1) then
-            error(custom_msg.InvalidOdataId(args, obj_active_psu['@odata.id']))
-        end
-        odata_id = string.sub(obj_active_psu['@odata.id'], #obj_active_psu['@odata.id'])
-        ret[#ret + 1] = odata_id - '0' + 1
-        ::continue::
+        error(err)
     end
-    return ret
+
+    local active_psu_table = {}
+    if expected_active_psu_table ~= nil and expected_active_psu_table ~= null then
+        prefix_str = "/redfish/v1/Chassis/" .. chassis_id .. "/Power#/PowerSupplies/"
+        local active_psu_args = 'PowerControl/0/Oem/{{OemIdentifier}}/ExpectedActivePSU/0/@odata.id'
+        local odata_id
+        for _, obj_active_psu in pairs(expected_active_psu_table) do
+            if not obj_active_psu['@odata.id'] then
+                goto continue
+            end
+            if prefix_str ~= string.sub(obj_active_psu['@odata.id'], 1, #obj_active_psu['@odata.id'] - 1) then
+                err = custom_msg.InvalidOdataId(obj_active_psu['@odata.id'], active_psu_args)
+                err.RelatedProperties = {'#/PowerControl/0/Oem/{{OemIdentifier}}/ExpectedRedundancy/@odata.id',
+                    '#/PowerControl/0/Oem/{{OemIdentifier}}/ExpectedActivePSU'}
+                error(err)
+            end
+            odata_id = string.sub(obj_active_psu['@odata.id'], #obj_active_psu['@odata.id'])
+            active_psu_table[#active_psu_table + 1] = odata_id - '0' + 1
+            ::continue::
+        end
+    end
+
+    return {power_working_mode, active_psu_table}
 end
 
 function m.get_voltages_sensor_health(voltages_sensor_health)
