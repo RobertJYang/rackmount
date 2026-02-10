@@ -139,6 +139,15 @@ function m.get_single_expected_speed_ratio(exp_pwm, max_pwm)
     return 0
 end
 
+function m.get_fan_position(position, slot_num)
+    -- 忽略大小写检查是否包含"slot"
+    if string.lower(position):find("slot") then
+        return position
+    else
+        return position .. ' Slot' .. slot_num
+    end
+end
+
 function m.get_sort_fans_info(input)
     local table_input = cjson.json_object_to_table(input)
     local fan_objs = {}
@@ -158,6 +167,7 @@ function m.get_sort_fans_info(input)
             fan_obj.ExpectedSpeedRatio =
                 m.get_single_expected_speed_ratio(temp_obj.ExpectedPWM, temp_obj.MaxSupportedPWM)
             fan_obj.DutyCycle = temp_obj.PWMPercentage
+            fan_obj.Position = m.get_fan_position(temp_obj.Position, temp_obj.Slot)
             table.insert(twins_obj, fan_obj)
             -- 再添加后转子对象
             fan_obj = {}
@@ -171,6 +181,7 @@ function m.get_sort_fans_info(input)
             fan_obj.ExpectedSpeedRatio =
                 m.get_single_expected_speed_ratio(temp_obj.ExpectedPWM, temp_obj.MaxSupportedPWM)
             fan_obj.DutyCycle = temp_obj.PWMPercentage
+            fan_obj.Position = m.get_fan_position(temp_obj.Position, temp_obj.Slot)
             table.insert(twins_obj, fan_obj)
             -- 保证接口响应不变更，需嵌套保存数据
             table.insert(fan_objs, twins_obj)
@@ -185,6 +196,7 @@ function m.get_sort_fans_info(input)
             fan_obj.ExpectedSpeedRatio =
                 m.get_single_expected_speed_ratio(temp_obj.ExpectedPWM, temp_obj.MaxSupportedPWM)
             fan_obj.DutyCycle = temp_obj.PWMPercentage
+            fan_obj.Position = m.get_fan_position(temp_obj.Position, temp_obj.Slot)
             table.insert(twins_obj, fan_obj)
             -- 保证接口响应不变更，需嵌套保存数据
             table.insert(fan_objs, twins_obj)
