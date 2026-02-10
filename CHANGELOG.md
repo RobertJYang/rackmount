@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.54] 2026-02-10
+修复redfish接口设置主备供电抛错未关联属性
+
 ## [1.100.53] 2026-02-10
 支持查询风扇位置信息
 
