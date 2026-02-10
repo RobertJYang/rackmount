@@ -50,7 +50,7 @@ ScriptDic = {}
 PluginDic = {}
 PluginFuncDic = {}
 
-ErrorlogPath = 'mapper_check/error_log.txt'
+ErrorlogPath = 'tools/mapper_check/error_log.txt'
 ep = ErrorlogPrinter()
 
 
