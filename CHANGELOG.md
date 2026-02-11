@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.56] 2026-02-11
+修复redfish接口设置主备供电抛错MessageArgs变更
+
 ## [1.100.55] 2026-02-10
 支持标准和自定义schema相互独立演进
 
