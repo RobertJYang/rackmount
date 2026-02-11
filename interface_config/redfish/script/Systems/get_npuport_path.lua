@@ -10,9 +10,9 @@
 
 local system_id = Uri.systemid
 local adapter_object_name = string.format('NetworkAdapter_1_%s',
-    ProcessingFlow[5].Destination.ObjectIdentifier[4])
+    ProcessingFlow[4].Destination.ObjectIdentifier[4])
 local port_object_name = string.format('NetworkPort_%s_%s',
-    string.format("%02d", ProcessingFlow[3].Destination.Id), ProcessingFlow[5].Destination.ObjectIdentifier[4])
+    string.format("%02d", ProcessingFlow[2].Destination.Id), ProcessingFlow[4].Destination.ObjectIdentifier[4])
 local port_path =
     string.format( '/bmc/kepler/Systems/%s/NetworkAdapters/%s/Ports/%s',
     system_id, adapter_object_name, port_object_name)

@@ -78,6 +78,18 @@
                         }
                     },
                     "Statements": {
+                        "GetNetworkPortsPath": {
+                            "Input": [
+                                "${ProcessingFlow[2]/Destination/Name}",
+                                "${Uri/systemid}"
+                            ],
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.processors.get_npu_network_ports(Input[1], Input[2])"
+                                }
+                            ]
+                        },
                         "GetAiCoreCurrentSpeedMHz": {
                             "Input": "${ProcessingFlow[1]/Destination/AiCoreCurrentSpeedMHz}",
                             "Steps": [
@@ -186,29 +198,29 @@
                             ]
                         },
                         "GetRXFrames": {
-                            "Input": "${ProcessingFlow[5]/Destination/RXFrames}",
+                            "Input": "${Statements/GetNetworkPortsPath()}",
                             "Steps": [
                                 {
-                                    "Type": "Script",
-                                    "Formula": "return tonumber(Input) or 0"
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.processors.get_npu_network_ports_rxframes(Input)"
                                 }
                             ]
                         },
                         "GetTXFrames": {
-                            "Input": "${ProcessingFlow[5]/Destination/TXFrames}",
+                            "Input": "${Statements/GetNetworkPortsPath()}",
                             "Steps": [
                                 {
-                                    "Type": "Script",
-                                    "Formula": "return tonumber(Input) or 0"
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.processors.get_npu_network_ports_txframes(Input)"
                                 }
                             ]
                         },
                         "GetPacketsDropped": {
-                            "Input": "${ProcessingFlow[5]/Destination/PacketsDropped}",
+                            "Input": "${Statements/GetNetworkPortsPath()}",
                             "Steps": [
                                 {
-                                    "Type": "Script",
-                                    "Formula": "return tonumber(Input) or 0"
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.processors.get_npu_network_ports_packet_drop(Input)"
                                 }
                             ]
                         },
@@ -434,7 +446,8 @@
                                 "FirmwareVersion": "FirmwareVersion",
                                 "SN": "SN",
                                 "Position": "Position",
-                                "PartNumber": "PartNumber"
+                                "PartNumber": "PartNumber",
+                                "Name": "Name"
                             }
                         },
                         {
@@ -553,7 +566,7 @@
                                 "SingleBitEcc": "SingleBitEcc",
                                 "MultiBitEcc": "MultiBitEcc",
                                 "SingleBitIsolatedPages": "SingleBitIsolatedPages",
-                                "MultiBitIsolatedPages": "MultiBitIsolatedPages" 
+                                "MultiBitIsolatedPages": "MultiBitIsolatedPages"
                             }
                         }
                     ]
@@ -1859,7 +1872,7 @@
                     }
                 }
             ]
-        },       
+        },
         {
             "Uri": "/redfish/v1/Systems/:systemid/Processors/:processorid/ProcessorMetrics",
             "Interfaces":[
@@ -2224,7 +2237,7 @@
                         "PartNumber": "${Statements/GetPartNumber()}",
                         "Oem": {
                             "{{OemIdentifier}}": "${Statements/CardInfo()}"
-                        }, 
+                        },
                         "Metrics": "${Statements/GetMetrics()}",
                         "Ports": "${Statements/GetPorts()}"
                     },
@@ -3019,7 +3032,9 @@
                         "Name": "${Uri/processorid} IODie${ProcessingFlow[1]/Destination/IODieId} ${ProcessingFlow[1]/Destination/PortId}",
                         "Id": "${Uri/portid}",
                         "PortId": "${ProcessingFlow[1]/Destination/PortId}",
+                        "Metrics":"${Statements/GetPortMetrics()}",
                         "Links": {
+                            "EthernetInterfaces": "${Statements/GetEthNetworkPorts()}",
                             "Oem": {
                                 "{{OemIdentifier}}": {
                                     "NetworkPorts":"${Statements/GetNetworkPorts()}"
@@ -3033,6 +3048,19 @@
                         }
                     },
                     "Statements": {
+                        "GetPortMetrics": {
+                            "Input": [
+                                "${Uri/systemid}",
+                                "${Uri/processorid}",
+                                "${Uri/portid}"
+                            ],
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return {['@odata.id'] = '/redfish/v1/Systems/${Uri/systemid}/Processors/${Uri/processorid}/Ports/${Uri/portid}/Metrics'}"
+                                }
+                            ]
+                        },
                         "GetNetworkPorts": {
                             "Input": [
                                 "${ProcessingFlow[1]/Destination/Id}",
@@ -3043,6 +3071,204 @@
                                 {
                                     "Type": "Plugin",
                                     "Formula": "orchestrator.processors.get_network_ports(Input[1], Input[2], Input[3])"
+                                }
+                            ]
+                        },
+                        "GetNpuId": {
+                            "Input": "${Uri/processorid}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.processors.get_npu_processor_id(Input)"
+                                }
+                            ]
+                        },
+                        "GetNpuPath": {
+                            "Input": "${Statements/GetNpuId()}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.diagnosticservice.get_npu_path(Input)"
+                                }
+                            ]
+                        },
+                        "GetNpuPortPath": {
+                            "Input": [
+                                "${Statements/GetNpuPath()}",
+                                "${Uri/portid}"
+                            ],
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.processors.get_npu_port_path(Input[1], Input[2])"
+                                }
+                            ]
+                        },
+                        "IsValidSystemsId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "IsValidProcessorId": {
+                            "Input": "${Statements/GetNpuPath()}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": false
+                                        },
+                                        {
+                                            "To": true
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "IsValidportId": {
+                            "Input": "${Statements/GetNpuPortPath()}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": false
+                                        },
+                                        {
+                                            "To": true
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "IsValidNpuPortPath":{
+                             "Input": [
+                                "${Statements/GetNpuPath()}"
+                            ],
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.processors.is_valid_npu_port_path(Input)"
+                                }
+                            ]
+                        },
+                        "GetEthNetworkPorts": {
+                            "Input": [
+                                "${ProcessingFlow[1]/Destination/Id}",
+                                "${ProcessingFlow[2]/Destination/Name}",
+                                "${Uri/systemid}"
+                            ],
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.processors.get_npu_eth_port(Input[1], Input[2], Input[3])"
+                                },
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return #Input == 0 and lua_nil or Input"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "${Statements/GetNpuPortPath()}",
+                            "Interface": "bmc.kepler.Systems.Processor.Port",
+                            "Destination": {
+                                "Id": "Id",
+                                "PortId": "PortId",
+                                "IODieId": "IODieId"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${Statements/GetNpuPath()}",
+                            "Interface": "bmc.kepler.Systems.Processor",
+                            "Destination": {
+                                "Name": "Name"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/Processors/:processorid/Ports/:portid/Metrics",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemsId()}": true,
+                        "${Statements/IsValidProcessorId()}": true,
+                        "${Statements/IsValidNpuPortPath()}": true,
+                        "${Statements/IsValidportId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#PortMetrics.PortMetrics",
+                        "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/Processors/${Uri/processorid}/Ports/${Uri/portid}/Metrics",
+                        "@odata.type": "#PortMetrics.v1_7_0.PortMetrics",
+                        "Name": "${Uri/processorid} IODie${ProcessingFlow[1]/Destination/IODieId} ${ProcessingFlow[1]/Destination/PortId} Metrics",
+                        "Id": "Metrics",
+                        "Networking": {
+                            "RXDiscards": "${Statements/GetRXDiscards()}",
+                            "RXFrames": "${Statements/GetRXFrames()}",
+                            "TXDiscards": "${Statements/GetTXDiscards()}",
+                            "TXFrames": "${Statements/GetTXFrames()}"
+                        }
+                    },
+                    "Statements": {
+                        "GetRXDiscards":{
+                            "Input": "${ProcessingFlow[3]/Destination/RXDiscards}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local num = tonumber(Input) if not num or num == 4294967295 then return null end return num"
+                                }
+                            ]
+                        },
+                        "GetRXFrames":{
+                            "Input": "${ProcessingFlow[3]/Destination/RXFrames}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local num = tonumber(Input) if not num then return 0 end if num == 4294967295 then return null end return num"
+                                }
+                            ]
+                        },
+                        "GetTXDiscards":{
+                            "Input": "${ProcessingFlow[3]/Destination/TXDiscards}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local num = tonumber(Input) if not num or num == 4294967295 then return null end return num"
+                                }
+                            ]
+                        },
+                        "GetTXFrames":{
+                            "Input": "${ProcessingFlow[3]/Destination/TXFrames}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local num = tonumber(Input) if not num then return 0 end if num == 4294967295 then return null end return num"
+                                }
+                            ]
+                        },
+                        "GetNetworkPortPath": {
+                            "Input": [
+                                "${ProcessingFlow[1]/Destination/Id}",
+                                "${ProcessingFlow[2]/Destination/Name}",
+                                "${Uri/systemid}"
+                            ],
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.processors.get_network_port_path(Input[1], Input[2], Input[3])"
                                 }
                             ]
                         },
@@ -3147,6 +3373,17 @@
                             "Interface": "bmc.kepler.Systems.Processor",
                             "Destination": {
                                 "Name": "Name"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${Statements/GetNetworkPortPath()}",
+                            "Interface": "bmc.kepler.Systems.NetworkPort.Metrics",
+                            "Destination": {
+                                "RXDiscards": "RXDiscards",
+                                "RXFrames": "RXFrames",
+                                "TXDiscards": "TXDiscards",
+                                "TXFrames": "TXFrames"
                             }
                         }
                     ]
