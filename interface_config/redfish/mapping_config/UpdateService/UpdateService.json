@@ -67,6 +67,7 @@
                                 "BiosUpdateState": "${Statements/GetBiosUpdateState()}",
                                 "ParallelSupported": "${ProcessingFlow[7]/Destination/ParallelSupported}",
                                 "FirmwareToTakeEffect": "${Statements/GetTakeEffect()}",
+                                "AutoFirmwareActivationEnabled": "${Statements/GetAutoFirmwareActivationEnabled()}",
                                 "FirmwareIntegrity": {
                                     "Certificates": "${Statements/GetCertificateString()}",
                                     "CertificateRevocationLists": "${Statements/GetCRLString()}"
@@ -124,11 +125,15 @@
                             ]
                         },
                         "GetTakeEffect": {
-                            "Input": "${ProcessingFlow[8]/Destination/PendingFirmwareList}",
+                            "Input": [
+                                "${ProcessingFlow[8]/Destination/PendingFirmwareList}",
+                                "${ProcessingFlow[13]/Destination/FirmwareActiveInfoIntfs}",
+                                "${Statements/GetBoardsAndPCIeCards()}"
+                            ],
                             "Steps": [
                                 {
                                     "Type": "Plugin",
-                                    "Formula": "orchestrator.update_service.get_take_effect(Input)"
+                                    "Formula": "orchestrator.update_service.get_take_effect(Input[1], Input[2], Input[3])"
                                 }
                             ]
                         },
@@ -145,6 +150,22 @@
                                 {
                                     "Type": "Plugin",
                                     "Formula": "orchestrator.update_service.get_firmware_integrity_crl(ProcessingFlow[11].Destination.CRLString)"
+                                }
+                            ]
+                        },
+                        "GetAutoFirmwareActivationEnabled": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if not ProcessingFlow[12] or ProcessingFlow[12].Destination.AutoFirmwareActivationEnabled then return true end return false"
+                                }
+                            ]
+                        },
+                        "GetBoardsAndPCIeCards": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.update_service.get_boards_and_pcie_cards(ProcessingFlow[14].Destination.Members, ProcessingFlow[15].Destination.Members)"
                                 }
                             ]
                         }
@@ -262,6 +283,43 @@
                             "Destination": {
                                 "CRLString": "CRLString"
                             }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/UpdateService/FirmwareActive",
+                            "Interface": "bmc.kepler.UpdateService.FirmwareActive",
+                            "Destination": {
+                                "AutoFirmwareActivationEnabled": "AutoFirmwareActivationEnabled"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/UpdateService/FirmwareActive",
+                            "Interface": "bmc.kepler.UpdateService.FirmwareActiveInfo",
+                            "Destination": {
+                                "Members": "FirmwareActiveInfoIntfs"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems",
+                            "Interface": "bmc.kepler.Systems.Board",
+                            "Params": [
+                                4
+                            ],
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/PCIeDevices/PCIeCards",
+                            "Params": [
+                                2
+                            ],
+                            "Destination": {
+                                "Members": "Members"
+                            }
                         }
                     ]
                 },
@@ -279,6 +337,9 @@
                                         "Properties": {
                                             "DowngradeDisabled": {
                                                 "Type": "boolean"
+                                            },
+                                            "AutoFirmwareActivationEnabled": {
+                                                "Type": "boolean"
                                             }
                                         }
                                     }
@@ -294,6 +355,14 @@
                                     "Formula": "return not ReqBody.Oem.{{OemIdentifier}}.DowngradeDisabled"
                                 }
                             ]
+                        },
+                        "GetAutoFirmwareActivationEnabled": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return ReqBody.Oem.{{OemIdentifier}}.AutoFirmwareActivationEnabled"
+                                }
+                            ]
                         }
                     },
                     "ProcessingFlow": [
@@ -303,6 +372,14 @@
                             "Interface": "bmc.kepler.UpdateService.UpdateMgmt",
                             "Source": {
                                 "DowngradeAllowed": "${Statements/DowngradeAllowed()}"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/UpdateService/FirmwareActive",
+                            "Interface": "bmc.kepler.UpdateService.FirmwareActive",
+                            "Source": {
+                                "AutoFirmwareActivationEnabled": "${Statements/GetAutoFirmwareActivationEnabled()}"
                             }
                         }
                     ]
