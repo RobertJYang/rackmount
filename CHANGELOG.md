@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.61] 2026-02-12
+支持redifh接口查询标准资源和自定义资源的xml schema
+
 ## [1.100.60] 2026-02-12
 支持灵活裁剪snmp功能
 
