@@ -1,0 +1,78 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Schemas/:id",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "Authentication": {
+                        "Condition": false
+                    },
+                    "ResourceExist": {
+                        "${Statements/IsSchemaValid()}": true
+                    },
+                    "RspBody": "${Statements/GetSchema()}",
+                    "Statements": {
+                        "GetSchemaDir": {
+                            "Input": "${Uri/id}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local lower_input = string.lower(Input) if lower_input:sub(-#'.xml') == '.xml' then return 'csdl' elseif lower_input:sub(-#'.json') == '.json' then return 'json_schema' end return ''"
+                                }
+                            ]
+                        },
+                        "IsSchemaValid": {
+                            "Input": [
+                                "${Uri/id}",
+                                "${Statements/GetSchemaDir()}"
+                            ],
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.check_file_exist(Input[1], Input[2])"
+                                }
+                            ]
+                        },
+                        "GetXMLSchema": {
+                            "Input": "${Uri/id}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.get_schema_file(Input, 'xml')"
+                                }
+                            ]
+                        },
+                        "GetJSONSchema": {
+                            "Input": "${Uri/id}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.get_schema_file(Input, 'json')"
+                                }
+                            ]
+                        },
+                        "GetSchema": {
+                            "Input": "${Statements/GetSchemaDir()}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "csdl",
+                                            "To": "${Statements/GetXMLSchema()}"
+                                        },
+                                        {
+                                            "Case": "json_schema",
+                                            "To": "${Statements/GetJSONSchema()}"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    }
+                }
+            ]
+        }
+    ]
+}

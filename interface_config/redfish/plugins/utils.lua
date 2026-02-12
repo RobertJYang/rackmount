@@ -271,17 +271,8 @@ function m.ends_with(str, ending)
     return str:sub(-#ending) == ending
 end
 
-function m.get_content_from_tpl(path, file_type)
-    local RESOURCE_PREFIX = skynet.getenv('RESOURCE_PREFIX') or
-                                '/opt/bmc/apps/redfish/interface_config/static_resource'
-    local RESOURCE_SUFFIX = file_type == 'json' and '/index.json' or '/index.xml'
-    -- 请求url不区分大小写 全部转换成小写防止获取资源失败
-    path = string.lower(path)
-    -- 部分路径以.json结尾 此时不需要拼接后缀
-    local suffix = m.ends_with(path, '.json') and '' or RESOURCE_SUFFIX
-    -- 拼接资源路径
-    local res_path = RESOURCE_PREFIX .. path .. suffix
-
+function m.get_res_file_content(res_path, file_type)
+    res_path = string.lower(res_path)
     if not utils_core.is_file(res_path) then
         return
     end
@@ -305,6 +296,46 @@ function m.get_content_from_tpl(path, file_type)
     end
 
     return json_obj
+end
+
+function m.get_schema_file(file_name, file_type)
+    file_name = string.lower(file_name)
+    file_type = string.lower(file_type)
+
+    local file_dir = 'default_dir'
+    if file_type == 'xml' then
+        file_dir = 'csdl'
+    elseif file_type == 'json' then
+        file_dir = 'json_schema'
+    end
+
+    local RESOURCE_PREFIX = '/opt/bmc/apps/redfish/interface_config/static_resource'
+    local STANDARD_PREFIX = '/redfish/v1/schemastore/en/dmtf/' .. file_dir
+    local CUSTOM_PREFIX = '/redfish/v1/schemastore/en/oem/openubmc/' .. file_dir
+
+    local res_path = RESOURCE_PREFIX .. STANDARD_PREFIX .. '/' .. file_name
+    if utils_core.is_file(res_path) then
+        return m.get_res_file_content(res_path, file_type)
+    else
+        res_path = RESOURCE_PREFIX .. CUSTOM_PREFIX .. '/' .. file_name
+        if utils_core.is_file(res_path) then
+            return m.get_res_file_content(res_path, file_type)
+        end
+    end
+end
+
+function m.get_content_from_tpl(path, file_type)
+    local RESOURCE_PREFIX = skynet.getenv('RESOURCE_PREFIX') or
+                                '/opt/bmc/apps/redfish/interface_config/static_resource'
+    local RESOURCE_SUFFIX = file_type == 'json' and '/index.json' or '/index.xml'
+    -- 请求url不区分大小写 全部转换成小写防止获取资源失败
+    path = string.lower(path)
+    -- 部分路径以.json结尾 此时不需要拼接后缀
+    local suffix = m.ends_with(path, '.json') and '' or RESOURCE_SUFFIX
+    -- 拼接资源路径
+    local res_path = RESOURCE_PREFIX .. path .. suffix
+
+    return m.get_res_file_content(res_path, file_type)
 end
 
 function m.get_xml_content(path)
@@ -537,6 +568,25 @@ function m.check_any_property_is_exsit(properties)
     end
     for _, prop in ipairs(properties) do
         if prop ~= cjson.null then
+            return true
+        end
+    end
+    return false
+end
+
+function m.check_file_exist(file_name, file_type)
+    file_name = string.lower(file_name)
+    file_type = string.lower(file_type)
+    local RESOURCE_PREFIX = '/opt/bmc/apps/redfish/interface_config/static_resource'
+    local base_paths = {
+        RESOURCE_PREFIX .. '/redfish/v1/schemastore/en/dmtf/' .. file_type,
+        RESOURCE_PREFIX .. '/redfish/v1/schemastore/en/oem/openubmc/' .. file_type
+    }
+
+    for _, path_prefix in ipairs(base_paths) do
+        local full_path = path_prefix .. "/" .. file_name
+        local res = utils_core.is_file(full_path)
+        if res == true then
             return true
         end
     end
