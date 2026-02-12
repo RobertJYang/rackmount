@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.71] 2026-02-13
+HwTransceiver 资源下新增标准属性 Location
+
 ## [1.100.70] 2026-02-11
 支持CCA版本信息显示
 
