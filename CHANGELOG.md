@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.60] 2026-02-12
+支持灵活裁剪snmp功能
+
 ## [1.100.59] 2026-02-12
 在Drive下新增Addembly支持redfish新标准
 
