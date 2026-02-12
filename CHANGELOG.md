@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.58] 2026-02-12
+Memory 资源下新增标准属性 Links/Chassis，并更新schema
+
 ## [1.100.57] 2026-02-11
 Redfish接口支持跳过待生效固件的被动生效
 Redfish接口支持查询待生效固件信息
