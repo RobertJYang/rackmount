@@ -279,17 +279,6 @@ function m.get_active_policy(policy)
     return {ActivationControl = res}
 end
 
-function m.get_take_effect(effects)
-    local res = cjson.json_object_new_array()
-    local object
-    for _, value in pairs(effects) do
-        object = cjson.json_object_new_object()
-        object['FirmwareType'] = value.Firmware
-        res[#res + 1] = object
-    end
-    return res
-end
-
 function m.modify_default_version(id, version, releasedate)
     local res = version and version .. releasedate or ''
     if id == 'BackupBMCSDK' or id == 'AvailableBMCSDK' or id == 'ActiveBMCSDK' then
@@ -423,6 +412,48 @@ local function get_firmwareid_via_uriid(input, id)
     end
 
     return id
+end
+
+local function get_active_object_details(active_obj, firmwareid, input)
+    local fwinfo_path = '/bmc/kepler/UpdateService/FirmwareInventory/' .. firmwareid
+    local fwinfo_obj = mdb.get_object(bus, fwinfo_path, 'bmc.kepler.UpdateService.FirmwareInfo.ToBeActivated')
+    if not active_obj then
+        return nil
+    end
+    local object = cjson.json_object_new_object()
+    local firmware_id = get_firmwareid_via_uriid(input, firmwareid)
+    object['FirmwareType'] = active_obj.FirmwareType .. '(' .. firmware_id .. ')'
+    local related_firmware_item = cjson.json_object_new_object()
+    if fwinfo_obj then
+        related_firmware_item["@odata.id"] = '/redfish/v1/UpdateService/FirmwareInventory/' .. firmware_id
+    end
+    object['RelatedFirmwareItems'] = cjson.json_object_new_array()
+    object['RelatedFirmwareItems'][#object['RelatedFirmwareItems'] + 1] = related_firmware_item
+    object['StagedVersion'] = fwinfo_obj and fwinfo_obj.StagedVersion or 'NA'
+    object['StagedTime'] = fwinfo_obj and fwinfo_obj.StagedTime or 'NA'
+    return object
+end
+
+function m.get_take_effect(effects, active_intfs, input)
+    local res = cjson.json_object_new_array()
+    local object
+    local active_obj
+    for _, path in pairs(active_intfs) do
+        active_obj = mdb.get_object(bus, path, 'bmc.kepler.UpdateService.FirmwareActiveInfo')
+        if active_obj and active_obj.ToBeActivatedFirmwareIds and #active_obj.ToBeActivatedFirmwareIds > 0 then
+            for _, firmwareid in ipairs(active_obj.ToBeActivatedFirmwareIds) do
+                res[#res + 1] = get_active_object_details(active_obj, firmwareid, input)
+            end
+        elseif active_obj then
+            object = cjson.json_object_new_object()
+            object['FirmwareType'] = active_obj.FirmwareType
+            object['RelatedFirmwareItems'] = cjson.json_object_new_array()
+            object['StagedVersion'] = 'NA'
+            object['StagedTime'] = 'NA'
+            res[#res + 1] = object
+        end
+    end
+    return res
 end
 
 function m.get_firmware_id_by_odata(targets, input, members)

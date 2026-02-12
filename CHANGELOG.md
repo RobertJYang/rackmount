@@ -1,5 +1,9 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.57] 2026-02-11
+Redfish接口支持跳过待生效固件的被动生效
+Redfish接口支持查询待生效固件信息
+
 ## [1.100.56] 2026-02-11
 修复redfish接口设置主备供电抛错MessageArgs变更
 
