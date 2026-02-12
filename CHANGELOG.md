@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.59] 2026-02-12
+在Drive下新增Addembly支持redfish新标准
+
 ## [1.100.58] 2026-02-12
 Memory 资源下新增标准属性 Links/Chassis，并更新schema
 
