@@ -1,0 +1,209 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Chassis/:chassisid/Drives/:driveid/Assembly",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidDriveId()}": true,
+                        "${Statements/IsValidChassisId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#Assembly.Assembly",
+                        "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/Drives/${Uri/driveid}/Assembly",
+                        "@odata.type": "#Assembly.v1_6_0.Assembly",
+                        "Id": "Assembly",
+                        "Name": "Assembly",
+                        "Assemblies": [
+                            {
+                                "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/Drives/${Uri/driveid}/Assembly#/Assemblies/0",
+                                "MemberId": "0",
+                                "Model": "${Statements/GetModel()}",
+                                "Version": "${Statements/GetRevision()}",
+                                "PartNumber": "${Statements/GetPartNumber()}",
+                                "SerialNumber": "${Statements/GetSerialNumber()}",
+                                "LocationIndicatorActive": "${Statements/GetLocationIndicatorActive()}",
+                                "Location": {
+                                    "Info": "${ProcessingFlow[2]/Destination/Name}",
+                                    "InfoFormat": "DeviceName"
+                                },
+                                "Status": {
+                                    "State": "Enabled",
+                                    "Health": "${Statements/ConvertHealthValue()}"
+                                }
+                            }
+                        ]
+                    },
+                    "Statements": {
+                        "IsValidDriveId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_path_exist('bmc.kepler.Systems.Storage.Drive', {NodeId = Uri.driveid})"
+                                }
+                            ]
+                        },
+                        "IsValidChassisId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_chassis_id(Uri.chassisid)"
+                                }
+                            ]
+                        },
+                        "GetModel": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.trim(ProcessingFlow[2].Destination.Model)"
+                                },
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.get_valid_string_property(Input)"
+                                }
+                            ]
+                        },
+                        "GetRevision": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.trim(ProcessingFlow[2].Destination.Revision)"
+                                },
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.get_valid_string_property(Input)"
+                                }
+                            ]
+                        },
+                        "GetPartNumber": {
+                            "Input": "${ProcessingFlow[4]/Destination/PartNumber}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "N/A",
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetSerialNumber": {
+                            "Input": "${ProcessingFlow[2]/Destination/SerialNumber}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "N/A",
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetLocationIndicatorActive": {
+                            "Input": "${ProcessingFlow[2]/Destination/LocationIndicatorState}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": false
+                                        },
+                                        {
+                                            "Case": 1,
+                                            "To": true
+                                        },
+                                        {
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "ConvertHealthValue": {
+                            "Input": "${ProcessingFlow[3]/Destination/Health}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": "OK"
+                                        },
+                                        {
+                                            "Case": 1,
+                                            "To": "Warning"
+                                        },
+                                        {
+                                            "Case": 2,
+                                            "To": "Warning"
+                                        },
+                                        {
+                                            "Case": 3,
+                                            "To": "Critical"
+                                        },
+                                        {
+                                            "Case": 255,
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.Storage.Drive",
+                                {
+                                    "NodeId": "${Uri/driveid}"
+                                },
+                                true
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.Storage.Drive",
+                            "Destination": {
+                                "Name": "Name",
+                                "Model": "Model",
+                                "Revision": "Revision",
+                                "SerialNumber": "SerialNumber",
+                                "LocationIndicatorState": "LocationIndicatorState"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.Storage.Drive.DriveStatus",
+                            "Destination": {
+                                "Health": "Health"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Inventory.Hardware",
+                            "Destination": {
+                                "PartNumber": "PartNumber"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}
