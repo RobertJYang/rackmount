@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.77] 2026-02-24
+NetworkAdapter下新增标准属性NetworkAdapter.Reset
+
 ## [1.100.76] 2026-02-24
 修复PowerSupply和LeakDetector非法uri，返回响应体200
 
