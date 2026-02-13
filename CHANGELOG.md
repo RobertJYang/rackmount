@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.66] 2026-02-13
+支持新增redfish相关NetworkAdapter下Assembly资源
+
 ## [1.100.65] 2026-02-13
 支持CPU侧内存和NPU侧HBM巡检压测-FDMService schema文件补充
 
