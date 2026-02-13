@@ -10,6 +10,8 @@
 local cjson = require 'cjson'
 local BIOS_MDB_INTF <const> = "bmc.kepler.UpdateService.FirmwareInfo"
 local BIOS_MDB_PATH <const> = "/bmc/kepler/UpdateService/FirmwareInventory/Bios"
+local CCA_MDB_INTF <const> = "bmc.kepler.UpdateService.FirmwareInfo"
+local CCA_MDB_PATH <const> = "/bmc/kepler/UpdateService/FirmwareInventory/Cca"
 local m = {}
 
 function m.encode_attributes(attributes)
@@ -44,6 +46,24 @@ function m.get_bios_objects(system_ids)
         return cjson.null
     end
     return bios_objects
+end
+
+function m.get_cca_objects(system_ids)
+    local cca_objects = {}
+    for _, id in pairs(system_ids) do
+        local path = CCA_MDB_PATH
+        if tonumber(id) ~= 1 then
+            path = path .. id
+        end
+        local obj = mdb.get_object(bus, path, CCA_MDB_INTF)
+        if obj then
+            local cca_object = {}
+            cca_object['SystemId'] = tonumber(id)
+            cca_object['Version'] = obj.Version
+            table.insert(cca_objects, cca_object)
+        end
+    end
+    return cca_objects
 end
 
 return m
