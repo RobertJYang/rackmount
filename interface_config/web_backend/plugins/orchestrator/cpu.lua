@@ -105,6 +105,9 @@ function m.get_associate_resource_by_socket_and_sys_network_adapter(system_id, s
 end
 
 function m.get_multi_associate_resource_by_socket_and_sys_network_adapter(system_id, socketids, cpu_list, associate_resource)
+    if #cpu_list == 0 then
+        return cjson.null
+    end
     local sys_tab = {system_id}
     local resources = {}
     for k, v in pairs(socketids) do

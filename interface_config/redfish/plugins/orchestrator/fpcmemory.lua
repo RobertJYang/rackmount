@@ -65,4 +65,16 @@ function m.get_fpc_members(license_status, managerid)
     return result
 end
 
+local PATTERN = "^(%a*)(%d+)$"
+function m.get_system_id(system_id)
+    if system_id == 'Enc' or system_id == 'Rack' then
+        return 1
+    end
+    local _, sys_id = string.match(system_id, PATTERN)
+    if tonumber(sys_id) == nil then
+        error(base_messages.PropertyValueFormatError(system_id, 'SystemId'))
+    end
+    return tonumber(sys_id)
+end
+
 return m
