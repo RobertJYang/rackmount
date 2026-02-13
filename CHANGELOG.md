@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.85] 2026-02-26
+NPU虚拟网卡web页面优化
+
 ## [1.100.84] 2026-02-26
 导出黑匣子适配多系统
 
