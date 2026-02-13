@@ -1,0 +1,243 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/FDMService/NpuFPC/HBMHighRAS",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true,
+                        "${Statements/LicenseFPCStates()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#HBMHighRAS.HBMHighRAS",
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/FDMService/NpuFPC/HBMHighRAS",
+                        "@odata.type": "#HBMHighRAS.v1_0_0.HBMHighRAS",
+                        "Name": "HBMHighRAS",
+                        "Id": "HBMHighRAS",
+                        "Actions": {
+                            "#HBMHighRAS.ExecuteScrubbing": {
+                                "target": "/redfish/v1/Managers/${Uri/managerid}/FDMService/NpuFPC/HBMHighRAS/Actions/HBMHighRAS.ExecuteScrubbing",
+                                "@Redfish.ActionInfo": "/redfish/v1/Managers/${Uri/managerid}/FDMService/NpuFPC/HBMHighRAS/ExecuteScrubbingActionInfo"
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        },
+                        "LicenseFPCStates": {
+                            "Input": "${ProcessingFlow[2]/Destination/HostType}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "Multihost",
+                                            "To": true
+                                        },
+                                        {
+                                            "To": "${ProcessingFlow[1]/Destination/Status}"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/LicenseService/Features/FPC",
+                            "Interface": "bmc.kepler.LicenseService.Feature",
+                            "Destination": {
+                                "Status": "Status"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/Multihost",
+                            "Interface": "bmc.kepler.Managers.Multihost",
+                            "Destination": {
+                                "HostType": "HostType"
+                            },
+                            "CallIf": "CheckUri"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/FDMService/NpuFPC/HBMHighRAS/Actions/HBMHighRAS.ExecuteScrubbing",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true,
+                        "${Statements/LicenseFPCStates()}": true
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        },
+                        "LicenseFPCStates": {
+                            "Input": "${ProcessingFlow[3]/Destination/HostType}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "Multihost",
+                                            "To": true
+                                        },
+                                        {
+                                            "To": "${ProcessingFlow[2]/Destination/Status}"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "SlotId": {
+                                "Required": true,
+                                "Type": "integer"
+                            },
+                            "AddressType": {
+                                "Required": true,
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "PhysicalAddress"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "PhysicalAddress": {
+                                "Required": false,
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Length",
+                                        "Formula": [
+                                            null,
+                                            32
+                                        ]
+                                    },
+                                    {
+                                        "Type": "Regex",
+                                        "Formula": "^0x[0-9a-fA-F]+$"
+                                    },
+                                    {
+                                        "Type": "Script",
+                                        "Formula": "if ReqBody.AddressType == 'PhysicalAddress' and ReqBody.PhysicalAddress == nil then error(base_messages.PropertyMissing('PhysicalAddress')) end"
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "RspBody": {},
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/Systems/1/FDMDomain",
+                            "Interface": "bmc.kepler.Systems.NPUFDMService",
+                            "Name": "ExecuteScrubbing",
+                            "Params": [
+                                "${ReqBody/SlotId}",
+                                "${ReqBody/AddressType}",
+                                "${ReqBody/PhysicalAddress}"
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/LicenseService/Features/FPC",
+                            "Interface": "bmc.kepler.LicenseService.Feature",
+                            "Destination": {
+                                "Status": "Status"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/Multihost",
+                            "Interface": "bmc.kepler.Managers.Multihost",
+                            "Destination": {
+                                "HostType": "HostType"
+                            },
+                            "CallIf": "CheckUri"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/FDMService/NpuFPC/HBMHighRAS/ExecuteScrubbingActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/FDMService/NpuFPC/HBMHighRAS/ExecuteScrubbingActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "ExecuteScrubbingActionInfo",
+                        "Name": "Execute Scrubbing Action Info",
+                        "Parameters": [
+                            {
+                                "Name": "SlotId",
+                                "Required": true,
+                                "DataType": "integer"
+                            },
+                            {
+                                "Name": "AddressType",
+                                "Required": true,
+                                "DataType": "string",
+                                "AllowableValues": [
+                                    "PhysicalAddress"
+                                ]
+                            },
+                            {
+                                "Name": "PhysicalAddress",
+                                "Required": false,
+                                "DataType": "string",
+                                "pattern": "^0x[0-9a-fA-F]+$"
+                            }
+                        ],
+                        "Oem": {}
+                    }
+                }
+            ]
+        }
+    ]
+}
