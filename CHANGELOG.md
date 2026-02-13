@@ -1,6 +1,9 @@
 # Changelog
 All notable changes to this project will be documented in this file.
-## [1.100.75] 2026-02-14
+## [1.100.75] 2026-02-23
+新增TCM故障告警的事件trap oid
+
+## [1.100.74] 2026-02-14
 支持NPU处理器资源的网络属性
 
 ## [1.100.73] 2026-02-14
