@@ -1,0 +1,189 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Chassis/:chassisid/NetworkAdapters/:networkadapterid/Assembly",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidChassisId()}": true,
+                        "${Statements/IsValidAdapterId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#Assembly.Assembly",
+                        "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/NetworkAdapters/${Uri/networkadapterid}/Assembly",
+                        "@odata.type": "#Assembly.v1_6_0.Assembly",
+                        "Name": "Assembly",
+                        "Id":"Assembly",
+                        "Assemblies":[
+                            {
+                                "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/NetworkAdapters/${Uri/networkadapterid}/Assembly#/Assemblies/0",
+                                "MemberId":"0",
+                                "Model": "${Statements/GetModel()}",
+                                "Version": "${ProcessingFlow[2]/Destination/FirmwareVersion}",
+                                "PartNumber": "${Statements/GetPartNumber()}",
+                                "SerialNumber": "${Statements/GetSerialNumber()}",
+                                "Status": {
+                                    "State": "Enabled",
+                                    "Health": "${Statements/GetHealth()}"
+                                }
+                            }
+                        ]
+                    },
+                    "Statements": {
+                        "IsValidChassisId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_chassis_id(Uri.chassisid)"
+                                }
+                            ]
+                        },
+                        "IsValidAdapterId": {
+                            "Input": "${ProcessingFlow[1]/Destination/Path}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": false
+                                        },
+                                        {
+                                            "To": true
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetHealth": {
+                            "Input": "${ProcessingFlow[5]/Destination/Health}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": "OK"
+                                        },
+                                        {
+                                            "Case": 1,
+                                            "To": "Warning"
+                                        },
+                                        {
+                                            "Case": 2,
+                                            "To": "Warning"
+                                        },
+                                        {
+                                            "Case": 3,
+                                            "To": "Critical"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetModel": {
+                            "Input": "${ProcessingFlow[2]/Destination/Model}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if Input == 'NPU' then return cjson.null end return string.match(Input, 'Hi182%d') or Input"
+                                }
+                            ]
+                        },
+                        "GetPartNumber":{
+                            "Input": "${ProcessingFlow[4]/Destination/PartNumber}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "N/A",
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetSerialNumber":{
+                            "Input": "${ProcessingFlow[2]/Destination/SerialNumber}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.NetworkAdapter",
+                                {
+                                    "NodeId": "${Uri/networkadapterid}"
+                                },
+                                true
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.NetworkAdapter",
+                            "Destination": {
+                                "Model": "Model",
+                                "FirmwareVersion": "FirmwareVersion",
+                                "DeviceLocator": "DeviceLocator",
+                                "SerialNumber": "SerialNumber"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.PCIeDevices.PCIeCard",
+                                {
+                                    "DeviceName": "${ProcessingFlow[2]/Destination/DeviceLocator}"
+                                },
+                                true
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Inventory.Hardware",
+                            "Destination": {
+                                "PartNumber": "PartNumber"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.NetworkAdapter.Status",
+                            "Destination": {
+                                "Health": "Health"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}
