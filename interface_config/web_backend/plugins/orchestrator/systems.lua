@@ -112,6 +112,15 @@ local function get_pcie_card_list(members)
     return list
 end
 
+function m.get_ubinterface_card_list(members)
+    local list = {}
+    for _, path in ipairs(members) do
+        list[#list + 1] = path
+    end
+
+    return list
+end
+
 function m.get_smartNIC(members)
     local ok, obj
     for _, path in ipairs(members) do
@@ -178,7 +187,7 @@ local CHASSIS_MDB_PATH<const> = '/bmc/kepler/Chassis'
 local CHASSIS_MDB_INTF<const> = 'bmc.kepler.Chassis'
 
 function m.get_chassis_device_specication()
-    local res = {Memory = 0, PCIe = 0, Psu = 0, SecurityModule = 0, RAIDCard = 0}
+    local res = {Memory = 0, PCIe = 0, Psu = 0, SecurityModule = 0, RAIDCard = 0, UBInterfaceCard = 0}
     local device_specication = {}
     local chassis_objs = mdb.get_sub_objects(bus, CHASSIS_MDB_PATH, CHASSIS_MDB_INTF)
     for _, chassis in pairs(chassis_objs) do
@@ -190,7 +199,6 @@ function m.get_chassis_device_specication()
     for _, v in ipairs(device_specication) do
         res[v[1]] = v[2]
     end
-
     return res
 end
 
@@ -232,7 +240,7 @@ function m.get_cpu_usage_historys_from_jsonstr(input)
     return historys
 end
 
-function m.get_boards(security_modules, pcie_cards, raid_cards, ocp_cards, lcns)
+function m.get_boards(security_modules, pcie_cards, raid_cards, ocp_cards, lcns, ubinterfacecards)
     local boards = cjson.json_object_new_object()
     local chassis_device_specication = m.get_chassis_device_specication()
     if chassis_device_specication.SecurityModule > 0 and chassis_device_specication.SecurityModule ~= 0xff then
@@ -245,6 +253,17 @@ function m.get_boards(security_modules, pcie_cards, raid_cards, ocp_cards, lcns)
         boards.SecurityModule.CurrentNumber = #security_modules
         boards.SecurityModule.DetailLink = "/UI/Rest/System/Boards/SecurityModule"
         boards.SecurityModule.MaxNumber = nil
+    end
+    if chassis_device_specication.UBInterfaceCard > 0 and chassis_device_specication.UBInterfaceCard ~= 0xff then
+        boards.UBInterfaceCard = cjson.json_object_new_object()
+        boards.UBInterfaceCard.CurrentNumber = #ubinterfacecards
+        boards.UBInterfaceCard.DetailLink = "/UI/Rest/System/Boards/UBInterfaceCard"
+        boards.UBInterfaceCard.MaxNumber = chassis_device_specication.UBInterfaceCard
+    elseif #ubinterfacecards ~= 0 then
+        boards.UBInterfaceCard = cjson.json_object_new_object()
+        boards.UBInterfaceCard.CurrentNumber = #ubinterfacecards
+        boards.UBInterfaceCard.DetailLink = "/UI/Rest/System/Boards/UBInterfaceCard"
+        boards.UBInterfaceCard.MaxNumber = nil
     end
     if chassis_device_specication.PCIe > 0 and chassis_device_specication.PCIe ~= 0xff then
         boards.PCIeCard = cjson.json_object_new_object()

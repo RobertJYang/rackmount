@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.68] 2026-02-13
+新增ub接口卡rest接口显示
+
 ## [1.100.67] 2026-02-13
 修复无法获取GetMultihostFeaturesCliped
 

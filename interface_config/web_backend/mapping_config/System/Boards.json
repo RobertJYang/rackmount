@@ -318,7 +318,7 @@
                             "Steps": [
                                 {
                                     "Type": "Plugin",
-                                    "Formula": "orchestrator.systems.get_boards(ProcessingFlow[1].Destination.SecurityModules, ProcessingFlow[2].Destination.PCIeCards, ProcessingFlow[3].Destination.Members, ProcessingFlow[4].Destination.OCPCards, ProcessingFlow[5].Destination.Members)"
+                                    "Formula": "orchestrator.systems.get_boards(ProcessingFlow[1].Destination.SecurityModules, ProcessingFlow[2].Destination.PCIeCards, ProcessingFlow[3].Destination.Members, ProcessingFlow[4].Destination.OCPCards, ProcessingFlow[5].Destination.Members, ProcessingFlow[6].Destination.UBInterfaceCards)"
                                 }
                             ]
                         }
@@ -367,6 +367,16 @@
                             ],
                             "Destination": {
                                 "Members": "Members"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Chassis/1/UBInterfaceCards",
+                            "Params": [
+                                1
+                            ],
+                            "Destination": {
+                                "Members": "UBInterfaceCards"
                             }
                         }
                     ]
@@ -470,6 +480,42 @@
                             "Path": "/bmc/kepler/Systems/1/Storage/Controllers",
                             "Destination": {
                                 "Members": "Members"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/System/Boards/UBInterfaceCard",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": "${Statements/GetUBInterfaceCards()}",
+                    "Statements": {
+                        "GetUBInterfaceCards": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.systems.get_ubinterface_card_list(ProcessingFlow[1].Destination.UBInterfaceCards)"
+                                },
+                                {
+                                    "Type": "Expand",
+                                    "Formula": "1"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Chassis/1/UBInterfaceCards",
+                            "Interface": "bmc.kepler.Systems.Board",
+                            "Params": [
+                                1
+                            ],
+                            "Destination": {
+                                "Members": "UBInterfaceCards"
                             }
                         }
                     ]
@@ -1255,6 +1301,130 @@
                             "Destination": {
                                 "Members": "CpuList"
                             }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/bmc/kepler/Chassis/1/UBInterfaceCards/:id",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "Name": "${ProcessingFlow[1]/Destination/Name}",
+                        "Position": "${ProcessingFlow[1]/Destination/Position}",
+                        "UID": "${ProcessingFlow[2]/Destination/UID}",
+                        "Description": "${ProcessingFlow[1]/Destination/Description}",
+                        "PartNumber": "${ProcessingFlow[1]/Destination/PartNumber}",
+                        "PCBVersion": "${ProcessingFlow[1]/Destination/PcbVersion}",
+                        "SerialNumber": "${ProcessingFlow[1]/Destination/SerialNumber}",
+                        "SRVersion": "${ProcessingFlow[1]/Destination/SRVersion}",
+                        "Manufacturer": "${ProcessingFlow[1]/Destination/Manufacturer}",
+                        "UBPorts": "${Statements/GetUBPortsPropertys()}"
+                    },
+                    "Statements": {
+                        "GetUBPortsPropertys": {
+                            "Input": "${ProcessingFlow[3]/Destination/Members}",
+                            "Steps": [
+                                {
+                                    "Type": "Expand",
+                                    "Formula": 1
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Chassis/1/UBInterfaceCards/${Uri/id}",
+                            "Interface": "bmc.kepler.Systems.Board",
+                            "Destination": {
+                                "Name": "Name",
+                                "Position": "Position",
+                                "Description": "Description",
+                                "PartNumber": "PartNumber",
+                                "PcbVersion": "PcbVersion",
+                                "SerialNumber": "SerialNumber",
+                                "SRVersion": "SRVersion",
+                                "Manufacturer": "Manufacturer"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Chassis/1/UBInterfaceCards/${Uri/id}",
+                            "Interface": "bmc.kepler.Systems.Board.Unit",
+                            "Destination": {
+                                "UID": "UID"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Chassis/1/UBInterfaceCards/${Uri/id}/Ports",
+                            "Interface": "bmc.kepler.Chassis.UBPort",
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/bmc/kepler/Chassis/1/UBInterfaceCards/:ubinterfacecardid/Ports/:ubportid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "LinkStatus": "${Statements/GetUBPortsLinkStatus()}",
+                        "PortId": "${ProcessingFlow[1]/Destination/PortId}",
+                        "CableConnection": "${ProcessingFlow[2]/Destination/CableDetection}"
+                    },
+                    "Statements": {
+                        "GetUBPortsLinkStatus": {
+                            "Input": "${ProcessingFlow[1]/Destination/LinkStatus}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "nolink",
+                                            "To": "NoLink"
+                                        },
+                                        {
+                                            "Case": "linkup",
+                                            "To": "LinkUp"
+                                        },
+                                        {
+                                            "Case": "linkdown",
+                                            "To": "LinkDown"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Chassis/1/UBInterfaceCards/${Uri/ubinterfacecardid}/Ports/${Uri/ubportid}",
+                            "Interface": "bmc.kepler.Chassis.UBPort",
+                            "Destination": {
+                                "LinkStatus": "LinkStatus",
+                                "PortId": "PortId"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Chassis/1/UBInterfaceCards/${Uri/ubinterfacecardid}/Ports/${Uri/ubportid}",
+                            "Interface": "bmc.kepler.Chassis.UBPort.Status",
+                            "Destination": {
+                                "CableDetection": "CableDetection"
+                            },
+                            "CallIf": "CheckUri"
                         }
                     ]
                 }
