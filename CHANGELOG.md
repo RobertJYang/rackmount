@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.67] 2026-02-13
+修复无法获取GetMultihostFeaturesCliped
+
 ## [1.100.66] 2026-02-13
 支持新增redfish相关NetworkAdapter下Assembly资源
 
