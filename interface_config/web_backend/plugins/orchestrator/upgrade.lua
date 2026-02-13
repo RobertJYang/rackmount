@@ -130,6 +130,10 @@ function m.get_upgrade_resource(active_version, fw_obj_list)
             insert_tmp_resource(t_all, string.upper(obj.Id), 'CpuBoard', obj.Version)
             goto continue
         end
+        if string.match(obj.Name, "Cca") then
+            insert_tmp_resource(t_all, string.upper(obj.Id), 'CpuBoard', obj.Version)
+            goto continue
+        end
         -- PSU Name格式与其他不一样，需单独处理
         if string.match(obj.Name, "PSU") or string.match(obj.Name, "PowerConverter") then
             insert_tmp_resource(t_all, obj.Name, 'Power', obj.Version)

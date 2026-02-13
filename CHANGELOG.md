@@ -1,5 +1,7 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.70] 2026-02-11
+支持CCA版本信息显示
 
 ## [1.100.69] 2026-02-13
 新增CacheWay和core隔离资源
