@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.63] 2026-02-13
+支持CPU侧内存和NPU侧HBM巡检压测
+
 ## [1.100.62] 2026-02-13
 当无cpu资源时，网卡所属资源返回null
 

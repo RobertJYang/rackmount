@@ -1,0 +1,445 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/FDMService/CpuFPC/MemoryHighRAS",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true,
+                        "${Statements/LicenseFPCStates()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#MemoryHighRAS.MemoryHighRAS",
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/FDMService/CpuFPC/MemoryHighRAS",
+                        "@odata.type": "#MemoryHighRAS.v1_0_0.MemoryHighRAS",
+                        "Name": "MemoryHighRAS",
+                        "Id": "MemoryHighRAS",
+                        "Count": "${Statements/GetMemoryInfoCount()}",
+                        "Records": "${Statements/GetMemoryInfo()}",
+                        "PendingIsolation": "${Statements/GetPendingIsolation()}",
+                        "Actions": {
+                            "#MemoryHighRAS.ExecuteIsolation": {
+                                "target": "/redfish/v1/Managers/${Uri/managerid}/FDMService/CpuFPC/MemoryHighRAS/Actions/MemoryHighRAS.ExecuteIsolation",
+                                "@Redfish.ActionInfo": "/redfish/v1/Managers/${Uri/managerid}/FDMService/CpuFPC/MemoryHighRAS/ExecuteIsolationActionInfo"
+                            },
+                            "#MemoryHighRAS.ExecuteScrubbing": {
+                                "target": "/redfish/v1/Managers/${Uri/managerid}/FDMService/CpuFPC/MemoryHighRAS/Actions/MemoryHighRAS.ExecuteScrubbing",
+                                "@Redfish.ActionInfo": "/redfish/v1/Managers/${Uri/managerid}/FDMService/CpuFPC/MemoryHighRAS/ExecuteScrubbingActionInfo"
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        },
+                        "GetMemoryInfoCount": {
+                            "Input": "${ProcessingFlow[1]/Destination/FPCMemoryRecords}",
+                            "Steps": [
+                                {
+                                    "Type": "Count"
+                                }
+                            ]
+                        },
+                        "GetMemoryInfo": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.fpcmemory.get_MemorysInfo(ProcessingFlow[1].Destination.FPCMemoryRecords)"
+                                }
+                            ]
+                        },
+                        "GetPendingIsolation": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.fpcmemory.get_pending_mem_isolation(ProcessingFlow[3].Destination.PendingList)"
+                                }
+                            ]
+                        },
+                        "LicenseFPCStates": {
+                            "Input": "${ProcessingFlow[4]/Destination/HostType}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "Multihost",
+                                            "To": true
+                                        },
+                                        {
+                                            "To": "${ProcessingFlow[2]/Destination/Status}"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/1/FDMDomain",
+                            "Interface": "bmc.kepler.Systems.FDMService",
+                            "Name": "GetFPCMemoryRecords",
+                            "Params": [],
+                            "Destination": {
+                                "FPCMemoryRecords": "FPCMemoryRecords"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/LicenseService/Features/FPC",
+                            "Interface": "bmc.kepler.LicenseService.Feature",
+                            "Destination": {
+                                "Status": "Status"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/1/FDMDomain",
+                            "Interface": "bmc.kepler.Systems.FDMService",
+                            "Name": "GetPendingMemIsolation",
+                            "Params": [],
+                            "Destination": {
+                                "PendingList": "PendingList"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/Multihost",
+                            "Interface": "bmc.kepler.Managers.Multihost",
+                            "Destination": {
+                                "HostType": "HostType"
+                            },
+                            "CallIf": "CheckUri"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/FDMService/CpuFPC/MemoryHighRAS/Actions/MemoryHighRAS.ExecuteIsolation",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true,
+                        "${Statements/LicenseFPCStates()}": true
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        },
+                        "LicenseFPCStates": {
+                            "Input": "${ProcessingFlow[3]/Destination/HostType}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "Multihost",
+                                            "To": true
+                                        },
+                                        {
+                                            "To": "${ProcessingFlow[2]/Destination/Status}"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "SequenceNums": {
+                                "Required": true,
+                                "Type": "array",
+                                "Items": {
+                                    "Type": "number",
+                                    "Validator": [
+                                        {
+                                            "Type": "Range",
+                                            "Formula": [
+                                                1,
+                                                4294967295
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "RspBody": {},
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/Systems/1/FDMDomain",
+                            "Interface": "bmc.kepler.Systems.FDMService",
+                            "Name": "ExecuteMemIsolation",
+                            "Params": [
+                                "${ReqBody/SequenceNums}"
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/LicenseService/Features/FPC",
+                            "Interface": "bmc.kepler.LicenseService.Feature",
+                            "Destination": {
+                                "Status": "Status"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/Multihost",
+                            "Interface": "bmc.kepler.Managers.Multihost",
+                            "Destination": {
+                                "HostType": "HostType"
+                            },
+                            "CallIf": "CheckUri"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/FDMService/CpuFPC/MemoryHighRAS/ExecuteIsolationActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/FPCService/Memory/ExecuteIsolationActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "ExecuteIsolationActionInfo",
+                        "Name": "Execute Memory Isolation Action Info",
+                        "Parameters": [
+                            {
+                                "Name": "SequenceNums",
+                                "Required": true,
+                                "DataType": "array",
+                                "AllowableValues": [
+                                    "1~4294967295"
+                                ]
+                            }
+                        ],
+                        "Oem": {}
+                    }
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/FDMService/CpuFPC/MemoryHighRAS/Actions/MemoryHighRAS.ExecuteScrubbing",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true,
+                        "${Statements/LicenseFPCStates()}": true
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        },
+                        "LicenseFPCStates": {
+                            "Input": "${ProcessingFlow[3]/Destination/HostType}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "Multihost",
+                                            "To": true
+                                        },
+                                        {
+                                            "To": "${ProcessingFlow[2]/Destination/Status}"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.fpcmemory.get_system_id(ReqBody.SystemId)"
+                                }
+                            ]
+                        }
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "SystemId": {
+                                "Required": true,
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Length",
+                                        "Formula": [
+                                            null,
+                                            32
+                                        ]
+                                    }
+                                ]
+                            },
+                            "AddressType": {
+                                "Required": true,
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "PhysicalAddress"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "PhysicalAddress": {
+                                "Required": false,
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Length",
+                                        "Formula": [
+                                            null,
+                                            32
+                                        ]
+                                    },
+                                    {
+                                        "Type": "Regex",
+                                        "Formula": "^0x[0-9a-fA-F]+$"
+                                    },
+                                    {
+                                        "Type": "Script",
+                                        "Formula": "if ReqBody.AddressType == 'PhysicalAddress' and ReqBody.PhysicalAddress == nil then error(base_messages.PropertyMissing('PhysicalAddress')) end"
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "RspBody": {},
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/Systems/1/FDMDomain",
+                            "Interface": "bmc.kepler.Systems.FDMService",
+                            "Name": "ExecuteScrubbing",
+                            "Params": [
+                                "${Statements/GetSystemId()}",
+                                "${ReqBody/AddressType}",
+                                "${ReqBody/PhysicalAddress}"
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/LicenseService/Features/FPC",
+                            "Interface": "bmc.kepler.LicenseService.Feature",
+                            "Destination": {
+                                "Status": "Status"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/Multihost",
+                            "Interface": "bmc.kepler.Managers.Multihost",
+                            "Destination": {
+                                "HostType": "HostType"
+                            },
+                            "CallIf": "CheckUri"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/FDMService/CpuFPC/MemoryHighRAS/ExecuteScrubbingActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/FDMService/CpuFPC/MemoryHighRAS/ExecuteScrubbingActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "ExecuteScrubbingActionInfo",
+                        "Name": "Execute Scrubbing Action Info",
+                        "Parameters": [
+                            {
+                                "Name": "SystemId",
+                                "Required": true,
+                                "DataType": "string",
+                                "MaxLength": 32
+                            },
+                            {
+                                "Name": "AddressType",
+                                "Required": true,
+                                "DataType": "string",
+                                "AllowableValues": [
+                                    "PhysicalAddress"
+                                ]
+                            },
+                            {
+                                "Name": "PhysicalAddress",
+                                "Required": false,
+                                "DataType": "string",
+                                "pattern": "^0x[0-9a-fA-F]+$"
+                            }
+                        ],
+                        "Oem": {}
+                    }
+                }
+            ]
+        }
+    ]
+}

@@ -1,0 +1,72 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/FDMService/CpuFPC",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true,
+                        "${Statements/LicenseFPCStates()}": true
+                    },
+                    "RspBody": {
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/FDMService/CpuFPC",
+                        "@odata.type": "#CpuFPC.v1_0_0.CpuFPC",
+                        "@odata.context": "/redfish/v1/$metadata#CpuFPC.CpuFPC",
+                        "Id": "CpuFPC",
+                        "Name": "Cpu FPC",
+                        "MemoryHighRAS": {
+                            "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/FDMService/CpuFPC/MemoryHighRAS"
+                        }
+                    },
+                    "Statements": {
+                        "LicenseFPCStates": {
+                            "Input": "${ProcessingFlow[2]/Destination/HostType}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "Multihost",
+                                            "To": true
+                                        },
+                                        {
+                                            "To": "${ProcessingFlow[1]/Destination/Status}"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/LicenseService/Features/FPC",
+                            "Interface": "bmc.kepler.LicenseService.Feature",
+                            "Destination": {
+                                "Status": "Status"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/Multihost",
+                            "Interface": "bmc.kepler.Managers.Multihost",
+                            "Destination": {
+                                "HostType": "HostType"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}
