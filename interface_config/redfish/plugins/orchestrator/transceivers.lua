@@ -7,6 +7,7 @@
 -- EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
 -- MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 -- See the Mulan PSL v2 for more details.
+local cjson = require 'cjson'
 local m = {}
 
 function m.get_lanes_map(input)
@@ -31,6 +32,26 @@ function m.get_related_port_lane(net_port_lane, lane_id)
     local id = tonumber(lane_id)
     return string.format('Lane_%s/to/NetWorkPort_%s/Lane_%s',
         id, net_port_lane[id][1] + 1, net_port_lane[id][2])
+end
+
+function m.get_location_rsp(silk_text, position)
+    local rsp = cjson.json_object_new_object()
+    rsp.PartLocation = cjson.json_object_new_object()
+    rsp.PartLocation.ServiceLabel = silk_text
+    rsp.PartLocation.LocationType = "Connector"
+    local num = string.match(silk_text, '(%d+)$')
+    if num then
+        rsp.PartLocation.LocationOrdinalValue = tonumber(num)
+    else
+        rsp.PartLocation.LocationOrdinalValue = nil
+    end
+    num = string.match(position, '(%d+)$')
+    if num then
+        rsp.PartLocationContext = position
+    else
+        rsp.PartLocationContext = nil
+    end
+    return rsp
 end
 
 return m
