@@ -275,8 +275,7 @@ local function get_admin_account_ids()
 end
 
 -- 获取用户不可删除的原因
-function m.get_del_disable_reason(account_service_obj, user_id)
-    local emergency_account_id = account_service_obj.EmergencyLoginAccountId
+function m.get_del_disable_reason(account_service_obj, user_id, emergency_account_id)
     local snmp_v3_trap_policy = account_service_obj.SNMPv3TrapAccountLimitPolicy
     local snmp_v3_trap_account_id = account_service_obj.SNMPv3TrapAccountId
     -- 紧急逃生用户不允许删除
@@ -288,7 +287,7 @@ function m.get_del_disable_reason(account_service_obj, user_id)
     end
     -- 当前用户是唯一一个管理员用户，则不允许删除
     local account_ids = get_admin_account_ids()
-    if #account_ids == 1 then -- 只有1个使能开启的管理员
+    if #account_ids == 1 and account_ids[1] == user_id then -- 只有1个使能开启的管理员
         return 'UniqueAdminUser'
     end
     return cjson.null

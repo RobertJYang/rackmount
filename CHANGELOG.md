@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.72] 2026-02-14
+适配紧急登录用户属性只能管理员获取的问题
+
 ## [1.100.71] 2026-02-13
 HwTransceiver 资源下新增标准属性 Location
 
