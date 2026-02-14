@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.75] 2026-02-14
+支持NPU处理器资源的网络属性
+
 ## [1.100.73] 2026-02-14
 支持schema升级工具
 
