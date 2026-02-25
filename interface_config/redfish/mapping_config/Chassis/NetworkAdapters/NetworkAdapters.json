@@ -234,6 +234,12 @@
                                 }
                             },
                             "Health": "${Statements/GetHealth()}"
+                        },
+                        "Actions": {
+                            "#NetworkAdapter.Reset": {
+                                "target": "/redfish/v1/Chassis/${Uri/chassisid}/NetworkAdapters/${Uri/networkadapterid}/Actions/NetworkAdapter.Reset",
+                                "@Redfish.ActionInfo": "/redfish/v1/Chassis/${Uri/chassisid}/NetworkAdapters/${Uri/networkadapterid}/ResetActionInfo"
+                            }
                         }
                     },
                     "Statements": {
@@ -937,6 +943,172 @@
                             "CallIf": {
                                 "${Uri/networkadapterid}": "#WITH"
                             }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Chassis/:chassisid/NetworkAdapters/:networkadapterid/ResetActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidChassisId()}": true,
+                        "${Statements/IsValidAdapterId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/NetworkAdapters/${Uri/networkadapterid}/ResetActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "ResetActionInfo",
+                        "Name": "Reset Action Info",
+                        "Parameters": [
+                            {
+                                "Name": "ResetType",
+                                "Required": true,
+                                "DataType": "string",
+                                "AllowableValues": [
+                                    "GracefulRestart",
+                                    "ForceOff",
+                                    "ForceOn"
+                                ]
+                            }
+                        ],
+                        "Oem": {}
+                    },
+                    "Statements": {
+                        "IsValidChassisId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_chassis_id(Uri.chassisid)"
+                                }
+                            ]
+                        },
+                        "IsValidAdapterId": {
+                            "Input": "${ProcessingFlow[1]/Destination/Path}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": false
+                                        },
+                                        {
+                                            "To": true
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.NetworkAdapter",
+                                {
+                                    "NodeId": "${Uri/networkadapterid}"
+                                },
+                                true
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Chassis/:chassisid/NetworkAdapters/:networkadapterid/Actions/NetworkAdapter.Reset",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ResourceExist": {
+                        "${Statements/IsValidChassisId()}": true,
+                        "${Statements/IsValidAdapterId()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "ResetType": {
+                                "Type": "string",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "GracefulRestart",
+                                            "ForceOff",
+                                            "ForceOn"
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "RspBody": {},
+                    "Statements": {
+                        "IsValidChassisId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_chassis_id(Uri.chassisid)"
+                                }
+                            ]
+                        },
+                        "IsValidAdapterId": {
+                            "Input": "${ProcessingFlow[1]/Destination/Path}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": false
+                                        },
+                                        {
+                                            "To": true
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.NetworkAdapter",
+                                {
+                                    "NodeId": "${Uri/networkadapterid}"
+                                },
+                                true
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.NetworkAdapter",
+                            "Name": "Reset",
+                            "Params": [
+                                "${ReqBody/ResetType}"
+                            ]
                         }
                     ]
                 }
