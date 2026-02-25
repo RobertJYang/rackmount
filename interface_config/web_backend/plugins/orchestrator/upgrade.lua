@@ -8,6 +8,7 @@
 -- MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 -- See the Mulan PSL v2 for more details.
 local utils = require 'mc.utils'
+local cjson = require 'cjson'
 
 local BOARD_MAP <const> = {
     BCU = 'CpuBoard',
@@ -27,6 +28,9 @@ local BOARD_MAP <const> = {
     Drive = 'Drive',
     Raid = 'RAID'
 }
+
+local FIRMWARE_INVENTORY_PATH <const> = '/bmc/kepler/UpdateService/FirmwareInventory'
+local FIRMWARE_INFO_INTERFACE <const> = 'bmc.kepler.UpdateService.FirmwareInfo'
 
 local m = {}
 
@@ -102,6 +106,35 @@ local function insert_tmp_resource(t, name, type, version)
             Version = version
         }
     )
+end
+
+function m.get_firmware_list_ex(fw_list)
+    -- 若 ProcessingFlow 调用 GetFirmwareList 未返回数据，则回退为遍历 FirmwareInfo 对象并筛选 Id/Name/Version
+    if not fw_list then
+        local ok, fw_objs = pcall(mdb.get_sub_objects, bus, FIRMWARE_INVENTORY_PATH, FIRMWARE_INFO_INTERFACE)
+        if not ok or not fw_objs then
+            return {}
+        end
+
+        local res = {}
+        for _, obj in pairs(fw_objs) do
+            res[#res + 1] = {
+                Id = obj.Id,
+                Name = obj.Name,
+                Version = obj.Version
+            }
+        end
+        return res
+    end
+
+    local firmware_info_map = {}
+    for _, item in pairs(fw_list) do
+        if item.FirmwareId and item.FirmwareInfo then
+            firmware_info_map[item.FirmwareId] = cjson.decode(item.FirmwareInfo.Value)
+        end
+    end
+
+    return firmware_info_map
 end
 
 function m.get_upgrade_resource(active_version, fw_obj_list)
