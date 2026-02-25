@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.78] 2026-02-25
+修复SDI卡北向中boardid显示不一致的问题
+
 ## [1.100.77] 2026-02-24
 NetworkAdapter下新增标准属性NetworkAdapter.Reset
 
