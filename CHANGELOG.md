@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.76] 2026-02-24
+修复PowerSupply和LeakDetector非法uri，返回响应体200
+
 ## [1.100.75] 2026-02-23
 新增TCM故障告警的事件trap oid
 

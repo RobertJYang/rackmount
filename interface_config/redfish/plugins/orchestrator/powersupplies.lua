@@ -14,6 +14,9 @@ local context = require 'mc.context'
 local m = {}
 
 function m.is_valid_power_supplies_id(slot_number)
+    if not slot_number:match("^%d+$") then
+        return false
+    end
     local id = tonumber(slot_number)
     local onepower_path = bus:call('bmc.kepler.maca', '/bmc/kepler/MdbService', 'bmc.kepler.Mdb', 'GetPath',
     'a{ss}ssb', context.new(), "bmc.kepler.Systems.PowerMgmt.OnePower",
