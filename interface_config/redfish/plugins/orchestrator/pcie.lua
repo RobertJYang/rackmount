@@ -157,7 +157,7 @@ function m.get_ExtendCardInfo(NetworkAdapters, SlotID, pf_mac_info)
             end
             list[#list + 1] = {
                 ["ProductName"] = obj.Name,
-                ["BoardId"] = obj.BoardIDHex,
+                ["BoardId"] = string.lower(obj.BoardIDHex) ~= '0xffff' and obj.BoardIDHex or cjson.null,
                 ["BoardName"] = obj.Name,
                 ["Slot"] = obj.SlotNumber,
                 ["PfMacInfo"] = PfMacInfoArr,
