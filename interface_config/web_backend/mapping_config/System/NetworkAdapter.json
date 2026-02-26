@@ -9,6 +9,7 @@
                         "Team": "${Statements/GetTeam()}",
                         "FCCard": "${Statements/GetFCCard()}",
                         "NetCard": "${Statements/GetNetCard()}",
+                        "UBLink": "${Statements/GetUBLink()}",
                         "Bridge": "${Statements/GetBridge()}"
                     },
                     "Statements": {
@@ -36,6 +37,15 @@
                                 {
                                     "Type": "Script",
                                     "Formula": "Systems/sort_network_adapter.lua"
+                                }
+                            ]
+                        },
+                        "GetUBLink": {
+                            "Input": "${Statements/GetAllNetCard()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/get_ub_link_adapter.lua"
                                 }
                             ]
                         },
@@ -854,6 +864,116 @@
             ]
         },
         {
+            "Uri": "/UI/Rest/System/NetworkAdapter/:adapterid/PortMappings",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidAdapterId()}": true,
+                        "${Statements/IsPortMappingsExists()}": true
+                    },
+                    "RspBody": {
+                        "PortMappings": "${Statements/GetPortMappings()}"
+                    },
+                    "Statements": {
+                        "IsValidAdapterId": {
+                            "Input": "${ProcessingFlow[1]/Destination/Path}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": false
+                                        },
+                                        {
+                                            "To": true
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "IsPortMappingsExists": {
+                            "Input": "${ProcessingFlow[3]/Destination/Model}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "NPU_UB",
+                                            "To": true
+                                        },
+                                        {
+                                            "To": false
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetPortMappings": {
+                            "Input": [
+                                "${ProcessingFlow[2]/Destination/Members}",
+                                "${ProcessingFlow[4]/Destination/Members}"
+                            ],
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.network_adapter.get_port_mappings(Input[1], Input[2])"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.NetworkAdapter",
+                                {
+                                    "NodeId": "${Uri/adapterid}"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}/Ports",
+                            "Interface": "bmc.kepler.Systems.NetworkPort",
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.NetworkAdapter",
+                            "Destination": {
+                                "Model": "Model"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.OpticalModule",
+                            "Params": [
+                                4
+                            ],
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
             "Uri": "/UI/Rest/System/NetworkAdapter/:adapterid/NetworkPorts/:portnum",
             "Interfaces": [
                 {
@@ -1053,7 +1173,8 @@
                         "Type": "${ProcessingFlow[2]/Destination/Type}",
                         "Name": "${ProcessingFlow[2]/Destination/Name}",
                         "PcieSlotId": "${ProcessingFlow[2]/Destination/PcieSlotId}",
-                        "NetDevFuncCapabilities": "${ProcessingFlow[2]/Destination/NetDevFuncCapabilities}"
+                        "NetDevFuncCapabilities": "${ProcessingFlow[2]/Destination/NetDevFuncCapabilities}",
+                        "Model": "${ProcessingFlow[2]/Destination/ChipModel}"
                     },
                     "Statements": {
                         "GetBoardID": {
@@ -1552,7 +1673,8 @@
                         "ConnectorType": "${ProcessingFlow[1]/Destination/ConnectorType}",
                         "RxLosState": "${ProcessingFlow[1]/Destination/RxLosState}",
                         "TxFaultState": "${ProcessingFlow[1]/Destination/TxFaultState}",
-                        "Manufacturer": "${ProcessingFlow[1]/Destination/Manufacturer}"
+                        "Manufacturer": "${ProcessingFlow[1]/Destination/Manufacturer}",
+                        "SilkText": "${ProcessingFlow[1]/Destination/SilkText}"
                     },
                     "Statements": {
                         "ReadingVolts": {
@@ -1708,7 +1830,8 @@
                                 "RxLossState": "RxLosState",
                                 "TxFaultState": "TxFaultState",
                                 "Manufacturer": "Manufacturer",
-                                "TransmissionDistance": "TransferDistance"
+                                "TransmissionDistance": "TransferDistance",
+                                "SilkText": "SilkText"
                             }
                         },
                         {

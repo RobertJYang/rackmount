@@ -11,6 +11,7 @@
 local NET_TYPE_LOM = 1
 local NET_TYPE_LOM2 = 5
 local NET_DEV_FUNC_TYPE_FC = 2
+local UB_MODEL = "NPU_UB"
 
 local netcard_slot_cmp = function (netcard_1, netcard_2)
     if netcard_1.PcieSlotId > netcard_2.PcieSlotId then
@@ -37,7 +38,7 @@ local netcard_cmp = function (netcard_1, netcard_2)
         end
         return true
     end
-    if netcard_2.Type == NET_TYPE_LOM or netcard_2.Type == NET_TYPE_LOM2 then
+    if netcard_2.Type == NET_TYPE_LOM or netcard_2.Type == NET_TYPE_LOM2 then 
         return false
     end
     return netcard_slot_cmp(netcard_1, netcard_2)
@@ -52,6 +53,9 @@ for i in pairs(Input) do
         goto continue
     end
     if Input[i].Name and string.find(Input[i].Name, 'ROH') then
+        goto continue
+    end
+    if Input[i].Model and Input[i].Model == UB_MODEL then
         goto continue
     end
     netcard_table[#netcard_table + 1] = Input[i]
