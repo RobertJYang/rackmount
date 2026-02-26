@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.84] 2026-02-26
+导出黑匣子适配多系统
+
 ## [1.100.83] 2026-02-26
 支持整包升级
 

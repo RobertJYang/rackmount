@@ -482,6 +482,24 @@
                 {
                     "Type": "POST",
                     "LockdownAllow": true,
+                    "ReqBody": {
+                        "Type": "object",
+                        "Properties": {
+                            "SystemId":{
+                                "Type": "string"
+                            }
+                        }
+                    },                    
+                    "Statements": {
+                        "GetFilePath": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.blackbox.get_blackbox_path_by_systemid(ReqBody.SystemId)"
+                                }
+                            ]
+                        }
+                    },
                     "ProcessingFlow": [
                         {
                             "Type": "Task",
@@ -489,16 +507,19 @@
                             "Interface": "bmc.kepler.Managers.BlackBox",
                             "Name": "DumpData",
                             "Params": [
-                                "/tmp/blackbox.tar"
+                                "${Statements/GetFilePath()}"
                             ],
                             "Destination": {
                                 "TaskId": "TaskId"
+                            },
+                            "ContextParams": {
+                                "SystemId": "${ReqBody/SystemId}"
                             },
                             "PostTaskProcess": [
                                 {
                                     "Type": "ChangeOwner",
                                     "Params": [
-                                        "/tmp/blackbox.tar"
+                                        "${Statements/GetFilePath()}"
                                     ]
                                 }
                             ]
