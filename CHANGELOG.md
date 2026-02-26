@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.83] 2026-02-26
+支持整包升级
+
 ## [1.100.82] 2026-02-26
 修复历史json schema文件转换为xml schema文件的工具问题
 

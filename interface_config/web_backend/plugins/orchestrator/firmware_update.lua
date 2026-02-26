@@ -73,6 +73,25 @@ function m.get_pending_list(list)
     return res
 end
 
+function m.get_options(param)
+    local res = {}
+    if param.ImageType == 'FullImage' then
+        if not param.FullImageNames then
+            local err = custom_messages.UnrequiredProperty('FullImageNames')
+            err.RelatedProperties = {'#/FullImageNames'}
+            error(err)
+        end
+        if #param.FullImageNames == 0 then
+            local err = custom_messages.PropertyValueNotEmpty()
+            err.RelatedProperties = {'#/FullImageNames'}
+            error(err)
+        end
+        res.UpdateMode = 'OptionalFullImage'
+    end
+
+    return res
+end
+
 function m.get_packages(param)
     local res, package, options = {}, {}, {}
     if param.ForceUpdate == nil or param.ForceUpdate == true then
@@ -83,6 +102,12 @@ function m.get_packages(param)
     options['Stage'] = param.Stage and 'true' or 'false'
     package = {param.FilePath, options}
     res[#res + 1] = package
+    if param.ImageType == 'FullImage' then
+         for _, name in ipairs(param.FullImageNames) do
+             package = {name, options}
+             res[#res + 1] = package
+         end
+     end
     return res
 end
 
