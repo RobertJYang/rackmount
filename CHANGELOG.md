@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.82] 2026-02-26
+修复历史json schema文件转换为xml schema文件的工具问题
+
 ## [1.100.81] 2026-02-26
 修复schemasotre/en接口查询时，响应体中，自定义oem部分无法查询问题
 

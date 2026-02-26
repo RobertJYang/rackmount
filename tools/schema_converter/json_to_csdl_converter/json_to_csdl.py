@@ -889,6 +889,35 @@ class JsonToCsdlConverter:
             entity = self._create_entity_type(type_name, type_def)
             versioned_schema.append(entity)
 
+        # 如果带版本号的Schema中没有任何实际内容（只有空的EntityType），则移除它
+        # 检查是否有实际的子元素
+        has_content = False
+        for child in versioned_schema:
+            # Annotation注解不算作实际内容
+            if child.tag == 'Annotation' or child.tag.endswith('Annotation'):
+                continue
+            # 排除只有Name和Abstract属性的空EntityType
+            elif child.tag == 'EntityType' or child.tag.endswith('EntityType'):
+                # 检查是否有属性或子元素
+                has_properties = False
+                for prop in child:
+                    # 排除Annotation注解
+                    if not (prop.tag == 'Annotation' or prop.tag.endswith('Annotation')):
+                        has_properties = True
+                        break
+                if has_properties:
+                    has_content = True
+                    break
+            else:
+                # EnumType或ComplexType算作有内容
+                has_content = True
+                break
+
+        # 如果带版本号的Schema没有实际内容（只有空的EntityType），则移除它
+        # 不带版本号的Schema应该保留，因为它定义了类型的存在（即使是空的）
+        if not has_content:
+            data_services.remove(versioned_schema)
+
         # 格式化输出
         return JsonToCsdlConverter._format_xml(edmx)
 
