@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.81] 2026-02-26
+修复schemasotre/en接口查询时，响应体中，自定义oem部分无法查询问题
+
 ## [1.100.80] 2026-02-26
 修复web接口固件版本查询兼容性问题
 
