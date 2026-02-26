@@ -512,10 +512,38 @@
                             },
                             "Stage": {
                                 "Type": "boolean"
+                            },
+                            "ImageType": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "SingleImage",
+                                            "FullImage"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "FullImageNames": {
+                                "Type": "array",
+                                "Items": {
+                                    "Type": "string"
+                                }
                             }
+
                         }
                     },
                     "Statements": {
+                        "GetOptions": {
+                            "Input": "${ReqBody}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.firmware_update.get_options(Input)"
+                                }
+                            ]
+                        },
                         "GetPackages": {
                             "Input": "${ReqBody}",
                             "Steps": [
@@ -533,7 +561,7 @@
                             "Interface": "bmc.kepler.UpdateService",
                             "Name": "ParallelUpdate",
                             "Params": [
-                                {},
+                                "${Statements/GetOptions()}",
                                 "${Statements/GetPackages()}"
                             ],
                             "Destination": {
@@ -704,6 +732,39 @@
                             "Destination": {
                                 "TaskId": "TaskId",
                                 "SubTaskIds": "SubTaskIds"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/BMCSettings/UpdateService/Actions/UpdateService.FullImageUnpack",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "FilePath": {
+                                "Required": true,
+                                "Type": "string"
+                            }
+                        }
+                    },
+                    "Statements": {},
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/UpdateService",
+                            "Interface": "bmc.kepler.UpdateService",
+                            "Name": "FullImageUnpack",
+                            "Params": [
+                                "${ReqBody/FilePath}"
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
                             }
                         }
                     ]

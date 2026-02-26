@@ -98,6 +98,42 @@ function m.protocal_check(uri, protocol, is_permitted, raise_error)
     return true
 end
 
+function m.full_image_protocal_check(image_uri, protocol, is_permitted)
+    if string.sub(image_uri, #image_uri - 3) ~= '.zip' then
+        error(base_messages.ActionParameterValueFormatError('******', 'Imageimage_uri',
+            'UpdateService.FullImageUpdate'))
+    end
+
+    -- 本地升级不需要传输协议字段,截取前4字节判断是否本地升级cd
+    if string.sub(image_uri, 1, 4) == '/tmp' then
+        local ok, ret = pcall(vos.get_file_accessible, image_uri)
+        if not (ok and ret) then
+            error(custom_messages.FileNotExist())
+        end
+        if not is_permitted then
+            -- 近端文件权限校验不通过
+            error(custom_messages.NoPrivilegeToOperateSpecifiedFile())
+        end
+        return true
+    end
+
+    if not protocol then
+        error(
+            base_messages.ActionParameterMissing('UpdateService.FullImageUpdate', 'TransferProtocol'))
+    end
+
+    if #image_uri <= #protocol then
+        return false
+    end
+    local protocol_head = string.sub(image_uri, 1, #protocol)
+
+    if string.upper(protocol_head) ~= protocol then
+        error(custom_messages.FileTransferProtocolMismatch())
+    end
+
+    return true
+end
+
 function m.parallel_update_protocol_check(packages, results)
     for index, package in ipairs(packages) do
         if not m.protocal_check(package.ImageURI, package.TransferProtocol, results[index], true) then
@@ -256,6 +292,18 @@ function m.get_packages(params)
         end
         package = {param.ImageURI, options}
         res[#res + 1] = package
+    end
+    return res
+end
+
+function m.get_full_image_options(uri, force_update)
+    local res = {}
+    res.UpdateMode = 'FullImage'
+    res.FullImagePath = uri
+    if force_update == nil or force_update == true then
+        res.ForceUpdate = 'true'
+    else
+        res.ForceUpdate = 'false'
     end
     return res
 end

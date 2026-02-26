@@ -1,0 +1,131 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/UpdateService/Actions/Oem/{{OemIdentifier}}/UpdateService.FullImageUpdate",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "ImageURI": {
+                                "Type": "string",
+                                "Required": true
+                            },
+                            "TransferProtocol": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "HTTPS",
+                                            "SCP",
+                                            "SFTP",
+                                            "CIFS",
+                                            "NFS"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "ForceUpdate": {
+                                "Type": "boolean"
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "FilePathCheck": {
+                            "Input": "${ProcessingFlow[1]/Destination/Result}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.update_service.full_image_protocal_check(ReqBody.ImageURI, ReqBody.TransferProtocol, Input)"
+                                }
+                            ]
+                        },
+                        "GetOptions": {
+                            "Steps": [                                
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.update_service.get_full_image_options(ReqBody.ImageURI, ReqBody.ForceUpdate)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/1/Security/File",
+                            "Interface": "bmc.kepler.Managers.Security.File",
+                            "Name": "IsPermitted",
+                            "Params": [
+                                "${ReqBody/ImageURI}",
+                                "rw"
+                            ],
+                            "Destination": {
+                                "Result": "Result"
+                            }
+                        },
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/UpdateService",
+                            "Interface": "bmc.kepler.UpdateService",
+                            "Name": "ParallelUpdate",
+                            "Params": [
+                                "${Statements/GetOptions()}",
+                                {}
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId",
+                                "SubTaskIds": "SubTaskIds"
+                            },
+                            "CallIf": {
+                                "${Statements/FilePathCheck()}": true
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/UpdateService/FullImageUpdateActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/UpdateService/FullImageUpdateActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "FullImageUpdateActionInfo",
+                        "Name": "Full Image Update Action Info",
+                        "Parameters": [
+                            {
+                                "Name": "ImageURI",
+                                "Required": true,
+                                "DataType": "String"
+                            },
+                            {
+                                "Name": "TransferProtocol",
+                                "Required": false,
+                                "DataType": "String",
+                                "AllowableValues": [
+                                    "HTTPS",
+                                    "SCP",
+                                    "SFTP",
+                                    "CIFS",
+                                    "NFS"
+                                ]
+                            },
+                            {
+                                "Name": "ForceUpdate",
+                                "Required": false,
+                                "DataType": "boolean"
+                            }
+                        ],
+                        "Oem": {}
+                    }
+                }
+            ]
+        }
+    ]
+}
