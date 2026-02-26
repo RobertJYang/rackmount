@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.80] 2026-02-26
+修复web接口固件版本查询兼容性问题
+
 ## [1.100.79] 2026-02-26
 修改redfish post reset 正则匹配缺少括号问题
 
