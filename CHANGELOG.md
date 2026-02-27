@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.89] 2026-02-27
+interop工具扫描结果整改与白名单添加
+
 ## [1.100.88] 2026-02-27
 修复/redfish/v1/UpdateService/FirmwareInventory/:id 访问retimer资源失败的问题
 
