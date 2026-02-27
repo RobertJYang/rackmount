@@ -269,7 +269,7 @@ function m.get_port_mappings(port_paths, trans_paths)
         local port_map = cjson.json_object_new_object()
         ok, obj = pcall(mdb.get_object, bus, path, 'bmc.kepler.Systems.NetworkPort')
         if ok and obj and obj.PortID then
-            port_map.PortId = obj.PortID + 1
+            port_map.PortId = obj.PortID
         else
             goto continue
         end
@@ -280,7 +280,7 @@ function m.get_port_mappings(port_paths, trans_paths)
                 local transceiver_lane = cjson.json_object_new_object()
                 transceiver_lane.PortLaneId = i
                 local transceiver = cjson.json_object_new_object()
-                local id = tonumber(trans_map[lane[1]]) + 1
+                local id = tonumber(trans_map[lane[1]])
                 transceiver.Id = id
                 -- 默认值255 代表 不支持，传参null
                 transceiver.LaneId = lane[2] ~= 255 and lane[2] or nil

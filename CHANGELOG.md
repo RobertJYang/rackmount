@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.86] 2026-02-27
+修复npu虚拟网卡北向显示中webrest 接口存在冗余字段
+
 ## [1.100.85] 2026-02-26
 NPU虚拟网卡web页面优化
 
