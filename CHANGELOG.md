@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.90] 2026-02-27
+interop工具支持过滤warning和error错误
+
 ## [1.100.89] 2026-02-27
 interop工具扫描结果整改与白名单添加
 
