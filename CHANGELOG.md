@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.88] 2026-02-27
+修复/redfish/v1/UpdateService/FirmwareInventory/:id 访问retimer资源失败的问题
+
 ## [1.100.87] 2026-02-27
 修复/redfish/v1/SchemaStore/en/openubmcpolicyconfig.json, /redfish/v1/SchemaStore/en/openubmcpolicyconfig.json/openumbcpolicyconfig.v1_0_0.json 无法查询的问题
 
