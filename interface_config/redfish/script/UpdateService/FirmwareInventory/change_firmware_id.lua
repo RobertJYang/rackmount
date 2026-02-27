@@ -172,7 +172,7 @@ for _, path in pairs(ProcessingFlow[3].Destination.Members) do
     end
 
     -- 处理无PSR固件场景:PSR与EXU同position时，避免将EXU误认为chassisBMCPSR
-    if not match_flag and string.match(path, firmware_type) and position == id_table[#id_table] and
+    if not match_flag and string.match(string.upper(path), firmware_type) and position == id_table[#id_table] and
         not (name == 'CHASSISBMCPSR' and id_table[2] ~= 'PSR') then
         return obj_id
     end
