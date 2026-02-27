@@ -35,4 +35,12 @@ for i = 1, #netcard_table, 1 do
     end
 end
 
-return netcard_table
+local result = cjson.json_object_new_array()
+for i = 1, #netcard_table, 1 do
+    local ub_card = cjson.json_object_new_object()
+    ub_card.AdapterId = netcard_table[i].AdapterId
+    ub_card.Name = netcard_table[i].Name
+    result[#result + 1] = ub_card
+end
+
+return result
