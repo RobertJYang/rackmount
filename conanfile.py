@@ -364,7 +364,7 @@ class AppConan(ConanBase):
                     file_package_path = file_path.replace(json_dir, json_package_dir)
                     result = os.path.split(file_package_path)
                     if not os.path.exists(result[0]):
-                        os.makedirs(result[0], exists_ok=True)
+                        os.makedirs(result[0])
                     
                     # 保留硬链接的复制逻辑
                     file_stat = os.stat(file_path)
