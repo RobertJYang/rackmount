@@ -93,18 +93,57 @@ class AppConan(ConanBase):
     def replace_strings_in_files(self, software_name, sms_name):
         schemastore_path = os.path.join(self.source_folder,
                                         "interface_config/redfish/static_resource/redfish/v1/schemastore/en")
-        for root, _, files in os.walk(schemastore_path):
-            for filename in files:
+        # 只遍历 dmtf/json_schema 和 oem/*/json_schema，避免处理 en/ 下作为硬链接的 json 文件
+        json_schema_dirs = [
+            os.path.join(schemastore_path, "dmtf/json_schema"),
+        ]
+        # 添加 oem 厂商目录下的 json_schema
+        oem_path = os.path.join(schemastore_path, "oem")
+        if os.path.exists(oem_path):
+            for oem_vendor in os.listdir(oem_path):
+                oem_json_schema = os.path.join(oem_path, oem_vendor, "json_schema")
+                if os.path.exists(oem_json_schema):
+                    json_schema_dirs.append(oem_json_schema)
+
+        for json_schema_dir in json_schema_dirs:
+            if not os.path.exists(json_schema_dir):
+                continue
+            for root, _, files in os.walk(json_schema_dir):
+                for filename in files:
+                    if filename.endswith('.json'):
+                        file_path = os.path.join(root, filename)
+                        with open(file_path, 'r') as file:
+                            content = file.read()
+                        # 批量字段替换
+                        content = content.replace('{{SoftwareName}}', software_name)
+                        content = content.replace('{{SmsName}}', sms_name)
+                        # 写回静态文件
+                        with open(file_path, 'w') as file:
+                            file.write(content)
+
+        # 在 schemastore/en/ 下创建硬链接
+        def create_hard_links(src_dir):
+            """在 schemastore/en/ 下创建指向 src_dir 的硬链接"""
+            src_path = os.path.join(schemastore_path, src_dir)
+            if not os.path.exists(src_path):
+                return
+            for filename in os.listdir(src_path):
                 if filename.endswith('.json'):
-                    file_path = os.path.join(root, filename)
-                    with open(file_path, 'r') as file:
-                        content = file.read()
-                    # 批量字段替换
-                    content = content.replace('{{SoftwareName}}', software_name)
-                    content = content.replace('{{SmsName}}', sms_name)
-                    # 写回静态文件
-                    with open(file_path, 'w') as file:
-                        file.write(content)
+                    src_file = os.path.join(src_path, filename)
+                    dst_file = os.path.join(schemastore_path, filename)
+                    # 如果目标文件已存在且不是硬链接，先删除
+                    if os.path.exists(dst_file):
+                        src_stat = os.stat(src_file)
+                        dst_stat = os.stat(dst_file)
+                        if src_stat.st_ino != dst_stat.st_ino:
+                            os.remove(dst_file)
+                    # 如果目标不存在，创建硬链接
+                    if not os.path.exists(dst_file):
+                        os.link(src_file, dst_file)
+
+        # dmtf/json_schema 和 oem/openubmc/json_schema 下的所有 json 文件
+        for schema_dir in ["dmtf/json_schema", "oem/openubmc/json_schema"]:
+            create_hard_links(schema_dir)
     
     def json_to_lua_table(self, data, indent=0):
         lua = ""
@@ -301,12 +340,14 @@ class AppConan(ConanBase):
                 else:
                     self.json_to_lua(intf, json_dir, lua_file_path, lua_mapper_file_path, None)
 
-        # 压缩json文件
+        # 压缩json文件(保留硬链接)
         config_dir = os.path.join(self.source_folder, "interface_config")
+        inode_map = {}
         for root, dirs, files in os.walk(config_dir):
             for file in files:
-                if file.endswith(".json") and not os.path.islink(file):
-                    file_path = os.path.join(root, file)
+                file_full_path = os.path.join(root, file)
+                if file.endswith(".json") and not os.path.islink(file_full_path):
+                    file_path = file_full_path
                     with open(file_path, mode='rb') as fp:
                         data = json.load(fp)
                     content = json.dumps(data, separators=(',', ':'))
@@ -320,11 +361,32 @@ class AppConan(ConanBase):
                         if "interface_config/" + interface_type in file_path:
                             json_dir = os.path.join(self.source_folder, "interface_config", interface_type)
                             json_package_dir = os.path.join(self.package_folder, "opt/bmc/board_info_collector")
-                    file_package_path = file_path.replace(json_dir, json_package_dir)                    
-                    result =os.path.split(file_package_path)
+                    file_package_path = file_path.replace(json_dir, json_package_dir)
+                    result = os.path.split(file_package_path)
                     if not os.path.exists(result[0]):
-                        os.mkdir(result[0])
-                    shutil.copy2(file_path, file_package_path)
+                        os.makedirs(result[0], exists_ok=True)
+                    
+                    # 保留硬链接的复制逻辑
+                    file_stat = os.stat(file_path)
+                    inode_key = (file_stat.st_dev, file_stat.st_ino)
+
+                    if inode_key in inode_map:
+                        # 检查目标文件是否已存在
+                        if os.path.exists(file_package_path):
+                            # 检查是否已经是正确的硬链接
+                            src_stat = os.stat(inode_map[inode_key])
+                            try:
+                                dst_stat = os.stat(file_package_path)
+                                if src_stat.st_ino == dst_stat.st_ino:
+                                    continue  # 已经是正确的硬链接，跳过
+                            except OSError:
+                                pass
+                            # 目标存在但不是正确的硬链接，删除后重建
+                            os.remove(file_package_path)
+                        os.link(inode_map[inode_key], file_package_path)
+                    else:
+                        shutil.copy2(file_path, file_package_path)
+                        inode_map[inode_key] = file_package_path    
 
     def package_info(self):
         pass
