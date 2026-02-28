@@ -185,7 +185,9 @@
                                 "OrderlyHotplugCtrlStatus": "${Statements/GetOrderlyHotplugCtrlStatus()}",
                                 "AssociatedResource": "${Statements/GetAssociatedResource()}",
                                 "PartNumber": "${ProcessingFlow[6]/Destination/PartNumber}",
-                                "RootBDFs": "${Statements/GetRootBDFs()}"
+                                "RootBDFs": "${Statements/GetRootBDFs()}",
+                                "PreloadPortCount": "${ProcessingFlow[13]/Destination/PreloadPortCount}",
+                                "PreloadPortCountAllowableValues": "${ProcessingFlow[13]/Destination/PreloadPortCountAllowableValues}"
                             }
                         },
                         "Links": {
@@ -851,6 +853,31 @@
                                 "Device": "Device",
                                 "Function": "Function"
                             }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.NetworkAdapter.PortConfig",
+                                {
+                                    "NodeId": "${Uri/networkadapterid}"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[12]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.NetworkAdapter.PortConfig",
+                            "Destination": {
+                                "PortCount": "PreloadPortCount",
+                                "PortCountAllowableValues": "PreloadPortCountAllowableValues"
+                            }
                         }
                     ]
                 },
@@ -872,6 +899,15 @@
                                         "Properties": {
                                             "HotPlugAttention": {
                                                 "Type": "boolean"
+                                            },
+                                            "PreloadPortCount": {
+                                                "Type": "integer",
+                                                "Validator": [
+                                                    {
+                                                        "Type": "Script",
+                                                        "Formula": "Chassis/NetworkAdapters/validate_preload_port_count.lua"
+                                                    }
+                                                ]
                                             }
                                         }
                                     }
@@ -942,6 +978,47 @@
                             ],
                             "CallIf": {
                                 "${Uri/networkadapterid}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.NetworkAdapter.PortConfig",
+                                {
+                                    "NodeId": "${Uri/networkadapterid}"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[4]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.NetworkAdapter.PortConfig",
+                            "Destination": {
+                                "PortCount": "PreloadPortCount",
+                                "PortCountAllowableValues": "PreloadPortCountAllowableValues"
+                            },
+                            "CallIf": {
+                                "${ReqBody/Oem/{{OemIdentifier}}/PreloadPortCount}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[4]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.NetworkAdapter.PortConfig",
+                            "Name": "SetPortCount",
+                            "Params": [
+                                "${ReqBody/Oem/{{OemIdentifier}}/PreloadPortCount}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/Oem/{{OemIdentifier}}/PreloadPortCount}": "#WITH"
                             }
                         }
                     ]
