@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.93] 2026-02-28
+优化systems接口查询告警数量性能
+
 ## [1.100.92] 2026-02-28
 支持控制硬盘槽位电源状态
 

@@ -789,21 +789,17 @@ function m.get_fru_serial_num(sys_sn, paths, host_type)
     return bcu_obj.ProductSerialNumber
 end
 
--- 使用循环遍历
-function m.get_alarm_count(eventList, host, host_type)
-    eventList = m.format_event_list(eventList)
+function m.get_alarm_count(totol_count, summary_count, host_type)
     -- host已校验
-    local counts = {Critical = 0, Major = 0, Minor = 0, Normal = 0}
-    if #eventList == 0 then
-        return counts
-    end
-    local system_id
-    local is_multihost = host_type == 'Multihost'
-    for i, _ in ipairs(eventList) do
-        system_id = eventList[i].SystemId
-        if not is_multihost or (system_id == '' or system_id == '0' or system_id == host) then
-            counts[eventList[i].Severity] = counts[eventList[i].Severity] + 1
-        end
+    local counts = {Critical = 0, Major = 0, Minor = 0}
+    if host_type == 'Multihost' then
+        counts.Critical = summary_count.CriticalAlarmCount
+        counts.Major = summary_count.MajorAlarmCount
+        counts.Minor = summary_count.MinorAlarmCount
+    else
+        counts.Critical = totol_count.CriticalAlarmCount
+        counts.Major = totol_count.MajorAlarmCount
+        counts.Minor = totol_count.MinorAlarmCount
     end
     return counts
 end
