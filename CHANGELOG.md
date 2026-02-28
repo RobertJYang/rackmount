@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.97] 2026-02-28
+protocol工具添加白名单
+
 ## [1.100.96] 2026-02-28
 删除makedirs不兼容入参
 
