@@ -1,0 +1,129 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Chassis/:chassisid/Drives/:driveid/Actions/Drive.Reset",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "LockdownAllow": false,
+                    "ResourceExist": {
+                        "${Statements/IsValidDriveId()}": true,
+                        "${Statements/IsValidChassisId()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "ResetType": {
+                                "Type": "string",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "ForceOff",
+                                            "ForceOn"
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsValidChassisId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_chassis_id(Uri.chassisid)"
+                                }
+                            ]
+                        },
+                        "IsValidDriveId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_path_exist('bmc.kepler.Systems.Storage.Drive', {NodeId = Uri.driveid})"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.Storage.Drive",
+                                {
+                                    "NodeId": "${Uri/driveid}"
+                                },
+                                true
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.Storage.Drive",
+                            "Name": "SetSlotPowerState",
+                            "Params": [
+                                "${ReqBody/ResetType}"
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Chassis/:chassisid/Drives/:driveid/ResetActionInfo",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidDriveId()}": true,
+                        "${Statements/IsValidChassisId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                        "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/Drives/${Uri/driveid}/ResetActionInfo",
+                        "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                        "Id": "DriveResetActionInfo",
+                        "Name": "Drive Reset Action Info",
+                        "Parameters": [
+                            {
+                                "Name": "ResetType",
+                                "Required": true,
+                                "DataType": "String",
+                                "AllowableValues": [
+                                    "ForceOff",
+                                    "ForceOn"
+                                ]
+                            }
+                        ]
+                    },
+                    "Statements": {
+                        "IsValidChassisId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_chassis_id(Uri.chassisid)"
+                                }
+                            ]
+                        },
+                        "IsValidDriveId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_path_exist('bmc.kepler.Systems.Storage.Drive', {NodeId = Uri.driveid})"
+                                }
+                            ]
+                        }
+                    }
+                }
+            ]
+        }
+    ]
+}

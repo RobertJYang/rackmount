@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.92] 2026-02-28
+支持控制硬盘槽位电源状态
+
 ## [1.100.91] 2026-02-28
 优化post发送reset返回200 但为reest问题
 

@@ -30,6 +30,7 @@ local total_free_space = ProcessingFlow[7].Destination.TotalFreeSpaceMiB
 local disk_array_path = ProcessingFlow[6].Destination.Path
 local drive_name = ProcessingFlow[2].Destination.Name
 local formfactor_code = ProcessingFlow[2].Destination.FormFactor
+local slot_power_state = ProcessingFlow[2].Destination.SlotPowerState
 local volume_list = Input[1]
 local associated_resource = Input[2]
 
@@ -145,6 +146,11 @@ local power_state_switch <const> = {
     [0] = "Spun Up",
     [1] = "Spun Down",
     [2] = "Transition"
+}
+
+local slot_power_state_switch <const> = {
+    [0] = "Off",
+    [1] = "On"
 }
 
 local type_switch <const> = {
@@ -363,6 +369,7 @@ oem_info.SASAddress =
         get_val_or_null(ProcessingFlow[2].Destination.SASAddress1, 'N/A'),
         get_val_or_null(ProcessingFlow[2].Destination.SASAddress2, 'N/A')})
 oem_info.PowerState = power_state_switch[power_state] or cjson.null
+oem_info.SlotPowerState = slot_power_state_switch[slot_power_state] or cjson.null
 oem_info.Type = type_switch[protocol] or cjson.null
 oem_info.Position = 'HDDPlane'
 oem_info.HoursOfPoweredUp = hours >= 65535 and cjson.null or tonumber(string.format('%.2f', hours))
