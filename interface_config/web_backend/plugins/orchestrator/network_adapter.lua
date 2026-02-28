@@ -280,6 +280,7 @@ function m.get_port_mappings(port_paths, trans_paths)
                 local transceiver_lane = cjson.json_object_new_object()
                 transceiver_lane.PortLaneId = i
                 local transceiver = cjson.json_object_new_object()
+                transceiver.SilkText = lane[1]
                 local id = tonumber(trans_map[lane[1]])
                 transceiver.Id = id
                 -- 默认值255 代表 不支持，传参null

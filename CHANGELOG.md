@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.95] 2026-02-28
+/UI/Rest/System/NetworkAdapter/:adapterid/PortMappings下新增SilkText字段
+
 ## [1.100.94] 2026-02-28
 兼容sdk访问schema接口，为历史路径添加硬链接
 
