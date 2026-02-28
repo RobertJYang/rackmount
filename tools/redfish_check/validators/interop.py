@@ -11,8 +11,9 @@
 # See the Mulan PSL v2 for more details.
 
 import re
+import html
 from collections import defaultdict
-from typing import Optional, Tuple
+from typing import Optional, Tuple, List, Union
 
 from .base import BaseValidator
 
@@ -41,9 +42,13 @@ class InteropValidator(BaseValidator):
         """
         过滤 URI 块中的 error 或 warning 块
         :param block: URI 块内容
-        :param ignore_types: 忽略类型列表，支持 ["error"]、["warning"] 或 ["error", "warning"]
+        :param ignore_types: 忽略类型列表，支持 ["error"]、["warning"]、["not_tested"] 或组合
         :param result_counter: 结果计数器
         :return: 过滤后的块
+
+        说明：
+        - error/warning: 过滤对应块 + 移除标题栏计数显示
+        - not_tested: 仅移除标题栏计数显示，不过滤块
         """
         filtered_block = block
 
@@ -53,9 +58,34 @@ class InteropValidator(BaseValidator):
             filtered_block = re.sub(pattern, '', filtered_block, flags=re.DOTALL)
 
         if "warning" in ignore_types:
-            # 过滤 warning 块：<tr><td class="warn log">...</td></tr>
+            # 过滤 warning 块：<tr><td class="warn log">.*?</td>\s*</tr>
             pattern = r'<tr>\s*<td class="warn log">.*?</td>\s*</tr>'
             filtered_block = re.sub(pattern, '', filtered_block, flags=re.DOTALL)
+
+        # 过滤标题栏中的 error/warning/not_tested 计数显示
+        # 格式：<td class="log"><div class="fail"><b>error: </b>1</div><div class="warn"><b>warning: </b>1</div></td>
+        # not_tested 格式：<div><b>not_tested:</b>5</div>
+        if "error" in ignore_types or "warning" in ignore_types or "not_tested" in ignore_types:
+            # 匹配并移除 div 元素
+            def remove_count_divs(match):
+                td_content = match.group(0)
+                # 移除 <div class="fail"><b>error: </b>1</div>
+                if "error" in ignore_types:
+                    td_content = re.sub(r'<div class="fail"><b>error:\s*</b>\s*\d+\s*</div>', '', td_content)
+                # 移除 <div class="warn"><b>warning: </b>1</div>
+                if "warning" in ignore_types:
+                    td_content = re.sub(r'<div class="warn"><b>warning:\s*</b>\s*\d+\s*</div>', '', td_content)
+                # 移除 <div><b>not_tested:</b>5</div>
+                if "not_tested" in ignore_types:
+                    td_content = re.sub(r'<div><b>not_tested:\s*</b>\s*\d+\s*</div>', '', td_content)
+                # 如果 td 内容为空，返回空的 td
+                if re.match(r'<td class="log">\s*</td>', td_content):
+                    return '<td class="log"></td>'
+                return td_content
+
+            # 匹配包含 error/warning/not_tested 计数的 td
+            pattern = r'<td class="log">(<div class="fail"><b>error:.*?</div>|<div><b>pass:.*?</div>|<div class="warn"><b>warning:.*?</div>|<div><b>not_tested:.*?</div>)+</td>'
+            filtered_block = re.sub(pattern, remove_count_divs, filtered_block, flags=re.DOTALL)
 
         return filtered_block
 
@@ -99,10 +129,9 @@ class InteropValidator(BaseValidator):
         print(f"   [PASS] 通过: {result_counter.get('pass', 0)}")
         print(f"   [FAIL] 失败: {result_counter.get('fail', 0)}")
         print(f"   [WARN] 警告: {result_counter.get('warning', 0)}")
-        print(f"   [ERROR] 错误: {result_counter.get('error', 0)}")
         print(f"   [SKIP] 跳过: {result_counter.get('not_tested', 0)}")
 
-        total = sum(result_counter.values())
+        total = sum([result_counter.get(k, 0) for k in ['pass', 'fail', 'warning', 'not_tested']])
         if total > 0:
             pass_rate = (result_counter.get('pass', 0) / total) * 100
             print(f"\n通过率: {pass_rate:.1f}%")
@@ -112,17 +141,21 @@ class InteropValidator(BaseValidator):
     def parse_tsv_excluded(self, file_path: str, white_list: Optional[dict] = None):
         raise NotImplementedError("Interop validator TSV 解析尚未实现")
 
-    def parse_html_excluded(self, file_path: str, white_list: Optional[dict] = None) -> Tuple[str, dict]:
+    def parse_html_excluded(self, file_path: str, white_list: Optional[List[dict]] = None) -> Tuple[str, dict]:
         """
         解析HTML文件并返回过滤后的内容和统计结果
         :param file_path: HTML文件路径
         :param white_list: 白名单列表，每个元素是包含 URI、Name 或 Ignore 的字典
+                          URI 支持正则表达式（包含 .*()[]{}$+?|\\\\ 等特殊字符时自动识别）
         :return: (过滤后的HTML内容, 统计结果字典)
 
         白名单规则：
-        1. 仅配置 URI：过滤掉整个块
-        2. 配置 URI 和 Name：精确过滤对应行
-        3. 配置 URI 和 Ignore：忽略掉 Ignore 属性包含的 error 或 warning，过滤掉对应块
+        1. 仅配置 URI：过滤掉整个块（支持正则表达式）
+        2. 配置 URI 和 Name：精确过滤对应行（URI 支持正则表达式）
+        3. 配置 URI 和 Ignore：
+           - error/warning: 过滤对应块 + 移除标题栏计数显示
+           - not_tested: 仅移除标题栏计数显示，不过滤块
+        4. 配置 URI、Name 和 Ignore：先过滤 error/warning 块，再过滤匹配的 Name 行
         """
         if white_list is None:
             white_list = []
@@ -132,33 +165,64 @@ class InteropValidator(BaseValidator):
         filtered_name_count = 0
         filtered_error_count = 0
         filtered_warning_count = 0
+        filtered_not_tested_count = 0
 
         try:
             with open(file_path, 'r', encoding='utf-8') as f:
                 html_content = f.read()
 
             # 构建过滤规则
-            # uri_only_rules: 只有 URI 的规则，过滤整个 URI 测试结果
-            # uri_name_rules: 同时有 URI 和 Name 的规则，只过滤匹配行
-            # uri_ignore_rules: 有 URI 和 Ignore 的规则，过滤 error/warning 块
+            # uri_only_rules: 只有 URI 的规则，过滤整个 URI 测试结果（精确匹配）
+            # uri_only_patterns: URI 正则表达式模式，过滤整个 URI 测试结果
+            # uri_combined_rules: URI 对应的规则，包含 names 和 ignore（精确匹配）
+            # uri_combined_patterns: URI 正则表达式对应的规则，包含 names 和 ignore
             uri_only_rules = []
-            uri_name_rules = {}
-            uri_ignore_rules = {}
+            uri_only_patterns = []
+            uri_combined_rules = {}
+            uri_combined_patterns = []
 
             for rule in white_list:
                 uri = rule.get("URI", "")
                 name = rule.get("Name", "")
                 ignore = rule.get("Ignore", [])
 
-                if uri and name:
-                    if uri not in uri_name_rules:
-                        uri_name_rules[uri] = []
-                    uri_name_rules[uri].append(name)
-                elif uri and ignore:
-                    # ignore 支持数组格式，如 ["error", "warning"]
-                    uri_ignore_rules[uri] = [item.lower() for item in ignore]
-                elif uri:
-                    uri_only_rules.append(uri)
+                if not uri:
+                    continue
+
+                # 检查是否是正则表达式（包含特殊字符）
+                is_regex = any(c in uri for c in ['.*', '(', ')', '[', ']', '{', '}', '^', '$', '+', '?', '|', '\\'])
+
+                # 如果有 Name 或 Ignore，添加到组合规则中
+                if name or ignore:
+                    rule_data = {"pattern": uri, "names": [], "ignore": []}
+                    # Name 可能是字符串或列表
+                    if name:
+                        if isinstance(name, list):
+                            rule_data["names"].extend(name)
+                        else:
+                            rule_data["names"].append(name)
+                    if ignore:
+                        rule_data["ignore"] = [item.lower() for item in ignore]
+
+                    if is_regex:
+                        uri_combined_patterns.append(rule_data)
+                    else:
+                        if uri not in uri_combined_rules:
+                            uri_combined_rules[uri] = {"names": [], "ignore": []}
+                        # Name 可能是字符串或列表
+                        if name:
+                            if isinstance(name, list):
+                                uri_combined_rules[uri]["names"].extend(name)
+                            else:
+                                uri_combined_rules[uri]["names"].append(name)
+                        if ignore:
+                            uri_combined_rules[uri]["ignore"] = [item.lower() for item in ignore]
+                else:
+                    # 只有 URI，过滤整个块
+                    if is_regex:
+                        uri_only_patterns.append(uri)
+                    else:
+                        uri_only_rules.append(uri)
 
             # 查找所有 URI 测试块
             filtered_html_parts = []
@@ -188,34 +252,82 @@ class InteropValidator(BaseValidator):
                 filtered_html_parts.append(html_content[pos:block_start])
                 full_block = html_content[block_start:block_end]
 
-                # 1. 仅 URI：过滤整个块
+                # 检查 URI 是否匹配任何规则
+                matched_rule = None
+                matched_by_regex = False
+
+                # 1. 检查精确匹配的 URI 过滤规则
                 if uri in uri_only_rules:
                     filtered_uri_count += 1
-                # 2. URI + Name：精确过滤行
-                elif uri in uri_name_rules:
-                    matching_names = uri_name_rules[uri]
-                    table_row_pattern = r'(<tr>\s*<td>([^<]+)</td>.*?</tr>)'
+                    pos = block_end
+                    continue  # 跳过此 URI 块
+                # 2. 检查精确匹配的 URI 组合规则
+                elif uri in uri_combined_rules:
+                    matched_rule = uri_combined_rules[uri]
+                # 3. 检查正则表达式匹配的 URI 过滤规则
+                else:
+                    for pattern in uri_only_patterns:
+                        if re.search(pattern, uri):
+                            filtered_uri_count += 1
+                            matched_by_regex = True
+                            break
+                    if matched_by_regex:
+                        pos = block_end
+                        continue  # 跳过此 URI 块
+                    # 4. 检查正则表达式匹配的 URI 组合规则
+                    if not matched_rule:
+                        for rule_data in uri_combined_patterns:
+                            if re.search(rule_data["pattern"], uri):
+                                matched_rule = rule_data
+                                matched_by_regex = True
+                                break
 
-                    def filter_row(row_match):
-                        nonlocal filtered_name_count
-                        full_row = row_match.group(0)
-                        name = row_match.group(2).strip()
-                        if name in matching_names:
-                            filtered_name_count += 1
-                            return ""
-                        return full_row
+                # 应用组合规则
+                if matched_rule:
+                    ignore_types = matched_rule.get("ignore", [])
+                    matching_names = matched_rule.get("names", [])
 
-                    filtered_block = re.sub(table_row_pattern, filter_row, full_block, flags=re.DOTALL)
-                    filtered_html_parts.append(filtered_block)
-                # 3. URI + Ignore：过滤 error/warning 块（支持数组）
-                elif uri in uri_ignore_rules:
-                    ignore_types = uri_ignore_rules[uri]
-                    filtered_block = self._filter_error_warning_blocks(full_block, ignore_types, result_counter)
-                    if "error" in ignore_types:
-                        filtered_error_count += 1
-                    if "warning" in ignore_types:
-                        filtered_warning_count += 1
-                    filtered_html_parts.append(filtered_block)
+                    # 如果 names 和 ignore 都为空，过滤整个 URI 块
+                    if not ignore_types and not matching_names:
+                        filtered_uri_count += 1
+                        pos = block_end
+                        continue
+
+                    # 先过滤 error/warning 块
+                    if ignore_types:
+                        full_block = self._filter_error_warning_blocks(full_block, ignore_types, result_counter)
+                        if "error" in ignore_types:
+                            filtered_error_count += 1
+                        if "warning" in ignore_types:
+                            filtered_warning_count += 1
+                        if "not_tested" in ignore_types:
+                            filtered_not_tested_count += 1
+
+                    # 再过滤匹配的 Name 行
+                    # Interop 属性检查格式:
+                    # - <tr><td>Name</td><td>Value</td><td>Expected</td><td>Actual</td><td class="pass center">PASS</td></tr>
+                    # - <tr><td>Name</td><td>Value</td><td>Expected</td><td>Actual</td><td class="center">OK</td></tr>
+                    if matching_names:
+                        table_row_pattern = r'(<tr>(<td>[^<]+</td>)<td[^>]*>.*?</td><td[^>]*>.*?</td><td[^>]*>.*?</td><td class="(?:pass|fail|warn|log)?\s*center"[^>]*>.*?</td></tr>)'
+
+                        def filter_row(row_match):
+                            nonlocal filtered_name_count
+                            full_row = row_match.group(1)
+                            name_cell = row_match.group(2)
+                            # 提取属性名，并解码 HTML 实体（支持 # / 等特殊字符）
+                            name_match = re.search(r'<td>([^<]+)</td>', name_cell)
+                            if name_match:
+                                name = html.unescape(name_match.group(1).strip())
+                                if name in matching_names:
+                                    filtered_name_count += 1
+                                    return ""
+                            return full_row
+
+                        full_block = re.sub(table_row_pattern, filter_row, full_block, flags=re.DOTALL)
+                        if filtered_name_count > 0:
+                            print(f"    URI {uri}: 过滤了 {filtered_name_count} 个属性")
+
+                    filtered_html_parts.append(full_block)
                 else:
                     filtered_html_parts.append(full_block)
 
@@ -223,32 +335,37 @@ class InteropValidator(BaseValidator):
 
             filtered_html = ''.join(filtered_html_parts)
 
-            # 统计结果（包括 pass, fail, warning, error, not_tested）
-            result_pattern = r'<td class="([^"]+) center">([^<]+)</td>'
-            for match in re.finditer(result_pattern, filtered_html):
-                result_class = match.group(1)
-                result_value = match.group(2).strip().upper()
-                if result_class == "pass" or result_value == "PASS":
-                    result_counter["pass"] += 1
-                elif result_class == "fail" or result_value == "FAIL":
-                    result_counter["fail"] += 1
-                elif result_class == "warn" or result_value in ["WARN", "WARNING"]:
-                    result_counter["warning"] += 1
-                elif result_value in ["NOT TESTED", "SKIP"]:
-                    result_counter["not_tested"] += 1
+            # 统计结果：从每个 URI 块的标题栏中提取 pass、error、warning、not_tested 的值
+            # 标题栏格式：<td class="log">...<b>pass: </b>1</div>...</td>
+            # 或者：<td class="log"><div class="fail"><b>error: </b>1</div><div class="warn"><b>warning: </b>1</div></td>
 
-            # 统计 error 和 warning 块的数量
-            error_pattern = r'<td class="fail log">([^<]+)</td>'
-            for match in re.finditer(error_pattern, filtered_html):
-                error_msg = match.group(1).strip()
-                if error_msg and error_msg not in ["No errors"]:
-                    result_counter["error"] += 1
+            # 提取所有标题栏中的统计信息
+            stats_pattern = r'<td class="log">.*?</td>'
+            for match in re.finditer(stats_pattern, filtered_html):
+                td_content = match.group(0)
 
-            warn_pattern = r'<td class="warn log">([^<]+)</td>'
-            for match in re.finditer(warn_pattern, filtered_html):
-                warn_msg = match.group(1).strip()
-                if warn_msg and warn_msg not in ["No warns"]:
-                    result_counter["warning"] += 1
+                # 提取 pass 值
+                pass_match = re.search(r'<b>pass:\s*</b>\s*(\d+)', td_content)
+                if pass_match:
+                    result_counter["pass"] += int(pass_match.group(1))
+
+                # 提取 error 值
+                error_match = re.search(r'<b>error:\s*</b>\s*(\d+)', td_content)
+                if error_match:
+                    result_counter["error"] += int(error_match.group(1))
+
+                # 提取 warning 值
+                warning_match = re.search(r'<b>warning:\s*</b>\s*(\d+)', td_content)
+                if warning_match:
+                    result_counter["warning"] += int(warning_match.group(1))
+
+                # 提取 not_tested 值
+                not_tested_match = re.search(r'<b>not_tested:\s*</b>\s*(\d+)', td_content)
+                if not_tested_match:
+                    result_counter["not_tested"] += int(not_tested_match.group(1))
+
+            # fail 值等于 error 值
+            result_counter["fail"] = result_counter.get("error", 0)
 
             # 更新 Results Summary
             summary_pattern = r'<div>(Pass:\s*\d+,\s*Fail:\s*\d+,\s*Warning:\s*\d+,\s*Not Tested:\s*\d+)</div>'
@@ -268,6 +385,8 @@ class InteropValidator(BaseValidator):
                 filter_msg += f"，{filtered_error_count} 个 error 块"
             if filtered_warning_count > 0:
                 filter_msg += f"，{filtered_warning_count} 个 warning 块"
+            if filtered_not_tested_count > 0:
+                filter_msg += f"，{filtered_not_tested_count} 个 not_tested 计数"
             print(filter_msg)
 
             return filtered_html, dict(result_counter)

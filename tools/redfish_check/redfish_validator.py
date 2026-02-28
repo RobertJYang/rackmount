@@ -83,20 +83,57 @@ def _load_white_list(white_list_path: str, validator_type: str) -> Union[dict, l
             print(f"已加载排除列表，过滤 {len(white_list)} 条规则")
             return white_list
 
-        # Service 使用 Name 字段格式
+        # Service 使用 Name 字段格式 或 Ignore 属性
         if validator_type == "service":
             white_list = {}
             for rule in exclude_data.get("ExcludeRules", []):
                 if rule.get("Validator") == normalized_type:
                     for item in rule.get("ExcludedAssertions", []):
-                        # Service 格式: {Name, URI} 或 {URI}
-                        # 使用 URI 作为 key，Name 作为子项
+                        # Service 格式: {Name, URI} 或 {URI} 或 {URI, Ignore} 或 {URI, Name, Ignore}
+                        # 使用 URI 作为 key
                         uri = item.get("URI", "")
                         name = item.get("Name", "")
+                        ignore = item.get("Ignore")
+
+                        if not uri:
+                            continue
+
+                        # 构建 white_list[uri] 的规则
                         if uri not in white_list:
+                            white_list[uri] = {}
+
+                        rule_entry = white_list[uri]
+
+                        # 如果是列表格式（来自只有 Name 的情况），转换为字典
+                        if isinstance(rule_entry, list):
+                            rule_entry = {"Names": rule_entry, "Ignore": []}
+                            white_list[uri] = rule_entry
+
+                        # 确保是字典格式
+                        if isinstance(rule_entry, dict):
+                            if "Names" not in rule_entry:
+                                rule_entry["Names"] = []
+                            if "Ignore" not in rule_entry:
+                                rule_entry["Ignore"] = []
+
+                            # 添加 Name（支持字符串或列表）
+                            if name:
+                                if isinstance(name, list):
+                                    rule_entry["Names"].extend(name)
+                                else:
+                                    rule_entry["Names"].append(name)
+
+                            # 添加 Ignore（支持 None、空列表和非空列表）
+                            if ignore is not None:
+                                rule_entry["Ignore"] = ignore
+
+                        # 如果最终 Names 为空且 Ignore 为空列表，设置为空列表表示过滤整个 URI
+                        # 注意：这里只检查 Ignore 是否为空列表，不包括 None（因为可能是从其他地方传入的）
+                        names = rule_entry.get("Names", [])
+                        ignore = rule_entry.get("Ignore", [])
+                        if not names and (not ignore or ignore == []):
                             white_list[uri] = []
-                        if name:
-                            white_list[uri].append(name)
+
             print(f"已加载排除列表，过滤 {len(white_list)} 个URI")
             return white_list
 
@@ -235,8 +272,8 @@ def analyse_result(validator_type: str, input_dir: str, format: str = "tsv",
     if not total_result_counter:
         return
 
-    # 处理并美化TXT文件（仅限Interop）
-    if validator.name == "interop":
+    # 处理并美化TXT文件（Interop 和 Service）
+    if validator.name in ("interop", "service"):
         validator.process_txt_files(input_dir, output_dir, total_result_counter)
 
     # Protocol 特有的 results.json 处理
