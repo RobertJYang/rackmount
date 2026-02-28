@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.96] 2026-02-28
+删除makedirs不兼容入参
+
 ## [1.100.95] 2026-02-28
 /UI/Rest/System/NetworkAdapter/:adapterid/PortMappings下新增SilkText字段
 
