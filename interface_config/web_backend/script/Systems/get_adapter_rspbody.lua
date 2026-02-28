@@ -46,4 +46,13 @@ if ProcessingFlow[4].Destination.HostType == 'Multihost' then
 end
 rspbody.RootBDFs = Input[10]
 rspbody.AssociatedResources = Input[11]
+rspbody.PortCount = ProcessingFlow[3].Destination.PortCount
+rspbody.PreloadPortCount = ProcessingFlow[10].Destination.PreloadPortCount
+rspbody.PreloadPortCountAllowableValues = {}
+if ProcessingFlow[10].Destination.PreloadPortCountAllowableValues then
+    rspbody.PreloadPortCountAllowableValues = cjson.json_object_new_array()
+    for i, value in pairs(ProcessingFlow[10].Destination.PreloadPortCountAllowableValues) do
+        rspbody.PreloadPortCountAllowableValues[i] = value
+    end
+end
 return rspbody
