@@ -75,12 +75,32 @@ class ProtocolValidator(BaseValidator):
                             if not uri_list:
                                 should_filter = True
                             else:
-                                should_filter = any(
-                                    isinstance(item, dict) and
-                                    uri == item.get('URI', '') and
-                                    method == item.get('Method', '')
-                                    for item in uri_list
-                                )
+                                # 检查是否匹配白名单中的 URI（支持正则表达式）
+                                for item in uri_list:
+                                    if isinstance(item, dict):
+                                        item_uri = item.get('URI', '')
+                                        item_method = item.get('Method', '')
+
+                                        # 检查 Method 是否匹配
+                                        if item_method and item_method != method:
+                                            continue
+
+                                        # 检查 URI 是否匹配（支持正则表达式）
+                                        is_regex = any(c in item_uri for c in ['.*', '(', ')', '[', ']', '{', '}', '^', '$', '+', '?', '|', '\\'])
+
+                                        if is_regex:
+                                            try:
+                                                if re.search(item_uri, uri):
+                                                    should_filter = True
+                                                    break
+                                            except re.error:
+                                                # 正则表达式无效，跳过
+                                                pass
+                                        else:
+                                            # 精确匹配
+                                            if uri == item_uri:
+                                                should_filter = True
+                                                break
 
                         if should_filter:
                             continue
@@ -167,12 +187,35 @@ class ProtocolValidator(BaseValidator):
                                     uri = cells[3].strip()
                                     method = cells[1].strip() if len(cells) > 1 else ""
 
-                                    should_filter = any(
-                                        isinstance(item, dict) and
-                                        uri == item.get('URI', '') and
-                                        method == item.get('Method', '')
-                                        for item in uri_list
-                                    )
+                                    # 检查是否匹配白名单中的 URI（支持正则表达式）
+                                    should_filter = False
+                                    for item in uri_list:
+                                        if isinstance(item, dict):
+                                            item_uri = item.get('URI', '')
+                                            item_method = item.get('Method', '')
+
+                                            # 检查 Method 是否匹配
+                                            if item_method and item_method != method:
+                                                continue
+
+                                            # 检查 URI 是否匹配（支持正则表达式）
+                                            # 检查是否是正则表达式（包含特殊字符）
+                                            is_regex = any(c in item_uri for c in ['.*', '(', ')', '[', ']', '{', '}', '^', '$', '+', '?', '|', '\\'])
+
+                                            if is_regex:
+                                                try:
+                                                    if re.search(item_uri, uri):
+                                                        should_filter = True
+                                                        break
+                                                except re.error:
+                                                    # 正则表达式无效，跳过
+                                                    pass
+                                            else:
+                                                # 精确匹配
+                                                if uri == item_uri:
+                                                    should_filter = True
+                                                    break
+
                                     if should_filter:
                                         excluded_row_count += 1
                                         continue
