@@ -19,9 +19,13 @@ local ACCOUNT_MDB_INTF <const> = 'bmc.kepler.AccountService.ManagerAccount'
 local ACCOUNT_POLICY_MDB_INTF<const> = 'bmc.kepler.AccountService.AccountPolicy'
 local LOCAL_ACCOUNT_POLICY_MDB_PATH<const> = '/bmc/kepler/AccountService/AccountPolicies/Local'
 local OEM_ACCOUNT_POLICY_MDB_PATH<const> = '/bmc/kepler/AccountService/AccountPolicies/OemAccount'
+local INTER_CHASSIS_ACCOUNT_POLICY_MDB_PATH<const> = '/bmc/kepler/AccountService/AccountPolicies/InterChassis'
 -- 时间资源树
 local TIME_MDB_PATH <const> = '/bmc/kepler/Managers'
 local TIME_MDB_INTF <const> = 'bmc.kepler.Managers.Time'
+-- 框内通信使能资源
+local CERTIFICATE_AUTHENTIDATION_MDB_PATH <const> = '/bmc/kepler/AccountService/CertificateAuthentication'
+local CERTIFICATE_AUTHENTIDATION_MDB_INTF <const> = 'bmc.kepler.AccountService.CertificateAuthentication'
 
 local m = {}
 
@@ -51,9 +55,12 @@ end
 function m.get_account_visible_map()
     local local_account_policy = mdb.get_object(bus, LOCAL_ACCOUNT_POLICY_MDB_PATH, ACCOUNT_POLICY_MDB_INTF)
     local oem_account_policy = mdb.get_object(bus, OEM_ACCOUNT_POLICY_MDB_PATH, ACCOUNT_POLICY_MDB_INTF)
+    local inter_chassis_account_policy = mdb.get_object(bus, INTER_CHASSIS_ACCOUNT_POLICY_MDB_PATH, ACCOUNT_POLICY_MDB_INTF)
+    local certificate_auth_obj = mdb.get_object(bus, CERTIFICATE_AUTHENTIDATION_MDB_PATH, CERTIFICATE_AUTHENTIDATION_MDB_INTF)
     local account_visible_map = {}
     account_visible_map['Local'] = local_account_policy.Visible
     account_visible_map['OEM'] = oem_account_policy.Visible
+    account_visible_map['InterChassis'] = certificate_auth_obj.InterChassisAuthEnabled and inter_chassis_account_policy.Visible or false
     return account_visible_map
 end
 
@@ -65,11 +72,12 @@ function m.get_count(Context)
     local account_visible_map = m.get_account_visible_map()
     if have_user_mgmt then
         local account_objs = mdb.get_sub_objects(bus, ACCOUNT_MDB_PATH, ACCOUNT_MDB_INTF)
+        local is_visible
         for _, account in pairs(account_objs) do
             if not account_visible_map[account.AccountType] then
                 goto continue
             end
-            local is_visible = account_visible_map[account.AccountType]
+            is_visible = account_visible_map[account.AccountType]
             if is_visible then
                 count = count + 1
             end
@@ -89,12 +97,13 @@ function m.get_paths(accounts_paths, context)
     local have_user_mgmt = m.is_have_user_mgmt(context.Privilege)
     local account_visible_map = m.get_account_visible_map()
     if have_user_mgmt then
+        local obj, is_visible
         for _, path in ipairs(accounts_paths or {}) do
-            local obj = mdb.get_object(bus, path, ACCOUNT_MDB_INTF)
+            obj = mdb.get_object(bus, path, ACCOUNT_MDB_INTF)
             if not account_visible_map[obj.AccountType] then
                 goto continue
             end
-            local is_visible = account_visible_map[obj.AccountType]
+            is_visible = account_visible_map[obj.AccountType]
             if is_visible then
                 paths[#paths+1] = path
             end
@@ -373,12 +382,14 @@ end
 
 function m.is_valid_account_id(id)
     local number_id = tonumber(id)
+    local account_visible_map = m.get_account_visible_map()
     -- id为非数字字符组成的字符串时tonumber返回nil，直接校验失败
     if not number_id then
         log:error('the type of value(%s) for id is invalid', tostring(id))
         return false
     end
-    if number_id < 2 or number_id > 17 then
+    if (number_id == 23 and account_visible_map['InterChassis'] ~= true) or
+        (number_id < 2 or number_id > 17 and number_id ~= 23) then
         log:error('the id(%u) of account is invalid', number_id)
         return false
     end
