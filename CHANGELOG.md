@@ -1,5 +1,9 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+
+## [1.100.100] 2026-03-01
+feat:支持在不同场景下Redfish接口对23号账户的呈现
+
 ## [1.100.99] 2026-03-01
 service工具支持过滤warning和error错误
 
