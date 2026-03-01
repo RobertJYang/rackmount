@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.98] 2026-02-28
+补充CPUFaultIsolationSubFunction下属性PrivilegeMap信息
+
 ## [1.100.97] 2026-02-28
 protocol工具添加白名单
 
