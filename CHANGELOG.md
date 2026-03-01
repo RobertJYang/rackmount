@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.102] 2026-03-01
+新增网卡升级固件管理北向显示
+
 ## [1.100.101] 2026-03-01
 修复PCIeDecive对象获取不到时/redfish/v1/Chassis/:chassisid/Drives/:driveid下Oem返回为null
 

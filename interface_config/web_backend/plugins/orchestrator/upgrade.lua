@@ -150,6 +150,10 @@ function m.get_upgrade_resource(active_version, fw_obj_list)
         t_all[value] = {}
     end
     for _, obj in pairs(fw_obj_list) do
+        if string.match(obj.FirmwareType, "NIC_FIRMWARE") then
+            insert_tmp_resource(t_all, obj.Name, 'NIC', obj.Version)
+            goto continue
+        end
         if string.match(obj.Name, "SP686C") then
             insert_tmp_resource(t_all, obj.Name, 'RAID', obj.Version)
             goto continue

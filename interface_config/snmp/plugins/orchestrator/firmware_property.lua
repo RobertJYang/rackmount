@@ -35,6 +35,7 @@ local SNMP_FIRMWARE_PEUBOARD_CPLD <const> = 21
 local SNMP_FIRMWARE_COPROCESSOR <const> = 22
 local SNMP_FIRMWARE_DRIVE <const> = 23
 local SNMP_FIRMWARE_RAID <const> = 24
+local SNMP_FIRMWARE_PCIE_CARD <const> = 25
 
 local firmware_type2snmp_type = {
     ActiveBMC = SNMP_FIRMWARE_ACTIVE_BMC,
@@ -51,7 +52,8 @@ local firmware_type2snmp_type = {
     CoprocessorFirmware = SNMP_FIRMWARE_COPROCESSOR,
     Retimer = SNMP_FIRMWARE_RETIMER,
     HDDPlaneDisk = SNMP_FIRMWARE_DRIVE,
-    SP686C = SNMP_FIRMWARE_RAID
+    SP686C = SNMP_FIRMWARE_RAID,
+    PCIeCard = SNMP_FIRMWARE_PCIE_CARD
 }
 
 local DEFAULT_FRU_ID <const> = 0
