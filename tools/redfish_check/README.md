@@ -42,10 +42,10 @@
 python redfish_validator.py deploy -t protocol
 
 # 2. 执行校验
-python redfish_validator.py validate -t protocol -u admin -p password -r https://192.168.1.100
+python redfish_validator.py validate -t protocol -u admin -p password -r https://192.168.1.100 --no-cert-check
 
-# 3. 分析结果
-python redfish_validator.py analyze -t protocol -i ./reports -f html -o ./output
+# 3. 分析结果并过滤结果，白名单配置可参考工具目录下的whitelist.json文件
+python redfish_validator.py analyze -t protocol -i reports -f html -o output -e path/to/whitelist.json
 ```
 
 ### 安装
@@ -179,6 +179,10 @@ python redfish_validator.py analyze -t protocol -i ./reports -f html -o ./output
 | `-e, --exclude` | 白名单文件路径 | - |
 
 ### 白名单配置
+1、白名单项必须要配置AssertionName，精准过滤某个测试行时，需要同时配置URI和Method
+2、如果仅配置AssertionName，则过滤整个AssertionName对应的校验项
+3、如果同时配置URI和Method，则精准过滤对应测试行
+4、URI项支持正则表达式形式
 
 ```json
 {
@@ -211,15 +215,15 @@ python redfish_validator.py analyze -t protocol -i ./reports -f html -o ./output
 python redfish_validator.py deploy -t interop
 
 # 2. 准备 profile 文件
-# 下载 Redfish Profile 文件（如 DSP8010_3.0.0.json）
+# 可以到官方的GitHub仓(仓名:HWMgmt-OCP-Profiles)中下载 Redfish Profile 文件（如 DSP8010_3.0.0.json）
 
 # 3. 执行校验
 python redfish_validator.py validate -t interop \
   -u admin -p password -r https://192.168.1.100 \
   profiles/DSP8010_3.0.0.json
 
-# 4. 分析结果
-python redfish_validator.py analyze -t interop -i ./logs -f html -o ./output
+# 4. 分析结果并过滤结果，白名单配置可参考工具目录下的whitelist.json文件
+python redfish_validator.py analyze -t interop -i logs -f html -o output -e path/to/whitelist.json
 ```
 
 ### 安装
@@ -242,10 +246,6 @@ python redfish_validator.py validate -t interop \
   -u admin -p password -r https://192.168.1.100 \
   profiles/DSP8010_3.0.0.json
 
-# 使用多个 profile
-python redfish_validator.py validate -t interop \
-  -u admin -p password -r https://192.168.1.100 \
-  profiles/DSP8010_3.0.0.json profiles/DSP8011_1.0.0.json
 ```
 
 | 参数 | 说明 | 必需 |
@@ -254,7 +254,7 @@ python redfish_validator.py validate -t interop \
 | `-u, --user` | 认证用户名 | 是 |
 | `-p, --password` | 认证密码 | 是 |
 | `-r, --rhost` | Redfish 服务地址 | 是 |
-| `profile` | Profile 文件路径（位置参数，可多个） | 是 |
+| `profile` | Profile 文件路径 | 是 |
 
 #### 日志和配置
 
@@ -441,13 +441,18 @@ Interop 校验器仅支持 **HTML** 格式的分析。
 
 ```bash
 # 分析 HTML 报告
-python redfish_validator.py analyze -t interop -i ./logs -f html -o ./output
+python redfish_validator.py analyze -t interop -i logs -f html -o output
 
 # 使用白名单过滤
-python redfish_validator.py analyze -t interop -i ./logs -f html -o ./output -e exclude.json
+python redfish_validator.py analyze -t interop -i logs -f html -o output -e path/to/whitelist.json
 ```
 
 ### 白名单配置
+1、白名单项必须要配置URI，精准过滤某个测试行时，需要同时配置Name
+2、如果仅配置URI，则过滤整个URI对应的校验项
+3、如果同时配置Name，则精准过滤对应测试行
+4、URI项支持正则表达式形式
+5、如果同时配置Ignore，则过滤对应的错误块，目前支持配置"error", "warning", "not_tested"三种
 
 ```json
 {
@@ -456,11 +461,12 @@ python redfish_validator.py analyze -t interop -i ./logs -f html -o ./output -e 
       "Validator": "redfish_interop_validator",
       "ExcludedAssertions": [
         {
-          "URI": "/redfish/v1/Systems/1"
+          "URI": "/redfish/v1/Systems/[^/]+"
         },
         {
-          "Name": "Property",
-          "URI": "/redfish/v1/Chassis/1"
+          "Name": ["Property"],
+          "URI": "/redfish/v1/Chassis/[^/]+",
+          "Ignore": ["error", "warning", "not_tested"]
         }
       ]
     }
@@ -479,10 +485,11 @@ python redfish_validator.py analyze -t interop -i ./logs -f html -o ./output -e 
 python redfish_validator.py deploy -t service
 
 # 2. 执行校验
+# 这一步会去到redfish官方下载schema文件，如果因为网络原因下载失败，可以用--schema-directory指定本地的schema文件
 python redfish_validator.py validate -t service -u admin -p password -r https://192.168.1.100
 
-# 3. 分析结果
-python redfish_validator.py analyze -t service -i ./reports -f html -o ./output
+# 3. 分析结果并过滤结果，白名单配置可参考工具目录下的whitelist.json文件
+python redfish_validator.py analyze -t service -i logs -f html -o output -e path/to/whitelist.json
 ```
 
 ### 安装
@@ -669,6 +676,11 @@ python redfish_validator.py analyze -t service -i ./reports -f html -o ./output 
 ```
 
 ### 白名单配置
+1、白名单项必须要配置URI，精准过滤某个测试行时，需要同时配置Name
+2、如果仅配置URI，则过滤整个URI对应的校验项
+3、如果同时配置Name，则精准过滤对应测试行
+4、URI项支持正则表达式形式
+5、如果同时配置Ignore，则过滤对应的错误块，目前支持配置"error", "warning", "not_tested"三种
 
 ```json
 {
@@ -677,11 +689,12 @@ python redfish_validator.py analyze -t service -i ./reports -f html -o ./output 
       "Validator": "redfish_service_validator",
       "ExcludedAssertions": [
         {
-          "URI": "/redfish/v1/Systems/1"
+          "URI": "/redfish/v1/Systems/[^/]+"
         },
         {
-          "URI": "/redfish/v1/Chassis/1",
-          "Name": "Property"
+          "URI": "/redfish/v1/Chassis/[^/]+",
+          "Name": ["Property"],
+          "Ignore": ["error", "warning", "not_tested"]
         }
       ]
     }
@@ -738,15 +751,12 @@ pip install openpyxl
 ### Q1: 如何获取 Redfish Profile 文件？
 
 从 DMTF 官方仓库或网站下载：
-- [DMTF Redfish Profile Repository](https://github.com/DMTF/Redfish-Profile-Repository)
+- [DMTF Redfish Profile Repository](https://github.com/opencomputeproject/HWMgmt-OCP-Profiles)
 - [DMTF Redfish Tools](https://www.dmtf.org/standards/redfish)
 
 ### Q2: 白名单格式如何确定？
 
-不同校验器使用不同的白名单格式：
-
-- **Protocol**: 使用 `AssertionName` + 可选的 `URI`/`Method`
-- **Interop/Service**: 使用 `URI` + 可选的 `Name`
+参考不同校验器的白名单配置章节
 
 ### Q3: 如何验证白名单是否生效？
 
@@ -756,7 +766,7 @@ pip install openpyxl
 
 - **Protocol**: TSV、HTML
 - **Interop**: 仅 HTML
-- **Service**: HTML
+- **Service**: 仅 HTML
 
 ### Q5: 相关链接
 

@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.99] 2026-03-01
+service工具支持过滤warning和error错误
+
 ## [1.100.98] 2026-02-28
 补充CPUFaultIsolationSubFunction下属性PrivilegeMap信息
 

@@ -106,12 +106,12 @@ class ServiceValidator(BaseValidator):
         if "error" in ignore_types or "warning" in ignore_types or "not_tested" in ignore_types:
             def remove_count_divs(match):
                 td_content = match.group(0)
-                # 移除 <div class="fail"><b>error: </b>1</div>
+                # 移除 <div class="fail">...</div> (error 相关)
                 if "error" in ignore_types:
-                    td_content = re.sub(r'<div class="fail"><b>error:\s*</b>\s*\d+\s*</div>', '', td_content)
-                # 移除 <div class="warn"><b>warning: </b>1</div>
+                    td_content = re.sub(r'<div class="fail">.*?</div>', '', td_content, flags=re.DOTALL)
+                # 移除 <div class="warn">...</div> (warning 相关)
                 if "warning" in ignore_types:
-                    td_content = re.sub(r'<div class="warn"><b>warning:\s*</b>\s*\d+\s*</div>', '', td_content)
+                    td_content = re.sub(r'<div class="warn">.*?</div>', '', td_content, flags=re.DOTALL)
                 # 移除 <div><b>not_tested:</b>5</div>
                 if "not_tested" in ignore_types:
                     td_content = re.sub(r'<div><b>not_tested:\s*</b>\s*\d+\s*</div>', '', td_content)
@@ -121,7 +121,7 @@ class ServiceValidator(BaseValidator):
                 return td_content
 
             # 匹配包含 error/warning/not_tested 计数的 td
-            pattern = r'<td[^>]*>(<div class="fail"><b>error:.*?</div>|<div><b>pass:.*?</div>|<div class="warn"><b>warning:.*?</div>|<div><b>not_tested:.*?</div>)+</td>'
+            pattern = r'<td[^>]*>(<div class="fail">.*?</div>|<div[^>]*><b>pass:.*?</div>|<div class="warn">.*?</div>|<div><b>not_tested:.*?</div>)+</td>'
             filtered_block = re.sub(pattern, remove_count_divs, filtered_block, flags=re.DOTALL)
 
         return filtered_block
@@ -277,10 +277,14 @@ class ServiceValidator(BaseValidator):
 
             # HTML 是单行格式，需要用字符串处理
             # 找到所有 URI 块的起始位置
-            # URI 标题格式: <th class="titlerow bluebg"><b>URI (response time ...)</b></th>
-            # 或: <th class="titlerow bluebg"><b>URI (response time ...)Extra</b></th>
-            # 或: <th class="titlerow bluebg">URI (response time ...)Extra</th>
-            uri_pattern = r'<th class="titlerow bluebg"><b>([^<]+?)\s*\(response time[^)]*\)</b></th>|<th class="titlerow bluebg"><b>([^<]+?)\s*\(response time[^)]*\)</b>|<th class="titlerow bluebg">([^<]+?)\s*\(response time[^)]*\)[^<]*</th>'
+            # URI 标题格式（有 response time）:
+            #   <th class="titlerow bluebg"><b>URI (response time ...)</b></th>
+            #   <th class="titlerow bluebg"><b>URI (response time ...)Extra</b></th>
+            #   <th class="titlerow bluebg">URI (response time ...)Extra</th>
+            # URI 标题格式（无 response time）:
+            #   <th class="titlerow bluebg"><b>URI</b></th>
+            #   <th class="titlerow bluebg">URI</th>
+            uri_pattern = r'<th class="titlerow bluebg"><b>([^<]+?)\s*(?:\(response time[^)]*\))?</b></th>|<th class="titlerow bluebg">(.*?)\s*(?:\([^)]*\))?(?:&ensp;[^<]*)?</th>'
 
             # 找到所有匹配的 URI 块
             filtered_parts = []
@@ -290,12 +294,16 @@ class ServiceValidator(BaseValidator):
                 # 添加前面的内容
                 filtered_parts.append(html_content[last_end:match.start()])
 
-                # 从三个可能的捕获组中提取 URI
-                uri = match.group(1) if match.group(1) else (match.group(2) if match.group(2) else match.group(3))
+                # 从两个可能的捕获组中提取 URI
+                uri = match.group(1) if match.group(1) else match.group(2)
+                if uri is None:
+                    continue
                 uri = uri.strip()
                 # 清理 URI 中的 HTML 实体
                 uri = uri.replace('&ensp;', ' ').replace('&nbsp;', ' ')
                 uri = uri.strip()
+                # 移除 response time 和额外文本
+                uri = re.sub(r'\s*\(response time[^)]*\).*', '', uri).strip()
 
                 block_start = match.start()
                 block_end = self._find_uri_block_end(html_content, block_start)
@@ -389,29 +397,47 @@ class ServiceValidator(BaseValidator):
 
             filtered_html = ''.join(filtered_parts)
 
-            # 统计结果：从每个 URI 块的标题栏中提取 pass、error、warning 的值
-            # 标题栏格式包含：<div class="pass"><b>pass: </b>1</div>
-            # 或：<div class="fail"><b>error: </b>1</div>
+            # 统计结果：遍历所有剩余的 URI 块，累加每个块中的 pass/fail/warning 计数
+            # 先找到所有 URI 块
+            uri_header_pattern = r'<th class="titlerow bluebg">(?:<b>)?([^<]+?)(?:</b>)?.*?</th>'
+            uri_headers = list(re.finditer(uri_header_pattern, filtered_html))
 
-            # 提取所有标题栏中的统计信息
-            stats_pattern = r'<td[^>]*>.*?</td>'
-            for match in re.finditer(stats_pattern, filtered_html):
-                td_content = match.group(0)
+            for uri_match in uri_headers:
+                uri_start = uri_match.end()
+                # 找到 URI 块的结束位置
+                next_uri = filtered_html.find('<th class="titlerow bluebg">', uri_start)
+                if next_uri == -1:
+                    next_uri = len(filtered_html)
+                uri_block = filtered_html[uri_start:next_uri]
 
-                # 提取 pass 值
-                pass_match = re.search(r'<b>pass:\s*</b>\s*(\d+)', td_content, re.IGNORECASE)
+                # 在该 URI 块中查找 pass/fail/warning 计数
+                # 支持多种格式：
+                # - <div class="pass"><b>pass: </b>8</div>
+                # - <div><b>pass: </b>8</div>
+                # - <td class="pass center">PASS</td>
+                pass_match = re.search(r'<b>pass:\s*</b>\s*(\d+)', uri_block, re.IGNORECASE)
                 if pass_match:
                     result_counter["pass"] += int(pass_match.group(1))
 
-                # 提取 error 值
-                error_match = re.search(r'<b>error:\s*</b>\s*(\d+)', td_content, re.IGNORECASE)
+                error_match = re.search(r'<b>error:\s*</b>\s*(\d+)', uri_block, re.IGNORECASE)
                 if error_match:
                     result_counter["error"] += int(error_match.group(1))
 
-                # 提取 warning 值
-                warning_match = re.search(r'<b>warning?:\s*</b>\s*(\d+)', td_content, re.IGNORECASE)
+                warning_match = re.search(r'<b>warning?:\s*</b>\s*(\d+)', uri_block, re.IGNORECASE)
                 if warning_match:
                     result_counter["warning"] += int(warning_match.group(1))
+
+                # 统计属性检查结果（如果没有找到计数 div）
+                if not pass_match and not error_match and not warning_match:
+                    # 统计 <td class="pass center">、<td class="fail center"> 等
+                    result_counter["pass"] += len(re.findall(r'<td class="pass center"', uri_block))
+                    result_counter["fail"] += len(re.findall(r'<td class="fail center"', uri_block))
+                    result_counter["warn"] += len(re.findall(r'<td class="warn center"', uri_block))
+
+            # fail 值等于 error 值
+            result_counter["fail"] = result_counter.get("error", 0)
+            # warn 值等于 warning 值
+            result_counter["warn"] = result_counter.get("warning", 0)
 
             # fail 值等于 error 值
             result_counter["fail"] = result_counter.get("error", 0)
@@ -419,14 +445,14 @@ class ServiceValidator(BaseValidator):
             result_counter["warn"] = result_counter.get("warning", 0)
 
             # 更新 Results Summary
-            summary_pattern = r'<div>Results Summary</b></div><div>Pass:\s*(\d+),\s*Fail:\s*(\d+),\s*Warning:\s*(\d+)</div>'
+            summary_pattern = r'<div><b>Results Summary</b></div><div>Pass:\s*(\d+),\s*Fail:\s*(\d+),\s*Warning:\s*(\d+)</div>'
             summary_match = re.search(summary_pattern, filtered_html)
             if summary_match:
                 pass_count = result_counter.get("pass", 0)
                 fail_count = result_counter.get("fail", 0)
                 warning_count = result_counter.get("warn", 0)
 
-                new_summary = f'<div>Results Summary</b></div><div>Pass: {pass_count}, Fail: {fail_count}, Warning: {warning_count}</div>'
+                new_summary = f'<div><b>Results Summary</b></div><div>Pass: {pass_count}, Fail: {fail_count}, Warning: {warning_count}</div>'
                 filtered_html = filtered_html[:summary_match.start()] + new_summary + filtered_html[summary_match.end():]
                 print(f"  更新 Results Summary: Pass={pass_count}, Fail={fail_count}, Warning={warning_count}")
 
