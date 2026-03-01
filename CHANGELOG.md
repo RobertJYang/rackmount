@@ -1,5 +1,7 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.101] 2026-03-01
+修复PCIeDecive对象获取不到时/redfish/v1/Chassis/:chassisid/Drives/:driveid下Oem返回为null
 
 ## [1.100.100] 2026-03-01
 feat:支持在不同场景下Redfish接口对23号账户的呈现

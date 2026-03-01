@@ -345,6 +345,9 @@ local function get_drive_bdf()
     if protocol ~= PCIE then
         return cjson.null
     end
+    if not next(ProcessingFlow[12].Destination) then
+        return cjson.null
+    end
 
     return string.format('%04u:%02u:%02u.%u', ProcessingFlow[12].Destination.Segment,
         ProcessingFlow[12].Destination.DevBus, ProcessingFlow[12].Destination.DevDevice,
