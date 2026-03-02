@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.106] 2026-03-02
+北向接口DT
+
 ## [1.100.105] 2026-03-02
 新增Managers DT 测试用例
 
