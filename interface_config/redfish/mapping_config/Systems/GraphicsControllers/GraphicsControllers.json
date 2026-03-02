@@ -1,0 +1,285 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/GraphicsControllers",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#GraphicsControllerCollection.GraphicsControllerCollection",
+                        "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/GraphicsControllers",
+                        "@odata.type": "#GraphicsControllerCollection.GraphicsControllerCollection",
+                        "Name": "Graphics Controller Collection",
+                        "Members@odata.count": "${Statements/DeviceCount()}",
+                        "Members": "${Statements/Devices()}"
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "Devices": {
+                            "Input": "${ProcessingFlow[1]/Destination/Devices}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.processors.get_device_physical_id(ProcessingFlow[1].Destination.Devices, Uri.systemid)"
+                                },
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/redfish/v1/Systems/${Uri/systemid}/GraphicsControllers/"
+                                },
+                                {
+                                    "Type": "L-Pair",
+                                    "Formula": "@odata.id"
+                                }
+                            ]
+                        },
+                        "DeviceCount": {
+                            "Input": "${ProcessingFlow[1]/Destination/Devices}",
+                            "Steps": [
+                                {
+                                    "Type": "Count"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/Processors/GPU",
+                            "Interface": "bmc.kepler.Systems.Processor",
+                            "Destination": {
+                                "Members": "Devices"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Systems/:systemid/GraphicsControllers/:graphicscontrollerid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemId()}": true,
+                        "${Statements/IsValidGraphicsControllerId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#GraphicsController.GraphicsController",
+                        "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/GraphicsControllers/${Uri/graphicscontrollerid}",
+                        "@odata.type": "#GraphicsController.v1_0_2.GraphicsController",
+                        "Id": "${Statements/GetId()}",
+                        "Name": "${Statements/GetName()}",
+                        "Manufacturer": "${ProcessingFlow[2]/Destination/Manufacturer}",
+						"Model": "${ProcessingFlow[2]/Destination/Model}",
+						"PartNumber": "${ProcessingFlow[2]/Destination/PartNumber}",
+						"SerialNumber": "${ProcessingFlow[2]/Destination/SerialNumber}",
+						"Status": {
+                            "Health": "${Statements/GetHealth()}"
+                        },
+                        "Location": {
+                            "PartLocation": {
+                                "ServiceLabel": "${Statements/GetServiceLabel()}",
+                                "LocationOrdinalValue": "${Statements/GetSlotID()}",
+                                "LocationType": "Slot"
+                            }
+                        },
+                        "Links": {
+                            "PCIeDevice": "${Statements/GetPCIeDevice()}",
+                            "Processors": "${Statements/GetProcessors()}"
+                        }
+                    },
+                    "Statements": {
+                        "IsValidSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "IsValidGraphicsControllerId": {
+                            "Input": "${ProcessingFlow[1]/Destination/Path}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": false
+                                        },
+                                        {
+                                            "To": true
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetId": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return 'GPU' .. string.match(Uri.graphicscontrollerid, '%d+')"
+                                }
+                            ]
+                        },
+                        "GetName": {
+                            "Input": "${ProcessingFlow[2]/Destination/Manufacturer}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return 'Graphics Controller ' .. string.match(Uri.graphicscontrollerid, '%d+')"
+                                }
+                            ]
+                        },
+                        "GetSlot": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if string.match(Uri.graphicscontrollerid, 'Gpu%d+') then return string.match(Uri.graphicscontrollerid, '%d+') end"
+                                }
+                            ]
+                        },
+                        "GetSlotID": {
+                            "Input": "${Statements/GetSlot()}",
+                            "Steps": [
+                                {
+                                    "Type": "Convert",
+                                    "Formula": "StringToNumber"
+                                }
+                            ]
+                        },
+                        "GetServiceLabel": {
+                            "Input": "${Statements/GetSlot()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return Input and ('Slot ' .. Input) or lua_nil"
+                                }
+                            ]
+                        },
+                        "GetHealth": {
+                            "Input": "${ProcessingFlow[2]/Destination/Health}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": "OK"
+                                        },
+                                        {
+                                            "Case": 1,
+                                            "To": "Warning"
+                                        },
+                                        {
+                                            "Case": 2,
+                                            "To": "Warning"
+                                        },
+                                        {
+                                            "Case": 3,
+                                            "To": "Critical"
+                                        },
+                                        {
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetProcessors": {
+                            "Input": ["${ProcessingFlow[1]/Destination/Path}"],
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.processors.get_device_physical_id(Input, Uri.systemid)"
+                                },
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/redfish/v1/Systems/${Uri/systemid}/Processors/"
+                                },
+                                {
+                                    "Type": "L-Pair",
+                                    "Formula": "@odata.id"
+                                }
+                            ]
+                        },
+                        "GetPCIeDevice": {
+                            "Input": "${ProcessingFlow[4]/Destination/NodeID}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return Input and {['@odata.id'] = '/redfish/v1/Chassis/' .. Uri.systemid .. '/PCIeDevices/' .. Input} or lua_nil"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.Processor.GPU",
+                                {
+                                    "Slot": "${Statements/GetSlot()}"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.Processor",
+                            "Destination": {
+                                "Manufacturer": "Manufacturer",
+                                "Model": "Model",
+                                "PartNumber": "PartNumber",
+                                "SN": "SerialNumber",
+                                "Health": "Health"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.PCIeDevices.PCIeCard",
+                                {
+                                    "SlotID": "${Statements/GetSlotID()}"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[3]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.PCIeDevices.PCIeCard",
+                            "Destination": {
+                                "NodeID": "NodeID"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.109] 2026-03-02
+支持ComputerSystem资源升级
+
 ## [1.100.108] 2026-03-02
 protocol工具添加白名单
 
