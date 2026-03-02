@@ -1,0 +1,266 @@
+{
+    "mocks": {
+        "Managers_1": {
+            "path": "/bmc/kepler/Managers/1",
+            "interface": "bmc.kepler.Managers"
+        },
+        "Managers_1_Certificates_1": {
+            "path": "/bmc/kepler/Managers/1/Certificates/1",
+            "interface": "bmc.kepler.CertificateService.Certificate",
+            "properties": {
+                "Subject": "CN=Test CA, O=Test Org, C=US",
+                "Issuer": "CN=Root CA, O=Root Org, C=US",
+                "ValidNotBefore": "Jan 01 2024 00:00:00 GMT",
+                "ValidNotAfter": "Jan 01 2025 00:00:00 GMT",
+                "SerialNumber": "01 23 45 67 89 AB CD EF",
+                "SignatureAlgorithm": "sha256WithRSAEncryption",
+                "KeyLength": 2048,
+                "CRLStartTime": "",
+                "CRLExpireTime": "",
+                "Fingerprint": "a1b2c3d4e5f6789012345678901234567890abcd",
+                "FingerprintHashAlgorithm": 11,
+                "CertificateType": 0,
+                "FilePath": "/data/trust/cert/ca1.crt",
+                "KeyUsage": "KeyCertSign, CRLSigning"
+            }
+        },
+        "Managers_1_Certificates_2": {
+            "path": "/bmc/kepler/Managers/1/Certificates/2",
+            "interface": "bmc.kepler.CertificateService.Certificate",
+            "properties": {
+                "Subject": "CN=Test CA 2, O=Test Org, C=US",
+                "Issuer": "CN=Root CA, O=Root Org, C=US",
+                "ValidNotBefore": "Jan 01 2024 00:00:00 GMT",
+                "ValidNotAfter": "Jan 01 2025 00:00:00 GMT",
+                "SerialNumber": "02 34 56 78 9A BC DE F0",
+                "SignatureAlgorithm": "sha256WithRSAEncryption",
+                "KeyLength": 2048,
+                "CRLStartTime": "Jan 01 2024 00:00:00 GMT",
+                "CRLExpireTime": "Jan 01 2025 00:00:00 GMT",
+                "Fingerprint": "b2c3d4e5f6789012345678901234567890abcdef12",
+                "FingerprintHashAlgorithm": 11,
+                "CertificateType": 0,
+                "FilePath": "/data/trust/cert/ca2.crt",
+                "KeyUsage": "KeyCertSign"
+            }
+        },
+        "CertificateService_CA": {
+            "path": "/bmc/kepler/CertificateService",
+            "interface": "bmc.kepler.CertificateService.CA",
+            "properties": {
+                "RedfishSchemaVersion": "1.3.0"
+            }
+        },
+        "CertificateService_GetCertChainInfo_1": {
+            "path": "/bmc/kepler/CertificateService",
+            "interface": "bmc.kepler.CertificateService",
+            "methods": {
+                "GetCertChainInfo": {
+                    "rsp": {
+                        "CertInfo": "{\"ServerCert\":{\"Subject\":\"CN=Test CA, O=Test Org, C=US\",\"Issuer\":\"CN=Root CA, O=Root Org, C=US\",\"ValidNotBefore\":\"Jan 01 2024 00:00:00 GMT\",\"ValidNotAfter\":\"Jan 01 2025 00:00:00 GMT\",\"SerialNumber\":\"01 23 45 67 89 AB CD EF\",\"FingerprintHashAlgorithm\":\"sha256WithRSAEncryption\",\"KeyUsage\":\"KeyCertSign, CRLSigning\",\"KeyLength\":2048}}"
+                    }
+                }
+            }
+        },
+        "CertificateService_GetCertChainInfo_2": {
+            "path": "/bmc/kepler/CertificateService",
+            "interface": "bmc.kepler.CertificateService",
+            "methods": {
+                "GetCertChainInfo": {
+                    "rsp": {
+                        "CertInfo": "{\"ServerCert\":{\"Subject\":\"CN=Test CA, O=Test Org, C=US\",\"Issuer\":\"CN=Root CA, O=Root Org, C=US\",\"ValidNotBefore\":\"Jan 01 2024 00:00:00 GMT\",\"ValidNotAfter\":\"Jan 01 2025 00:00:00 GMT\",\"SerialNumber\":\"01 23 45 67 89 AB CD EF\",\"FingerprintHashAlgorithm\":\"sha256WithRSAEncryption\",\"KeyUsage\":\"KeyCertSign\",\"KeyLength\":2048}}"
+                    }
+                }
+            }
+        }
+    },
+    "cases": [
+        {
+            "name": "Manager_Certificates_Case1",
+            "input": {
+                "uri": "/redfish/v1/Managers/1/Certificates",
+                "method": "GET"
+            },
+            "mocks": [
+                "Managers_1",
+                "Managers_1_Certificates_1",
+                "Managers_1_Certificates_2"
+            ],
+            "output": {
+                "expect": {
+                    "@odata.context": "/redfish/v1/$metadata#CertificateCollection.CertificateCollection",
+                    "@odata.id": "/redfish/v1/Managers/1/Certificates",
+                    "@odata.type": "#CertificateCollection.CertificateCollection",
+                    "Id": "ManagerCACertificates",
+                    "Name": "Manager CA Certificates",
+                    "Members@odata.count": 2,
+                    "Members": [
+                        {
+                            "@odata.id": "/redfish/v1/Managers/1/Certificates/1"
+                        },
+                        {
+                            "@odata.id": "/redfish/v1/Managers/1/Certificates/2"
+                        }
+                    ]
+                }
+            },
+            "Cleanup": "Skip"
+        },
+        {
+            "name": "Manager_Certificates_Case2",
+            "input": {
+                "uri": "/redfish/v1/Managers/1/Certificates/1",
+                "method": "GET"
+            },
+            "mocks": [
+                "Managers_1_Certificates_1",
+                "CertificateService_CA",
+                "CertificateService_GetCertChainInfo_1"
+            ],
+            "output": {
+                "expect": {
+                    "@odata.context": "/redfish/v1/$metadata#Certificate.Certificate",
+                    "@odata.id": "/redfish/v1/Managers/1/Certificates/1",
+                    "@odata.type": "#Certificate.v1_3_0.Certificate",
+                    "Id": "1",
+                    "Name": "Manager CA Certificate",
+                    "CertificateString": "",
+                    "CertificateType": "PEM",
+                    "Subject": {
+                        "Organization": "Test Org",
+                        "Country": "US",
+                        "CommonName": "Test CA"
+                    },
+                    "Issuer": {
+                        "Organization": "Root Org",
+                        "Country": "US",
+                        "CommonName": "Root CA"
+                    },
+                    "ValidNotBefore": "Jan 01 2024 00:00:00 GMT",
+                    "ValidNotAfter": "Jan 01 2025 00:00:00 GMT",
+                    "SerialNumber": "01:23:45:67:89:AB:CD:EF",
+                    "SignatureAlgorithm": "sha256WithRSAEncryption",
+                    "KeyUsage": null,
+                    "PublicKeyLengthBits": 2048,
+                    "Fingerprint": "a1:b2:c3:d4:e5:f6:78:90:12:34:56:78:90:12:34:56:78:90:ab:cd",
+                    "FingerprintHashAlgorithm": 11,
+                    "Oem": {
+                        "openUBMC": {
+                            "IsImportCrl": false,
+                            "CrlValidFrom": "",
+                            "CrlValidTo": "",
+                            "CertificateChainInfo": {
+                                "ServerCert": {
+                                    "Subject": "CN=Test CA, O=Test Org, C=US",
+                                    "Issuer": "CN=Root CA, O=Root Org, C=US",
+                                    "ValidNotBefore": "Jan 01 2024 00:00:00 GMT",
+                                    "ValidNotAfter": "Jan 01 2025 00:00:00 GMT",
+                                    "SerialNumber": "01 23 45 67 89 AB CD EF",
+                                    "SignatureAlgorithm": "sha256WithRSAEncryption",
+                                    "KeyUsage": "Certificate Sign, CRL Sign",
+                                    "PublicKeyLengthBits": 2048
+                                }
+                            },
+                            "Actions": {
+                                "#Certificate.DeleteCACertificateCRL": {
+                                    "target": "/redfish/v1/Managers/1/Certificates/1/Actions/Certificate.DeleteCACertificateCRL",
+                                    "@Redfish.ActionInfo": "/redfish/v1/Managers/1/Certificates/1/DeleteCACertificateCRLActionInfo"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "Cleanup": "Skip"
+        },
+        {
+            "name": "Manager_Certificates_Case3",
+            "input": {
+                "uri": "/redfish/v1/Managers/1/Certificates/2",
+                "method": "GET"
+            },
+            "mocks": [
+                "Managers_1_Certificates_2",
+                "CertificateService_CA",
+                "CertificateService_GetCertChainInfo_2"
+            ],
+            "output": {
+                "expect": {
+                    "@odata.context": "/redfish/v1/$metadata#Certificate.Certificate",
+                    "@odata.id": "/redfish/v1/Managers/1/Certificates/2",
+                    "@odata.type": "#Certificate.v1_3_0.Certificate",
+                    "Id": "2",
+                    "Name": "Manager CA Certificate",
+                    "CertificateString": "",
+                    "CertificateType": "PEM",
+                    "Subject": {
+                        "CommonName": "Test CA",
+                        "Country": "US",
+                        "Organization": "Test Org"
+                    },
+                    "Issuer": {
+                        "CommonName": "Root CA",
+                        "Country": "US",
+                        "Organization": "Root Org"
+                    },
+                    "ValidNotBefore": "Jan 01 2024 00:00:00 GMT",
+                    "ValidNotAfter": "Jan 01 2025 00:00:00 GMT",
+                    "SerialNumber": "02:34:56:78:9A:BC:DE:F0",
+                    "SignatureAlgorithm": "sha256WithRSAEncryption",
+                    "KeyUsage": null,
+                    "PublicKeyLengthBits": 2048,
+                    "Fingerprint": "b2:c3:d4:e5:f6:78:90:12:34:56:78:90:12:34:56:78:90:ab:cd:ef:12",
+                    "FingerprintHashAlgorithm": 11,
+                    "Oem": {
+                        "openUBMC": {
+                            "IsImportCrl": true,
+                            "CrlValidFrom": "Jan 01 2024 00:00:00 GMT",
+                            "CrlValidTo": "Jan 01 2025 00:00:00 GMT",
+                            "CertificateChainInfo": {
+                                "ServerCert": {
+                                    "Subject": "CN=Test CA, O=Test Org, C=US",
+                                    "Issuer": "CN=Root CA, O=Root Org, C=US",
+                                    "ValidNotBefore": "Jan 01 2024 00:00:00 GMT",
+                                    "ValidNotAfter": "Jan 01 2025 00:00:00 GMT",
+                                    "SerialNumber": "01 23 45 67 89 AB CD EF",
+                                    "SignatureAlgorithm": "sha256WithRSAEncryption",
+                                    "KeyUsage": "Certificate Sign",
+                                    "PublicKeyLengthBits": 2048
+                                }
+                            },
+                            "Actions": {
+                                "#Certificate.DeleteCACertificateCRL": {
+                                    "target": "/redfish/v1/Managers/1/Certificates/2/Actions/Certificate.DeleteCACertificateCRL",
+                                    "@Redfish.ActionInfo": "/redfish/v1/Managers/1/Certificates/2/DeleteCACertificateCRLActionInfo"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "Cleanup": "Skip"
+        },
+        {
+            "name": "Manager_Certificates_Case4",
+            "input": {
+                "uri": "/redfish/v1/Managers/1/Certificates/1/DeleteCACertificateCRLActionInfo",
+                "method": "GET"
+            },
+            "mocks": [
+                "Managers_1_Certificates_1"
+            ],
+            "output": {
+                "expect": {
+                    "@odata.context": "/redfish/v1/$metadata#ActionInfo.ActionInfo",
+                    "@odata.id": "/redfish/v1/Managers/1/Certificates/1/DeleteCACertificateCRLActionInfo",
+                    "@odata.type": "#ActionInfo.v1_0_1.ActionInfo",
+                    "Id": "DeleteCACertificateCRLActionInfo",
+                    "Name": "Delete CA(id:1) CRL Action Info",
+                    "Parameters": [],
+                    "Oem": {}
+                }
+            },
+            "Cleanup": "Skip"
+        }
+    ]
+}
