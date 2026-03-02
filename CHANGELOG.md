@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.104] 2026-03-01
+修复event信息获取失败回显错误的问题
+
 ## [1.100.103] 2026-03-01
 service工具扫描结果整改与白名单添加
 
