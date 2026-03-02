@@ -1,0 +1,155 @@
+{
+    "mocks": {
+        "Managers_1": {
+            "path": "/bmc/kepler/Managers/1",
+            "interface": "bmc.kepler.Managers"
+        },
+        "Chassis_1_EnergySavingMeasurement": {
+            "path": "/bmc/kepler/Chassis/1/EnergySavingMeasurement",
+            "interface": "bmc.kepler.Chassis.EnergySavingMeasurement",
+            "properties": {
+                "MinWorkPSUCount": 2
+            },
+            "methods": {
+                "GetPolicyGuidances": {
+                    "rsp": {
+                        "PolicyGuidanceData": [
+                            {
+                                "Component": "CPU",
+                                "HealthPercent": 85,
+                                "CurrentPolicyName": ["PowerLimit"],
+                                "CurrentPolicies": [200],
+                                "RecommendedPolicyName": ["PowerLimit"],
+                                "RecommendedPolicies": [180],
+                                "Influence": ["Reduces power consumption by 10%"]
+                            }
+                        ]
+                    }
+                }
+            }
+        },
+        "Chassis_1_EnergySavingMeasurement_Null": {
+            "path": "/bmc/kepler/Chassis/1/EnergySavingMeasurement",
+            "interface": "bmc.kepler.Chassis.EnergySavingMeasurement",
+            "properties": {
+                "MinWorkPSUCount": 255
+            },
+            "methods": {
+                "GetPolicyGuidances": {
+                    "rsp": {
+                        "PolicyGuidanceData": []
+                    }
+                }
+            }
+        }
+    },
+    "cases": [
+        {
+            "name": "Manager_Measurement_Case1",
+            "input": {
+                "uri": "/redfish/v1/Managers/1/EnergySavingService/Measurement",
+                "method": "GET"
+            },
+            "mocks": [
+                "Managers_1",
+                "Chassis_1_EnergySavingMeasurement_Null"
+            ],
+            "output": {
+                "expect": {
+                    "@odata.context": "/redfish/v1/$metadata#EnergySavingService.HwMeasurement",
+                    "@odata.id": "/redfish/v1/Managers/1/EnergySavingMeasurement",
+                    "@odata.type": "#HwMeasurement.v1_0_0.HwMeasurement",
+                    "Description": "Measurement Settings",
+                    "Id": "Measurement",
+                    "Name": "Measurement",
+                    "MinWorkPSUCount": null,
+                    "PolicyGuidances": []
+                }
+            },
+            "Cleanup": "Skip"
+        },
+        {
+            "name": "Manager_Measurement_Case2",
+            "input": {
+                "uri": "/redfish/v1/Managers/1/EnergySavingService/Measurement",
+                "method": "GET"
+            },
+            "mocks": [
+                "Managers_1",
+                "Chassis_1_EnergySavingMeasurement"
+            ],
+            "output": {
+                "expect": {
+                    "@odata.context": "/redfish/v1/$metadata#EnergySavingService.HwMeasurement",
+                    "@odata.id": "/redfish/v1/Managers/1/EnergySavingMeasurement",
+                    "@odata.type": "#HwMeasurement.v1_0_0.HwMeasurement",
+                    "Description": "Measurement Settings",
+                    "Id": "Measurement",
+                    "Name": "Measurement",
+                    "MinWorkPSUCount": 2,
+                    "PolicyGuidances": [
+                        {
+                            "ComponentType": "CPU",
+                            "EnergySavingScore": 85,
+                            "Current": [
+                                {
+                                    "PolicyName": "PowerLimit",
+                                    "PolicyValue": 200
+                                }
+                            ],
+                            "Recommended": [
+                                {
+                                    "PolicyName": "PowerLimit",
+                                    "PolicyValue": 180,
+                                    "Effect": "Reduces power consumption by 10%"
+                                }
+                            ]
+                        }
+                    ]
+                }
+            },
+            "Cleanup": "Skip"
+        },
+        {
+            "name": "Manager_Measurement_Case3",
+            "input": {
+                "uri": "/redfish/v1/Managers/1/EnergySavingService/Measurement",
+                "method": "PATCH",
+                "reqBody": {
+                    "MinWorkPSUCount": 3
+                }
+            },
+            "output": {
+                "expect": {
+                    "@odata.context": "/redfish/v1/$metadata#EnergySavingService.HwMeasurement",
+                    "@odata.id": "/redfish/v1/Managers/1/EnergySavingMeasurement",
+                    "@odata.type": "#HwMeasurement.v1_0_0.HwMeasurement",
+                    "Description": "Measurement Settings",
+                    "Id": "Measurement",
+                    "Name": "Measurement",
+                    "MinWorkPSUCount": 3,
+                    "PolicyGuidances": [
+                        {
+                            "ComponentType": "CPU",
+                            "EnergySavingScore": 85,
+                            "Current": [
+                                {
+                                    "PolicyName": "PowerLimit",
+                                    "PolicyValue": 200
+                                }
+                            ],
+                            "Recommended": [
+                                {
+                                    "PolicyName": "PowerLimit",
+                                    "PolicyValue": 180,
+                                    "Effect": "Reduces power consumption by 10%"
+                                }
+                            ]
+                        }
+                    ]
+                }
+            },
+            "Cleanup": "Skip"
+        }
+    ]
+}
