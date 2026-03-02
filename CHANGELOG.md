@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.108] 2026-03-02
+protocol工具添加白名单
+
 ## [1.100.107] 2026-03-02
 修复schema升级工具更新index.xml文件时的错误问题
 
