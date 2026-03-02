@@ -163,7 +163,8 @@ def extract_version_from_schema_file(schema_path: str) -> str | None:
                             key=lambda v: [int(x) for x in v.split("_")],
                             reverse=True
                         )
-                        return versions[0]
+                        # 返回带 v 前缀的版本号
+                        return "v" + versions[0]
         return None
     except (json.JSONDecodeError, IOError, KeyError):
         return None
@@ -279,53 +280,77 @@ def update_mapping_config(mapping_config_dir: str, type_to_version: dict[str, st
     print(f"\n更新完成: 共检查 {total_count} 个文件，更新了 {updated_count} 个文件")
 
 
-def extract_namespaces_from_json_schema(json_schema_path: str, type_name: str) -> list[str]:
-    """从 JSON schema 文件中提取支持的 Namespace 列表
+def extract_namespaces_from_json_schema(json_schema_dir: str, type_name: str) -> list[str]:
+    """从 JSON schema 目录中提取实际存在的版本化文件对应的 Namespace 列表
 
     Args:
-        json_schema_path: JSON schema 文件路径
+        json_schema_dir: JSON schema 目录路径
         type_name: 资源类型名（如 "accountservice"）
 
     Returns:
         Namespace 列表，如 ["AccountService", "AccountService.v1_0_2", "AccountService.v1_1_0"]
     """
-    try:
-        with open(json_schema_path, "r", encoding="utf-8") as f:
-            schema = json.load(f)
+    namespaces = []
 
-        namespaces = []
+    if not os.path.exists(json_schema_dir):
+        return namespaces
 
-        if "definitions" in schema:
-            for def_value in schema["definitions"].values():
-                if "anyOf" in def_value:
-                    for ref in def_value["anyOf"]:
-                        if "$ref" in ref:
-                            ref_url = ref["$ref"]
-                            # 提取 Namespace，如 AccountService.v1_0_2.json -> AccountService.v1_0_2
-                            match = re.search(r"/(\w+)\.v(\d+_\d+_\d+)\.json", ref_url)
-                            if match:
-                                name = match.group(1)
-                                version = match.group(2)
-                                namespace = f"{name}.v{version}"
-                                namespaces.append(namespace)
+    # 首先从无版本的 JSON schema 文件中提取正确的驼峰类型名
+    # 如: accountservice.json -> AccountService
+    proper_type_name = None  # 正确的驼峰类型名
+    no_version_file = f"{type_name}.json"
+    no_version_path = os.path.join(json_schema_dir, no_version_file)
 
-        # 添加基础 Namespace（不带版本号）
-        if namespaces:
-            # 从第一个版本化 Namespace 中提取基础名
-            base_name = namespaces[0].split(".")[0]
-            # 只有当基础名与 type_name 大小写不匹配时才添加（避免重复）
-            if base_name.lower() != type_name.lower():
-                namespaces.insert(0, base_name)
-            else:
-                # 检查是否有纯基础 Namespace（不带版本）
-                has_base = any("." not in ns for ns in namespaces)
-                if not has_base:
-                    namespaces.insert(0, base_name)
+    if os.path.exists(no_version_path):
+        try:
+            with open(no_version_path, "r", encoding="utf-8") as f:
+                schema = json.load(f)
 
-        return sorted(set(namespaces))
+            # 尝试从 title 中提取，格式如 "#AccountService.AccountService"
+            if "title" in schema:
+                title = schema["title"]
+                if title.startswith("#"):
+                    title = title[1:]
+                    # 提取第一个点之前的部分，如 "AccountService.AccountService" -> "AccountService"
+                    proper_type_name = title.split(".")[0]
 
-    except (json.JSONDecodeError, IOError, KeyError):
+            # 如果 title 中没有，尝试从 definitions 的 key 中提取
+            if not proper_type_name and "definitions" in schema:
+                for def_key in schema["definitions"].keys():
+                    # 第一个 definitions key 通常是正确的类型名
+                    proper_type_name = def_key
+                    break
+        except (json.JSONDecodeError, IOError, KeyError):
+            pass
+
+    # 如果没有找到正确的驼峰类型名，使用首字母大写的格式
+    if not proper_type_name:
+        proper_type_name = type_name.capitalize()
+
+    # 遍历 JSON schema 目录，查找所有版本化的 schema 文件
+    for filename in os.listdir(json_schema_dir):
+        if filename.endswith(".json"):
+            base = filename[:-5]  # 移除 .json
+
+            # 匹配版本化文件，如 Name.v1_2_3
+            match = re.match(r"(.+)\.v(\d+_\d+_\d+)$", base, re.IGNORECASE)
+            if match:
+                file_type_name = match.group(1).lower()
+                # 只处理与目标类型匹配的文件
+                if file_type_name == type_name:
+                    version = match.group(2)
+                    namespace = f"{proper_type_name}.v{version}"
+                    namespaces.append(namespace)
+
+    if not namespaces:
         return []
+
+    # 添加基础 Namespace（不带版本号）
+    has_base = any("." not in ns for ns in namespaces)
+    if not has_base:
+        namespaces.insert(0, proper_type_name)
+
+    return sorted(set(namespaces))
 
 
 def get_xml_to_namespaces_mapping(
@@ -346,19 +371,34 @@ def get_xml_to_namespaces_mapping(
     if not os.path.exists(csdl_dir) or not os.path.exists(json_schema_dir):
         return mapping
 
+    # 首先获取 CSDL 目录中所有已存在的 XML 文件集合
+    existing_xml_files = set()
     for xml_filename in os.listdir(csdl_dir):
         if xml_filename.endswith(".xml"):
-            # 从 XML 文件名提取类型名
             type_name = parse_resource_type_from_xml_name(xml_filename)
+            existing_xml_files.add((type_name, xml_filename))
 
-            # 查找对应的无版本 JSON schema 文件
-            json_filename = f"{type_name}.json"
-            json_path = os.path.join(json_schema_dir, json_filename)
+    # 遍历 JSON schema 目录，只为存在 JSON schema 的类型生成映射
+    for json_filename in os.listdir(json_schema_dir):
+        if json_filename.endswith(".json"):
+            # 从 JSON 文件名提取类型名（如 accountservice.json -> accountservice）
+            type_name = parse_resource_type_from_json_name(json_filename)
 
-            if os.path.exists(json_path):
-                namespaces = extract_namespaces_from_json_schema(json_path, type_name)
-                if namespaces:
-                    mapping[xml_filename] = namespaces
+            # 查找对应的 XML 文件
+            matching_xml = None
+            for xml_type_name, xml_filename in existing_xml_files:
+                if xml_type_name == type_name:
+                    matching_xml = xml_filename
+                    break
+
+            if matching_xml:
+                # 只处理无版本的 JSON schema 文件（如 accountservice.json）
+                base = json_filename[:-5]
+                if "." not in base:
+                    # 从 json_schema_dir 中提取实际存在的版本化文件对应的 namespace
+                    namespaces = extract_namespaces_from_json_schema(json_schema_dir, type_name)
+                    if namespaces:
+                        mapping[matching_xml] = namespaces
 
     return mapping
 
@@ -412,37 +452,47 @@ def update_metadata_index_xml(metadata_index_path: str, xml_to_namespaces: dict[
     # 用于收集需要添加的新 Reference（按字母顺序）
     new_refs = {}
 
-    # 正则表达式匹配 Reference 块
-    # 匹配从 <edmx:Reference 到 </edmx:Reference> 的完整块
+    # 收集所有需要更新的替换操作（从后往前替换，避免位置偏移）
+    replacements = []  # (start, end, replacement)
+
+    # 正则表达式匹配 Reference 块及其前导空格
+    # 匹配从行首开始（包括前导空格）到 </edmx:Reference> 结束的完整块
     ref_pattern = re.compile(
-        r'(<edmx:Reference\s+Uri="/redfish/v1/Schemas/([^"]+)">.*?</edmx:Reference>)',
+        r'([ \t]*)<edmx:Reference\s+Uri="/redfish/v1/Schemas/([^"]+)">(.*?)</edmx:Reference>',
         re.DOTALL
     )
 
     # 查找所有已存在的 Reference
-    existing_refs = {}
     for match in ref_pattern.finditer(content):
-        full_block = match.group(1)
-        filename = match.group(2).lower()  # 文件名小写
+        leading_spaces = match.group(1)  # 前导空格
+        original_filename = match.group(2)  # 原始文件名
 
         # 检查是否需要更新
-        original_filename = match.group(2)  # 原始文件名
         if original_filename.lower() in [k.lower() for k in xml_to_namespaces.keys()]:
             # 找到对应的 key（处理大小写）
             key = next(k for k in xml_to_namespaces.keys() if k.lower() == original_filename.lower())
             namespaces = xml_to_namespaces[key]
 
-            # 生成新的 Reference 块
+            # 生成新的 Reference 块（已包含正确的 2 空格缩进）
             new_block = generate_reference_block(original_filename, namespaces)
 
-            if new_block != full_block.strip():
-                # 替换旧的 Reference 块
-                content = content.replace(full_block, new_block)
+            # 比较内部内容是否一致
+            old_inner = match.group(3).strip()
+            new_inner = '\n'.join(new_block.split('\n')[1:-1]).strip()  # 提取新块的内部内容
+
+            if old_inner != new_inner:
+                # 记录替换操作（替换前导空格 + 旧块，只保留 new_block）
+                # new_block 已包含正确的 2 空格缩进，不需要额外添加前导空格
+                replacements.append((match.start(), match.end(), new_block))
                 updated_count += 1
                 print(f"  已更新: {original_filename} ({len(namespaces)} namespaces)")
 
             # 标记为已处理
             xml_to_namespaces.pop(key, None)
+
+    # 执行替换（从后往前，避免位置偏移）
+    for start, end, replacement in reversed(replacements):
+        content = content[:start] + replacement + content[end:]
 
     # 处理剩余的需要添加的 Reference
     if xml_to_namespaces:
