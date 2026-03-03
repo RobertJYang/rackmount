@@ -1,0 +1,152 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Chassis/:chassisid/Assembly",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidChassisId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#Assembly.Assembly",
+                        "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/Assembly",
+                        "@odata.type": "#Assembly.v1_6_0.Assembly",
+                        "Id": "Assembly",
+                        "Name": "Assembly",
+                        "Assemblies@odata.count": "${Statements/GetAssemblies()/Count}",
+                        "Assemblies": "${Statements/GetAssemblies()/Assemblies}"
+                    },
+                    "Statements": {
+                        "IsValidChassisId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_chassis_id(Uri.chassisid)"
+                                }
+                            ]
+                        },
+                        "GetAssemblies": {
+                            "Input": [
+                                "${ProcessingFlow[2]/Destination/Members}",
+                                "${ProcessingFlow[3]/Destination/Members}",
+                                "${ProcessingFlow[4]/Destination/Members}",
+                                "${ProcessingFlow[5]/Destination/Members}",
+                                "${ProcessingFlow[6]/Destination/Members}",
+                                "${ProcessingFlow[7]/Destination/Members}",
+                                "${ProcessingFlow[8]/Destination/Members}",
+                                "${ProcessingFlow[9]/Destination/Members}",
+                                "${ProcessingFlow[10]/Destination/Members}"
+                            ],
+                        "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.chassis_assembly.get_assemblies_with_flatten(Input)"
+                                }
+                            ]
+                        },
+                        "GetAllSystemId": {
+                            "Input": "${ProcessingFlow[1]/Destination/SystemId}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Trim",
+                                    "Formula": "/bmc/kepler/Systems/"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems",
+                            "Destination": {
+                                "Members": "SystemId"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/${Statements/GetAllSystemId()[#INDEX]}/Processors/CPU",
+                            "Interface": "bmc.kepler.Systems.Processor",
+                            "Foreach": "${Statements/GetAllSystemId()}",
+                            "Destination": {
+                                "Members": "Members[#INDEX]"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/${Statements/GetAllSystemId()[#INDEX]}/Memory",
+                            "Interface": "bmc.kepler.Systems.Memory",
+                            "Foreach": "${Statements/GetAllSystemId()}",
+                            "Destination": {
+                                "Members": "Members[#INDEX]"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/${Statements/GetAllSystemId()[#INDEX]}/Storage/Drives",
+                            "Interface": "bmc.kepler.Systems.Storage.Drive",
+                            "Foreach": "${Statements/GetAllSystemId()}",
+                            "Destination": {
+                                "Members": "Members[#INDEX]"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/${Statements/GetAllSystemId()[#INDEX]}/NetworkAdapters",
+                            "Interface": "bmc.kepler.Inventory.Hardware",
+                            "Foreach": "${Statements/GetAllSystemId()}",
+                            "Destination": {
+                                "Members": "Members[#INDEX]"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/${Statements/GetAllSystemId()[#INDEX]}/Storage/Controllers",
+                            "Interface": "bmc.kepler.Inventory.Hardware",
+                            "Foreach": "${Statements/GetAllSystemId()}",
+                            "Destination": {
+                                "Members": "Members[#INDEX]"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/${Statements/GetAllSystemId()[#INDEX]}/PowerMgmt",
+                            "Interface": "bmc.kepler.Systems.PowerMgmt.OnePower",
+                            "Foreach": "${Statements/GetAllSystemId()}",
+                            "Destination": {
+                                "Members": "Members[#INDEX]"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/${Statements/GetAllSystemId()[#INDEX]}/Boards/RiserCard",
+                            "Interface": "bmc.kepler.Systems.Board",
+                            "Foreach": "${Statements/GetAllSystemId()}",
+                            "Destination": {
+                                "Members": "Members[#INDEX]"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/${Statements/GetAllSystemId()[#INDEX]}/Boards/CpuBoard",
+                            "Interface": "bmc.kepler.Systems.Board",
+                            "Foreach": "${Statements/GetAllSystemId()}",
+                            "Destination": {
+                                "Members": "Members[#INDEX]"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/${Statements/GetAllSystemId()[#INDEX]}/Boards/ExpBoard",
+                            "Interface": "bmc.kepler.Systems.Board",
+                            "Foreach": "${Statements/GetAllSystemId()}",
+                            "Destination": {
+                                "Members": "Members[#INDEX]"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}
