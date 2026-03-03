@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.111] 2026-03-03
+修复资源名称
+
 ## [1.100.110] 2026-03-02
 fix:修复删除自定义用户接口中增加其他参数也能删除
 
