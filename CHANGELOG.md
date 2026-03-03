@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.113] 2026-03-03
+在Chassis下新增Assembly支持redfish新标准
+
 ## [1.100.112] 2026-03-03
 补充interop和service工具白名单
 
