@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.112] 2026-03-03
+补充interop和service工具白名单
+
 ## [1.100.111] 2026-03-03
 修复资源名称
 
