@@ -14,6 +14,7 @@ local mdb_service = require 'mc.mdb.mdb_service'
 local ODATA_ID <const> = "@odata.id"
 local OPTICALMODULE_INTERFACE <const> = "bmc.kepler.Systems.OpticalModule"
 local NETWORKADAPTER_INTERFACE <const> = "bmc.kepler.Systems.NetworkAdapter"
+local PORT_INTERFACE <const> = "bmc.kepler.Systems.NetworkPort"
 
 local m = {}
 
@@ -38,15 +39,25 @@ local function get_system_id(path)
 end
 
 local function get_optical_module_odata_id(obj, url_pattern)
-    local port_id = string.match(obj.path, "NetworkPort_(%d+)_")
     local network_adapter_path = string.match(obj.path, "^(.-)/Ports/")
-    log:info('port_id:%s network_adapter_path: %s', port_id, network_adapter_path)
-    ok, rsp = pcall(mdb.get_object, bus, network_adapter_path, NETWORKADAPTER_INTERFACE)
+    log:info('network_adapter_path: %s', network_adapter_path)
+    local ok, rsp = pcall(mdb.get_object, bus, network_adapter_path, NETWORKADAPTER_INTERFACE)
     if not ok then
         log:info("Get NetworkAdapter object failed, err: %s.", rsp)
         return cjson.null
     end
-    return string.format(url_pattern, rsp.NodeId, tostring(port_id + 1))
+    local node_id = rsp.NodeId
+
+    local port_path = string.match(obj.path, "^(.-)/OpticalModule")
+    log:info('port_path: %s', port_path)
+    ok, rsp = pcall(mdb.get_object, bus, port_path, PORT_INTERFACE)
+    if not ok then
+        log:info("Get Port object failed, err: %s.", rsp)
+        return cjson.null
+    end
+    local port_id = rsp.PortID
+    
+    return string.format(url_pattern, node_id, port_id + 1)
 end
 
 local function get_cpu_odata_id(obj, url_pattern)

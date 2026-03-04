@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.115] 2026-03-04
+修复odata返回port id和实际不配的问题
+
 ## [1.100.114] 2026-03-04
 新增DT测试用例
 
