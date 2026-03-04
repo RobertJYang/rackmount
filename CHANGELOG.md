@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.114] 2026-03-04
+新增DT测试用例
+
 ## [1.100.113] 2026-03-03
 在Chassis下新增Assembly支持redfish新标准
 
