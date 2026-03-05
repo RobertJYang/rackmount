@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.116] 2026-03-05
+CPU侧内存和NPU侧HBM巡检压测功能使用多层级定制
+
 ## [1.100.115] 2026-03-04
 修复odata返回port id和实际不配的问题
 
