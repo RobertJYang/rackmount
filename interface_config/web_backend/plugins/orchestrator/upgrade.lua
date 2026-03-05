@@ -50,7 +50,39 @@ function m.get_active_task_uri(task_obj_list)
     return nil
 end
 
+local type_to_priority = {
+    ['CpuBoard_VRD'] = 1,
+    ['PSU'] = 2,
+    ['PowerConverter'] = 3
+}
+local function get_power_component_priority(name)
+    local match
+    match = string.match(name, "^CpuBoard(%d+) VRD$")
+    if match then
+        return type_to_priority['CpuBoard_VRD']
+    end
+
+    match = string.match(name, "^PSU(%d+)$")
+    if match then
+        return type_to_priority['PSU']
+    end
+
+    match = string.match(name, "^PowerConverter(%d+)$")
+    if match then
+        return type_to_priority['PowerConverter']
+    end
+
+    return nil
+end
+
 local function compare_power_components(a, b)
+    local prior_a = get_power_component_priority(a.Name)
+    local prior_b = get_power_component_priority(b.Name)
+
+    if prior_a and prior_b and prior_a ~= prior_b then
+        return prior_a < prior_b
+    end
+
     local num_a = tonumber(string.match(a.Name, "%d+"))
     local num_b = tonumber(string.match(b.Name, "%d+"))
     if num_a and num_b then

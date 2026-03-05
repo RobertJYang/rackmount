@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.118] 2026-03-05
+优化Web页面电源组件版本信息显示
+
 ## [1.100.117] 2026-03-05
 FDMService Privilege Map冗余字段整改
 
