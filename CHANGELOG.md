@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.117] 2026-03-05
+FDMService Privilege Map冗余字段整改
+
 ## [1.100.116] 2026-03-05
 CPU侧内存和NPU侧HBM巡检压测功能使用多层级定制
 
