@@ -15,7 +15,7 @@ if not valid_type[board_type] then
     return null
 end
 
-local compute_capability = ProcessingFlow[14].Destination.ComputeCapability
+local compute_capability = ProcessingFlow[12].Destination.ComputeCapability
 if compute_capability == '' then
     return null
 end

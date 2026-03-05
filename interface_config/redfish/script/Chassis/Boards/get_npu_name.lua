@@ -15,7 +15,7 @@ if not valid_type[board_type] then
     return null
 end
 
-local model = ProcessingFlow[14].Destination.Model
+local model = ProcessingFlow[12].Destination.Model
 if model == '' then
     return null
 end
