@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.119] 2026-03-06
+优化web，redfish支持上电生效
+
 ## [1.100.118] 2026-03-05
 优化Web页面电源组件版本信息显示
 
