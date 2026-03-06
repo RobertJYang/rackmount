@@ -12,7 +12,7 @@ local cjson = require 'cjson'
 local vos = require 'utils.vos'
 local mdb_service = require 'mc.mdb.mdb_service'
 local context = require 'mc.context'
-
+local custom_messages = require 'messages.custom'
 -- Desription: 升级管理
 local m = {}
 
@@ -312,19 +312,25 @@ function m.get_active_policy(policy)
     if not policy or #policy == 0 then
         return {}
     end
-    local res
-    -- 如果有重复值也当作一个值处理
-    -- 同时传入两个策略则直接取值ResetAC
-    for _, value in pairs(policy) do
-        if not res then
-            res = value
-        elseif res ~= policy then
-            res = 'ResetAC'
-            break
-        end
+    local policy_set = {}
+    for _, value in ipairs(policy) do
+        policy_set[value] = true
     end
-
-    return {ActivationControl = res}
+    if policy_set.PowerOn and policy_set.PowerOff then
+        error(custom_messages.OperationFailed())
+    end
+    if policy_set.PowerOn and policy_set.ResetBMC then
+        return {ActivationControl = 'PowerOn,ResetBMC'}
+    end
+    local unique_values = {}
+    for value, _ in pairs(policy_set) do
+        table.insert(unique_values, value)
+    end
+    if #unique_values == 1 then
+        return {ActivationControl = unique_values[1]}
+    else
+        return {ActivationControl = 'ResetAC'}
+    end
 end
 
 function m.modify_default_version(id, version, releasedate)
