@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.120] 2026-03-07
+优化模组cpld版本号显示
+
 ## [1.100.119] 2026-03-06
 优化web，redfish支持上电生效
 
