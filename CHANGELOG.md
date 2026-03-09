@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.121] 2026-03-09
+配置线缆检测事件mib文件
+
 ## [1.100.120] 2026-03-07
 优化模组cpld版本号显示
 
