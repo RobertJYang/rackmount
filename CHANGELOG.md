@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.122] 2026-03-10
+修复EccCount查询不到的默认值为null
+
 ## [1.100.121] 2026-03-09
 配置线缆检测事件mib文件
 
