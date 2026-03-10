@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.127] 2026-03-11
+修复网口切换所在网口组web页面误报错
+
 ## [1.100.126] 2026-03-11
 Redfish暂存固件信息不区分大小写
 
