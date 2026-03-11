@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.126] 2026-03-11
+Redfish暂存固件信息不区分大小写
+
 ## [1.100.125] 2026-03-11
 DDR5-WEB显示信息不脱敏
 
