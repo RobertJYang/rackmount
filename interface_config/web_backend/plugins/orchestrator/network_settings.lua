@@ -429,7 +429,7 @@ function m.check_network_config(ncsi_vlan, network_port)
         error(base_messages.PropertyMissing("Members"))
     end
     -- 入参校验 只传入Mode
-    if network_port.Mode == nil or network_port.Mode == "" then
+    if network_port.Mode ~= nil then
         error(base_messages.PropertyValueNotInList(network_port.Mode, "Mode"))
     end
     return false
