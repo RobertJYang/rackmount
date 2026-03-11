@@ -63,8 +63,6 @@ local function get_data_from_obj(realpath, res)
         data.DeviceLocator = obj.DeviceLocator
         if not obj.MemoryDeviceType then
             data.DeviceType = ''
-        elseif obj.MemoryDeviceType == 'DDR5' then
-            data.DeviceType = 'DDR'
         else
             data.DeviceType = obj.MemoryDeviceType
         end

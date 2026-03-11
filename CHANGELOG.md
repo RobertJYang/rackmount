@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.125] 2026-03-11
+DDR5-WEB显示信息不脱敏
+
 ## [1.100.124] 2026-03-11
 优化网络配置查询接口显示
 
