@@ -140,7 +140,10 @@ end
 local function process_members(port_obj, group_id, members)
     -- 此处members返回当前网口组的对象
     local port_number, member
-    local port_o = mdb.get_object(bus, ETH_OBJ_PATH .. '/' .. port_obj.Id, ETH_PORT_INTERFACE)
+    local ok, port_o = pcall(mdb.get_object, bus, ETH_OBJ_PATH .. '/' .. port_obj.Id, ETH_PORT_INTERFACE)
+    if not ok then
+        return
+    end
     local current_group_id = port_o.CurrentGroupId
     if group_id == current_group_id then
         port_number = port_o.DevicePortId
@@ -293,7 +296,10 @@ end
 
 local function process_network_ports(group_id, obj, management_network_ports)
     -- 处理匹配GroupId且连接正常的端口
-    local port_obj = mdb.get_object(bus, ETH_OBJ_PATH .. '/' .. obj.Id, ETH_PORT_INTERFACE)
+    local ok, port_obj = pcall(mdb.get_object, bus, ETH_OBJ_PATH .. '/' .. obj.Id, ETH_PORT_INTERFACE)
+    if not ok then
+        return
+    end
     
     if port_obj.CurrentGroupId == group_id then
         local management_network_port = {
@@ -349,7 +355,10 @@ end
 local function process_eth_interface_group(eth_obj, ports, ipv4_obj, ipv6_obj, eth_groups)
     local management_network_port = {} -- 显示网口组当前使能对象
     local management_network_ports = {} -- 显示网口组所有对象
-    local port_o = mdb.get_object(bus, ETH_OBJ_PATH .. '/' .. eth_obj.PortId, ETH_PORT_INTERFACE)
+    local ok, port_o = pcall(mdb.get_object, bus, ETH_OBJ_PATH .. '/' .. eth_obj.PortId, ETH_PORT_INTERFACE)
+    if not ok then
+        return
+    end
     local group_id = port_o.CurrentGroupId
     local members = {
         LOM = {},

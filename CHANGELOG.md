@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.124] 2026-03-11
+优化网络配置查询接口显示
+
 ## [1.100.123] 2026-03-10
 优化redfish接口board的查询时间
 
@@ -230,7 +233,7 @@ Redfish接口支持查询待生效固件信息
 修复/redfish/v1/Systems/:systemid/Actions/ComputerSystem.Reset 接口返回200但是环境没有AC
 
 ## [1.100.47] 2026-02-05
-光模块脏污检测方案变更
+光模块脏污检测变更
 
 ## [1.100.46] 2026-02-05
 修复redfish并行升级接口Stage选项可能存在nil的问题
