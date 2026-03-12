@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.128] 2026-03-12
+修复无常规权限用户设置SDI的BIOS日志级别额外提示不支持ReadyToRemove属性修改的问题
+
 ## [1.100.127] 2026-03-11
 修复网口切换所在网口组web页面误报错
 

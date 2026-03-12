@@ -410,6 +410,9 @@ function m.get_slot_members(chassis_id, pcie_addr_infos, pcie_cards, ocp_cards, 
 end
 
  function m.check_start_removing_device(DeviceName, FunctionClass, TargetReadyToRemove)
+    if TargetReadyToRemove == nil then
+        return false
+    end
     local networkadapter_path = bus:call('bmc.kepler.maca', '/bmc/kepler/MdbService', 'bmc.kepler.Mdb', 'GetPath', 
     'a{ss}ssb', context.new(), "bmc.kepler.Systems.NetworkAdapter", 
     cjson.encode({DeviceLocator = DeviceName}), false)
