@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.130] 2026-03-13
+fix:action资源改密接口敏感信息增加Sensitive字段
+
 ## [1.100.129] 2026-03-13
 clean code清理
 
