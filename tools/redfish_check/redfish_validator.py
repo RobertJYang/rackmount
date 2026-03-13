@@ -238,13 +238,13 @@ def _process_html_files(validator, input_dir: str, output_dir: str, white_list: 
     return dict(total_result_counter)
 
 
-def analyse_result(validator_type: str, input_dir: str, format: str = "tsv",
+def analyse_result(validator_type: str, input_dir: str, format_type: str = "tsv",
                    output_dir: str = "./output", white_list_path: Optional[str] = None):
     """
     分析Redfish检查器校验结果
     :param validator_type: 检查器类型
     :param input_dir: 输入目录路径
-    :param format: 输入文件格式
+    :param format_type: 输入文件格式
     :param output_dir: 输出目录路径
     :param white_list: 白名单文件路径
     """
@@ -255,10 +255,10 @@ def analyse_result(validator_type: str, input_dir: str, format: str = "tsv",
         return
 
     # 校验格式是否被验证器支持
-    format_lower = format.lower()
+    format_lower = format_type.lower()
     supported_formats = [f.lower() for f in validator.supported_formats]
     if format_lower not in supported_formats:
-        print(f"错误：验证器 {validator_type} 不支持格式 {format}，仅支持 {', '.join(validator.supported_formats)}")
+        print(f"错误：验证器 {validator_type} 不支持格式 {format_type}，仅支持 {', '.join(validator.supported_formats)}")
         return
 
     white_list = _load_white_list(white_list_path, validator_type) if white_list_path else {}
