@@ -152,6 +152,81 @@
                     ]
                 }
             ]
+        },
+        {
+            "Uri": "/UI/Rest/Sessions/:id",
+            "Interfaces": [
+                {
+                    "Type": "DELETE",
+                    "LockdownAllow": true,
+                    "ResourceExist": {
+                        "${ProcessingFlow[1]/Destination/Valid}": true,
+                        "${Statements/IsAllowHttpDelete()}": true
+                    },
+                    "Statements": {
+                        "GetSessionId": {
+                            "Input": "${Uri/id}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return string.lower(Input)"
+                                }
+                            ]
+                        },
+                        "GetOpType": {
+                            "Input": "${Statements/GetSessionId()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if not Context.SessionId then return 2 end return (string.lower(Context.SessionId) == Input) and 0 or 2"
+                                }
+                            ]
+                        },
+                        "IsAllowHttpDelete": {
+                            "Input": "${ProcessingFlow[3]/Destination/AllowHttpDelete}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "check_http_delete.lua"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "IsValidPath",
+                            "Params": [
+                                "/bmc/kepler/SessionService/Sessions/${Statements/GetSessionId()}"
+                            ],
+                            "Destination": {
+                                "Valid": "Valid"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/SessionService/Sessions/${Statements/GetSessionId()}",
+                            "Interface": "bmc.kepler.SessionService.Session",
+                            "Name": "SessionDelete",
+                            "Params": [
+                                "${Statements/GetOpType()}"
+                            ]
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/WebService",
+                            "Interface": "bmc.kepler.Managers.WebService",
+                            "Destination": {
+                                "AllowHttpDelete": "AllowHttpDelete"
+                            },
+                            "CallIf": "CheckUri"
+                        }
+                    ]
+                }
+            ]
         }
     ]
 }
