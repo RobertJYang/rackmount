@@ -212,6 +212,70 @@
             ]
         },
         {
+            "Uri": "/UI/Rest/System/PCIeDevices/Actions/PCIeDevices.SetIndependentPowerControlEnabled",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ResourceExist": {
+                        "${Statements/IsValidPath()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "SlotId": {
+                                "Required": true,
+                                "Type": "integer"
+                            },
+                            "IndependentPowerControlEnabled": {
+                                "Required": true,
+                                "Type": "boolean"
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsValidPath": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.pcie_device.is_valid_dpu_card(${ReqBody/SlotId})"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.PCIeDevices.PCIeCard",
+                                {
+                                    "SlotID": "${ReqBody/SlotId}"
+                                },
+                                true
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.DPUCard.System",
+                            "Source": {
+                                "IndependentPowerControlEnabled": "${ReqBody/IndependentPowerControlEnabled}"
+                            },
+                            "CallIf": {
+                                "${ReqBody/IndependentPowerControlEnabled}": "#WITH"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
             "Uri": "/UI/Rest/System/PCIeDevices/SetSDICardPowerState",
             "Interfaces": [
                 {

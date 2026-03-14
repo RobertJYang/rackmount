@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.132] 2026-03-14
+webrest新增接口支持dpu联动上下电
+
 ## [1.100.131] 2026-03-09
 优化硬盘上电时间的应用场景
 
