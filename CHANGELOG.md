@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.131] 2026-03-09
+优化硬盘上电时间的应用场景
+
 ## [1.100.130] 2026-03-13
 fix:action资源改密接口敏感信息增加Sensitive字段
 

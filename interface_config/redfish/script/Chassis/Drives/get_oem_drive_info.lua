@@ -375,7 +375,7 @@ oem_info.PowerState = power_state_switch[power_state] or cjson.null
 oem_info.SlotPowerState = slot_power_state_switch[slot_power_state] or cjson.null
 oem_info.Type = type_switch[protocol] or cjson.null
 oem_info.Position = 'HDDPlane'
-oem_info.HoursOfPoweredUp = hours >= 65535 and cjson.null or tonumber(string.format('%.2f', hours))
+oem_info.HoursOfPoweredUp = hours >= 4294967295 and cjson.null or tonumber(string.format('%.2f', hours))
 
 local get_smart_information_func_map = {
     [2] = get_sas_smart_information_impl,
