@@ -577,6 +577,20 @@ class RscRefChecker:
         self.path = path
         self.check_component_name = check_component_name
         self.is_success = True
+        # 加载 web_rest DELETE 白名单（只加载一次）
+        if not hasattr(RscRefChecker, '_web_rest_delete_whitelist'):
+            RscRefChecker._web_rest_delete_whitelist = self.load_web_rest_delete_whitelist()
+
+    @classmethod
+    def load_web_rest_delete_whitelist(cls):
+        """加载 web_rest DELETE 接口白名单"""
+        whitelist_path = get_abspath_under_rackmount('tools/mapper_check/web_rest_delete_whitelist.json')
+        whitelist = set()
+        if os.path.exists(whitelist_path):
+            with open(whitelist_path, 'r', encoding='utf-8') as f:
+                config = json.load(f)
+                whitelist = set(config.get('whitelist', []))
+        return whitelist
 
     @classmethod
     def get_uri_no_slots(cls, uri):
@@ -597,13 +611,28 @@ class RscRefChecker:
     def check_snmp_oem_identifier(self):
         if self.check_component_name == 'snmp':
             if self.uri.find('1.3.6.1.4.1.2011.2.235.1.1.') != -1:
-                ep.print_errorlog('3-5', 
-                                  self.path, 
-                                  self.uri, 
-                                  self.uri, 
+                ep.print_errorlog('3-5',
+                                  self.path,
+                                  self.uri,
+                                  self.uri,
                                   'None',
                                   self.get_uri_location())
                 self.is_success = False
+
+    def check_web_rest_delete_whitelist(self):
+        """检查 web_rest DELETE 接口是否在白名单中"""
+        if self.check_component_name == 'web_backend':
+            for intf in self.intfs:
+                if intf.get('Type', '').upper() == 'DELETE':
+                    # 检查是否在白名单中
+                    if self.uri not in self._web_rest_delete_whitelist:
+                        ep.print_errorlog('6-2',
+                                        self.path,
+                                        self.uri,
+                                        self.uri,
+                                        'DELETE',
+                                        self.get_uri_location())
+                        self.is_success = False
 
     # 槽位号是否全小写
     def check_uri_slot_format(self):
@@ -674,6 +703,7 @@ class RscRefChecker:
         self.uri = self.rsc_json['Uri']
         self.intfs = self.rsc_json['Interfaces']
         self.check_snmp_oem_identifier()
+        self.check_web_rest_delete_whitelist()
         self.check_uri_slot_format()
         self.check_uri_slot_validated()
         self.check_if_uri_duplicate()
@@ -810,11 +840,11 @@ class MapperChecker:
         privilege_map_checker = PrivilegeMapChecker()
         if not privilege_map_checker.run():
             self.is_success = False
-            ep.print_errorlog('6-1', 
-                            'NULL', 
+            ep.print_errorlog('6-1',
                             'NULL',
-                            'NULL', 
-                            'NULL', 
+                            'NULL',
+                            'NULL',
+                            'NULL',
                             'NULL')
 
 

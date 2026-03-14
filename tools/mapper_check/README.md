@@ -218,6 +218,12 @@ rackmount
 		<td>redfish接口必须在PrivlegeMap中添加权限声明</td>
 		<td>已支持</td>
 	</tr>
+	<tr>
+		<td>6-2</td>
+		<td>web_rest接口新增DELETE操作的白名单校验</td>
+		<td>新增WebRest接口的DELETE操作时，需要配置AllowHttpDelete的校验后，再到白名单中添加新增的接口的URI</td>
+		<td>已支持</td>
+	</tr>
 </table>
 
 ## 三、修改建议
@@ -377,6 +383,63 @@ PATCH接口：xxx，类型：xxx 未配置PrivilegeMap
 [Rule 6-1]: redfish接口PrivlegeMap校验检查失败, 错误值:NULL, 出错位置:NULL
 ```
 请检查对应接口权限是否在PrivilegeMap中配置。
+
+#### [Rule 6-2]: web_rest接口DELETE操作白名单检查失败
+错误提示示例：
+```
+
+=============reference errors found in file:  <path>
+[Rule 6-2]: web_rest接口DELETE操作白名单检查失败, 错误值:xxx, 错误位置: xxx, Type:DELETE, location:None
+```
+
+1、请确认是否配置了AllowHttpDelete属性的校验，参考配置：
+```json
+{
+    "Uri": "/UI/Rest/Maintenance/WorkRecord/:workrecord_id",
+    "Interfaces": [
+        {
+            "Type": "DELETE",
+            "ResourceExist": {
+                "${Statements/IsAllowHttpDelete()}": true
+            },
+            "Statements": {
+                "IsAllowHttpDelete": {
+					"Input": "${ProcessingFlow[1]/Destination/AllowHttpDelete}",
+					"Steps": [
+						{
+							"Type": "Script",
+							"Formula": "check_http_delete.lua"
+						}
+					]
+                }
+            },
+            "ProcessingFlow": [
+                {
+                    "Type": "Property",
+                    "Path": "/bmc/kepler/Managers/1/WebService",
+                    "Interface": "bmc.kepler.Managers.WebService",
+                    "Destination": {
+                        "AllowHttpDelete": "AllowHttpDelete"
+                    },
+                    "CallIf": "CheckUri"
+                }
+            ]
+        }
+    ]
+}
+```
+
+2、新增的 WebRest DELETE 接口 URI 必须添加到白名单中。
+请将 URI 添加到 `mapper_check/web_rest_delete_whitelist.json` 文件中。
+白名单文件格式示例：
+```json
+{
+    "whitelist": [
+        "/UI/Rest/Maintenance/WorkRecord/:workrecord_id",
+        "/UI/Rest/Systems/:systemid/xxx"
+    ]
+}
+```
 
 ## 四、语法更新
 ### Time: 2024-07-20 ReqBody格式整改

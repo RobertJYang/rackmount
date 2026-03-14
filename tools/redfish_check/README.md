@@ -499,7 +499,7 @@ python redfish_validator.py analyze -t service -i logs -f html -o output -e path
 python redfish_validator.py deploy -t service
 
 # 安装指定版本
-python redfish_validator.py deploy -t service -v 1.3.0
+python redfish_validator.py deploy -t service -v 2.5.1
 ```
 
 ### validate 命令
@@ -774,3 +774,27 @@ pip install openpyxl
 - [Redfish Protocol Validator](https://github.com/DMTF/Redfish-Protocol-Validator)
 - [Redfish Service Validator](https://github.com/DMTF/Redfish-Service-Validator)
 - [Redfish Interop Validator](https://github.com/DMTF/Redfish-Interop-Validator)
+
+### Q6: Service 校验器报错 "No module named 'redfish_service_validator.RedfishServiceValidator'"
+
+**问题原因**
+
+最新版本的 `redfish_service_validator` 改变了模块结构，与当前工具不兼容。
+
+**解决方案**
+
+1. 检查当前版本：
+
+   ```bash
+   pip show redfish_service_validator
+   ```
+
+2. 使用已验证的 2.5.1 版本：
+
+   ```bash
+   # 卸载现有版本
+   pip uninstall redfish_service_validator
+
+   # 安装兼容版本
+   python redfish_validator.py deploy -t service -v 2.5.1
+   ```

@@ -41,6 +41,7 @@ class ErrorlogPrinter:
         self.error_ruleinfo_table['4-3'] = '被调用的插件函数存在性检查失败'
         self.error_ruleinfo_table['4-4'] = '被调用的插件函数入参个数检查失败'
         self.error_ruleinfo_table['6-1'] = 'redfish接口PrivlegeMap校验检查失败'
+        self.error_ruleinfo_table['6-2'] = 'web_rest接口DELETE操作白名单检查失败'
 
     def get_relpath_under_rackmount(self, path):
         start_index = path.find('interface_config')

@@ -159,6 +159,79 @@
                     ]
                 }
             ]
+        }, 
+        { 
+            "Uri": "/UI/Rest/Maintenance/WorkRecord/:workrecord_id", 
+            "Interfaces": [ 
+                { 
+                    "Type": "DELETE", 
+                    "ResourceExist": { 
+                        "${Statements/IsValid()}": true,
+                        "${Statements/IsAllowHttpDelete()}": true
+                    }, 
+                    "RspBody": { 
+                        "TotalNumber": "${ProcessingFlow[2]/Destination/Count}", 
+                        "List": "${Statements/Records()}" 
+                    }, 
+                    "Statements": { 
+                        "Records": { 
+                            "Steps": [ 
+                                { 
+                                    "Type": "Plugin", 
+                                    "Formula": "orchestrator.maintenance.get_work_records(ProcessingFlow[2].Destination.List)" 
+                                } 
+                            ] 
+                        }, 
+                        "IsValid": { 
+                            "Steps": [ 
+                                { 
+                                    "Type": "Script", 
+                                    "Formula": "if Uri.workrecord_id > 20 or Uri.workrecord_id < 1 then error(custom_message.InvalidRecoredId()) else return true end" 
+                                } 
+                            ] 
+                        },
+                        "IsAllowHttpDelete": {
+                            "Input": "${ProcessingFlow[3]/Destination/AllowHttpDelete}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "check_http_delete.lua"
+                                }
+                            ]
+                        }
+                    }, 
+                    "ProcessingFlow": [ 
+                        { 
+                            "Type": "Method", 
+                            "Path": "/bmc/kepler/Managers/1/DiagnosisService/WorkRecord", 
+                            "Interface": "bmc.kepler.Managers.DiagnosticService.WorkRecord", 
+                            "Name": "Delete", 
+                            "Params": [ 
+                                "${Uri/workrecord_id}" 
+                            ] 
+                        },
+                        { 
+                            "Type": "Method", 
+                            "Path": "/bmc/kepler/Managers/1/DiagnosisService/WorkRecord", 
+                            "Interface": "bmc.kepler.Managers.DiagnosticService.WorkRecord", 
+                            "Name": "Get", 
+                            "Destination": { 
+                                "Count": "Count", 
+                                "List": "List" 
+                            } 
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/WebService",
+                            "Interface": "bmc.kepler.Managers.WebService",
+                            "Destination": {
+                                "AllowHttpDelete": "AllowHttpDelete"
+                            },
+                            "CallIf": "CheckUri"
+                        }
+                    ] 
+                } 
+            ] 
         }
     ]
 }
