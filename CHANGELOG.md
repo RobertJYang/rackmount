@@ -1,5 +1,10 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.134] 2026-03-15
+/UI/Rest/GenericInfo接口新增AllowHttpDelete属性的返回
+新增delete操作的删除工作记录、删除sp系统擦除配置文件、删除主机截屏的web接口
+新增webrest接口的delete操作的白名单校验
+
 ## [1.100.133] 2026-03-15
 修复新机型资源归属cpu0显示问题
 
