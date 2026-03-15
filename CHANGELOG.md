@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.135] 2026-03-15
+回退redfish接口Board状态获取
+
 ## [1.100.134] 2026-03-15
 /UI/Rest/GenericInfo接口新增AllowHttpDelete属性的返回
 新增delete操作的删除工作记录、删除sp系统擦除配置文件、删除主机截屏的web接口

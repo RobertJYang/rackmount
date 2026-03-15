@@ -17,7 +17,7 @@ end
 
 local power_watts = ProcessingFlow[2].Destination.PowerWatts
 if board_type == 'NpuBoard' then
-    power_watts = ProcessingFlow[12].Destination.PowerWatts
+    power_watts = ProcessingFlow[14].Destination.PowerWatts
 end
 
 -- 当两个npu功率都无法获取时，NpuBoard的功率为65535
