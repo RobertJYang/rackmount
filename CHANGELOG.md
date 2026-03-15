@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.133] 2026-03-15
+修复新机型资源归属cpu0显示问题
+
 ## [1.100.132] 2026-03-14
 webrest新增接口支持dpu联动上下电
 

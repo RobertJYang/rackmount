@@ -225,6 +225,23 @@
                                 }
                             ]
                         },
+                        "GetSocketId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.cpu.get_pcie_socket_id(ProcessingFlow[7].Destination.ObjectIdentifier, ProcessingFlow[8].Destination.Members)"
+                                }
+                            ]
+                        },
+                        "GetAssociatedResourceBySocketId": {
+                            "Input": "${Statements/GetSocketId()}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.cpu.get_associate_resource_by_socket_and_sys_network_adapter(ProcessingFlow[1].Destination.SystemID, Input, ProcessingFlow[9].Destination.CpuList)"
+                                }
+                            ]
+                        },
                         "GetAssociatedResource": {
                             "Input": "${ProcessingFlow[1]/Destination/Model}",
                             "Steps": [
@@ -236,7 +253,7 @@
                                             "To": 0
                                         },
                                         {
-                                            "To": "${ProcessingFlow[1]/Destination/AssociatedResource}"
+                                            "To": "${Statements/GetAssociatedResourceBySocketId()}}"
                                         }
                                     ]
                                 },
@@ -245,6 +262,10 @@
                                     "Formula": [
                                         {
                                             "Case": 0,
+                                            "To": 0
+                                        },
+                                        {
+                                            "Case": "CPU0",
                                             "To": 0
                                         },
                                         {
@@ -351,7 +372,8 @@
                                 "AssociatedResource": "AssociatedResource",
                                 "RootBDF": "RootBDF",
                                 "Health": "Health",
-                                "ComponentUniqueID": "ComponentUniqueID"
+                                "ComponentUniqueID": "ComponentUniqueID",
+                                "SystemID": "SystemID"
                             }
                         },
                         {
@@ -383,6 +405,53 @@
                             "Interface": "bmc.kepler.Systems.NetworkPort",
                             "Destination": {
                                 "MediumType": "MediumType"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.NetworkAdapter",
+                                {
+                                    "NodeId": "${Uri/Id}"
+                                },
+                                true
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[6]/Destination/Path}",
+                            "Interface": "bmc.kepler.Object.Properties",
+                            "Destination": {
+                                "ObjectIdentifier": "ObjectIdentifier"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/",
+                            "Interface": "bmc.kepler.Systems.PCIeDevices.PCIeDevice",
+                            "Params": [
+                                4
+                            ],
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/",
+                            "Interface": "bmc.kepler.Systems.Processor.CPU",
+                            "Params": [
+                                4
+                            ],
+                            "Destination": {
+                                "Members": "CpuList"
                             }
                         }
                     ]
