@@ -141,6 +141,42 @@ local function get_odata_id(obj)
     return cb(obj, url_pattern)
 end
 
+local function delete_redundant_sdi_obj(Input)
+    local result = cjson.json_object_new_array()
+    local network_adapters = cjson.json_object_new_array()
+    local sdis = cjson.json_object_new_array()
+    --先归类，避免返回数组里面有nil
+    for _, v in pairs(Input) do
+        if v.Data.AssetType == 'SDI Card' then
+            sdis[#sdis + 1] = v
+        elseif v.Data.AssetType == 'NetworkAdapter' then
+            network_adapters[#network_adapters + 1] = v
+        else
+            result[#result + 1] = v
+        end
+    end
+    --去除sdi卡的网卡对象
+    for _, sdi in pairs(sdis) do
+        for key, network_adapter in pairs(network_adapters) do
+            if network_adapter.Slot == sdi.Slot then
+                network_adapters[key] = nil
+                break
+            end
+        end
+        result[#result + 1] = sdi
+    end 
+    --合并
+    for _, network_adapter in pairs(network_adapters) do
+        if network_adapter then
+            result[#result + 1] = network_adapter
+        end
+    end
+    for _, v in pairs(result) do
+        v.Slot = nil
+    end
+    return result
+end
+
 function m.get_result(asset_list)
     if not asset_list or #asset_list == 0 then
         return {}
@@ -151,6 +187,7 @@ function m.get_result(asset_list)
         local asset_item = cjson.json_object_new_object()
         local data_item = cjson.json_object_new_object()
         asset_item.Name = res[i].AssetName
+        asset_item.Slot = res[i].Slot
         asset_item[ODATA_ID] = get_odata_id(res[i])
         data_item.AssetType = res[i].AssetType
         data_item.AssetTag = res[i].AssetTag
@@ -163,7 +200,7 @@ function m.get_result(asset_list)
         asset_item.Data = data_item
         results[#results + 1] = asset_item
     end
-    return results
+    return delete_redundant_sdi_obj(results)
 end
 
 return m
