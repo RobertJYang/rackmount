@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.136] 2026-03-15
+fix:资产清单里dpu卡既有pcie卡对象又有网卡对象
+
 ## [1.100.135] 2026-03-15
 回退redfish接口Board状态获取
 
