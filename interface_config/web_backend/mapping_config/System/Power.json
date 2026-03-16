@@ -1727,6 +1727,83 @@
                             }
                         }
                     ]
+                },
+                {
+                    "Type": "DELETE",
+                    "ResourceExist": {
+                        "${Statements/IsAllowHttpDelete()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "DataType": {
+                                "Type": "string",
+                                "Required": true,
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "System",
+                                            "Fan",
+                                            "Cpu",
+                                            "Memory"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "SystemId": {
+                                "Type": "integer",
+                                "Required": false
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "GetSystemId": {
+                            "Input": "${ReqBody/SystemId}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": null,
+                                            "To": 1
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "IsAllowHttpDelete": {
+                            "Input": "${ProcessingFlow[2]/Destination/AllowHttpDelete}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "check_http_delete.lua"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Systems/1/EnergyMetric",
+                            "Interface": "bmc.kepler.Systems.EnergyMetric",
+                            "Name": "ResetPowerHistoryData",
+                            "Params": [
+                                "${ReqBody/DataType}",
+                                "${Statements/GetSystemId()}"
+                            ]
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/WebService",
+                            "Interface": "bmc.kepler.Managers.WebService",
+                            "Destination": {
+                                "AllowHttpDelete": "AllowHttpDelete"
+                            },
+                            "CallIf": "CheckUri"
+                        }
+                    ]
                 }
             ]
         },

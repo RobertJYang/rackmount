@@ -1,5 +1,14 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.137] 2026-03-16
+安全/能效管理的REST接口增加DELETE方法
+1.删除用户：/UI/Rest/AccessMgnt/Accounts/:accountid
+2.删除证书：/UI/Rest/AccessMgnt/CertMgnt/DeleteCert
+3.删除ssh公钥：/UI/Rest/AccessMgnt/Accounts/:accountid/DeleteSSHPublicKey
+4.删除会话：/UI/Rest/Sessions/:id
+5.删除用户角色：/UI/Rest/AccessMgnt/RightManagement/:id
+6.删除历史功率数据：/UI/Rest/System/Power/History
+
 ## [1.100.136] 2026-03-15
 fix:资产清单里dpu卡既有pcie卡对象又有网卡对象
 

@@ -422,6 +422,58 @@
             "Uri": "/UI/Rest/AccessMgnt/CertMgnt/DeleteCert",
             "Interfaces": [
                 {
+                    "Type": "Delete",
+                    "ResourceExist": {
+                        "${Statements/IsAllowHttpDelete()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "CertificateType": {
+                                "Type": "integer",
+                                "Required": true
+                            },
+                            "ID": {
+                                "Type": "integer",
+                                "Required": true
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsAllowHttpDelete": {
+                            "Input": "${ProcessingFlow[2]/Destination/AllowHttpDelete}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "check_http_delete.lua"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/CertificateService",
+                            "Interface": "bmc.kepler.CertificateService",
+                            "Name": "DeleteCert",
+                            "Params": [
+                                "${ReqBody/CertificateType}",
+                                "${ReqBody/ID}"
+                            ]
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Managers/1/WebService",
+                            "Interface": "bmc.kepler.Managers.WebService",
+                            "Destination": {
+                                "AllowHttpDelete": "AllowHttpDelete"
+                            },
+                            "CallIf": "CheckUri"
+                        }
+                    ]
+                },
+                {
                     "Type": "POST",
                     "ReqBody": {
                         "Type": "object",
