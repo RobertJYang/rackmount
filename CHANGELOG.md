@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.141] 2026-03-17
+补充securitypolicy.v1_0_2 Schema文件OemActions定义
+
 ## [1.100.140] 2026-03-17
 修复job相关接口时间格式正则
 修复readme链接异常问题
