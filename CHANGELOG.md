@@ -1,5 +1,9 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.140] 2026-03-17
+修复job相关接口时间格式正则
+修复readme链接异常问题
+
 ## [1.100.139] 2026-03-17
 双主机场景下录像截屏文件名适配
 
