@@ -10,7 +10,7 @@
 
 # 功能简介
 
-为满足产品化机型的差异处理和伙伴开放场景的使用，需要将系统配置按管理模型进行划分，每种形态单独仓库管理，存放该形态的基础配置。本仓库描述的是**机架形态**形态配置数据（rackmount）的基础配置，北向接口配置的构建打包方式可参考wiki[映射器配置的机型可灵活拓展](https://openubmc.cn/docs/zh/development/api/rackmount.html#%E4%B9%9D%E3%80%81%E6%8E%A5%E5%8F%A3%E6%98%A0%E5%B0%84%E9%85%8D%E7%BD%AE%E5%A4%9A%E5%B1%82%E7%BA%A7%E5%AE%9A%E5%88%B6)
+为满足产品化机型的差异处理和伙伴开放场景的使用，需要将系统配置按管理模型进行划分，每种形态单独仓库管理，存放该形态的基础配置。本仓库描述的是**机架形态**形态配置数据（rackmount）的基础配置，北向接口配置的构建打包方式可参考wiki[映射器配置的机型可灵活拓展](https://openubmc.cn/docs/zh/development/api/app_api/rackmount.html#%E4%B9%9D%E3%80%81%E6%8E%A5%E5%8F%A3%E6%98%A0%E5%B0%84%E9%85%8D%E7%BD%AE%E5%A4%9A%E5%B1%82%E7%BA%A7%E5%AE%9A%E5%88%B6)
 
 ## 目录层级划分
 
