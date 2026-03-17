@@ -28,15 +28,16 @@ local VIDEO_PATH = {
     '/tmp/osreset/video_osreset.rep'
 }
 
+local SYSTEM1_VIDEO_PATH = {
+    '/data/share/video/system1_video_caterror.rep',
+    '/tmp/poweroff/system1_video_poweroff.rep',
+    '/tmp/osreset/system1_video_osreset.rep'
+}
+
 local SYSTEM2_VIDEO_PATH = {
     '/data/share/video/system2_video_caterror.rep',
     '/tmp/poweroff/system2_video_poweroff.rep',
     '/tmp/osreset/system2_video_osreset.rep'
-}
-
-local VIDEO_FILE = {
-    VIDEO_PATH,
-    SYSTEM2_VIDEO_PATH
 }
 
 local SCREENSHOT_PATH = {
@@ -50,6 +51,17 @@ local SCREENSHOT_PATH = {
     }
 }
 
+local SYSTEM1_SCREENSHOT_PATH = {
+    Auto = {
+        '/data/share/img/system1_img1.jpeg',
+        '/data/share/img/system1_img2.jpeg',
+        '/data/share/img/system1_img3.jpeg'
+    },
+    Manual = {
+        '/data/share/img/system1_manualscreen.jpeg'
+    }
+}
+
 local SYSTEM2_SCREENSHOT_PATH = {
     Auto = {
         '/data/share/img/system2_img1.jpeg',
@@ -59,11 +71,6 @@ local SYSTEM2_SCREENSHOT_PATH = {
     Manual = {
         '/data/share/img/system2_manualscreen.jpeg'
     }
-}
-
-local SCREENSHOT_FILE = {
-    SCREENSHOT_PATH,
-    SYSTEM2_SCREENSHOT_PATH
 }
 
 local function get_file_attribute(file_path)
@@ -79,15 +86,23 @@ local function get_file_attribute(file_path)
 end
 
 function m.get_video_attributes(system_ids)
+    local video_file = {
+        SYSTEM1_VIDEO_PATH,
+        SYSTEM2_VIDEO_PATH
+    }
     if not system_ids or #system_ids == 0 or system_ids == cjson.null then
         system_ids = {1}
     end
+    -- 单系统主机场景使用无前缀的录像文件名
+    if #system_ids == 1 then
+        video_file[1] = VIDEO_PATH
+    end
     local attributes = cjson.json_object_new_array()
     for _, system_id in ipairs(system_ids) do
-        if not VIDEO_FILE[system_id] then
+        if not video_file[system_id] then
             goto continue
         end
-        for index, file_path in ipairs(VIDEO_FILE[system_id]) do
+        for index, file_path in ipairs(video_file[system_id]) do
             local temp_attr = get_file_attribute(file_path)
             if temp_attr.file_size == 0 then
                 attributes[#attributes + 1] = cjson.null
@@ -106,19 +121,27 @@ function m.get_video_attributes(system_ids)
 end
 
 function m.get_screenshot_createtime(system_ids)
+    local screenshot_file = {
+        SYSTEM1_SCREENSHOT_PATH,
+        SYSTEM2_SCREENSHOT_PATH
+    }
     if not system_ids or #system_ids == 0 or system_ids == cjson.null then
         system_ids = {1}
+    end
+    -- 单系统主机场景使用无前缀的录像文件名
+    if #system_ids == 1 then
+        screenshot_file[1] = SCREENSHOT_PATH
     end
     local create_time
     local attributes = cjson.json_object_new_array()
     for _, system_id in ipairs(system_ids) do
-        if not SCREENSHOT_FILE[system_id] then
+        if not screenshot_file[system_id] then
             goto continue
         end
         local screenshot_attribute = cjson.json_object_new_object()
         screenshot_attribute.SystemId = system_id
         local temp_create_time = cjson.json_object_new_object()
-        for file_type, file_paths in pairs(SCREENSHOT_FILE[system_id]) do
+        for file_type, file_paths in pairs(screenshot_file[system_id]) do
             local tmp_array = cjson.json_object_new_array()
             for _, file_path in ipairs(file_paths) do
                 create_time = get_file_attribute(file_path).create_time

@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.139] 2026-03-17
+双主机场景下录像截屏文件名适配
+
 ## [1.100.138] 2026-03-17
 修复整包升级actioninfo的url
 

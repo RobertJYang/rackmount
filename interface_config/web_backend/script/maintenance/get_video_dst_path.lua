@@ -10,22 +10,34 @@
 
 local video_type = Input[1]
 local system_id = Input[2]
-local PATH_MAP = {
-    {
-        CaterrorVideo = "/tmp/web/video_caterror.rep",
-        PoweroffVideo = "/tmp/web/video_poweroff.rep",
-        OsresetVideo = "/tmp/web/video_osreset.rep"
-    },
-    {
-        CaterrorVideo = "/tmp/web/system2_video_caterror.rep",
-        PoweroffVideo = "/tmp/web/system2_video_poweroff.rep",
-        OsresetVideo = "/tmp/web/system2_video_osreset.rep"
-    }
+local system_ids = Input[3]
+local video_path = {
+    CaterrorVideo = "/tmp/web/video_caterror.rep",
+    PoweroffVideo = "/tmp/web/video_poweroff.rep",
+    OsresetVideo = "/tmp/web/video_osreset.rep"
 }
-
+local system1_video_path = {
+    CaterrorVideo = "/tmp/web/system1_video_caterror.rep",
+    PoweroffVideo = "/tmp/web/system1_video_poweroff.rep",
+    OsresetVideo = "/tmp/web/system1_video_osreset.rep"
+}
+local system2_video_path = {
+    CaterrorVideo = "/tmp/web/system2_video_caterror.rep",
+    PoweroffVideo = "/tmp/web/system2_video_poweroff.rep",
+    OsresetVideo = "/tmp/web/system2_video_osreset.rep"
+}
+local PATH_MAP = {
+    system1_video_path,
+    system2_video_path
+}
 
 if not system_id or system_id == cjson.null then
     system_id = 1
+end
+
+-- 单系统主机场景使用无前缀的录像文件名
+if not system_ids or system_ids == cjson.null or #system_ids == 1 then
+    PATH_MAP[1] = video_path
 end
 
 return PATH_MAP[system_id][video_type]
