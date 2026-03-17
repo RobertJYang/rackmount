@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.138] 2026-03-17
+修复整包升级actioninfo的url
+
 ## [1.100.137] 2026-03-16
 安全/能效管理的REST接口增加DELETE方法
 1.删除用户：/UI/Rest/AccessMgnt/Accounts/:accountid
