@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.143] 2026-03-18
+修复/redfish/v1/Oem/{{OemIdentifier}}/AssetService/AssetChange下NetworkAdapters对象的odata.id显示错误的问题
+
 ## [1.100.142] 2026-03-17
 新增删除逻辑盘DELETE操作，补充创建、删除逻辑盘入参校验
 

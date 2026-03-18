@@ -8,9 +8,12 @@
 -- MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 -- See the Mulan PSL v2 for more details.
 local cjson = require 'cjson'
+local log = require 'mc.logging'
+local mdb_service = require 'mc.mdb.mdb_service'
 
 local ODATA_ID <const> = "@odata.id"
 local SYSTEM_ID<const> = 1
+local NETWORKADAPTER_INTERFACE <const> = "bmc.kepler.Systems.NetworkAdapter"
 
 local m = {}
 
@@ -24,6 +27,22 @@ local function get_system_id()
     return SYSTEM_ID
 end
 
+local function get_network_adapter_odata_id(obj, url_pattern)
+    local filter = {}
+    filter['Name'] = obj['Name'] ~= 'N/A' and obj['Name'] or nil
+    local ok, rsp = pcall(mdb_service.get_path, bus, NETWORKADAPTER_INTERFACE, cjson.encode(filter), false)
+    if not ok then
+        log:info("Get NetworkAdapter path failed, err: %s", rsp)
+        return cjson.null
+    end
+    ok, rsp = pcall(mdb.get_object, bus, rsp.Path, NETWORKADAPTER_INTERFACE)
+    if not ok then
+        log:info("Get NetworkAdapter object failed, err: %s", rsp)
+        return cjson.null
+    end
+    return string.format(url_pattern, get_system_id(), rsp.NodeId)
+end
+
 local function get_odata_id(obj)
     local url_pattern = URL_MAP[obj.Type]
     local id
@@ -33,7 +52,7 @@ local function get_odata_id(obj)
     elseif obj.Type == 'Memory' then
         return string.format(url_pattern, get_system_id(), obj.Name)
     elseif obj.Type == 'NetworkAdapter' then
-        return string.format(url_pattern, get_system_id(), string.gsub(obj.Name, " ", ""))
+        return get_network_adapter_odata_id(obj, url_pattern)
     else
         return cjson.null
     end
