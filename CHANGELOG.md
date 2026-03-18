@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.142] 2026-03-17
+新增删除逻辑盘DELETE操作，补充创建、删除逻辑盘入参校验
+
 ## [1.100.141] 2026-03-17
 补充securitypolicy.v1_0_2 Schema文件OemActions定义
 
