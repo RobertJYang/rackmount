@@ -75,6 +75,18 @@ function m.get_leakdetect_support()
     return true
 end
 
+function m.privilege_check(context)
+    for _, privilege in ipairs(context.Privilege) do
+        if privilege == "PowerMgmt" then
+            return true
+        end
+    end
+
+    local err = base_messages.InsufficientPrivilege()
+    err.RelatedProperties = {'#/LeakStrategy'}
+    error(err)
+end
+
 function m.getpowerstate()
     if ismultihost() then
         local ok, obj = pcall(mdb.get_object, bus, "/bmc/kepler/Chassis/1/FruCtrl", "bmc.kepler.Chassis.FruCtrl")

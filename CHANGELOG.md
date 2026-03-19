@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.145] 2026-03-19
+修复无电源控制权限用户可设置漏液自动下电状态
+
 ## [1.100.144] 2026-03-19
 优化ActivePort获取
 
