@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.147] 2026-03-19
+Redfish、UIRest新增重启目标设备生效方式
+
 ## [1.100.146] 2026-03-19
 资源协作属性FullDuplex、AutoSpeedNegotiation类型变更为U8
 

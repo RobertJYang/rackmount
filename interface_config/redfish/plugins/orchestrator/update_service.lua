@@ -313,24 +313,24 @@ function m.get_active_policy(policy)
         return {}
     end
     local policy_set = {}
+    local unique_values = {}
     for _, value in ipairs(policy) do
-        policy_set[value] = true
+        if not policy_set[value] then
+            policy_set[value] = true
+            table.insert(unique_values, value)
+        end
     end
     if policy_set.PowerOn and policy_set.PowerOff then
         error(custom_messages.OperationFailed())
     end
-    if policy_set.PowerOn and policy_set.ResetBMC then
-        return {ActivationControl = 'PowerOn,ResetBMC'}
-    end
-    local unique_values = {}
-    for value, _ in pairs(policy_set) do
-        table.insert(unique_values, value)
-    end
-    if #unique_values == 1 then
-        return {ActivationControl = unique_values[1]}
-    else
+    if policy_set.PowerOff and policy_set.ResetBMC then
         return {ActivationControl = 'ResetAC'}
     end
+    table.sort(unique_values)
+
+    return {
+        ActivationControl = table.concat(unique_values, ",")
+    }
 end
 
 function m.modify_default_version(id, version, releasedate)
