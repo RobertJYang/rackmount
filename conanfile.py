@@ -386,7 +386,42 @@ class AppConan(ConanBase):
                         os.link(inode_map[inode_key], file_package_path)
                     else:
                         shutil.copy2(file_path, file_package_path)
-                        inode_map[inode_key] = file_package_path    
+                        inode_map[inode_key] = file_package_path
+
+        # 压缩xml文件
+        xml_dir = os.path.join(self.source_folder, "interface_config/redfish/static_resource/redfish/v1")
+        for root, _, files in os.walk(xml_dir):
+            for file in files:
+                file_full_path = os.path.join(root, file)
+                if file.endswith(".xml") and not os.path.islink(file_full_path):
+                    file_path = file_full_path
+                    with open(file_path, mode='r', encoding='utf-8') as fp:
+                        content = fp.read()
+                    # 压缩XML：移除多余空格换行
+                    content = self.compress_xml(content)
+                    with open(file_path, mode='w', encoding='utf-8') as fd:
+                        fd.write(content)
+                    # 复制到打包目录
+                    xml_package_dir = os.path.join(self.package_folder, "opt/bmc/apps/redfish/interface_config/static_resource/redfish/v1")
+                    file_package_path = file_path.replace(xml_dir, xml_package_dir)
+                    result = os.path.split(file_package_path)
+                    if not os.path.exists(result[0]):
+                        os.makedirs(result[0])
+                    shutil.copy2(file_path, file_package_path)
+
+    def compress_xml(self, xml_content):
+        # 压缩XML内容为单行，移除多余空格
+        # 移除所有换行符
+        xml_content = xml_content.replace('\n', '').replace('\r', '')
+
+        # 移除标签之间的多余空格（保留单个空格）
+        xml_content = re.sub(r'\s+', ' ', xml_content)
+
+        # 移除>后的空格和<前的空格
+        xml_content = re.sub(r'>\s+', '>', xml_content)
+        xml_content = re.sub(r'\s+<', '<', xml_content)
+
+        return xml_content
 
     def package_info(self):
         pass

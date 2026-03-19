@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.149] 2026-03-20
+压缩xml格式schema文件
+
 ## [1.100.148] 2026-03-20
 增加hostname为空字符串的拦截
 
