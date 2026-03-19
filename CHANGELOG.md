@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.146] 2026-03-19
+资源协作属性FullDuplex、AutoSpeedNegotiation类型变更为U8
+
 ## [1.100.145] 2026-03-19
 修复无电源控制权限用户可设置漏液自动下电状态
 
