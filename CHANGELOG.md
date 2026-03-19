@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.144] 2026-03-19
+优化ActivePort获取
+
 ## [1.100.143] 2026-03-18
 修复/redfish/v1/Oem/{{OemIdentifier}}/AssetService/AssetChange下NetworkAdapters对象的odata.id显示错误的问题
 

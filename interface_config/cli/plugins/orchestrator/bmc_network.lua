@@ -160,10 +160,12 @@ local cli_type_table = {
 function m.get_active_port_info(port_id)
     local path = '/bmc/kepler/Managers/1/EthernetInterfaces/' .. port_id
     local ok, obj = pcall(mdb.get_object, bus, path, 'bmc.kepler.Managers.EthernetInterfaces.MgmtPort')
-    if not ok then
+    if not ok or not obj then
         return {Type = 'Unknown', DevicePortId = 'Unknown'}
     end
-    return {Type = cli_type_table[obj.Type], DevicePortId = obj.DevicePortId}
+    local type = (obj.Type and cli_type_table[obj.Type]) and cli_type_table[obj.Type] or 'Unknown'
+    local port_id = obj.DevicePortId or 'Unknown'
+    return {Type = type, DevicePortId = port_id}
 end
 
 function m.get_maint_ip_info(group_paths)
