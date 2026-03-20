@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.148] 2026-03-20
+增加hostname为空字符串的拦截
+
 ## [1.100.147] 2026-03-19
 Redfish、UIRest新增重启目标设备生效方式
 
