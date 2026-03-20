@@ -871,4 +871,13 @@ function m.get_number_of_active_sessions(system_id, activated_id)
     return count
 end
 
+function m.check_hostname(hostname)
+    if hostname == "" then
+        local err = custom_messages.InvalidHostName()
+        err.RelatedProperties = {'#/HostName'}
+        error(err)
+    end
+    return true
+end
+
 return m
