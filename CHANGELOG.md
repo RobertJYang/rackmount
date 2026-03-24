@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.160] 2026-04-03
+修改 /redfish/v1/EventService/Subscriptions 请求体的属性 EventTypes 和 Context 为可选
+
 ## [1.100.159] 2026-04-02
 MetricReport新增支持Timestamp属性
 优化redfish_check工具文档
