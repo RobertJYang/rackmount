@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.150] 2026-03-24
+web接口 CreateJob 和 UpdateJob 的参数 InitialStartTime 支持传入空字符串
+
 ## [1.100.149] 2026-03-20
 压缩xml格式schema文件
 
