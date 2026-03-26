@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.151] 2026-03-26
+补充NCSI线缆不在位告警事件mib文件
+
 ## [1.100.150] 2026-03-24
 web接口 CreateJob 和 UpdateJob 的参数 InitialStartTime 支持传入空字符串
 
