@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.152] 2026-03-27
+fix:归一CLI接口对于用户存在性的判断逻辑
+
 ## [1.100.151] 2026-03-26
 补充NCSI线缆不在位告警事件mib文件
 
