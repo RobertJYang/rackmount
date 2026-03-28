@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.154] 2026-03-28
+fix:cli设置interface无效问题
+
 ## [1.100.153] 2026-03-28
 修复设置GMAC大小端错误问题
 

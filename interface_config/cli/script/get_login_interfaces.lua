@@ -36,8 +36,8 @@ local intfs = ProcessingFlow[2].Destination.LoginInterface
 local len = #intfs
 
 local is_need_reset_pwd = false
-local path = ProcessingFlow[1].Destination.Path
-if type(path) == 'string' and #path > 0 then
+local account_id = ProcessingFlow[1].Destination.AccountId
+if type(account_id) == 'number' then
     local idx = 1
     for _, v in pairs(set_intfs) do
         if v then
