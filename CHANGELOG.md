@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.153] 2026-03-28
+修复设置GMAC大小端错误问题
+
 ## [1.100.152] 2026-03-27
 fix:归一CLI接口对于用户存在性的判断逻辑
 
