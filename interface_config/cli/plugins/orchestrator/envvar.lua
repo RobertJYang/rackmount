@@ -21,7 +21,7 @@ function m.parse_mac_addr(mac_addr)
     local mac = ''
     for part in mac_addr:gmatch('[^:]+') do
         broadcast_num = broadcast_num & tonumber('0x' .. part)
-        mac = mac .. string.char(tonumber('0x' .. part))
+        mac = string.char(tonumber('0x' .. part)) .. mac
     end
 
     -- 判断是否为广播mac
@@ -43,7 +43,7 @@ end
 function m.combine_mac_addr(mac)
     local mac_addr = ''
     for i = 1, #mac do
-        mac_addr = mac_addr .. string.format('%02X', string.byte(mac, i)) .. ':'
+        mac_addr = string.format('%02X', string.byte(mac, i)) .. ':' .. mac_addr
     end
 
     return mac_addr:sub(1, #mac_addr - 1)
