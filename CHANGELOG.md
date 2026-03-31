@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.155] 2026-03-30
+修改cli显示电源版本号格式与其他单板一致
+
 ## [1.100.154] 2026-03-28
 fix:cli设置interface无效问题
 
