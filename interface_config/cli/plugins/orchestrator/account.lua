@@ -10,6 +10,7 @@
 
 local network_core = require 'network.core'
 local context = require 'mc.context'
+local m_error_custom = require 'messages.custom'
 
 local IPMC_USER_PASSWORD_LEN<const> = 21
 
@@ -248,6 +249,23 @@ function m.is_import_action_permitted(ctx, path, permission)
         return true
     end
     return false
+end
+
+function m.is_allow_operate(id, username, islog)
+    if not id or type(id) ~= 'number' then
+        if islog then
+            error(m_error_custom.UserNotExist(username))
+        end
+        return false
+    end
+    -- 23号用户固定为框内通信用户，不支持cli操作
+    if id == 23 then
+        if islog then
+            error(m_error_custom.UserNotExist(username))
+        end
+        return false
+    end
+    return true
 end
 
 return m
