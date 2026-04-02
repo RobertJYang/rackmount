@@ -1,5 +1,11 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.158] 2026-04-02
+fix:修复巡检下发接口无lisence,url资源暴露问题
+
+## [1.100.157] 2026-04-01
+fix:限制框内用户的cli设置相关操作
+
 ## [1.100.156] 2026-03-30
 修复新机型资源归属显示问题
 
