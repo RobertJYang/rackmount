@@ -17,11 +17,11 @@
 
 ### 支持的校验器
 
-| 校验器 | 说明 | 状态 |
-|--------|------|------|
-| **redfish_protocol_validator** | 测试 HTTP 协议行为合规性 | ✅ 已支持 |
-| **redfish_service_validator** | 验证器件接口与 Schema 的合规性 | ✅ 已支持 |
-| **redfish_interop_validator** | 根据配置文件验证接口操作 | ✅ 已支持 |
+| 校验器 | 说明 | 状态 | 适配版本 |
+|--------|------|------|------|
+| **redfish_protocol_validator** | 测试 HTTP 协议行为合规性 | ✅ 已支持 | 1.3.0 |
+| **redfish_service_validator** | 验证器件接口与 Schema 的合规性 | ✅ 已支持 | 2.5.1 |
+| **redfish_interop_validator** | 根据配置文件验证接口操作 | ✅ 已支持 | 2.3.3 |
 
 ### 主要功能
 
@@ -94,15 +94,15 @@ python redfish_validator.py validate -t protocol -u admin -p password -r https:/
 ```bash
 # 生成 HTML 报告
 python redfish_validator.py validate -t protocol -u admin -p password -r https://192.168.1.100 \
-  --report-type html --report-dir ./reports
+  --report-type html --report-dir reports
 
 # 生成 TSV 报告
 python redfish_validator.py validate -t protocol -u admin -p password -r https://192.168.1.100 \
-  --report-type tsv --report-dir ./reports
+  --report-type tsv --report-dir reports
 
 # 同时生成两种格式
 python redfish_validator.py validate -t protocol -u admin -p password -r https://192.168.1.100 \
-  --report-type both --report-dir ./reports
+  --report-type both --report-dir reports
 ```
 
 | 参数 | 说明 |
@@ -162,13 +162,13 @@ Protocol 校验器支持 **TSV** 和 **HTML** 两种格式的分析。
 
 ```bash
 # 分析 TSV 格式
-python redfish_validator.py analyze -t protocol -i ./reports -f tsv -o ./output
+python redfish_validator.py analyze -t protocol -i reports -f tsv -o output
 
 # 分析 HTML 格式
-python redfish_validator.py analyze -t protocol -i ./reports -f html -o ./output
+python redfish_validator.py analyze -t protocol -i reports -f html -o output
 
 # 使用白名单过滤
-python redfish_validator.py analyze -t protocol -i ./reports -f html -o ./output -e exclude.json
+python redfish_validator.py analyze -t protocol -i reports -f html -o output -e exclude.json
 ```
 
 | 参数 | 说明 | 默认值 |
@@ -180,8 +180,11 @@ python redfish_validator.py analyze -t protocol -i ./reports -f html -o ./output
 
 ### 白名单配置
 1、白名单项必须要配置AssertionName，精准过滤某个测试行时，需要同时配置URI和Method
+
 2、如果仅配置AssertionName，则过滤整个AssertionName对应的校验项
+
 3、如果同时配置URI和Method，则精准过滤对应测试行
+
 4、URI项支持正则表达式形式
 
 ```json
@@ -263,7 +266,7 @@ python redfish_validator.py validate -t interop \
 python redfish_validator.py validate -t interop \
   -u admin -p password -r https://192.168.1.100 \
   profiles/DSP8010_3.0.0.json \
-  --logdir ./logs \
+  --logdir logs \
   -v
 
 # 更详细的输出
@@ -426,7 +429,7 @@ python redfish_validator.py validate -t interop \
   -p password \
   -r https://192.168.1.100 \
   profiles/DSP8010_3.0.0.json \
-  --logdir ./logs \
+  --logdir logs \
   -vv \
   --debugging \
   --description "Production Server" \
@@ -449,9 +452,13 @@ python redfish_validator.py analyze -t interop -i logs -f html -o output -e path
 
 ### 白名单配置
 1、白名单项必须要配置URI，精准过滤某个测试行时，需要同时配置Name
+
 2、如果仅配置URI，则过滤整个URI对应的校验项
+
 3、如果同时配置Name，则精准过滤对应测试行
+
 4、URI项支持正则表达式形式
+
 5、如果同时配置Ignore，则过滤对应的错误块，目前支持配置"error", "warning", "not_tested"三种
 
 ```json
@@ -523,7 +530,7 @@ python redfish_validator.py validate -t service -u admin -p password -r https://
 # 设置日志目录和详细输出
 python redfish_validator.py validate -t service \
   -u admin -p password -r https://192.168.1.100 \
-  --logdir ./logs \
+  --logdir logs \
   -v
 
 # 使用配置文件
@@ -655,7 +662,7 @@ python redfish_validator.py validate -t service \
   -u admin \
   -p password \
   -r https://192.168.1.100 \
-  --logdir ./logs \
+  --logdir logs \
   -vv \
   --schema-directory /path/to/schemas \
   --requesttimeout 30 \
@@ -669,17 +676,21 @@ Service 校验器支持 **HTML** 格式的分析。
 
 ```bash
 # 分析 HTML 报告
-python redfish_validator.py analyze -t service -i ./reports -f html -o ./output
+python redfish_validator.py analyze -t service -i logs -f html -o output
 
 # 使用白名单过滤
-python redfish_validator.py analyze -t service -i ./reports -f html -o ./output -e exclude.json
+python redfish_validator.py analyze -t service -i logs -f html -o output -e exclude.json
 ```
 
 ### 白名单配置
 1、白名单项必须要配置URI，精准过滤某个测试行时，需要同时配置Name
+
 2、如果仅配置URI，则过滤整个URI对应的校验项
+
 3、如果同时配置Name，则精准过滤对应测试行
+
 4、URI项支持正则表达式形式
+
 5、如果同时配置Ignore，则过滤对应的错误块，目前支持配置"error", "warning", "not_tested"三种
 
 ```json
