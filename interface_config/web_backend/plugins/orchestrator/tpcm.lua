@@ -31,6 +31,7 @@ end
 
 local TCM_ALL_MEMBER_MAP = {
     [0x1b4e] = "国民技术",
+    [0x8888] = "华为",
     [0x0] = "未知厂商"
 }
 
