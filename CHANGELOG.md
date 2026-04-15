@@ -1,5 +1,9 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+
+## [1.110.1] 2026-04-15
+资源 /redfish/v1/UpdateService GET 新增属性 MultipartHttpPushUri
+
 ## [1.110.0] 2026-04-09
 适配不同的TCM厂商
 

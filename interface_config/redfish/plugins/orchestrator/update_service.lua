@@ -559,4 +559,21 @@ function m.get_firmware_id(input, firmware_list)
     return member
 end
 
+function m.get_multipart_http_push_uri(input)
+    local suffix = 'update-multipart'
+    if input and input.MultipartUriSuffix then
+        suffix = input.MultipartUriSuffix
+    else
+        -- 保证兼容性：如果不支持MultipartUriSuffix，则采用 null 值，表征当前不支持 MultipartHttpPushUri 以及 POST 方法
+        return cjson.null
+    end
+
+    -- 这里进一步校验 URI suffix 合法性，如果不合法则采用默认值
+    if not string.match(suffix, '^[%w%-_%.]+$') then
+        log:error('Invalid MultipartUriSuffix: ' .. suffix)
+        suffix = 'update-multipart'
+    end
+    return '/redfish/v1/UpdateService/' .. suffix
+end
+
 return m
