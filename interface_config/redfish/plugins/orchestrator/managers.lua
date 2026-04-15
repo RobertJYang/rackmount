@@ -539,4 +539,11 @@ function m.get_manager_path(managerid)
     return path
 end
 
+function m.invalid_to_na(diagnostic_data)
+    if not diagnostic_data or diagnostic_data == 0 then
+        return cjson.null
+    end
+    return diagnostic_data
+end
+
 return m
