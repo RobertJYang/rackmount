@@ -1,5 +1,7 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.110.2] 2026-04-15
+删除设置SuperPodLabel的TopologyType属性的限制
 
 ## [1.110.1] 2026-04-15
 资源 /redfish/v1/UpdateService GET 新增属性 MultipartHttpPushUri
