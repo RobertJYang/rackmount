@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.110.3] 2026-04-16
+NPU巡检参数裁剪
+
 ## [1.110.2] 2026-04-15
 删除设置SuperPodLabel的TopologyType属性的限制
 
