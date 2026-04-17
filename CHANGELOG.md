@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.110.5] 2026-04-17
+支持CPU/内存资源根据SR配置完成资源自发现
+
 ## [1.110.4] 2026-04-16
 cli适配IPv6地址冲突检测流程
 

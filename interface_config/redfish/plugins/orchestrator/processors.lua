@@ -11,6 +11,7 @@ local cjson = require 'cjson'
 local m = {}
 local MEM_MDB_INTF <const> = "bmc.kepler.Systems.Memory"
 local log = require 'mc.logging'
+local mdb_service = require 'mc.mdb.mdb_service'
 local BIT_ECC_DEFAULT <const> = '{"AggregateTotalCount": 0, "Count": 0, "Info": null}'
 local BIT_ISOLATED_DEFAULT <const> = '{"Count": 0, "Info": null}'
 local PCIECARD_INTERFACE <const> = 'bmc.kepler.Systems.PCIeDevices.PCIeCard'
@@ -61,6 +62,30 @@ function m.get_device_physical_id(cpu_paths, systemid)
         if id then
             table.insert(ids, id)
             id = nil
+        end
+    end
+    return ids
+end
+
+function m.get_processor_physical_id(processor_paths, systemid, cpu_sysids, cpu_phyids)
+    local ids = {}
+    local id, sysid
+    for _, path in ipairs(processor_paths) do
+        if string.match(path, "CPU") then
+            goto continue
+        end
+        id = m.get_id(path, systemid)
+        if id then
+            table.insert(ids, id)
+            id = nil
+        end
+        ::continue::
+    end
+
+    for k, v in pairs(cpu_sysids) do
+        sysid = tonumber(v) == 0 and 1 or tonumber(v)
+        if sysid == tonumber(systemid) then
+            table.insert(ids, tonumber(cpu_phyids[k]))
         end
     end
     return ids
