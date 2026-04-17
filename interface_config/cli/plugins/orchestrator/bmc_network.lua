@@ -8,8 +8,10 @@
 -- MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 -- See the Mulan PSL v2 for more details.
 
+local log = require 'mc.logging'
+local context = require 'mc.context'
 local m = {}
-
+local MDB_SERVICE<const> = 'bmc.kepler.bmc_network'
 local ETH_OBJ_PATH<const> = '/bmc/kepler/Managers/1/EthernetInterfaces'
 local ETH_PORT_INTERFACE<const> = 'bmc.kepler.Managers.EthernetInterfaces.MgmtPort'
 local ETH_GROUP_INTERFACE<const> = 'bmc.kepler.Managers.EthernetInterfaces.EthGroup'
@@ -249,6 +251,25 @@ function m.get_ethernet_interface_groups(ports, group_paths)
     end)
 
     return eth_groups
+end
+
+function m.set_ipv6_prefix_gateway(input)
+    local ipv6_addr = input[1]
+    local prefix_len = input[2]
+    local path = input[3]
+    local intf = input[4]
+    local gateway
+    if type(input[5]) == 'userdata' then
+        gateway = 'null'
+    else
+        gateway = input[5]
+    end
+    local err, _ = bus:pcall(MDB_SERVICE, path, intf, 'SetIPv6PrefixGateway', 'a{ss}sis',
+        context.get_context() or context.new(), ipv6_addr, prefix_len, gateway)
+    if err then
+        return err.name
+    end
+    return ''
 end
 
 return m
