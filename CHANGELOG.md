@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.110.4] 2026-04-16
+cli适配IPv6地址冲突检测流程
+
 ## [1.110.3] 2026-04-16
 NPU巡检参数裁剪
 
