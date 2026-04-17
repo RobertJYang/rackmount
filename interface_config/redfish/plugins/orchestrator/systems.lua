@@ -11,6 +11,7 @@
 local cjson = require 'cjson'
 local utils = require 'mc.utils'
 local log = require 'mc.logging'
+local mdb_service = require 'mc.mdb.mdb_service'
 local ENERGY_SAVING_SCENE_PATH <const> = '/bmc/kepler/Chassis/1/EnergySavingScene'
 local ENERGY_SAVING_SCENE_INTERFACE <const> = 'bmc.kepler.Chassis.EnergySavingScene'
 local SESSION_PATH = "/bmc/kepler/SessionService/Sessions"
@@ -745,15 +746,15 @@ function m.get_bootup_sequence(bootorder)
 end
 
 ---获取在位内存的集合
-local MEMORY_MDB_INTF <const> = "bmc.kepler.Systems.Memory"
-function m.get_current_memory(memory_paths)
+function m.get_current_memory(sysid, memory_infos)
+    local presences, systemids = memory_infos.Presence, memory_infos.SystemId
+    local positions, dimmnames = memory_infos.Position, memory_infos.DimmName
     local res = {}
-    for _, path in ipairs(memory_paths) do
-        local obj = mdb.get_object(bus, path, MEMORY_MDB_INTF)
-        if obj.Presence == 1 then
-            local position = obj.Position ~= '' and obj.Position or 'mainboard'
-            local dimm_name = obj.DimmName
-            res[#res + 1] = position .. dimm_name
+    local pos
+    for i = 1, #presences do
+        if presences[i] == 1 and systemids[i] == tonumber(sysid) then
+            pos = positions[i] ~= '' and positions[i] or 'mainboard'
+            res[#res + 1] = pos .. dimmnames[i]
         end
     end
     return res
@@ -878,6 +879,26 @@ function m.check_hostname(hostname)
         error(err)
     end
     return true
+end
+
+function m.is_valid_system_id(id, sysids)
+    local path = '/bmc/kepler/Systems/' .. id
+
+    local ok, rsp = pcall(mdb_service.is_valid_path, bus, path)
+    if not ok then
+        log:error('Invalid SystemId(%s), err(%s)', id, rsp.message)
+        error(rsp)
+    end
+    if rsp.Result then
+        return true
+    end
+    for _, sysid in pairs(sysids) do
+        if tonumber(sysid) ~= 0 and tonumber(sysid) == tonumber(id) then
+            return true
+        end
+    end
+
+    return false
 end
 
 return m
