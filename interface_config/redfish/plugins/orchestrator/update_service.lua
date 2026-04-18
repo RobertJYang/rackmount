@@ -468,7 +468,27 @@ local function get_firmwareid_via_uriid(input, id)
     return id
 end
 
-local function get_active_object_details(active_obj, firmwareid, input)
+local get_activestatus = {
+    Idle = 'Pending',
+    Apply = 'Running',
+    Ready = 'Completed',
+    Exception = 'Exception'
+}
+
+local function get_activation_control(effects_objs, fw_type)
+    local obj = cjson.json_object_new_array()
+    if effects_objs[fw_type] and effects_objs[fw_type].ActiveAction then
+        if effects_objs[fw_type].ActiveAction == 'ACCycle' then
+            obj[#obj + 1] = 'ResetBMC'
+            obj[#obj + 1] = 'PowerOff'
+        elseif effects_objs[fw_type].ActiveAction ~= 'None' then
+            obj[#obj + 1] = effects_objs[fw_type].ActiveAction
+        end
+    end
+    return obj
+end
+
+local function get_active_object_details(active_obj, firmwareid, input, effects_objs)
     local fwinfo_path = '/bmc/kepler/UpdateService/FirmwareInventory/' .. firmwareid
     local fwinfo_obj = mdb.get_object(bus, fwinfo_path, 'bmc.kepler.UpdateService.FirmwareInfo.ToBeActivated')
     if not active_obj then
@@ -485,6 +505,8 @@ local function get_active_object_details(active_obj, firmwareid, input)
     object['RelatedFirmwareItems'][#object['RelatedFirmwareItems'] + 1] = related_firmware_item
     object['StagedVersion'] = fwinfo_obj and fwinfo_obj.StagedVersion or 'NA'
     object['StagedTime'] = fwinfo_obj and fwinfo_obj.StagedTime or 'NA'
+    object['ActiveStatus'] = get_activestatus[active_obj.ActiveStatus]
+    object['ActivationControl'] = get_activation_control(effects_objs, active_obj.FirmwareType)
     return object
 end
 
@@ -492,11 +514,15 @@ function m.get_take_effect(effects, active_intfs, input)
     local res = cjson.json_object_new_array()
     local object
     local active_obj
+    local effects_objs = {}
+    for _, value in pairs(effects) do
+        effects_objs[value.Firmware]  = value
+    end
     for _, path in pairs(active_intfs) do
         active_obj = mdb.get_object(bus, path, 'bmc.kepler.UpdateService.FirmwareActiveInfo')
         if active_obj and active_obj.ToBeActivatedFirmwareIds and #active_obj.ToBeActivatedFirmwareIds > 0 then
             for _, firmwareid in ipairs(active_obj.ToBeActivatedFirmwareIds) do
-                res[#res + 1] = get_active_object_details(active_obj, firmwareid, input)
+                res[#res + 1] = get_active_object_details(active_obj, firmwareid, input, effects_objs)
             end
         elseif active_obj then
             object = cjson.json_object_new_object()
@@ -504,6 +530,8 @@ function m.get_take_effect(effects, active_intfs, input)
             object['RelatedFirmwareItems'] = cjson.json_object_new_array()
             object['StagedVersion'] = 'NA'
             object['StagedTime'] = 'NA'
+            object['ActiveStatus'] = get_activestatus[active_obj.ActiveStatus]
+            object['ActivationControl'] = get_activation_control(effects_objs, active_obj.FirmwareType)
             res[#res + 1] = object
         end
     end
