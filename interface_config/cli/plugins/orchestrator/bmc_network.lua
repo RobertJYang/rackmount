@@ -8,7 +8,6 @@
 -- MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 -- See the Mulan PSL v2 for more details.
 
-local log = require 'mc.logging'
 local context = require 'mc.context'
 local m = {}
 local MDB_SERVICE<const> = 'bmc.kepler.bmc_network'
