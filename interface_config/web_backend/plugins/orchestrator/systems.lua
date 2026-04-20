@@ -112,10 +112,31 @@ local function get_pcie_card_list(members)
     return list
 end
 
-function m.get_ubinterface_card_list(members)
+function m.get_ubinterface_card_list(ub_cards, ub_network_adapters)
     local list = {}
-    for _, path in ipairs(members) do
+    ub_cards = ub_cards and ub_cards or {}
+    ub_network_adapters = ub_network_adapters and ub_network_adapters or {}
+    if #ub_cards == 0 then
+        goto continue
+    end
+
+    for _, path in ipairs(ub_cards) do
         list[#list + 1] = path
+    end
+
+    ::continue::
+
+    if #ub_network_adapters == 0 then
+        return list
+    end
+
+    for _, path in ipairs(ub_network_adapters) do
+        local ok, obj = pcall(function()
+            return mdb.get_object(bus, path, 'bmc.kepler.Systems.NetworkAdapter')
+        end)
+        if obj and obj.Model and obj.Model == 'NPU_UB' then
+            list[#list + 1] = '/UBInterfaceCard' .. path
+        end
     end
 
     return list
@@ -240,9 +261,26 @@ function m.get_cpu_usage_historys_from_jsonstr(input)
     return historys
 end
 
-function m.get_boards(security_modules, pcie_cards, raid_cards, ocp_cards, lcns, ubinterfacecards)
+local function get_ub_network_adapters(adapters)
+    local ub_network_adapters = {}
+    for _, path in ipairs(adapters) do
+        local ok, obj = pcall(function ()
+            return mdb.get_object(bus, path, 'bmc.kepler.Systems.NetworkAdapter')
+        end)
+        if ok and obj and obj.Model and obj.Model == 'NPU_UB' then
+            ub_network_adapters[#ub_network_adapters + 1] = path
+        end
+    end
+
+    return ub_network_adapters
+end
+
+function m.get_boards(security_modules, pcie_cards, raid_cards, ocp_cards, lcns, ubinterfacecards, adapters)
     local boards = cjson.json_object_new_object()
     local chassis_device_specication = m.get_chassis_device_specication()
+    adapters = adapters and adapters or {}
+    ubinterfacecards = ubinterfacecards and ubinterfacecards or {}
+    local ub_adapters = get_ub_network_adapters(adapters)
     if chassis_device_specication.SecurityModule > 0 and chassis_device_specication.SecurityModule ~= 0xff then
         boards.SecurityModule = cjson.json_object_new_object()
         boards.SecurityModule.CurrentNumber = #security_modules
@@ -256,12 +294,12 @@ function m.get_boards(security_modules, pcie_cards, raid_cards, ocp_cards, lcns,
     end
     if chassis_device_specication.UBInterfaceCard > 0 and chassis_device_specication.UBInterfaceCard ~= 0xff then
         boards.UBInterfaceCard = cjson.json_object_new_object()
-        boards.UBInterfaceCard.CurrentNumber = #ubinterfacecards
+        boards.UBInterfaceCard.CurrentNumber = #ubinterfacecards + #ub_adapters
         boards.UBInterfaceCard.DetailLink = "/UI/Rest/System/Boards/UBInterfaceCard"
         boards.UBInterfaceCard.MaxNumber = chassis_device_specication.UBInterfaceCard
-    elseif #ubinterfacecards ~= 0 then
+    elseif #ubinterfacecards ~= 0 or #ub_adapters ~= 0 then
         boards.UBInterfaceCard = cjson.json_object_new_object()
-        boards.UBInterfaceCard.CurrentNumber = #ubinterfacecards
+        boards.UBInterfaceCard.CurrentNumber = #ubinterfacecards + #ub_adapters
         boards.UBInterfaceCard.DetailLink = "/UI/Rest/System/Boards/UBInterfaceCard"
         boards.UBInterfaceCard.MaxNumber = nil
     end

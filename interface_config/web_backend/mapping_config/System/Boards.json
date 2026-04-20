@@ -315,10 +315,19 @@
                     "RspBody": "${Statements/getBoards()}",
                     "Statements": {
                         "getBoards": {
+                            "Input": [
+                                "${ProcessingFlow[1]/Destination/SecurityModules}",
+                                "${ProcessingFlow[2]/Destination/PCIeCards}",
+                                "${ProcessingFlow[3]/Destination/Members}",
+                                "${ProcessingFlow[4]/Destination/OCPCards}",
+                                "${ProcessingFlow[5]/Destination/Members}",
+                                "${ProcessingFlow[6]/Destination/UBInterfaceCards}",
+                                "${ProcessingFlow[7]/Destination/Members}"
+                            ],
                             "Steps": [
                                 {
                                     "Type": "Plugin",
-                                    "Formula": "orchestrator.systems.get_boards(ProcessingFlow[1].Destination.SecurityModules, ProcessingFlow[2].Destination.PCIeCards, ProcessingFlow[3].Destination.Members, ProcessingFlow[4].Destination.OCPCards, ProcessingFlow[5].Destination.Members, ProcessingFlow[6].Destination.UBInterfaceCards)"
+                                    "Formula": "orchestrator.systems.get_boards(Input[1], Input[2], Input[3], Input[4], Input[5], Input[6], Input[7])"
                                 }
                             ]
                         }
@@ -377,6 +386,14 @@
                             ],
                             "Destination": {
                                 "Members": "UBInterfaceCards"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/NetworkAdapters",
+                            "Interface": "bmc.kepler.Systems.NetworkAdapter",
+                            "Destination": {
+                                "Members": "Members"
                             }
                         }
                     ]
@@ -497,7 +514,7 @@
                             "Steps": [
                                 {
                                     "Type": "Plugin",
-                                    "Formula": "orchestrator.systems.get_ubinterface_card_list(ProcessingFlow[1].Destination.UBInterfaceCards)"
+                                    "Formula": "orchestrator.systems.get_ubinterface_card_list(ProcessingFlow[1].Destination.UBInterfaceCards, ProcessingFlow[2].Destination.Members)"
                                 },
                                 {
                                     "Type": "Expand",
@@ -516,6 +533,624 @@
                             ],
                             "Destination": {
                                 "Members": "UBInterfaceCards"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/1/NetworkAdapters",
+                            "Interface": "bmc.kepler.Systems.NetworkAdapter",
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/System/Boards/UBInterfaceCard/:cardid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidCardId()}": true
+                    },
+                    "RspBody": {
+                        "UBPorts": "${Statements/GetUBPorts()}",
+                        "TransceiverUrls": "${Statements/GetTransceiverUrls()}"
+                    },
+                    "Statements": {
+                        "IsValidUBCardId": {
+                            "Input": "${ProcessingFlow[1]/Destination/Path}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": false
+                                        },
+                                        {
+                                            "To": true
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "IsValidNetworkAdapterId": {
+                            "Input": "${ProcessingFlow[2]/Destination/Path}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": ""
+                                        },
+                                        {
+                                            "To": "${ProcessingFlow[5]/Destination/Model}"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "NPU_UB",
+                                            "To": true
+                                        },
+                                        {
+                                            "To": false
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "IsValidCardId": {
+                            "Input": [
+                                "${Statements/IsValidNetworkAdapterId()}",
+                                "${Statements/IsValidUBCardId()}"
+                            ],
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return Input[1] or Input[2]"
+                                }
+                            ]
+                        },
+                        "GetUBPortsProperties": {
+                            "Input": "${ProcessingFlow[3]/Destination/Members}",
+                            "Steps": [
+                                {
+                                    "Type": "Expand",
+                                    "Formula": 1
+                                }
+                            ]
+                        },
+                        "GetNetworkAdapterPortProperties": {
+                            "Input": [
+                                "${ProcessingFlow[5]/Destination/SystemID}",
+                                "${ProcessingFlow[4]/Destination/Members}"
+                            ],
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.ub_interface_card.get_simple_portproperties(Input[1], Input[2])"
+                                }
+                            ]
+                        },
+                        "GetUBPorts": {
+                            "Input": "${Statements/IsValidNetworkAdapterId()}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": true,
+                                            "To": "${Statements/GetNetworkAdapterPortProperties()}"
+                                        },
+                                        {
+                                            "To": "${Statements/GetUBPortsProperties()}"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetPath": {
+                            "Input": "${Statements/IsValidNetworkAdapterId()}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": true,
+                                            "To": "${ProcessingFlow[2]/Destination/Path}"
+                                        },
+                                        {
+                                            "To": "${ProcessingFlow[1]/Destination/Path}"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetTransceiverUrls": {
+                            "Input": [
+                                "${ProcessingFlow[7]/Destination/Presence}",
+                                "${ProcessingFlow[7]/Destination/Id}",
+                                "${Uri/cardid}"
+                            ],
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.ub_interface_card.get_transceiver_urls(Input[1], Input[2], Input[3])"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.Board",
+                                {
+                                    "DeviceName": "${Uri/cardid}"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.NetworkAdapter",
+                                {
+                                    "NodeId": "${Uri/cardid}"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}/Ports",
+                            "Interface": "bmc.kepler.Chassis.UBPort",
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "${ProcessingFlow[2]/Destination/Path}/Ports",
+                            "Interface": "bmc.kepler.Systems.NetworkPort",
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[2]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.NetworkAdapter",
+                            "Destination": {
+                                "SystemID": "SystemID",
+                                "Model": "Model"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "${Statements/GetPath()}",
+                            "Interface": "bmc.kepler.Systems.OpticalModule",
+                            "Params": [
+                                3
+                            ],
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[6]/Destination/Members[#INDEX]}",
+                            "Interface": "bmc.kepler.Systems.OpticalModule",
+                            "Destination": {
+                                "Presence": "Presence[#INDEX]",
+                                "Id": "Id[#INDEX]"
+                            },
+                            "Foreach": "${ProcessingFlow[6]/Destination/Members}"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/System/Boards/UBInterfaceCard/:cardid/Ports/:portnum",
+            "IgnoreEtags": [
+                "RXDiscards",
+                "RXFrames",
+                "TXDiscards",
+                "TXFrames",
+                "RXFCSErrors"
+            ],
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidCardId()}": true,
+                        "${Statements/IsValidPortId()}": true
+                    },
+                    "RspBody": {
+                        "TXFrames": "${Statements/GetTXFrames()}",
+                        "TXDiscards": "${Statements/GetTXDiscards()}",
+                        "RXFrames": "${Statements/GetRXFrames()}",
+                        "RXDiscards": "${Statements/GetRXDiscards()}",
+                        "RXFCSErrors": "${Statements/GetRXFCSErrors()}",
+                        "TXRetryCount": null
+                    },
+                    "Statements": {
+                        "IsValidCardId": {
+                            "Input": "${ProcessingFlow[1]/Destination/Path}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": false
+                                        },
+                                        {
+                                            "To": true
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetPortId": {
+                            "Input": [
+                                "${ProcessingFlow[2]/Destination/Members}",
+                                "${Uri/portnum}"
+                            ],
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.ub_interface_card.get_portid(Input[1], Input[2])"
+                                }
+                            ]
+                        },
+                        "GetPortPath": {
+                            "Input": "${Statements/GetPortId()}",
+                            "Steps": [
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "${ProcessingFlow[1]/Destination/Path}/Ports/"
+                                }
+                            ]
+                        },
+                        "IsValidPortId": {
+                            "Input": "${Statements/GetPortId()}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": null,
+                                            "To": false
+                                        },
+                                        {
+                                            "To": true
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetRXDiscards": {
+                            "Input": "${ProcessingFlow[3]/Destination/RXDiscards}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local num = tonumber(Input) if not num or num == 4294967295 then return null end return num"
+                                }
+                            ]
+                        },
+                        "GetRXFrames": {
+                            "Input": "${ProcessingFlow[3]/Destination/RXFrames}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local num = tonumber(Input) if not num or num == 4294967295 then return null end return num"
+                                }
+                            ]
+                        },
+                        "GetTXDiscards": {
+                            "Input": "${ProcessingFlow[3]/Destination/TXDiscards}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local num = tonumber(Input) if not num or num == 4294967295 then return null end return num"
+                                }
+                            ]
+                        },
+                        "GetTXFrames": {
+                            "Input": "${ProcessingFlow[3]/Destination/TXFrames}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local num = tonumber(Input) if not num or num == 4294967295 then return null end return num"
+                                }
+                            ]
+                        },
+                        "GetRXFCSErrors": {
+                            "Input": "${ProcessingFlow[3]/Destination/RXFCSErrors}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local num = tonumber(Input) if not num or num == 4294967295 then return null end return num"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.NetworkAdapter",
+                                {
+                                    "NodeId": "${Uri/cardid}"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}/Ports",
+                            "Interface": "bmc.kepler.Systems.NetworkPort",
+                            "Destination": {
+                                "Members": "Members"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${Statements/GetPortPath()}",
+                            "Interface": "bmc.kepler.Systems.NetworkPort.Metrics",
+                            "Destination": {
+                                "RXFrames": "RXFrames",
+                                "TXFrames": "TXFrames",
+                                "RXDiscards": "RXDiscards",
+                                "TXDiscards": "TXDiscards",
+                                "RXFCSErrors": "RXFCSErrors"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/System/Boards/UBInterfaceCard/:cardid/Transceivers/:id",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidAdapterId()}": true,
+                        "${Statements/IsValiTransceiversId()}": true
+                    },
+                    "RspBody": "${Statements/GetRspBody()}",
+                    "Statements": {
+                        "GetRspBody": {
+                            "Input": "${Statements/GetTransceiversPath()}",
+                            "Steps": [
+                                {
+                                    "Type": "Expand",
+                                    "Formula": "1"
+                                }
+                            ]
+                        },
+                        "IsValidAdapterId": {
+                            "Input": "${ProcessingFlow[1]/Destination/Path}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": false
+                                        },
+                                        {
+                                            "To": true
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetTransceiversPath": {
+                            "Input": [
+                                "${ProcessingFlow[2]/Destination/Members}",
+                                "${Uri/id}"
+                            ],
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.ub_interface_card.get_transceivers_path(Input[1], Input[2])"
+                                },
+                                {
+                                    "Type": "Prefix-Add",
+                                    "Formula": "/UBInterfaceCard"
+                                }
+                            ]
+                        },
+                        "IsValiTransceiversId": {
+                            "Input": "${Statements/GetTransceiversPath()}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": false
+                                        },
+                                        {
+                                            "To": true
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.NetworkAdapter",
+                                {
+                                    "NodeId": "${Uri/cardid}"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.OpticalModule",
+                            "Params": [
+                                3
+                            ],
+                            "Destination": {
+                                "Members": "Members"
+                            },
+                            "CallIf": "CheckUri"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/System/Boards/UBInterfaceCard/:cardid/PortMappings",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidAdapterId()}": true,
+                        "${Statements/IsPortMappingsExists()}": true
+                    },
+                    "RspBody": {
+                        "PortMappings": "${Statements/GetPortMappings()}"
+                    },
+                    "Statements": {
+                        "IsValidAdapterId": {
+                            "Input": "${ProcessingFlow[1]/Destination/Path}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "",
+                                            "To": false
+                                        },
+                                        {
+                                            "To": true
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "IsPortMappingsExists": {
+                            "Input": "${ProcessingFlow[3]/Destination/Model}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "NPU_UB",
+                                            "To": true
+                                        },
+                                        {
+                                            "To": false
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetPortMappings": {
+                            "Input": [
+                                "${ProcessingFlow[2]/Destination/Members}",
+                                "${ProcessingFlow[4]/Destination/Members}"
+                            ],
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.network_adapter.get_port_mappings(Input[1], Input[2])"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.NetworkAdapter",
+                                {
+                                    "NodeId": "${Uri/cardid}"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}/Ports",
+                            "Interface": "bmc.kepler.Systems.NetworkPort",
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.NetworkAdapter",
+                            "Destination": {
+                                "Model": "Model"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.OpticalModule",
+                            "Params": [
+                                4
+                            ],
+                            "Destination": {
+                                "Members": "Members"
                             }
                         }
                     ]
@@ -1330,19 +1965,9 @@
                         "SerialNumber": "${ProcessingFlow[1]/Destination/SerialNumber}",
                         "SRVersion": "${ProcessingFlow[1]/Destination/SRVersion}",
                         "Manufacturer": "${ProcessingFlow[1]/Destination/Manufacturer}",
-                        "UBPorts": "${Statements/GetUBPortsPropertys()}"
+                        "Id": "${ProcessingFlow[1]/Destination/DeviceName}"
                     },
-                    "Statements": {
-                        "GetUBPortsPropertys": {
-                            "Input": "${ProcessingFlow[3]/Destination/Members}",
-                            "Steps": [
-                                {
-                                    "Type": "Expand",
-                                    "Formula": 1
-                                }
-                            ]
-                        }
-                    },
+                    "Statements": {},
                     "ProcessingFlow": [
                         {
                             "Type": "Property",
@@ -1356,7 +1981,8 @@
                                 "PcbVersion": "PcbVersion",
                                 "SerialNumber": "SerialNumber",
                                 "SRVersion": "SRVersion",
-                                "Manufacturer": "Manufacturer"
+                                "Manufacturer": "Manufacturer",
+                                "DeviceName": "DeviceName"
                             },
                             "CallIf": "CheckUri"
                         },
@@ -1368,13 +1994,96 @@
                                 "UID": "UID"
                             },
                             "CallIf": "CheckUri"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UBInterfaceCard/bmc/kepler/Systems/1/NetworkAdapters/:adapterid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "Name": "${ProcessingFlow[2]/Destination/Name}",
+                        "Position": "${ProcessingFlow[2]/Destination/Position}",
+                        "UID": null,
+                        "Description": "${ProcessingFlow[2]/Destination/Description}",
+                        "PartNumber": "${Statements/GetPartNumber()}",
+                        "PCBVersion": "${Statements/GetPCBVersion()}",
+                        "SerialNumber": "${Statements/GetSerialNumber()}",
+                        "SRVersion": null,
+                        "Manufacturer": "${ProcessingFlow[2]/Destination/CardManufacturer}",
+                        "Id": "${ProcessingFlow[2]/Destination/NodeId}"
+                    },
+                    "Statements": {
+                        "GetPCBVersion": {
+                            "Input": "${ProcessingFlow[2]/Destination/PCBVersion}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "N/A",
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
                         },
+                        "GetPartNumber": {
+                            "Input": "${ProcessingFlow[3]/Destination/PartNumber}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "N/A",
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetSerialNumber":{
+                            "Input": "${ProcessingFlow[2]/Destination/SerialNumber}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if Input == '' then return null else return Input end"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
                         {
                             "Type": "List",
-                            "Path": "/bmc/kepler/Chassis/1/UBInterfaceCards/${Uri/id}/Ports",
-                            "Interface": "bmc.kepler.Chassis.UBPort",
+                            "Path": "/bmc/kepler/Systems/1/NetworkAdapters/${Uri/adapterid}/Ports",
+                            "Interface": "bmc.kepler.Systems.NetworkPort",
                             "Destination": {
                                 "Members": "Members"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/NetworkAdapters/${Uri/adapterid}",
+                            "Interface": "bmc.kepler.Systems.NetworkAdapter",
+                            "Destination": {
+                                "Name": "Name",
+                                "Position": "Position",
+                                "Description": "Description",
+                                "PCBVersion": "PCBVersion",
+                                "SerialNumber": "SerialNumber",
+                                "Manufacturer": "CardManufacturer",
+                                "NodeId": "NodeId"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/NetworkAdapters/${Uri/adapterid}",
+                            "Interface": "bmc.kepler.Inventory.Hardware",
+                            "Destination": {
+                                "PartNumber": "PartNumber"
                             }
                         }
                     ]
@@ -1389,7 +2098,8 @@
                     "RspBody": {
                         "LinkStatus": "${Statements/GetUBPortsLinkStatus()}",
                         "PortId": "${ProcessingFlow[1]/Destination/PortId}",
-                        "CableConnection": "${ProcessingFlow[2]/Destination/CableDetection}"
+                        "CableConnection": "${ProcessingFlow[2]/Destination/CableDetection}",
+                        "RelatedProcessorPorts": null
                     },
                     "Statements": {
                         "GetUBPortsLinkStatus": {
@@ -1965,6 +2675,247 @@
                                 "FirmwareVersion": "FirmwareVersion",
                                 "SerialNumber": "SerialNumber",
                                 "MemoryCapacityMiB": "MemoryCapacityMiB"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UBInterfaceCard/bmc/kepler/Systems/1/NetworkAdapters/:adapterid/Ports/:portid/OpticalModule",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "SerialNumber": "${ProcessingFlow[1]/Destination/SerialNumber}",
+                        "PartNumber": "${ProcessingFlow[1]/Destination/PartNumber}",
+                        "ProductionDate": "${ProcessingFlow[1]/Destination/ProductionDate}",
+                        "Voltage": {
+                            "ReadingVolts": "${Statements/ReadingVolts()}",
+                            "LowerThresholdCritical": "${Statements/VoltageLowerThresholdCritical()}",
+                            "UpperThresholdCritical": "${Statements/VoltageUpperThresholdCritical()}"
+                        },
+                        "TransceiverType": "${Statements/GetTransceiverType()}",
+                        "PackagingType": "${ProcessingFlow[1]/Destination/PackagingType}",
+                        "MediumMode": "${Statements/GetMediumMode()}",
+                        "TransferDistance": "${Statements/TransferDistance()}",
+                        "TXBiasCurrent": "${Statements/GetTXBiasCurrent()}",
+                        "DeviceType": "${ProcessingFlow[1]/Destination/DeviceType}",
+                        "RXPower": "${Statements/GetRXPower()}",
+                        "TXPower": "${Statements/GetTXPower()}",
+                        "WaveLengthNanometer": "${ProcessingFlow[1]/Destination/WaveLengthNanometer}",
+                        "Temperature": {
+                            "ReadingCelsius": "${Statements/ReadingCelsius()}",
+                            "LowerThresholdCritical": "${Statements/TemperatureLowerThresholdCritical()}",
+                            "UpperThresholdCritical": "${Statements/TemperatureUpperThresholdCritical()}"
+                        },
+                        "SupportedSpeedsMbps": "${ProcessingFlow[1]/Destination/SupportedSpeedsMbps}",
+                        "Indentifier": "${ProcessingFlow[1]/Destination/Indentifier}",
+                        "ConnectorType": "${ProcessingFlow[1]/Destination/ConnectorType}",
+                        "RxLosState": "${ProcessingFlow[1]/Destination/RxLosState}",
+                        "TxFaultState": "${ProcessingFlow[1]/Destination/TxFaultState}",
+                        "Manufacturer": "${ProcessingFlow[1]/Destination/Manufacturer}",
+                        "SilkText": "${ProcessingFlow[1]/Destination/SilkText}"
+                    },
+                    "Statements": {
+                        "ReadingVolts": {
+                            "Input": "${ProcessingFlow[2]/Destination/SupplyVoltage}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if Input == 65535 or Input == nil then return nil else return tonumber(string.format('%.4f', Input)) end"
+                                }
+                            ]
+                        },
+                        "VoltageLowerThresholdCritical": {
+                            "Input": "${ProcessingFlow[2]/Destination/LowerThresholdCritical}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if Input == 65535 or Input == nil then return nil else return tonumber(string.format('%.4f', Input)) end"
+                                }
+                            ]
+                        },
+                        "VoltageUpperThresholdCritical": {
+                            "Input": "${ProcessingFlow[2]/Destination/UpperThresholdCritical}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if Input == 65535 or Input == nil then return nil else return tonumber(string.format('%.4f', Input)) end"
+                                }
+                            ]
+                        },
+                        "TransferDistance": {
+                            "Input": "${ProcessingFlow[1]/Destination/TransferDistance}",
+                            "Steps": [
+                                {
+                                    "Type": "Convert",
+                                    "Formula": "StringToNumber"
+                                },
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 65535,
+                                            "To": null
+                                        },
+                                        {
+                                            "Case": 0,
+                                            "To": null
+                                        },
+                                        {
+                                            "To": "${ProcessingFlow[1]/Destination/TransferDistance}"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "ReadingCelsius": {
+                            "Input": "${ProcessingFlow[4]/Destination/ReadingCelsius}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if Input == 65535 or Input == nil then return nil else return tonumber(string.format('%.2f', Input)) end"
+                                }
+                            ]
+                        },
+                        "TemperatureLowerThresholdCritical": {
+                            "Input": "${ProcessingFlow[4]/Destination/LowerThresholdCritical}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if Input == 65535 or Input == nil then return nil else return tonumber(string.format('%.2f', Input)) end"
+                                }
+                            ]
+                        },
+                        "TemperatureUpperThresholdCritical": {
+                            "Input": "${ProcessingFlow[4]/Destination/UpperThresholdCritical}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if Input == 65535 or Input == nil then return nil else return tonumber(string.format('%.2f', Input)) end"
+                                }
+                            ]
+                        },
+                        "GetRXPower": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/get_rx_power.lua"
+                                }
+                            ]
+                        },
+                        "GetTXPower": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/get_tx_power.lua"
+                                }
+                            ]
+                        },
+                        "GetTXBiasCurrent": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/get_tx_bias_current.lua"
+                                }
+                            ]
+                        },
+                        "GetTransceiverType": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/get_transceiver_type.lua"
+                                }
+                            ]
+                        },
+                        "GetMediumMode": {
+                            "Input": "${ProcessingFlow[1]/Destination/FiberConnectionType}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "SingleMode",
+                                            "To": "Monomode"
+                                        },
+                                        {
+                                            "Case": "MultiMode",
+                                            "To": "Multimode"
+                                        },
+                                        {
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/NetworkAdapters/${Uri/adapterid}/Ports/${Uri/portid}/OpticalModule",
+                            "Interface": "bmc.kepler.Systems.OpticalModule",
+                            "Destination": {
+                                "SerialNumber": "SerialNumber",
+                                "PartNumber": "PartNumber",
+                                "ProductionDate": "ProductionDate",
+                                "TransceiverType": "TransceiverType",
+                                "FiberConnectionType": "FiberConnectionType",
+                                "Type": "PackagingType",
+                                "MediumType": "DeviceType",
+                                "WaveLengthNanometer": "WaveLengthNanometer",
+                                "SupportedSpeedsMbps": "SupportedSpeedsMbps",
+                                "Identifier": "Indentifier",
+                                "ConnectorType": "ConnectorType",
+                                "RxLossState": "RxLosState",
+                                "TxFaultState": "TxFaultState",
+                                "Manufacturer": "Manufacturer",
+                                "TransmissionDistance": "TransferDistance",
+                                "SilkText": "SilkText"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/NetworkAdapters/${Uri/adapterid}/Ports/${Uri/portid}/OpticalModule",
+                            "Interface": "bmc.kepler.Systems.OpticalModule.Voltage",
+                            "Destination": {
+                                "SupplyVoltage": "SupplyVoltage",
+                                "VoltageLowerThresholdCritical": "LowerThresholdCritical",
+                                "VoltageUpperThresholdCritical": "UpperThresholdCritical"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/NetworkAdapters/${Uri/adapterid}/Ports/${Uri/portid}/OpticalModule",
+                            "Interface": "bmc.kepler.Systems.OpticalModule.Power",
+                            "Destination": {
+                                "RXInputPowerMilliWatts": "RXInputPowerMilliWatts",
+                                "RXLowerThresholdCritical": "RXLowerThresholdCritical",
+                                "RXUpperThresholdCritical": "RXUpperThresholdCritical",
+                                "TXOutputPowerMilliWatts": "TXOutputPowerMilliWatts",
+                                "TXLowerThresholdCritical": "TXLowerThresholdCritical",
+                                "TXUpperThresholdCritical": "TXUpperThresholdCritical"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/NetworkAdapters/${Uri/adapterid}/Ports/${Uri/portid}/OpticalModule",
+                            "Interface": "bmc.kepler.Systems.OpticalModule.Temperature",
+                            "Destination": {
+                                "ReadingCelsius": "ReadingCelsius",
+                                "TemperatureLowerThresholdCritical": "LowerThresholdCritical",
+                                "TemperatureUpperThresholdCritical": "UpperThresholdCritical"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/NetworkAdapters/${Uri/adapterid}/Ports/${Uri/portid}/OpticalModule",
+                            "Interface": "bmc.kepler.Systems.OpticalModule.BiasCurrent",
+                            "Destination": {
+                                "TXBiasCurrentMilliAmps": "TXBiasCurrentMilliAmps",
+                                "TXLowerThresholdCritical": "TXLowerThresholdCritical",
+                                "TXUpperThresholdCritical": "TXUpperThresholdCritical"
                             }
                         }
                     ]
