@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.110.9] 2026-04-20
+优化CPU/内存资源系统归属流程
+
 ## [1.110.8] 2026-04-20
 web支持查询暂存固件版本号和待生效固件版本号
 

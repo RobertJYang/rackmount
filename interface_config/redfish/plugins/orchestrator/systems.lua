@@ -747,6 +747,10 @@ end
 
 ---获取在位内存的集合
 function m.get_current_memory(sysid, memory_infos)
+    if not memory_infos or not memory_infos.Presence then
+        return {}
+    end
+
     local presences, systemids = memory_infos.Presence, memory_infos.SystemId
     local positions, dimmnames = memory_infos.Position, memory_infos.DimmName
     local res = {}
@@ -891,6 +895,9 @@ function m.is_valid_system_id(id, sysids)
     end
     if rsp.Result then
         return true
+    end
+    if not sysids then
+        return false
     end
     for _, sysid in pairs(sysids) do
         if tonumber(sysid) ~= 0 and tonumber(sysid) == tonumber(id) then
