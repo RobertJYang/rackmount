@@ -263,7 +263,7 @@ function m.set_ipv6_prefix_gateway(input)
     else
         gateway = input[5]
     end
-    local err, _ = bus:pcall(MDB_SERVICE, path, intf, 'SetIPv6PrefixGateway', 'a{ss}sis',
+    local err, _ = bus:pcall(MDB_SERVICE, path, intf, 'SetIpv6PrefixGateway', 'a{ss}sis',
         context.get_context() or context.new(), ipv6_addr, prefix_len, gateway)
     if err then
         return err.name
