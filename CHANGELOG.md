@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.110.7] 2026-04-20
+cli适配IPv6地址冲突检测流程调用修复
+
 ## [1.110.6] 2026-04-17
 支持Redfish接口扩展查询待生效固件信息
 
