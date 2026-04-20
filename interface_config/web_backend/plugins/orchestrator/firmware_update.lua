@@ -55,21 +55,64 @@ function m.get_upgrade_progress(progress)
         -- 固件预计升级的剩余时间
         object['EstimatedRemainingTime'] = value.EstimatedRemainingTime and tonumber(value.EstimatedRemainingTime)
         object['FirmwareId'] = value.FirmwareInstance or value[3]
+        object['Version'] = value.TargetVersion or ''
         res[#res + 1] = object
     end
     return res
 end
 
-function m.get_pending_list(list)
+local function get_active_action(effects_objs, fw_type)
+    if effects_objs[fw_type] and effects_objs[fw_type].ActiveAction then
+        return effects_objs[fw_type].ActiveAction
+    end
+    return 'None'
+end
+
+local function get_active_status(effects_objs, fw_type)
+    if effects_objs[fw_type] and effects_objs[fw_type].ActiveStatus then
+        return effects_objs[fw_type].ActiveStatus
+    end
+    return ''
+end
+
+local function get_active_object_details(active_obj, firmwareid, effects_objs)
+    local fwinfo_path = '/bmc/kepler/UpdateService/FirmwareInventory/' .. firmwareid
+    local fwinfo_obj = mdb.get_object(bus, fwinfo_path, 'bmc.kepler.UpdateService.FirmwareInfo.ToBeActivated')
+    if not active_obj then
+        return nil
+    end
+    local object = cjson.json_object_new_object()
+    object['SystemId'] = active_obj.SystemId
+    object['FirmwareType'] = active_obj.FirmwareType  .. '(' .. firmwareid .. ')'
+    object['ActiveStatus'] = get_active_status(effects_objs, active_obj.FirmwareType)
+    object['ActiveAction'] = get_active_action(effects_objs, active_obj.FirmwareType)
+    object['Version'] = fwinfo_obj and fwinfo_obj.StagedVersion or ''
+    return object
+end
+
+function m.get_pending_list(list, active_intfs)
     local res = cjson.json_object_new_array()
     local object
+    local active_obj
+    local effects_objs = {}
     for _, value in pairs(list) do
-        object = cjson.json_object_new_object()
-        object['SystemId'] = value.SystemId
-        object['FirmwareType'] = value.Firmware
-        object['ActiveStatus'] = value.ActiveStatus
-        object['ActiveAction'] = value.ActiveAction
-        res[#res + 1] = object
+        effects_objs[value.Firmware]  = value
+    end
+    for _, path in pairs(active_intfs) do
+        active_obj = mdb.get_object(bus, path, 'bmc.kepler.UpdateService.FirmwareActiveInfo')
+        if active_obj and active_obj.ToBeActivatedFirmwareIds and #active_obj.ToBeActivatedFirmwareIds > 0 then
+            for _, firmwareid in ipairs(active_obj.ToBeActivatedFirmwareIds) do
+                res[#res + 1] = get_active_object_details(active_obj, firmwareid, effects_objs)
+            end
+        elseif active_obj then
+            object = cjson.json_object_new_object()
+            object['SystemId'] = active_obj.SystemId
+            object['FirmwareType'] = active_obj.Firmware
+            object['ActiveStatus'] = get_active_status(effects_objs, active_obj.FirmwareType)
+            object['ActiveAction'] = get_active_action(effects_objs, active_obj.FirmwareType)
+            object['Version'] = ''
+            res[#res + 1] = object
+        end
     end
     return res
 end
