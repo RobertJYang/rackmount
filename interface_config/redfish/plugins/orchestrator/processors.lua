@@ -82,7 +82,10 @@ function m.get_processor_physical_id(processor_paths, systemid, cpu_sysids, cpu_
         ::continue::
     end
 
-    for k, v in pairs(cpu_sysids) do
+    if not cpu_sysids or not cpu_phyids then
+        return ids
+    end
+    for k, v in ipairs(cpu_sysids) do
         sysid = tonumber(v) == 0 and 1 or tonumber(v)
         if sysid == tonumber(systemid) then
             table.insert(ids, tonumber(cpu_phyids[k]))
