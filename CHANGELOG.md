@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.110.11] 2026-04-21
+NPU巡检参数裁剪
+
 ## [1.110.10] 2026-04-21
 修正属性 MultipartHttpPushUri获取
 
