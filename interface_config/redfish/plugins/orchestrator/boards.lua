@@ -11,6 +11,8 @@ local log = require 'mc.logging'
 local cjson = require 'cjson'
 local custom_messages = require 'messages.custom'
 local lower = string.lower
+local PROPERTY_INTERFACE <const> = 'bmc.kepler.Object.Properties'
+local PCIECARD_INTERFACE <const> = 'bmc.kepler.Systems.PCIeDevices.PCIeCard'
 
 local m = {
     i_types = {
@@ -70,21 +72,66 @@ function m.get_boards(slot, paths)
     return boards
 end
 
+-- 根据npu对象路径判断其是否为NPUCard
+local function get_pcie_card(npu_path, systemid)
+    local npu_obj = mdb.get_object(bus, npu_path, PROPERTY_INTERFACE)
+    if not npu_obj then
+        return nil
+    end
+    local npu_position = npu_obj.ObjectIdentifier[4]
+    local pcie_card_path = "/bmc/kepler/Systems/" .. systemid .. "/PCIeDevices/PCIeCards"
+    local pcie_cards = mdb.get_sub_objects(bus, pcie_card_path, PROPERTY_INTERFACE)
+    local target_pcie_card
+    local ok
+    for card_path, card in pairs(pcie_cards) do
+        if card.ObjectIdentifier[4] == npu_position then
+            ok, target_pcie_card = pcall(mdb.get_object, bus, card_path, PCIECARD_INTERFACE)
+            if ok then
+                return target_pcie_card
+            end
+        end
+    end
+end
 
 function m.get_npus(systemid, deviceName)
     local NPU_MDB_INTF <const> = 'bmc.kepler.Systems.Processor'
     local NPU_MDB_PATH <const> = '/bmc/kepler/Systems/'..systemid..'/Processors/NPU'
     local npus = {}
     local npu_objs = mdb.get_sub_objects(bus, NPU_MDB_PATH, NPU_MDB_INTF)
+    local ok, ret, pos, id
     for _, obj in pairs(npu_objs) do
-        if string.find(deviceName, obj.Position) then
+        ok, ret = pcall(string.gsub, obj.Position, '%s+', '')
+        pos = ok and ret or obj.Position
+        if pos ~= '' and string.find(deviceName, pos, 1, true) then
+            if get_pcie_card(obj.path, systemid) then
+                id = (obj.Id + 1) // 2 .. '-' .. ((obj.Id + 1) % 2 + 1)
+            else
+                id = obj.Id
+            end
             npus[#npus + 1] = {
-                ['@odata.id'] = '/redfish/v1/Systems/' .. systemid .. '/Processors/NPU' .. obj.Id
+                ['@odata.id'] = '/redfish/v1/Systems/' .. systemid .. '/Processors/NPU' .. id
             }
         end
     end
     table.sort(npus, function(a, b) return a['@odata.id'] < b['@odata.id'] end)
     return npus
+end
+
+function m.get_npu_paths(systemid, deviceName)
+    local NPU_MDB_INTF <const> = 'bmc.kepler.Systems.Processor'
+    local NPU_MDB_PATH <const> = '/bmc/kepler/Systems/'..systemid..'/Processors/NPU'
+    local npu_paths = {}
+    local npu_objs = mdb.get_sub_objects(bus, NPU_MDB_PATH, NPU_MDB_INTF)
+    local ok, ret, pos
+    for _, obj in pairs(npu_objs) do
+        ok, ret = pcall(string.gsub, obj.Position, '%s+', '')
+        pos = ok and ret or obj.Position
+        if pos ~= '' and string.find(deviceName, pos, 1, true) then
+            npu_paths[#npu_paths + 1] = obj.path
+        end
+    end
+    table.sort(npu_paths, function(a, b) return a < b end)
+    return npu_paths
 end
 
 function m.get_card_no(input)

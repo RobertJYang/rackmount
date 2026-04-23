@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.110.14] 2026-04-23
+支持NPU设备信息显示为Board资源
+
 ## [1.110.13] 2026-04-23
 支持Fan相关资源适配
 
