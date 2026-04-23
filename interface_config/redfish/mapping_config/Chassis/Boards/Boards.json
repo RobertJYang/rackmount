@@ -715,6 +715,33 @@
                                     "Formula": "StringToNumber"
                                 }
                             ]
+                        },
+                        "GetSystemId": {
+                            "Input": "${Statements/GetBoardPath()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return tonumber(string.match(Input or '', '/bmc/kepler/Systems/(%d+)/') or 1)"
+                                }
+                            ]
+                        },
+                        "IsNpuDevice": {
+                            "Input": "${Statements/GetNpus()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Chassis/Boards/is_npu_device.lua"
+                                }
+                            ]
+                        },
+                        "GetNpuPaths": {
+                            "Input": "${Statements/GetSystemId()}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.boards.get_npu_paths(Input, Uri.id)"
+                                }
+                            ]
                         }
                     },
                     "ProcessingFlow": [
@@ -940,6 +967,35 @@
                             "Destination": {
                                 "Members": "CpuList"
                             }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/${Statements/GetSystemId()}/PCIeDevices/PCIeCards/NPUCards",
+                            "Interface": "bmc.kepler.Systems.NPUCard",
+                            "Params": [
+                                2
+                            ],
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[20]/Destination/Members[#INDEX]}",
+                            "Interface": "bmc.kepler.Object.Properties",
+                            "Destination": {
+                                "ObjectIdentifier": "ObjectIdentifier[#INDEX]"
+                            },
+                            "Foreach": "${ProcessingFlow[20]/Destination/Members}"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[20]/Destination/Members[#INDEX]}",
+                            "Interface": "bmc.kepler.Systems.NPUCard",
+                            "Destination": {
+                                "PowerWatts": "PowerWatts[#INDEX]"
+                            },
+                            "Foreach": "${ProcessingFlow[20]/Destination/Members}"
                         }
                     ]
                 }
