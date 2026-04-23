@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.110.13] 2026-04-23
+支持Fan相关资源适配
+
 ## [1.110.12] 2026-04-23
 - 更新 UpdateService 属性 MultipartHttpPushUri 为固定值
 - 增加 UpdateService 属性 MultipartHttpPushUri schema
