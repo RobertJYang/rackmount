@@ -33,7 +33,7 @@ local HOTPLUG_STATE_REMOVABLE<const> = 1
 -- GetPath函数返回的无效路径
 local INVALID_PATH<const> = ''
 
-function m.get_pcie_errors(socket_id, pcie_device)
+function m.get_pcie_errors(socket_id, pcie_device, processortype)
     local pcie_error = {
         FatalErrorCount = 0,
         NonFatalErrorCount = 0,
@@ -41,6 +41,9 @@ function m.get_pcie_errors(socket_id, pcie_device)
         BadTLPCount = 0,
         UnsupportedRequestCount = 0
     }
+    if processortype ~= 'CPU' then
+        return lua_nil
+    end
     if not pcie_device then
         return pcie_error
     end

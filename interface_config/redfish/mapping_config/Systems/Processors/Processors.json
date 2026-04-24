@@ -1892,28 +1892,36 @@
                         "Name": "Processor Metrics",
                         "Id": "${Uri/processorid}",
                         "OperatingSpeedMHz":"${Statements/GetOperatingSpeedMHz()}",
-                        "CacheMetricsTotal":{
-                            "CurrentPeriod":{
-                                "UncorrectableECCErrorCount":"${ProcessingFlow[4]/Destination/CurrentPeriodCacheUncorrectableECCErrorCount}"
-                            },
-                            "LifeTime":{
-                                "UncorrectableECCErrorCount":"${ProcessingFlow[4]/Destination/LifeTimeCacheUncorrectableECCErrorCount}"
-                            }
-                        },
+                        "BandwidthPercent":"${Statements/GetBandwidthPercent()}",
+                        "CacheMetricsTotal":"${Statements/GetCacheMetricsTotal()}",
                         "PCIeErrors":"${Statements/GetPCIeErrors()}",
-                        "Actions": {
-                            "#ProcessorMetrics.ClearCurrentPeriod": {
-                                "target": "/redfish/v1/Systems/${Uri/systemid}/Processors/${Uri/processorid}/ProcessorMetrics/Actions/ProcessorMetrics.ClearCurrentPeriod",
-                                "@Redfish.ActionInfo": "/redfish/v1/Systems/${Uri/systemid}/Processors/${Uri/processorid}/ProcessorMetrics/ClearCurrentPeriodActionInfo"
-                            }
-                        }
+                        "Actions":"${Statements/GetActions()}"
                     },
                     "Statements": {
                         "GetPCIeErrors": {
+                            "Input": "${Statements/ProcessorType()}",
                             "Steps": [
                                 {
                                     "Type": "Plugin",
-                                    "Formula": "orchestrator.pcie.get_pcie_errors(ProcessingFlow[2].Destination.LogicalId, ProcessingFlow[5].Destination.Members)"
+                                    "Formula": "orchestrator.pcie.get_pcie_errors(ProcessingFlow[2].Destination.LogicalId, ProcessingFlow[5].Destination.Members, Input)"
+                                }
+                            ]
+                        },
+                        "GetCacheMetricsTotal": {
+                            "Input": "${Statements/ProcessorType()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/Processors/get_cache_total.lua"
+                                }
+                            ]
+                        },
+                        "GetActions": {
+                            "Input": "${Statements/ProcessorType()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Systems/Processors/get_action_info.lua"
                                 }
                             ]
                         },
@@ -1950,25 +1958,65 @@
                                 }
                             ]
                         },
-                        "GetOperatingSpeedMHz":{
-                            "Input": "${ProcessingFlow[2]/Destination/CurrentSpeedMHz}",
-                            "Steps":[
+                        "GetOperatingSpeedMHz": {
+                            "Input": "${Statements/ProcessorType()}",
+                            "Steps": [
                                 {
-                                    "Type": "Switch",
-                                    "Formula": [
-                                        {
-                                            "Case": "Unknown",
-                                            "To": null
-                                        },
-                                        {
-                                            "Case": "null",
-                                            "To": null
-                                        },
-                                        {
-                                            "Case": "",
-                                            "To": null
-                                        }
-                                    ]
+                                    "Type": "Script",
+                                    "Formula": "if Input == 'CPU' then return ProcessingFlow[2].Destination.CurrentSpeedMHz elseif Input == 'NPU' then return ProcessingFlow[9].Destination.AiCoreCurrentSpeedMHz else return cjson.null end"
+                                }
+                            ]
+                        },
+                        "GetBandwidthPercent": {
+                            "Input": "${Statements/ProcessorType()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if Input == 'NPU' then return ProcessingFlow[9].Destination.AiCoreUsagePercent else return lua_nil end"
+                                }
+                            ]
+                        },
+                        "ProcessorType": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local id = string.lower(Uri.processorid) if string.match(id, 'npu%d+') then return 'NPU' elseif string.match(id, '%d+') then return 'CPU' end"
+                                }
+                            ]
+                        },
+                        "MdbPath": {
+                            "Input": "${Statements/GetNpuPath()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local id = string.lower(Uri.processorid) if string.match(id, 'npu%d+') then return Input else return ProcessingFlow[1].Destination.Path end"
+                                }
+                            ]
+                        },
+                        "IsValidProcessorId": {
+                            "Input": "${Statements/MdbPath()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if not Input or Input == '' then return false else return true end"
+                                }
+                            ]
+                        },
+                        "GetNpuId": {
+                            "Input": "${Uri/processorid}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.processors.get_npu_processor_id(Input)"
+                                }
+                            ]
+                        },
+                        "GetNpuPath": {
+                            "Input": "${Statements/GetNpuId()}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.diagnosticservice.get_npu_path(Input)"
                                 }
                             ]
                         }
@@ -2068,6 +2116,16 @@
                             },
                             "Foreach": "${ProcessingFlow[6]/Destination/Devices}",
                             "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${Statements/MdbPath()}",
+                            "Interface": "bmc.kepler.Systems.Processor.NPU",
+                            "Destination": {
+                                "Version": "Version",
+                                "AiCoreCurrentSpeedMHz": "AiCoreCurrentSpeedMHz",
+                                "AiCoreUsagePercent": "AiCoreUsagePercent"
+                            }
                         }
                     ]
                 }
