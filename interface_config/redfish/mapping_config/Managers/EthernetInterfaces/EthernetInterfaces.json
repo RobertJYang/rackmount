@@ -105,6 +105,14 @@
                                 "PrefixLength": "${Statements/IPv6StaticPrefixLength()}"
                             }
                         ],
+                        "IPv4StaticAddresses": [
+                            {
+                                "Address": "${Statements/IPv4StaticAddress()}",
+                                "SubnetMask": "${Statements/IPv4StaticSubnetMask()}",
+                                "Gateway": "${Statements/IPv4StaticGateway()}",
+                                "AddressOrigin": "${Statements/IPv4StaticAddressOrigin()}"
+                            }
+                        ],
                         "IPv6DefaultGateway": "${Statements/IPv6DefaultGateway()}",
                         "NameServers": [
                             "${ProcessingFlow[7]/Destination/PrimaryNameServer}",
@@ -178,6 +186,38 @@
                                 {
                                     "Type": "Script",
                                     "Formula": "Managers/Eths/get_ipv4_addresses.lua"
+                                }
+                            ]
+                        },
+                        "IPv4StaticAddress": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return ProcessingFlow[3].Destination.AddressOrigin == 'Static' and ProcessingFlow[3].Destination.Address ~= '' and ProcessingFlow[3].Destination.Address or cjson.null"
+                                }
+                            ]
+                        },
+                        "IPv4StaticSubnetMask": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return ProcessingFlow[3].Destination.AddressOrigin == 'Static' and ProcessingFlow[3].Destination.SubnetMask ~= '' and ProcessingFlow[3].Destination.SubnetMask or cjson.null"
+                                }
+                            ]
+                        },
+                        "IPv4StaticGateway": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return ProcessingFlow[3].Destination.AddressOrigin == 'Static' and ProcessingFlow[3].Destination.Gateway ~= '' and ProcessingFlow[3].Destination.Gateway or cjson.null"
+                                }
+                            ]
+                        },
+                        "IPv4StaticAddressOrigin": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return ProcessingFlow[3].Destination.AddressOrigin == 'Static' and ProcessingFlow[3].Destination.AddressOrigin or cjson.null"
                                 }
                             ]
                         },
@@ -688,6 +728,41 @@
                                     }
                                 }
                             },
+                            "IPv4StaticAddresses": {
+                                "Type": "array",
+                                "Items": {
+                                    "Type": "object",
+                                    "Properties": {
+                                        "Address": {
+                                            "Type": "string",
+                                            "Validator": [
+                                                {
+                                                    "Type": "Regex",
+                                                    "Formula": "^(?:[0-9]{1,3}\\.){3}[0-9]{1,3}$"
+                                                }
+                                            ]
+                                        },
+                                        "SubnetMask": {
+                                            "Type": "string",
+                                            "Validator": [
+                                                {
+                                                    "Type": "Regex",
+                                                    "Formula": "^(?:[0-9]{1,3}\\.){3}[0-9]{1,3}$"
+                                                }
+                                            ]
+                                        },
+                                        "Gateway": {
+                                            "Type": "string",
+                                            "Validator": [
+                                                {
+                                                    "Type": "Regex",
+                                                    "Formula": "^(?:[0-9]{1,3}\\.){3}[0-9]{1,3}$"
+                                                }
+                                            ]
+                                        }
+                                    }
+                                }
+                            },
                             "IPv6Addresses": {
                                 "Type": "array",
                                 "Items": {
@@ -1044,6 +1119,48 @@
                                 }
                             ]
                         },
+                        "IPv4StaticAddress": {
+                            "Input": "${ReqBody/IPv4StaticAddresses[1]/Address}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": null,
+                                            "To": "null"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "IPv4StaticSubnetMask": {
+                            "Input": "${ReqBody/IPv4StaticAddresses[1]/SubnetMask}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": null,
+                                            "To": "null"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "IPv4StaticGateway": {
+                            "Input": "${ReqBody/IPv4StaticAddresses[1]/Gateway}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": null,
+                                            "To": "null"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
                         "IPv6Address": {
                             "Input": "${ReqBody/IPv6Addresses[1]/Address}",
                             "Steps": [
@@ -1099,6 +1216,14 @@
                                 {
                                     "Type": "Script",
                                     "Formula": "Managers/Eths/check_ipv4_setting.lua"
+                                }
+                            ]
+                        },
+                        "CheckIPv4StaticSetting": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Managers/Eths/check_ipv4_static_setting.lua"
                                 }
                             ]
                         },
@@ -1831,6 +1956,25 @@
                             "Params": [
                                 "${ReqBody/Oem/{{OemIdentifier}}/ChassisLanSubNet}"
                             ]
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${Statements/PatchMac()/Ipv4/Path}",
+                            "Interface": "${Statements/PatchMac()/Ipv4/Interface}",
+                            "Name": "SetIpMaskGateway",
+                            "Params": [
+                                "${Statements/IPv4StaticAddress()}",
+                                "${Statements/IPv4StaticSubnetMask()}",
+                                "${Statements/IPv4StaticGateway()}"
+                            ],
+                            "RelatedProperties": [
+                                "IPv4StaticAddresses/0"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/IPv4StaticAddresses}": "#WITH",
+                                "${Statements/CheckIPv4StaticSetting()}": true,
+                                "${Statements/CheckIPv4Version()}": true
+                            }
                         }
                     ]
                 }
