@@ -9,7 +9,6 @@
                         "Team": "${Statements/GetTeam()}",
                         "FCCard": "${Statements/GetFCCard()}",
                         "NetCard": "${Statements/GetNetCard()}",
-                        "UBLink": "${Statements/GetUBLink()}",
                         "Bridge": "${Statements/GetBridge()}"
                     },
                     "Statements": {
@@ -37,15 +36,6 @@
                                 {
                                     "Type": "Script",
                                     "Formula": "Systems/sort_network_adapter.lua"
-                                }
-                            ]
-                        },
-                        "GetUBLink": {
-                            "Input": "${Statements/GetAllNetCard()}",
-                            "Steps": [
-                                {
-                                    "Type": "Script",
-                                    "Formula": "Systems/get_ub_link_adapter.lua"
                                 }
                             ]
                         },
@@ -471,7 +461,8 @@
                 {
                     "Type": "GET",
                     "ResourceExist": {
-                        "${Statements/IsValidAdapterId()}": true
+                        "${Statements/IsValidAdapterId()}": true,
+                        "${Statements/IsValidAdapterModel()}": true
                     },
                     "RspBody": "${Statements/GetRspBody()}",
                     "Statements": {
@@ -631,6 +622,23 @@
                                     "Formula": [
                                         {
                                             "Case": "",
+                                            "To": false
+                                        },
+                                        {
+                                            "To": true
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "IsValidAdapterModel": {
+                            "Input": "${ProcessingFlow[3]/Destination/ChipModel}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "NPU_UB",
                                             "To": false
                                         },
                                         {
@@ -940,122 +948,13 @@
             ]
         },
         {
-            "Uri": "/UI/Rest/System/NetworkAdapter/:adapterid/PortMappings",
-            "Interfaces": [
-                {
-                    "Type": "GET",
-                    "ResourceExist": {
-                        "${Statements/IsValidAdapterId()}": true,
-                        "${Statements/IsPortMappingsExists()}": true
-                    },
-                    "RspBody": {
-                        "PortMappings": "${Statements/GetPortMappings()}"
-                    },
-                    "Statements": {
-                        "IsValidAdapterId": {
-                            "Input": "${ProcessingFlow[1]/Destination/Path}",
-                            "Steps": [
-                                {
-                                    "Type": "Switch",
-                                    "Formula": [
-                                        {
-                                            "Case": "",
-                                            "To": false
-                                        },
-                                        {
-                                            "To": true
-                                        }
-                                    ]
-                                }
-                            ]
-                        },
-                        "IsPortMappingsExists": {
-                            "Input": "${ProcessingFlow[3]/Destination/Model}",
-                            "Steps": [
-                                {
-                                    "Type": "Switch",
-                                    "Formula": [
-                                        {
-                                            "Case": "NPU_UB",
-                                            "To": true
-                                        },
-                                        {
-                                            "To": false
-                                        }
-                                    ]
-                                }
-                            ]
-                        },
-                        "GetPortMappings": {
-                            "Input": [
-                                "${ProcessingFlow[2]/Destination/Members}",
-                                "${ProcessingFlow[4]/Destination/Members}"
-                            ],
-                            "Steps": [
-                                {
-                                    "Type": "Plugin",
-                                    "Formula": "orchestrator.network_adapter.get_port_mappings(Input[1], Input[2])"
-                                }
-                            ]
-                        }
-                    },
-                    "ProcessingFlow": [
-                        {
-                            "Type": "Method",
-                            "Path": "/bmc/kepler/MdbService",
-                            "Interface": "bmc.kepler.Mdb",
-                            "Name": "GetPath",
-                            "Params": [
-                                "bmc.kepler.Systems.NetworkAdapter",
-                                {
-                                    "NodeId": "${Uri/adapterid}"
-                                },
-                                false
-                            ],
-                            "Destination": {
-                                "Path": "Path"
-                            },
-                            "CallIf": "CheckUri"
-                        },
-                        {
-                            "Type": "List",
-                            "Path": "${ProcessingFlow[1]/Destination/Path}/Ports",
-                            "Interface": "bmc.kepler.Systems.NetworkPort",
-                            "Destination": {
-                                "Members": "Members"
-                            }
-                        },
-                        {
-                            "Type": "Property",
-                            "Path": "${ProcessingFlow[1]/Destination/Path}",
-                            "Interface": "bmc.kepler.Systems.NetworkAdapter",
-                            "Destination": {
-                                "Model": "Model"
-                            },
-                            "CallIf": "CheckUri"
-                        },
-                        {
-                            "Type": "List",
-                            "Path": "${ProcessingFlow[1]/Destination/Path}",
-                            "Interface": "bmc.kepler.Systems.OpticalModule",
-                            "Params": [
-                                4
-                            ],
-                            "Destination": {
-                                "Members": "Members"
-                            }
-                        }
-                    ]
-                }
-            ]
-        },
-        {
             "Uri": "/UI/Rest/System/NetworkAdapter/:adapterid/NetworkPorts/:portnum",
             "Interfaces": [
                 {
                     "Type": "GET",
                     "ResourceExist": {
-                        "${Statements/IsValidAdapterId()}": true
+                        "${Statements/IsValidAdapterId()}": true,
+                        "${Statements/IsValidAdapterModel()}": true
                     },
                     "RspBody": "${Statements/GetPortProperties()}",
                     "Statements": {
@@ -1104,6 +1003,23 @@
                                     ]
                                 }
                             ]
+                        },
+                        "IsValidAdapterModel": {
+                            "Input": "${ProcessingFlow[3]/Destination/Model}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "NPU_UB",
+                                            "To": false
+                                        },
+                                        {
+                                            "To": true
+                                        }
+                                    ]
+                                }
+                            ]
                         }
                     },
                     "ProcessingFlow": [
@@ -1131,6 +1047,15 @@
                             "Destination": {
                                 "Members": "Members"
                             }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.NetworkAdapter",
+                            "Destination": {
+                                "Model": "Model"
+                            },
+                            "CallIf": "CheckUri"
                         }
                     ]
                 }
@@ -1143,7 +1068,8 @@
                     "Type": "GET",
                     "ResourceExist": {
                         "${Statements/IsValidAdapterId()}": true,
-                        "${Statements/IsValiTransceiversId()}": true
+                        "${Statements/IsValiTransceiversId()}": true,
+                        "${Statements/IsValidAdapterModel()}": true
                     },
                     "RspBody": "${Statements/GetRspBody()}",
                     "Statements": {
@@ -1201,6 +1127,23 @@
                                     ]
                                 }
                             ]
+                        },
+                        "IsValidAdapterModel": {
+                            "Input": "${ProcessingFlow[3]/Destination/Model}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": "NPU_UB",
+                                            "To": false
+                                        },
+                                        {
+                                            "To": true
+                                        }
+                                    ]
+                                }
+                            ]
                         }
                     },
                     "ProcessingFlow": [
@@ -1230,6 +1173,15 @@
                             ],
                             "Destination": {
                                 "Members": "Members"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.NetworkAdapter",
+                            "Destination": {
+                                "Model": "Model"
                             },
                             "CallIf": "CheckUri"
                         }
