@@ -154,6 +154,7 @@ function m.get_chassis_status_by_name(objs, name)
     oem['{{OemIdentifier}}'] = chassis_info
     status['Oem'] = oem
     status['Health'] = get_drives_health(health)
+    status['HealthRollup'] = status['Health']
     return status
 end
 
