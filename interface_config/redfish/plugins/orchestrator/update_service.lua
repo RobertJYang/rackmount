@@ -15,6 +15,7 @@ local context = require 'mc.context'
 local custom_messages = require 'messages.custom'
 -- Desription: 升级管理
 local m = {}
+local MAX_PACKAGE_COUNT = 256
 
 function m.check_system_id_valid(system_id)
     if system_id == nil then
@@ -29,9 +30,28 @@ function m.check_system_id_valid(system_id)
     return true
 end
 
+local function process_targets(targets, action_name)
+    if #targets > MAX_PACKAGE_COUNT then
+        error(base_messages.QueryParameterOutOfRange('******', 'Targets', action_name))
+    end
+    local seen = {}
+    local res = {}
+    for _, s in ipairs(targets) do 
+        -- 1: 去除异常场景：空格，逗号，空串
+        if s == "" or s:find("[ ,]") then
+            error(base_messages.ActionParameterValueFormatError(s, 'Targets', action_name))
+        end
+        -- 2：去重
+        if not seen[s] then
+            table.insert(res, s)
+            seen[s] = true
+        end
+    end
+    return table.concat(res, ',')
+end
+
 function m.get_expand_parameters(is_clear_conf, active_mode, force_update, stage, targets)
     local ret_paras = {}
-
     if active_mode == 'ResetBMC' and is_clear_conf then
         -- BMC生效分离时，不会立即复位，不能做恢复出厂设置，与V2策略一致
         error(custom_messages.UpgradeParameterConflict('ActiveMode', active_mode, 'RestoreFactorySettings'))
@@ -51,7 +71,7 @@ function m.get_expand_parameters(is_clear_conf, active_mode, force_update, stage
     ret_paras.Stage = stage and 'true' or 'false'
     local temp_targets
     if targets then
-        temp_targets = table.concat(targets, ',')
+        temp_targets = process_targets(targets, 'UpdateService.SimpleUpdate')
     end
     if temp_targets and #temp_targets > 0 then
         ret_paras.Targets = temp_targets
@@ -289,6 +309,9 @@ function m.get_packages(params)
             options['Stage'] = 'false'
         else
             options['Stage'] = 'true'
+        end
+        if param.Targets ~= nil and #param.Targets > 0 then
+            options['Targets'] = process_targets(param.Targets, 'UpdateService.ParallelUpdate')
         end
         package = {param.ImageURI, options}
         res[#res + 1] = package
