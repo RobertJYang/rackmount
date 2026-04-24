@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.110.16] 2026-04-24
+修改版本号
+
 ## [1.110.15] 2026-04-23
 webrest接口新增ub接口卡端口和光模块信息
 
