@@ -20,6 +20,11 @@
                             "MinPort": "${ProcessingFlow[5]/Destination/ServerMinPort}",
                             "AlarmDesc": ""
                         },
+                        "VethFirewall": {
+                            "Mode": "${ProcessingFlow[2]/Destination/FirewallMode}",
+                            "WhiteListPorts": "${ProcessingFlow[2]/Destination/WhiteListPorts}",
+                            "BlackListPorts": "${ProcessingFlow[2]/Destination/BlackListPorts}"
+                        },
                         "CdevChannelEnabled": "${ProcessingFlow[1]/Destination/CdevChannelEnabled}",
                         "VethDriverEnabled": "${ProcessingFlow[2]/Destination/Enabled}",
                         "ChannelType": "${Statements/ChannelType()}",
@@ -109,7 +114,10 @@
                             "Interface": "bmc.kepler.Systems.Sms.Veth",
                             "Destination": {
                                 "Port": "Port",
-                                "Enabled": "Enabled"
+                                "Enabled": "Enabled",
+                                "FirewallMode":"FirewallMode",
+                                "WhiteListPorts":"WhiteListPorts",
+                                "BlackListPorts":"BlackListPorts"
                             }
                         },
                         {
@@ -193,6 +201,53 @@
                             },
                             "VethDriverEnabled": {
                                 "Type": "boolean"
+                            },
+                            "VethFirewall": {
+                                "Type": "object",
+                                "Properties": {
+                                    "Mode": {
+                                        "Type": "string",
+                                        "Validator": [
+                                            {
+                                                "Type": "Enum",
+                                                "Formula": [
+                                                    "WhiteList",
+                                                    "BlackList"
+                                                ]
+                                            }
+                                        ]
+                                    },
+                                    "WhiteListPorts": {
+                                        "Type": "array",
+                                        "Items": {
+                                            "Type": "integer",
+                                            "Validator": [
+                                                {
+                                                    "Type": "Range",
+                                                    "Formula": [
+                                                        1,
+                                                        65535
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "BlackListPorts": {
+                                        "Type": "array",
+                                        "Items": {
+                                            "Type": "integer",
+                                            "Validator": [
+                                                {
+                                                    "Type": "Range",
+                                                    "Formula": [
+                                                        1,
+                                                        65535
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    }
+                                }
                             }
                         }
                     },
@@ -283,6 +338,23 @@
                             "Foreach": "${ProcessingFlow[4]/Destination/Members}",
                             "CallIf": {
                                 "${ReqBody/VethDriverEnabled}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/Sms",
+                            "Interface": "bmc.kepler.Systems.Sms.Veth",
+                            "Source": {
+                                "FirewallMode": "${ReqBody/VethFirewall/Mode}"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/1/Sms",
+                            "Interface": "bmc.kepler.Systems.Sms.Veth",
+                            "Source": {
+                                "WhiteListPorts": "${ReqBody/VethFirewall/WhiteListPorts}",
+                                "BlackListPorts": "${ReqBody/VethFirewall/BlackListPorts}"
                             }
                         }
                     ]
