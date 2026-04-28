@@ -1,5 +1,9 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+
+## [1.110.17] 2026-04-28
+openUBMCManagerAccount资源schema描述增加对FirstLoginPolicy属性的枚举说明
+
 ## [1.110.16] 2026-04-24
 修改版本号
 
