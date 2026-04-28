@@ -1,5 +1,7 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.110.18] 2026-04-28
+修改cli设置ipv6地址异常处理逻辑
 
 ## [1.110.17] 2026-04-28
 openUBMCManagerAccount资源schema描述增加对FirstLoginPolicy属性的枚举说明
