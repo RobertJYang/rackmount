@@ -266,7 +266,14 @@ function m.set_ipv6_prefix_gateway(input)
     local err, _ = bus:pcall(MDB_SERVICE, path, intf, 'SetIpv6PrefixGateway', 'a{ss}sis',
         context.get_context() or context.new(), ipv6_addr, prefix_len, gateway)
     if err then
-        return err.name
+        if err.name == 'PropertyValueExternalConflict' then
+            return err.name
+        --此处针对Prefix长度后端抛异常作抑制，确保走北向PrefixlenValid检测及回显逻辑
+        elseif err.name == 'PropertyValueNotInList' and string.find(err.message, 'PrefixLength') then
+            return ''
+        else
+            error(err)
+        end
     end
     return ''
 end
