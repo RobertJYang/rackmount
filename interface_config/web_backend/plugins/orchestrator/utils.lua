@@ -11,6 +11,7 @@ local file_utils = require 'utils.file'
 local core_utils = require 'utils.core'
 local mdb_service = require 'mc.mdb.mdb_service'
 local log = require 'mc.logging'
+local custom_messages = require 'messages.custom'
 
 local m = {}
 
@@ -91,6 +92,24 @@ function m.is_valid_system_id(id)
     return rsp.Result
 end
 
+function m.check_threshold_percent_parameters(threshold, id)
+    -- 不影响其他patch方法，阈值不传入时，返回false不抛错
+    if threshold == nil then
+        return false
+    end
+    -- 如果传入了阈值，但不传systemid，取默认值1，兼容老版本
+    if not id then
+        id = 1
+    end
+    local path = '/bmc/kepler/Systems/' .. id .. '/Processors/CPU'
+
+    local ok, rsp = pcall(mdb_service.is_valid_path, bus, path)
+    if not ok or not rsp.Result then
+        log:error('Invalid SystemId(%s), err(%s)', id, rsp.message)
+        error(custom_messages.InvalidPath(id, 'SystemId'))
+    end
+    return true
+end
 
 local function get_product_elabel(value)
     local product_table = {}

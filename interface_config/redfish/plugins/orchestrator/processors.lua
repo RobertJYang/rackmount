@@ -67,7 +67,7 @@ function m.get_device_physical_id(cpu_paths, systemid)
     return ids
 end
 
-function m.get_processor_physical_id(processor_paths, systemid, cpu_sysids, cpu_phyids)
+function m.get_processor_physical_id(processor_paths, systemid, cpu_sysids, cpu_phyids, cpu_presence)
     local ids = {}
     local id, sysid
     for _, path in ipairs(processor_paths) do
@@ -87,7 +87,7 @@ function m.get_processor_physical_id(processor_paths, systemid, cpu_sysids, cpu_
     end
     for k, v in ipairs(cpu_sysids) do
         sysid = tonumber(v) == 0 and 1 or tonumber(v)
-        if sysid == tonumber(systemid) then
+        if sysid == tonumber(systemid) and cpu_presence[k] == 1 then
             table.insert(ids, tonumber(cpu_phyids[k]))
         end
     end
@@ -99,10 +99,17 @@ function m.get_id(path, systemid)
         local obj = mdb.get_object(bus, path, 'bmc.kepler.Systems.Processor.CPU')
         return obj.PhysicalId
     elseif string.match(path, "GPU") then
+        local obj_process = mdb.get_object(bus, path, 'bmc.kepler.Systems.Processor')
+        if obj_process.Presence ~= 1 then
+            return nil
+        end
         local obj = mdb.get_object(bus, path, 'bmc.kepler.Systems.Processor.GPU')
         return 'Gpu' .. obj.Slot
     elseif string.match(path, "NPU") then
         local obj = mdb.get_object(bus, path, 'bmc.kepler.Systems.Processor')
+        if obj.Presence ~= 1 then
+            return nil
+        end
         if get_pcie_card(path, systemid) then
             return 'Npu' .. (obj.Id + 1) // 2 .. '-' .. ((obj.Id + 1) % 2 + 1)
         else

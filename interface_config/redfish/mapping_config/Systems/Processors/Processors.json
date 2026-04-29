@@ -2976,7 +2976,7 @@
                             "Steps": [
                                 {
                                     "Type": "Plugin",
-                                    "Formula": "orchestrator.processors.get_processor_physical_id(ProcessingFlow[1].Destination.Devices, Uri.systemid, ProcessingFlow[5].Destination.SystemId, ProcessingFlow[4].Destination.PhysicalId)"
+                                    "Formula": "orchestrator.processors.get_processor_physical_id(ProcessingFlow[1].Destination.Devices, Uri.systemid, ProcessingFlow[5].Destination.SystemId, ProcessingFlow[4].Destination.PhysicalId, ProcessingFlow[5].Destination.Presence)"
                                 },
                                 {
                                     "Type": "Prefix-Add",
@@ -2997,10 +2997,15 @@
                             ]
                         },
                         "IsValidSystemsId": {
+                            "Input": "${ProcessingFlow[5]/Destination}",
                             "Steps": [
                                 {
+                                    "Type": "Script",
+                                    "Formula": "if not Input or not Input.Presence then return {} end local tbl = {} for k, presence in pairs(Input.Presence) do if presence == 1 then table.insert(tbl, Input.SystemId[k]) end end return tbl"
+                                },
+                                {
                                     "Type": "Plugin",
-                                    "Formula": "orchestrator.systems.is_valid_system_id(Uri.systemid, ProcessingFlow[5].Destination.SystemId)"
+                                    "Formula": "orchestrator.systems.is_valid_system_id(Uri.systemid, Input)"
                                 }
                             ]
                         }
@@ -3062,7 +3067,8 @@
                             "Path": "${ProcessingFlow[3]/Destination/Devices[#INDEX]}",
                             "Interface": "bmc.kepler.Systems.Processor",
                             "Destination": {
-                                "SystemId": "SystemId[#INDEX]"
+                                "SystemId": "SystemId[#INDEX]",
+                                "Presence": "Presence[#INDEX]"
                             },
                             "Foreach": "${ProcessingFlow[3]/Destination/Devices}",
                             "CallIf": "CheckUri"
