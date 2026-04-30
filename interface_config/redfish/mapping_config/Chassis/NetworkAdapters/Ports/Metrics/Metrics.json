@@ -23,7 +23,15 @@
                 "RXPauseXONFrames",
                 "TXPauseXOFFFrames",
                 "TXPauseXONFrames",
-                "RXFalseCarrierErrors"
+                "RXFalseCarrierErrors",
+                "RXBytes",
+                "TXBytes",
+                "RXErrors",
+                "RXInputPowerMilliWatts",
+                "TXOutputPowerMilliWatts",
+                "TXBiasCurrentMilliAmps",
+                "WavelengthNanometers",
+                "SupplyVoltage"
             ],
             "Interfaces": [
                 {
@@ -61,6 +69,16 @@
                             "TXPauseXOFFFrames": "${ProcessingFlow[5]/Destination/TXPauseXOFFFrames}",
                             "TXPauseXONFrames": "${ProcessingFlow[5]/Destination/TXPauseXONFrames}",
                             "RXFalseCarrierErrors": "${ProcessingFlow[5]/Destination/RXFalseCarrierErrors}"
+                        },
+                        "RXBytes": "${Statements/ConvertRXBytes()}",
+                        "TXBytes": "${Statements/ConvertTXBytes()}",
+                        "RXErrors": "${Statements/ConvertRXErrors()}",
+                        "Transceivers": {
+                            "RXInputPowerMilliWatts": "${Statements/GetRXInputPowerMilliWatts()}",
+                            "TXOutputPowerMilliWatts": "${Statements/GetTXOutputPowerMilliWatts()}",
+                            "TXBiasCurrentMilliAmps": "${Statements/GetTXBiasCurrentMilliAmps()}",
+                            "WavelengthNanometers": "${Statements/GetWaveLengthNanometer()}",
+                            "SupplyVoltage": "${Statements/GetSupplyVoltage()}"
                         }
                     },
                     "Statements": {
@@ -257,6 +275,78 @@
                                     "Formula": "StringToNumber"
                                 }
                             ]
+                        },
+                        "GetWaveLengthNanometer": {
+                            "Input": "${ProcessingFlow[6]/Destination/WaveLengthNanometer}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula":"if Input ~= '' then return Input else return cjson.null end"
+                                }
+                            ]
+                        },
+                        "GetSupplyVoltage": {
+                            "Input": "${ProcessingFlow[9]/Destination/SupplyVoltage}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula":"if Input == 65535 or Input == nil then return nil else return tonumber(string.format('%.4f', Input)) end"
+                                }
+                            ]
+                        },
+                        "GetRXInputPowerMilliWatts": {
+                            "Input": "${ProcessingFlow[8]/Destination/RXInputPowerMilliWatts}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula":"orchestrator.portmetrics.get_port_metris_info(Input)"
+                                }
+                            ]
+                        },
+                        "GetTXOutputPowerMilliWatts": {
+                            "Input": "${ProcessingFlow[8]/Destination/TXOutputPowerMilliWatts}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula":"orchestrator.portmetrics.get_port_metris_info(Input)"
+                                }
+                            ]
+                        },
+                        "GetTXBiasCurrentMilliAmps": {
+                            "Input": "${ProcessingFlow[7]/Destination/TXBiasCurrentMilliAmps}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula":"orchestrator.portmetrics.get_port_metris_info(Input)"
+                                }
+                            ]
+                        },
+                        "ConvertRXBytes": {
+                            "Input": "${ProcessingFlow[5]/Destination/RXBytes}",
+                            "Steps": [
+                                {
+                                    "Type": "Convert",
+                                    "Formula": "StringToNumber"
+                                }
+                            ]
+                        },
+                        "ConvertTXBytes": {
+                            "Input": "${ProcessingFlow[5]/Destination/TXBytes}",
+                            "Steps": [
+                                {
+                                    "Type": "Convert",
+                                    "Formula": "StringToNumber"
+                                }
+                            ]
+                        },
+                        "ConvertRXErrors": {
+                            "Input": "${ProcessingFlow[5]/Destination/RXErrors}",
+                            "Steps": [
+                                {
+                                    "Type": "Convert",
+                                    "Formula": "StringToNumber"
+                                }
+                            ]
                         }
                     },
                     "ProcessingFlow": [
@@ -336,7 +426,43 @@
                                 "RXPauseXONFrames": "RXPauseXONFrames",
                                 "TXPauseXOFFFrames": "TXPauseXOFFFrames",
                                 "TXPauseXONFrames": "TXPauseXONFrames",
-                                "RXFalseCarrierErrors": "RXFalseCarrierErrors"
+                                "RXFalseCarrierErrors": "RXFalseCarrierErrors",
+                                "RXBytes": "RXBytes",
+                                "TXBytes": "TXBytes",
+                                "RXErrors": "RXErrors"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[4]/Destination/Path}/OpticalModule",
+                            "Interface": "bmc.kepler.Systems.OpticalModule",
+                            "Destination": {
+                                "WaveLengthNanometer": "WaveLengthNanometer"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[4]/Destination/Path}/OpticalModule",
+                            "Interface": "bmc.kepler.Systems.OpticalModule.BiasCurrent",
+                            "Destination": {
+                                "TXBiasCurrentMilliAmps": "TXBiasCurrentMilliAmps"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[4]/Destination/Path}/OpticalModule",
+                            "Interface": "bmc.kepler.Systems.OpticalModule.Power",
+                            "Destination": {
+                                "RXInputPowerMilliWatts": "RXInputPowerMilliWatts",
+                                "TXOutputPowerMilliWatts": "TXOutputPowerMilliWatts"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[4]/Destination/Path}/OpticalModule",
+                            "Interface": "bmc.kepler.Systems.OpticalModule.Voltage",
+                            "Destination": {
+                                "SupplyVoltage": "SupplyVoltage"
                             }
                         }
                     ]
