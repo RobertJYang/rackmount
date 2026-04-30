@@ -1,5 +1,9 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.110.19] 2026-04-29
+优化/Processors接口查询到不在位处理器问题；
+优化无常规设置权限用户调用CPU使用率门限设置接口返回码200
+
 ## [1.110.18] 2026-04-28
 修改cli设置ipv6地址异常处理逻辑
 
