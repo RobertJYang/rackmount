@@ -16,6 +16,20 @@
                             "ReauthKey": {
                                 "Type": "string",
                                 "Sensitive": true
+                            },
+                            "ConfigurationType": {
+                                "Type": "string",
+                                "Required": false,
+                                "Sensitive": false,
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "Profile",
+                                            "Bundle"
+                                        ]
+                                    }
+                                ]
                             }
                         }
                     },
@@ -26,6 +40,15 @@
                                 {
                                     "Type": "Plugin",
                                     "Formula": "orchestrator.configuration.is_import_permitted(ReqBody.Content, ProcessingFlow[1].Destination.Result, Context)"
+                                }
+                            ]
+                        },
+                        "IsImportBundle": {
+                            "Input": "${ReqBody/ConfigurationType}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return Input and Input == 'Bundle'"
                                 }
                             ]
                         }
@@ -57,7 +80,23 @@
                                 "TaskId": "TaskId"
                             },
                             "CallIf": {
+                                "${Statements/IsImportBundle()}": false,
                                 "${Statements/IsImportActionPermitted()}": true
+                            }
+                        },
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/Managers/1/Configurations",
+                            "Interface": "bmc.kepler.Managers.Configurations",
+                            "Name": "ImportConfigurationBundle",
+                            "Params": [
+                                "${ReqBody/Content}"
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            },
+                            "CallIf": {
+                                "${Statements/IsImportBundle()}": true
                             }
                         }
                     ]
