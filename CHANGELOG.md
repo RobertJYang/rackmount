@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.110.20] 2026-04-30
+优化网卡管理相关属性获取不到时显示为null
+
 ## [1.110.19] 2026-04-29
 优化/Processors接口查询到不在位处理器问题；优化无常规设置权限用户调用CPU使用率门限设置接口返回码200
 
