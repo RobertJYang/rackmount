@@ -1,0 +1,153 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Chassis/:chassisid/EnvironmentMetrics",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidChassisId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#EnvironmentMetrics.EnvironmentMetrics",
+                        "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/EnvironmentMetrics",
+                        "@odata.type": "#EnvironmentMetrics.v1_5_0.EnvironmentMetrics",
+                        "Name": "Chassis Environment Metrics",
+                        "Id": "EnvironmentMetrics",
+                        "PowerWatts": "${Statements/GetPowerWatts()}",
+                        "EnergykWh": {
+                            "ApparentkVA": null,
+                            "LifetimekReading": null,
+                            "ReactivekVARh": null,
+                            "Reading": "${ProcessingFlow[1]/Destination/PowerConsumption}",
+                            "SensorResetTime": "${Statements/GetStatisticsCollectedTime()}",
+                            "DataSourceUri": null
+                        },
+                        "TemperatureCelsius": "${Statements/GetInletTemperatures()}",
+                        "Actions": {
+                            "#EnvironmentMetrics.ResetMetrics": {
+                                "target": "/redfish/v1/Chassis/${Uri/chassisid}/EnvironmentMetrics/Actions/EnvironmentMetrics.ResetMetrics",
+                                "@Redfish.ActionInfo": "/redfish/v1/Chassis/${Uri/chassisid}/EnvironmentMetrics/ResetMetricsActionInfo"
+                            }
+                        }
+                    },
+                    "Statements": {
+                        "IsValidChassisId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_chassis_id(Uri.chassisid)"
+                                }
+                            ]
+                        },
+                        "GetInletTemperatures": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Chassis/EnvironmentMetrics/get_inlet_temperatures.lua"
+                                }
+                            ]
+                        },
+                        "GetPowerWatts": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Chassis/EnvironmentMetrics/get_power_watts.lua"
+                                }
+                            ]
+                        },
+                        "GetStatisticsCollectedTime": {
+                            "Input": "${ProcessingFlow[1]/Destination/StatisticsCollectedTime}",
+                            "Steps": [
+                                {
+                                    "Type": "DateFormat",
+                                    "Formula": [
+                                        "%Y-%m-%dT%H:%M:%S",
+                                        true
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Property",
+                            "Path": "/bmc/kepler/Systems/${Uri/chassisid}/EnergyMetric",
+                            "Interface": "bmc.kepler.Systems.EnergyMetric",
+                            "Destination": {
+                                "StatisticsCollectedTime": "StatisticsCollectedTime",
+                                "PowerConsumption": "PowerConsumption"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.ThresholdSensor",
+                                {
+                                    "SensorIdentifier": "Inlet Temp"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[2]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.ThresholdSensorDisplay",
+                            "Destination": {
+                                "ReadingDisplay": "ReadingDisplay"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[2]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.ThresholdSensor",
+                            "Destination": {
+                                "SensorName": "SensorName",
+                                "SensorNumber": "SensorNumber"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.ThresholdSensor",
+                                {
+                                    "SensorIdentifier": "Power"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[5]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.ThresholdSensorDisplay",
+                            "Destination": {
+                                "ReadingDisplay": "ReadingDisplay"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[5]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.ThresholdSensor",
+                            "Destination": {
+                                "SensorName": "SensorName",
+                                "SensorNumber": "SensorNumber"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}
