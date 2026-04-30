@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.110.21] 2026-04-30
+修改版本号
+
 ## [1.110.20] 2026-04-30
 优化网卡管理相关属性获取不到时显示为null
 
