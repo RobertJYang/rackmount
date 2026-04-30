@@ -121,6 +121,19 @@
                         "LinkStatus": "${ProcessingFlow[5]/Destination/LinkStatus}",
                         "LinkNetworkTechnology": "${Statements/GetLinkNetworkTechnology()}",
                         "CurrentSpeedGbps": "${Statements/ConvertSpeedToGbps()}",
+                        "PortMedium": "${Statements/GetPortMedium()}",
+                        "SFP": {
+                            "PartNumber": "${ProcessingFlow[9]/Destination/PartNumber}",
+                            "SerialNumber": "${ProcessingFlow[9]/Destination/SerialNumber}",
+                            "Manufacturer": "${ProcessingFlow[9]/Destination/Manufacturer}",
+                            "Type": "${ProcessingFlow[9]/Destination/Type}",
+                            "MediumType": "${ProcessingFlow[9]/Destination/MediumType}",
+                            "DateCode": "${ProcessingFlow[9]/Destination/ProductionDate}"
+                        },
+                        "Status": {
+                            "Health": "${Statements/GetHealth()}",
+                            "State": "Enabled"
+                        },
                         "Ethernet": {
                             "AssociatedMACAddresses": "${Statements/GetAssociatedMACAddresses()}",
                             "LLDPEnabled": "${ProcessingFlow[5]/Destination/LLDPEnabled}",
@@ -304,6 +317,27 @@
                                     "Formula": "local netDevFuncType = Input[1]; local macAddress = Input[2]; local wwnn = Input[3]; local wwpn = Input[4]; local addresses = {}; if netDevFuncType == 1 and macAddress and macAddress ~= '' then table.insert(addresses, macAddress); elseif netDevFuncType == 2 then if wwnn and wwnn ~= '' then table.insert(addresses, wwnn); end; if wwpn and wwpn ~= '' then table.insert(addresses, wwpn); end; end; return addresses"
                                 }
                             ]
+                        },
+                        "GetPortMedium": {
+                            "Input": "${ProcessingFlow[5]/Destination/MediumType}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if Input == 'Copper' then return 'Electrical' elseif Input == 'FiberOptic' then return 'Optical' else return cjson.null end"
+                                }
+                            ]
+                        },
+                        "GetHealth": {
+                            "Input": [
+                                "${ProcessingFlow[5]/Destination/PortID}",
+                                "${ProcessingFlow[10]/Destination/ObjectIdentifier[4]}"
+                            ],
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.ports.get_port_components(Input[1], Input[2])"
+                                }
+                            ]
                         }
                     },
                     "ProcessingFlow": [
@@ -367,7 +401,9 @@
                                 "SpeedMbps": "SpeedMbps",
                                 "MACAddress": "MACAddress",
                                 "LLDPEnabled": "LLDPEnabled",
-                                "NetDevFuncType": "NetDevFuncType"
+                                "NetDevFuncType": "NetDevFuncType",
+                                "MediumType": "MediumType",
+                                "PortID": "PortID"
                             }
                         },
                         {
@@ -398,6 +434,27 @@
                             "Interface": "bmc.kepler.Systems.NetworkPort.RelatedItems",
                             "Destination": {
                                 "ProcessorPorts": "ProcessorPorts"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[4]/Destination/Path}/OpticalModule",
+                            "Interface": "bmc.kepler.Systems.OpticalModule",
+                            "Destination": {
+                                "PartNumber": "PartNumber",
+                                "SerialNumber": "SerialNumber",
+                                "Manufacturer": "Manufacturer",
+                                "Type": "Type",
+                                "MediumType": "MediumType",
+                                "ProductionDate": "ProductionDate"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[4]/Destination/Path}",
+                            "Interface": "bmc.kepler.Object.Properties",
+                            "Destination": {
+                                "ObjectIdentifier": "ObjectIdentifier"
                             }
                         }
                     ]
