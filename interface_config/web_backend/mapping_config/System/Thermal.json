@@ -821,6 +821,178 @@
                     ]
                 }
             ]
+        },
+        {
+            "Uri": "/UI/Rest/System/Thermal/AlgorithmsEngine",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "RspBody": {
+                        "AlgorithmsList": "${ProcessingFlow[1]/Destination/AlgorithmsList}"
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Chassis/1/ThermalSubsystem/AlgorithmsEngine",
+                            "Interface": "bmc.kepler.Chassis.ThermalSubsystem.AlgorithmsEngine",
+                            "Name": "GetAlgorithmsList",
+                            "Params": [],
+                            "Destination": {
+                                "AlgorithmsList": "AlgorithmsList"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/System/Thermal/AlgorithmsEngine/Actions/AlgorithmsEngine.Import",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "ReauthKey": {
+                                "Sensitive": true,
+                                "Type": "string",
+                                "Required": true
+                            },
+                            "AlgorithmType": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "MPC"
+                                        ]
+                                    }
+                                ],
+                                "Required": true
+                            },
+                            "ConfigType": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "TrainSet"
+                                        ]
+                                    }
+                                ],
+                                "Required": true
+                            },
+                            "ConfigURI": {
+                                "Type": "string",
+                                "Required": true
+                            }
+                        }
+                    },
+                    "Reauth": "${ReqBody/ReauthKey}",
+                    "Statements": {
+                        "IsImportActionPermitted": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.thermal.is_import_permitted(ReqBody.ConfigURI, ProcessingFlow[1].Destination.Result, Context)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/Managers/1/Security/File",
+                            "Interface": "bmc.kepler.Managers.Security.File",
+                            "Name": "IsPermitted",
+                            "Params": [
+                                "${ReqBody/ConfigURI}",
+                                "rw"
+                            ],
+                            "Destination": {
+                                "Result": "Result"
+                            }
+                        },
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/Chassis/1/ThermalSubsystem/AlgorithmsEngine",
+                            "Interface": "bmc.kepler.Chassis.ThermalSubsystem.AlgorithmsEngine",
+                            "Name": "Import",
+                            "Params": [
+                                "${ReqBody/AlgorithmType}",
+                                "${ReqBody/ConfigType}",
+                                "${ReqBody/ConfigURI}"
+                            ],
+                            "CallIf": {
+                                "${Statements/IsImportActionPermitted()}": true
+                            },
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/UI/Rest/System/Thermal/AlgorithmsEngine/Actions/AlgorithmsEngine.ResetToDefaults",
+            "Interfaces": [
+                {
+                    "Type": "POST",
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "ReauthKey": {
+                                "Sensitive": true,
+                                "Type": "string",
+                                "Required": true
+                            },
+                            "AlgorithmType": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "MPC"
+                                        ]
+                                    }
+                                ],
+                                "Required": true
+                            },
+                            "ResetType": {
+                                "Type": "string",
+                                "Validator": [
+                                    {
+                                        "Type": "Enum",
+                                        "Formula": [
+                                            "ResetAll"
+                                        ]
+                                    }
+                                ],
+                                "Required": true
+                            }
+                        }
+                    },
+                    "Reauth": "${ReqBody/ReauthKey}",
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Task",
+                            "Path": "/bmc/kepler/Chassis/1/ThermalSubsystem/AlgorithmsEngine",
+                            "Interface": "bmc.kepler.Chassis.ThermalSubsystem.AlgorithmsEngine",
+                            "Name": "ResetToDefaults",
+                            "Params": [
+                                "${ReqBody/AlgorithmType}",
+                                "${ReqBody/ResetType}"
+                            ],
+                            "Destination": {
+                                "TaskId": "TaskId"
+                            }
+                        }
+                    ]
+                }
+            ]
         }
     ]
 }

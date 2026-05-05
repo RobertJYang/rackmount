@@ -12,6 +12,8 @@ local m = {}
 local cjson = require 'cjson'
 local log = require 'mc.logging'
 local mdb_service = require 'mc.mdb.mdb_service'
+local file_utils = require 'utils.file'
+local core_utils = require 'utils.core'
 local FAN_INTERFACE<const> = 'bmc.kepler.Systems.Fan'
 
 -- 获取进风口的自定义曲线数据
@@ -206,6 +208,28 @@ function m.get_sort_fans_info(input)
         return a[1].FanId < b[1].FanId
     end)
     return cjson.json_object_from_table(fan_objs)
+end
+
+function m.is_import_permitted(content, result, ctx)
+    if content:sub(1,1) ~= '/' then
+        return true
+    end
+
+    local uri_pattern = "^((https|sftp|nfs|cifs|scp)://.{1,1000}|/tmp/.{1,246})\\.zip$"
+    if not core_utils.g_regex_match(uri_pattern, content) then
+        error(base_messages.PropertyValueFormatError("******", "Content"))
+    end
+    if not core_utils.is_file(content) then
+        error(custom_messages.InvalidPath("******", "Content"))
+    end
+
+    if file_utils.check_real_path_s(content, "/tmp") ~= 0 then
+        error(custom_messages.InvalidPath("******", "Content"))
+    end
+    if result then
+        return true
+    end
+    error(custom_messages.NoPrivilegeToOperateSpecifiedFile())
 end
 
 return m
