@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.110.22] 2026-04-30
+支持能效算法导入训练数据和恢复默认配置能力
+
 ## [1.110.21] 2026-04-30
 修改版本号
 
