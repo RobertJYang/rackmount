@@ -1,5 +1,11 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.110.24] 2026-05-06
+支持查询及配置内存故障预测规则
+
+## [1.110.23] 2026-05-05
+支持能效算法导入训练数据和恢复默认配置能力
+
 ## [1.110.22] 2026-04-30
 支持能效算法导入训练数据和恢复默认配置能力
 

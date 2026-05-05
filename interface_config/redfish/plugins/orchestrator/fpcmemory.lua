@@ -77,4 +77,58 @@ function m.get_system_id(system_id)
     return tonumber(sys_id)
 end
 
+function m.get_mem_policy_mem_type(sub_paths)
+    local ok, result, obj
+    for _, sub_path in ipairs(sub_paths) do
+        -- 根据子资源获取MemType
+        ok, obj = pcall(mdb.get_object, bus, sub_path, 'bmc.kepler.Managers.FDMService.Memory.Diagnosis')
+        if ok and obj ~= nil and obj.MemType == 'DDR' then
+            result = sub_path
+            break
+        end
+    end
+    return result
+end
+
+function m.get_mem_policy_members(ids, manager_id)
+    local result = cjson.json_object_new_array()
+    local member, id
+    for i = 1, #ids do
+        id = string.byte(ids, i)
+        member = cjson.json_object_new_object()
+        member['@odata.id'] = '/redfish/v1/Managers/' .. manager_id .. '/FDMService/MemHardFailureDetectionPolicies/' .. id
+        result[i] = member
+    end
+    return result
+end
+
+function m.get_policy_rule_name(rule, key_name)
+    for key, value in pairs(rule) do
+        if key == key_name then
+            return value
+        end
+    end
+    return nil
+end
+
+function m.get_policy_rule_threshold(rule, key_name)
+    for key, value in pairs(rule) do
+        if key == key_name then
+            return tonumber(value)
+        end
+    end
+    return nil
+end
+
+function m.get_policy_value(policy_key, policy_value)
+    local result = {}
+    result[policy_key] = tostring(policy_value)
+    return result
+end
+
+function m.get_policy_id(policy_id)
+    local res = tonumber(policy_id)
+    return res
+end
+
 return m
