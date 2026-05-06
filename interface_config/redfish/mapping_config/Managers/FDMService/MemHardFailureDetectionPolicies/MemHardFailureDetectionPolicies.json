@@ -1,0 +1,290 @@
+{
+    "Resources": [
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/FDMService/MemHardFailureDetectionPolicies",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/FDMService/MemHardFailureDetectionPolicies",
+                        "@odata.type": "#HwMemoryHardFailureDetectionPolicyCollection.HwMemoryHardFailureDetectionPolicyCollection",
+                        "@odata.context": "/redfish/v1/$metadata#HwMemoryHardFailureDetectionPolicyCollection.HwMemoryHardFailureDetectionPolicyCollection",
+                        "Id": "MemHardFailureDetectionPolicies",
+                        "Name": "Memory Hard Failure Detection Policy Collection",
+                        "Members@odata.count": "${Statements/MembersCount()}",
+                        "Members": "${Statements/Members()}"
+                    },
+                    "Statements": {
+                        "GetMemTypePath": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.fpcmemory.get_mem_policy_mem_type(ProcessingFlow[1].Destination.Members)"
+                                }
+                            ]
+                        },
+                        "Members": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.fpcmemory.get_mem_policy_members(ProcessingFlow[2].Destination.Ids, Uri.managerid)"
+                                }
+                            ]
+                        },
+                        "MembersCount": {
+                            "Input": "${Statements/Members()}",
+                            "Steps": [
+                                {
+                                    "Type": "Count"
+                                }
+                            ]
+                        },
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Managers/1/FDMService/MemoryConfig",
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${Statements/GetMemTypePath()}",
+                            "Interface": "bmc.kepler.Managers.FDMService.Memory.Diagnosis",
+                            "Name": "GetMemHardFailureDetectionPolicyIds",
+                            "Params": [],
+                            "Destination": {
+                                "Ids": "Ids"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "Uri": "/redfish/v1/Managers/:managerid/FDMService/MemHardFailureDetectionPolicies/:policyid",
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.id": "/redfish/v1/Managers/${Uri/managerid}/FDMService/MemHardFailureDetectionPolicies/${Uri/policyid}",
+                        "@odata.type": "#HwMemoryHardFailureDetectionPolicy.v1_0_0.HwMemoryHardFailureDetectionPolicy",
+                        "@odata.context": "/redfish/v1/$metadata#HwMemoryHardFailureDetectionPolicy.HwMemoryHardFailureDetectionPolicy",
+                        "Id": "${Uri/policyid}",
+                        "Name": "Memory Hard Failure Detection Policy",
+                        "FailureType": "${Statements/GetFailureType()}",
+                        "RuleName": "${Statements/GetRuleName()}",
+                        "PeriodSeconds": "${Statements/GetPeriodSeconds()}",
+                        "Threshold": "${Statements/GetThreshold()}"
+                    },
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        },
+                        "GetMemTypePath": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.fpcmemory.get_mem_policy_mem_type(ProcessingFlow[1].Destination.Members)"
+                                }
+                            ]
+                        },
+                        "GetFailureType": {
+                            "Input": "FailureType",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.fpcmemory.get_policy_rule_name(ProcessingFlow[2].Destination.Rule, Input)"
+                                }
+                            ]
+                        },
+                        "GetRuleName": {
+                            "Input": "RuleName",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.fpcmemory.get_policy_rule_name(ProcessingFlow[2].Destination.Rule, Input)"
+                                }
+                            ]
+                        },
+                        "GetPeriodSeconds": {
+                            "Input": "PeriodSeconds",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.fpcmemory.get_policy_rule_threshold(ProcessingFlow[2].Destination.Rule, Input)"
+                                }
+                            ]
+                        },
+                        "GetThreshold": {
+                            "Input": "Threshold",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.fpcmemory.get_policy_rule_threshold(ProcessingFlow[2].Destination.Rule, Input)"
+                                }
+                            ]
+                        },
+                        "GetPolicyId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.fpcmemory.get_policy_id(Uri.policyid)"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Managers/1/FDMService/MemoryConfig",
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${Statements/GetMemTypePath()}",
+                            "Interface": "bmc.kepler.Managers.FDMService.Memory.Diagnosis",
+                            "Name": "GetMemHardFailureDetectionPolicy",
+                            "Params": [
+                                "${Statements/GetPolicyId()}"
+                            ],
+                            "Destination": {
+                                "Rule": "Rule"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "Type": "PATCH",
+                    "ResourceExist": {
+                        "${Statements/IsValidManagersId()}": true
+                    },
+                    "ReqBody": {
+                        "Type": "object",
+                        "Required": true,
+                        "Properties": {
+                            "PeriodSeconds": {
+                                "Type": "integer",
+                                "Validator": [
+                                    {
+                                        "Type": "Range",
+                                        "Formula": [
+                                            1,
+                                            2592000
+                                        ]
+                                    }
+                                ]
+                            },
+                            "Threshold": {
+                                "Type": "integer",
+                                "Validator": [
+                                    {
+                                        "Type": "Range",
+                                        "Formula": [
+                                            2,
+                                            9
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "RspBody": {},
+                    "Statements": {
+                        "IsValidManagersId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_managers_id(Uri.managerid)"
+                                }
+                            ]
+                        },
+                        "GetMemTypePath": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.fpcmemory.get_mem_policy_mem_type(ProcessingFlow[1].Destination.Members)"
+                                }
+                            ]
+                        },
+                        "PeriodSecondsValue": {
+                            "Input": "PeriodSeconds",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.fpcmemory.get_policy_value(Input, ${ReqBody/PeriodSeconds})"
+                                }
+                            ]
+                        },
+                        "ThresholdValue": {
+                            "Input": "Threshold",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.fpcmemory.get_policy_value(Input, ${ReqBody/Threshold})"
+                                }
+                            ]
+                        } 
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Managers/1/FDMService/MemoryConfig",
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${Statements/GetMemTypePath()}",
+                            "Interface": "bmc.kepler.Managers.FDMService.Memory.Diagnosis",
+                            "Name": "SetMemHardFailureDetectionPolicy",
+                            "Params": [
+                                "${Uri/policyid}",
+                                "${Statements/PeriodSecondsValue()}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/PeriodSeconds}": "#WITH"
+                            }
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "${Statements/GetMemTypePath()}",
+                            "Interface": "bmc.kepler.Managers.FDMService.Memory.Diagnosis",
+                            "Name": "SetMemHardFailureDetectionPolicy",
+                            "Params": [
+                                "${Uri/policyid}",
+                                "${Statements/ThresholdValue()}"
+                            ],
+                            "CallIf": {
+                                "${ReqBody/Threshold}": "#WITH"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}
