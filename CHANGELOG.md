@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.110.25] 2026-05-07
+修复配置内存故障预测规则权限不足时响应码错误
+
 ## [1.110.24] 2026-05-06
 支持查询及配置内存故障预测规则
 
