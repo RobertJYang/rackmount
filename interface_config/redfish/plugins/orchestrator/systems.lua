@@ -11,6 +11,7 @@
 local cjson = require 'cjson'
 local utils = require 'mc.utils'
 local log = require 'mc.logging'
+local os = require 'os'
 local mdb_service = require 'mc.mdb.mdb_service'
 local ENERGY_SAVING_SCENE_PATH <const> = '/bmc/kepler/Chassis/1/EnergySavingScene'
 local ENERGY_SAVING_SCENE_INTERFACE <const> = 'bmc.kepler.Chassis.EnergySavingScene'
@@ -906,6 +907,20 @@ function m.is_valid_system_id(id, sysids)
     end
 
     return false
+end
+
+function m.get_last_reset_time(timestamp, time_offset)
+    if not timestamp then
+        return lua_nil
+    end
+
+    if timestamp <= 0  then
+        return lua_nil
+    end
+
+    local formatted = os.date('%Y-%m-%dT%H:%M:%S', timestamp)
+    local result = formatted .. time_offset
+    return result
 end
 
 return m
