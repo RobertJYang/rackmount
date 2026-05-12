@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.110.26] 2026-05-07
+修复不匹配具体FirmwareInfo对象时获取待生效固件类型错误
+
 ## [1.110.25] 2026-05-07
 修复配置内存故障预测规则权限不足时响应码错误
 
