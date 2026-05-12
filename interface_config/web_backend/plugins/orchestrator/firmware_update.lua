@@ -107,7 +107,7 @@ function m.get_pending_list(list, active_intfs)
         elseif active_obj then
             object = cjson.json_object_new_object()
             object['SystemId'] = active_obj.SystemId
-            object['FirmwareType'] = active_obj.Firmware
+            object['FirmwareType'] = active_obj.FirmwareType
             object['ActiveStatus'] = get_active_status(effects_objs, active_obj.FirmwareType)
             object['ActiveAction'] = get_active_action(effects_objs, active_obj.FirmwareType)
             object['Version'] = ''
