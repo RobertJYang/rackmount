@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.110.27] 2026-05-14
+支持/redfish/v1/Chassis/:chassisid/Power接口查询NPU总功耗
+
 ## [1.110.26] 2026-05-07
 修复不匹配具体FirmwareInfo对象时获取待生效固件类型错误
 
