@@ -204,6 +204,7 @@ MulanPSL2的完整协议内容您可以访问如下网址获取：<https://licen
 "MACAddress": "${ProcessingFlow[16]/Destination/MACAddress}",
 "InterfaceEnabled": "${ProcessingFlow[16]/Destination/InterfaceEnabled}",
 "Status": {
+    "State": "Enabled",
     "Health": "OK"
 },
  "@Redfish.WriteableProperties":[
