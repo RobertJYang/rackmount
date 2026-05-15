@@ -770,6 +770,23 @@
                             "Enabled": {
                                 "Type": "boolean"
                             },
+                            "AccountTypes": {
+                                "Type": "array",
+                                "Items": {
+                                    "Type": "string",
+                                    "Validator": [
+                                        {
+                                            "Type": "Enum",
+                                            "Formula": [
+                                                "IPMI",
+                                                "ManagerConsole",
+                                                "Redfish",
+                                                "WebUI"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            },
                             "Oem": {
                                 "Type": "object",
                                 "Properties": {
@@ -917,10 +934,12 @@
                             ]
                         },
                         "CheckLoginInterfaceCondition": {
+                            "Input": "${ReqBody/Oem/{{OemIdentifier}}/LoginInterface}",
                             "Steps": [
                                 {
                                     "Type": "Plugin",
-                                    "Formula": "orchestrator.account.check_login_interface_condition(ReqBody.Oem.{{OemIdentifier}}.LoginInterface, ProcessingFlow[9].Destination.LoginInterface, ReqBody.Password, ProcessingFlow[3].Errors, ProcessingFlow[5].Errors)"
+                                    "Formula": "orchestrator.account.check_login_interface_condition(Input, ReqBody.AccountTypes, ProcessingFlow[9].Destination.LoginInterface, ReqBody.Password, ProcessingFlow[3].Errors, ProcessingFlow[5].Errors)"
+
                                 }
                             ]
                         },
@@ -1071,6 +1090,7 @@
                         "Locked": "${ProcessingFlow[1]/Destination/Locked}",
                         "Enabled": "${ProcessingFlow[1]/Destination/Enabled}",
                         "HostBootstrapAccount": false,
+                        "AccountTypes":"${Statements/GetAccountTypes()}",
                         "Actions": {
                             "#ManagerAccount.ChangePassword": {
                                 "target": "/redfish/v1/AccountService/Accounts/${Uri/accountid}/Actions/ManagerAccount.ChangePassword",
@@ -1139,6 +1159,18 @@
                                 {
                                     "Type": "Plugin",
                                     "Formula": "orchestrator.account.get_role(ProcessingFlow[1].Destination.RoleId)"
+                                }
+                            ]
+                        },
+                        "GetAccountTypes": {
+                            "Input": [
+                                "${ProcessingFlow[1]/Destination/LoginInterface}",
+                                "${ProcessingFlow[1]/Destination/Privileges}"
+                            ],
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.account.get_accounttype(Input[1], Input[2])"
                                 }
                             ]
                         },
@@ -1266,7 +1298,8 @@
                                 "LoginRuleIds": "LoginRuleIds",
                                 "LastLoginIP": "LastLoginIP",
                                 "LastLoginInterface": "LastLoginInterface",
-                                "LastLoginTime": "LastLoginTime"
+                                "LastLoginTime": "LastLoginTime",
+                                "Privileges": "Privileges"
                             }
                         },
                         {

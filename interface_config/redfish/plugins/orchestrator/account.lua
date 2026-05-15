@@ -161,6 +161,34 @@ function m.get_role(role_id)
     return nil
 end
 
+
+local Redfish_ACCOUNTTYPE_MAP = {
+    ['IPMI'] = 'IPMI',
+    ['Local'] = 'ManagerConsole',
+    ['SSH'] = 'ManagerConsole',
+    ['Web'] = 'WebUI',
+    ['Redfish'] = 'Redfish',
+    ['VMMMgmt'] = 'VirtualMedia',
+    ['KVMMgmt'] = 'KVMIP'
+}
+-- 根据用户的权限，获取用户AccountTypes
+function m.get_accounttype(login_type, priv_type)
+    local accounttype = cjson.json_object_new_array()
+    local seen = {}
+    local function append(list)
+        for _, v in ipairs(list or {}) do
+            local mapped = Redfish_ACCOUNTTYPE_MAP[v]
+            if mapped and not seen[mapped] then
+                seen[mapped] = true
+                accounttype[#accounttype + 1] = mapped
+            end
+        end
+    end
+    append(login_type)
+    append(priv_type)
+    return accounttype
+end
+
 -- 登录策略和登录策略Id的映射关系
 local login_policy_map = {
     PromptPasswordReset = 1,
@@ -468,11 +496,56 @@ local function table_find(tab, val)
     return nil
 end
 
-function m.check_login_interface_condition(interfaces, cur_interfaces, pwd, set_pwd_err1, set_pwd_err2)
+local BMC_ACCOUNTTYPE_MAP = {
+    ['IPMI'] = 'IPMI',
+    ['ManagerConsole'] = {'Local','SSH'},
+    ['WebUI'] = 'Web',
+    ['Redfish'] = 'Redfish'
+}
+
+function m.check_login_interface_condition(interfaces, accounttype, cur_interfaces, pwd, set_pwd_err1, set_pwd_err2)
     local err = custom_messages.AccountMustResetPassword()
-    err.RelatedProperties = {'#/Oem/{{OemIdentifier}}/LoginInterface'}
-    if table_find(interfaces, "IPMI") == nil or table_find(cur_interfaces, "IPMI") ~= nil then
-        return interfaces
+    err.RelatedProperties = {'#/Oem/{{OemIdentifier}}/LoginInterface', '#/AccountTypes'}
+    local function is_empty(t)
+        return not t or #t == 0
+    end
+    if is_empty(interfaces) and is_empty(accounttype) then
+        return cur_interfaces
+    end
+    local function build_result(ifaces, accts)
+        local result = {}
+        local seen = {}
+        local function push(v)
+            if v and not seen[v] then
+                seen[v] = true
+                result[#result + 1] = v
+            end
+        end
+        if not is_empty(ifaces) then
+            for _, v in ipairs(ifaces) do
+                push(v)
+            end
+        else
+            for _, v in ipairs(accts or {}) do
+                local mapped = BMC_ACCOUNTTYPE_MAP[v]
+                if type(mapped) == 'table' then
+                    for _, item in ipairs(mapped) do push(item) end
+                else
+                    push(mapped)
+                end
+            end
+        end
+        return result
+    end
+    local has_ipmi
+    if not is_empty(interfaces) then
+        has_ipmi = table_find(interfaces, "IPMI") ~= nil
+    else
+        has_ipmi = table_find(accounttype or {}, "IPMI") ~= nil
+    end
+    if not has_ipmi or table_find(cur_interfaces, "IPMI") ~= nil then
+        local r = build_result(interfaces, accounttype)
+        return r
     end
     if not pwd or #pwd == 0 then
         error(err)
@@ -480,7 +553,8 @@ function m.check_login_interface_condition(interfaces, cur_interfaces, pwd, set_
     if #set_pwd_err1 > 0 or #set_pwd_err2 > 0 then
         error(err)
     end
-    return interfaces
+    local r = build_result(interfaces, accounttype)
+    return r
 end
 
 function m.get_formatted_last_login_time(time_stamp)
