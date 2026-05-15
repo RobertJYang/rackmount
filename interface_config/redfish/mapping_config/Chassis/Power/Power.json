@@ -18,6 +18,7 @@
                 "PowerControl/Oem/{{OemIdentifier}}/PowerMetricsExtended/TotalConsumedPowerkWh",
                 "PowerControl/Oem/{{OemIdentifier}}/PowerMetricsExtended/MaxPowerLimitInWatts",
                 "PowerControl/Oem/{{OemIdentifier}}/PowerMetricsExtended/MinPowerLimitInWatts",
+                "PowerControl/Oem/{{OemIdentifier}}/PowerMetricsExtended/CurrentNPUPowerWatts",
                 "PowerControl/Oem/{{OemIdentifier}}/BatteryMetricsExtended",
                 "Voltages",
                 "Voltages/ReadingVolts",
@@ -561,6 +562,7 @@
                                     "StatisticsCollected": "${Statements/GetStatisticsCollected()}",
                                     "MaxConsumedOccurred": "${Statements/GetMaxConsumedOccurred()}",
                                     "CurrentCPUPowerWatts": "${ProcessingFlow[4]/Destination/CurrentCPUPowerWatts}",
+                                    "CurrentNPUPowerWatts": "${Statements/GetCurrentNPUPowerWatts()}",
                                     "CurrentMemoryPowerWatts": "${ProcessingFlow[5]/Destination/CurrentMemoryPowerWatts}",
                                     "TotalConsumedPowerkWh": "${ProcessingFlow[1]/Destination/TotalConsumedPowerkWh}",
                                     "MaxPowerLimitInWatts": "${ProcessingFlow[2]/Destination/MaxPowerLimitInWatts}",
@@ -739,6 +741,14 @@
                                     ]
                                 }
                             ]
+                        },
+                        "GetCurrentNPUPowerWatts": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "Chassis/Power/get_current_npu_powerwatts.lua"
+                                }
+                            ]
                         }
                     },
                     "ProcessingFlow": [
@@ -807,6 +817,46 @@
                             "Destination": {
                                 "ConsumedPowerWatt": "CurrentMemoryPowerWatts"
                             }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/PCIeDevices/PCIeCards/NPUCards",
+                            "Interface": "bmc.kepler.Systems.NPUCard",
+                            "Params": [
+                                2
+                            ],
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[6]/Destination/Members[#INDEX]}",
+                            "Interface": "bmc.kepler.Systems.NPUCard",
+                            "Destination": {
+                                "PowerWatts": "PowerWatts[#INDEX]"
+                            },
+                            "Foreach": "${ProcessingFlow[6]/Destination/Members}"
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/${Uri/systemid}/Boards/NpuBoard",
+                            "Interface": "bmc.kepler.Systems.Board.NpuBoard",
+                            "Params": [
+                                2
+                            ],
+                            "Destination": {
+                                "Members": "Members"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[8]/Destination/Members[#INDEX]}",
+                            "Interface": "bmc.kepler.Systems.Board.NpuBoard",
+                            "Destination": {
+                                "PowerWatts": "PowerWatts[#INDEX]"
+                            },
+                            "Foreach": "${ProcessingFlow[8]/Destination/Members}"
                         }
                     ]
                 }
