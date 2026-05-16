@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.110.28] 2026-05-15
+支持redfish接口查询GPU/NPU最大个数
+
 ## [1.110.27] 2026-05-14
 支持/redfish/v1/Chassis/:chassisid/Power接口查询NPU总功耗
 
