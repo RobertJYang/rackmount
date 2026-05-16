@@ -9,7 +9,7 @@
 -- See the Mulan PSL v2 for more details.
 
 local res = {CPU = 0, NPU = 0, Memory = 0, PCIe = 0, Disk = 0,
-    Psu = 0, Fan = 0, SecurityModule = 0}
+    Psu = 0, Fan = 0, SecurityModule = 0, GPU = 0}
 
 for _, v in ipairs(ProcessingFlow[28].Destination.DeviceSpecication) do
     res[v[1]] = v[2]
