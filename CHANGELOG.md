@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.110.30] 2026-05-16
+适配hdk命令字
+
 ## [1.110.29] 2026-05-16
 支持web接口查询硬盘是否系统盘
 
