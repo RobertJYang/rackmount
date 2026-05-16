@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.110.29] 2026-05-16
+支持web接口查询硬盘是否系统盘
+
 ## [1.110.28] 2026-05-15
 支持redfish接口查询GPU/NPU最大个数
 
