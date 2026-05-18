@@ -119,7 +119,8 @@
                         "Links": {
                             "Ports": [{
                                 "@odata.id": "${Statements/RelatedPort()}"
-                            }]
+                            }],
+                            "NetworkDeviceFunctions": "${Statements/GetNetworkDeviceFunctions()}"
                         },
                         "VLAN": "${Statements/GetVLAN()}",
                         "MTUSize": "${ProcessingFlow[10]/Destination/MTUSize}",
@@ -129,6 +130,11 @@
                         "IPv4Addresses": "${Statements/IPv4Addresses()}",
                         "IPv6Addresses": "${Statements/IPv6Addresses()}",
                         "IPv6DefaultGateway": "${ProcessingFlow[2]/Destination/IPv6DefaultGateway}",
+                        "InterfaceEnabled": "${Statements/GetInterfaceEnabled()}",
+                        "Status":{
+                            "State": "Enabled",
+                            "Health": "${Statements/GetHealth()}"
+                        },
                         "VLANs": {
                             "@odata.id": "${Statements/RelatedVLANs()}"
                         },
@@ -255,6 +261,18 @@
                                 {
                                     "Type": "Script",
                                     "Formula": "return '/redfish/v1/Chassis/1' .. '/NetworkAdapters/' .. ProcessingFlow[2].Destination.NetworkAdapterId .. '/NetworkPorts/' .. (ProcessingFlow[2].Destination.PortID + 1)"
+                                }
+                            ]
+                        },
+                        "GetNetworkDeviceFunctions": {
+                            "Input": [
+                                "${ProcessingFlow[2]/Destination/NetworkAdapterId}",
+                                "${ProcessingFlow[2]/Destination/PortID}"
+                            ],
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.ethernetinterfaces.get_networkdevicefunction(Input[1], Input[2])"
                                 }
                             ]
                         },
@@ -426,6 +444,39 @@
                                     "Formula": "orchestrator.ethernetinterfaces.get_vlan(ProcessingFlow[11].Destination.VLANs)"
                                 }
                             ]
+                        },
+                        "GetHealth": {
+                            "Input": [
+                                "${ProcessingFlow[2]/Destination/PortID}",
+                                "${ProcessingFlow[12]/Destination/ObjectIdentifier[4]}"
+                            ],
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.ethernetinterfaces.get_port_components(Input[1], Input[2])"
+                                }
+                            ]
+                        },
+                        "GetInterfaceEnabled": {
+                            "Input": "${ProcessingFlow[2]/Destination/InterfaceEnabled}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": false
+                                        },
+                                        {
+                                            "Case": 1,
+                                            "To": true
+                                        },
+                                        {
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
                         }
                     },
                     "ProcessingFlow": [
@@ -468,7 +519,8 @@
                                 "IPv6DefaultGateway": "IPv6DefaultGateway",
                                 "Name": "Name",
                                 "SystemID": "SystemID",
-                                "Type": "Type"
+                                "Type": "Type",
+                                "InterfaceEnabled": "InterfaceEnabled"
                             },
                             "CallIf": "CheckUri"
                         },
@@ -583,6 +635,14 @@
                             "Path": "${ProcessingFlow[1]/Destination/Path}/VLANs",
                             "Destination": {
                                 "Members": "VLANs"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Object.Properties",
+                            "Destination": {
+                                "ObjectIdentifier": "ObjectIdentifier"
                             }
                         }
                     ]
