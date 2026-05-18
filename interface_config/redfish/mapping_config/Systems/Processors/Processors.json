@@ -2260,6 +2260,221 @@
             ]
         },
         {
+            "Uri": "/redfish/v1/Systems/:systemid/Processors/:processorid/EnvironmentMetrics",
+            "IgnoreEtags": [
+                "PowerWatts/Reading",
+                "PowerLimitWatts/Reading",
+                "TemperatureCelsius/Reading",
+                "Voltage/Reading"
+            ],
+            "Interfaces": [
+                {
+                    "Type": "GET",
+                    "ResourceExist": {
+                        "${Statements/IsValidSystemsId()}": true,
+                        "${Statements/IsValidProcessorId()}": true
+                    },
+                    "RspBody": {
+                        "@odata.context": "/redfish/v1/$metadata#EnvironmentMetrics.EnvironmentMetrics",
+                        "@odata.id": "/redfish/v1/Systems/${Uri/systemid}/Processors/${Uri/processorid}/EnvironmentMetrics",
+                        "@odata.type": "#EnvironmentMetrics.v1_5_0.EnvironmentMetrics",
+                        "Id": "EnvironmentMetrics",
+                        "Name": "Processor Environment Metrics",
+                        "PowerWatts": "${Statements/GetPowerWatts()}",
+                        "PowerLimitWatts": "${Statements/GetPowerLimitWatts()}",
+                        "TemperatureCelsius": "${Statements/GetTemperatureCelsius()}",
+                        "Voltage": "${Statements/GetVoltage()}"
+                    },
+                    "Statements": {
+                        "ProcessorType": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local id = string.lower(Uri.processorid) if string.match(id, 'gpu%d+') then return 'GPU' elseif string.match(id, 'npu%d+') then return 'NPU' elseif string.match(id, '%d+') then return 'CPU' end"
+                                }
+                            ]
+                        },
+                        "GetSystemId": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return tonumber(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "GetCPUName": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return 'CPU' .. Uri.processorid"
+                                }
+                            ]
+                        },
+                        "GetGpuSlotName": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if string.match(Uri.processorid, 'Gpu%d+') then return string.match(Uri.processorid, '%d+') end"
+                                }
+                            ]
+                        },
+                        "GetNpuId": {
+                            "Input": "${Uri/processorid}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.processors.get_npu_processor_id(Input)"
+                                }
+                            ]
+                        },
+                        "GetNpuPath": {
+                            "Input": "${Statements/GetNpuId()}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.diagnosticservice.get_npu_path(Input)"
+                                }
+                            ]
+                        },
+                        "IsValidSystemsId": {
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "utils.is_valid_system_id(Uri.systemid)"
+                                }
+                            ]
+                        },
+                        "MdbPath": {
+                            "Input": "${Statements/GetNpuPath()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "local id = string.lower(Uri.processorid) if string.match(id, 'gpu%d+') then return ProcessingFlow[2].Destination.Path elseif string.match(id, 'npu%d+') then return Input else return ProcessingFlow[1].Destination.Path end"
+                                }
+                            ]
+                        },
+                        "IsValidProcessorId": {
+                            "Input": "${Statements/MdbPath()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if not Input or Input == '' then return false else return true end"
+                                }
+                            ]
+                        },
+                        "GetPowerWatts": {
+                            "Input": "${Statements/ProcessorType()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if Input == 'CPU' then local v = ProcessingFlow[3].Destination.PowerWatt if v == 0 or v == 16384 then return {Reading = null} end return {Reading = v} elseif Input == 'NPU' then local v = ProcessingFlow[6].Destination.Power if v == 32768 then return {Reading = null} end return {Reading = v} elseif Input == 'GPU' then local v = ProcessingFlow[5].Destination.PowerWatts if v == 32768 or v == 16384 then return {Reading = null} end return {Reading = v} else return lua_nil end"
+                                }
+                            ]
+                        },
+                        "GetPowerLimitWatts": {
+                            "Input": "${Statements/ProcessorType()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if Input == 'NPU' then local v = ProcessingFlow[6].Destination.PowerCapWatts if v == 65535 then return {Reading = null} end return {Reading = v} else return lua_nil end"
+                                }
+                            ]
+                        },
+                        "GetTemperatureCelsius": {
+                            "Input": "${Statements/ProcessorType()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if Input == 'CPU' then local v = ProcessingFlow[3].Destination.Temperature if v == 16384 or v == 32768 then return {Reading = null} end return {Reading = v} elseif Input == 'GPU' then local v = ProcessingFlow[4].Destination.GPUTemp if v == 32768 or v == 16384 or v < 0 then return {Reading = null} end return {Reading = v} else return lua_nil end"
+                                }
+                            ]
+                        },
+                        "GetVoltage": {
+                            "Input": "${Statements/ProcessorType()}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if Input == 'NPU' then local v = ProcessingFlow[6].Destination.Volt if v == 32768 then return {Reading = null} end return {Reading = v} else return lua_nil end"
+                                }
+                            ]
+                        }
+                    },
+                    "ProcessingFlow": [
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.Processor",
+                                {
+                                    "SystemId": "${Statements/GetSystemId()}",
+                                    "Name": "${Statements/GetCPUName()}"
+                                },
+                                true
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Method",
+                            "Path": "/bmc/kepler/MdbService",
+                            "Interface": "bmc.kepler.Mdb",
+                            "Name": "GetPath",
+                            "Params": [
+                                "bmc.kepler.Systems.Processor.GPU",
+                                {
+                                    "Slot": "${Statements/GetGpuSlotName()}"
+                                },
+                                false
+                            ],
+                            "Destination": {
+                                "Path": "Path"
+                            },
+                            "CallIf": "CheckUri"
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.Processor.CPU",
+                            "Destination": {
+                                "PowerWatt": "PowerWatt",
+                                "TemperatureCelsius": "Temperature"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[2]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.Processor.GPU",
+                            "Destination": {
+                                "PrimaryGPUTemperatureCelsius": "GPUTemp"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[2]/Destination/Path}",
+                            "Interface": "bmc.kepler.Systems.Processor.GPU.Power",
+                            "Destination": {
+                                "PowerWatts": "PowerWatts"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${Statements/GetNpuPath()}",
+                            "Interface": "bmc.kepler.Systems.Processor.NPU",
+                            "Destination": {
+                                "Power": "Power",
+                                "PowerCapWatts": "PowerCapWatts",
+                                "Volt": "Volt"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
             "Uri": "/redfish/v1/Systems/:systemid/Processors/:processorid",
             "IgnoreEtags": [
                 "Oem/{{OemIdentifier}}/Temperature",
@@ -2338,7 +2553,9 @@
                             "{{OemIdentifier}}": "${Statements/CardInfo()}"
                         },
                         "Metrics": "${Statements/GetMetrics()}",
-                        "Ports": "${Statements/GetPorts()}"
+                        "Ports": "${Statements/GetPorts()}",
+                        "EnvironmentMetrics": "${Statements/GetEnvironmentMetrics()}",
+                        "Location": "${Statements/GetLocation()}"
                     },
                     "Statements": {
                         "GetPorts": {
@@ -2727,6 +2944,28 @@
                                 {
                                     "Type": "Plugin",
                                     "Formula": "orchestrator.diagnosticservice.get_npu_path(Input)"
+                                }
+                            ]
+                        },
+                        "GetEnvironmentMetrics": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return {['@odata.id'] = '/redfish/v1/Systems/${Uri/systemid}/Processors/${Uri/processorid}/EnvironmentMetrics'}"
+                                }
+                            ]
+                        },
+                        "GetLocation": {
+                            "Input": [
+                                "${Statements/ProcessorType()}",
+                                "${ProcessingFlow[3]/Destination/Id}",
+                                "${ProcessingFlow[4]/Destination/PhysicalId}",
+                                "${ProcessingFlow[3]/Destination/Replaceable}"
+                            ],
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if Input[1] == 'GPU' then return lua_nil elseif Input[1] == 'NPU' then return {PartLocation = {ServiceLabel = 'NPU ' .. tostring(Input[2]), LocationOrdinal = tonumber(Input[2]), LocationType = 'Embedded'}} elseif Input[1] == 'CPU' then return {PartLocation = {ServiceLabel = 'CPU ' .. tostring(Input[3]), LocationOrdinal = tonumber(Input[3]), LocationType = Input[4] and 'Socket' or 'Embedded'}} else return lua_nil end"
                                 }
                             ]
                         }
