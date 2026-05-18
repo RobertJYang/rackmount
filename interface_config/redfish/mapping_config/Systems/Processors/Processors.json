@@ -61,7 +61,7 @@
                             "MemoryFreeKiB": "${ProcessingFlow[1]/Destination/MemoryFreeKiB}"
                         },
                         "EthernetInterface": {
-                            "MACAddress": "${ProcessingFlow[6]/Destination/MACAddress}",
+                            "MACAddress": "${ProcessingFlow[15]/Destination/MACAddress}",
                             "IPv4Address": {
                                 "Address": "${ProcessingFlow[8]/Destination/Address}",
                                 "SubnetMask": "${ProcessingFlow[8]/Destination/SubnetMask}",
@@ -87,6 +87,30 @@
                                 {
                                     "Type": "Plugin",
                                     "Formula": "orchestrator.processors.get_npu_network_ports(Input[1], Input[2])"
+                                }
+                            ]
+                        },
+                        "GetPortsPath": {
+                            "Input": [
+                                "${ProcessingFlow[14]/Destination/PortList}",
+                                "${Statements/GetNetworkPortsPath()}"
+                            ],
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if Input[1] then return Input[1] end return Input[2]"
+                                }
+                            ]
+                        },
+                        "GetNetworkPortPath": {
+                            "Input": [
+                                "${ProcessingFlow[2]/Destination/Name}",
+                                "${Uri/systemid}"
+                            ],
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.processors.get_npu_network_port_with_ethernet(Input[1], Input[2])"
                                 }
                             ]
                         },
@@ -198,29 +222,38 @@
                             ]
                         },
                         "GetRXFrames": {
-                            "Input": "${Statements/GetNetworkPortsPath()}",
+                            "Input": [
+                                "${Statements/GetPortsPath()}",
+                                "${Statements/GetNpuPath()}"
+                            ],
                             "Steps": [
                                 {
                                     "Type": "Plugin",
-                                    "Formula": "orchestrator.processors.get_npu_network_ports_rxframes(Input)"
+                                    "Formula": "orchestrator.processors.get_npu_network_ports_rxframes(Input[1], Input[2])"
                                 }
                             ]
                         },
                         "GetTXFrames": {
-                            "Input": "${Statements/GetNetworkPortsPath()}",
+                            "Input": [
+                                "${Statements/GetPortsPath()}",
+                                "${Statements/GetNpuPath()}"
+                            ],
                             "Steps": [
                                 {
                                     "Type": "Plugin",
-                                    "Formula": "orchestrator.processors.get_npu_network_ports_txframes(Input)"
+                                    "Formula": "orchestrator.processors.get_npu_network_ports_txframes(Input[1], Input[2])"
                                 }
                             ]
                         },
                         "GetPacketsDropped": {
-                            "Input": "${Statements/GetNetworkPortsPath()}",
+                            "Input": [
+                                "${Statements/GetPortsPath()}",
+                                "${Statements/GetNpuPath()}"
+                            ],
                             "Steps": [
                                 {
                                     "Type": "Plugin",
-                                    "Formula": "orchestrator.processors.get_npu_network_ports_packet_drop(Input)"
+                                    "Formula": "orchestrator.processors.get_npu_network_ports_packet_drop(Input[1], Input[2])"
                                 }
                             ]
                         },
@@ -567,6 +600,25 @@
                                 "MultiBitEcc": "MultiBitEcc",
                                 "SingleBitIsolatedPages": "SingleBitIsolatedPages",
                                 "MultiBitIsolatedPages": "MultiBitIsolatedPages"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "${Statements/GetNpuPath()}",
+                            "Interface": "bmc.kepler.UnifiedBus.Port",
+                            "Params": [
+                                2
+                            ],
+                            "Destination": {
+                                "Members": "PortList"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${Statements/GetNetworkPortPath()}",
+                            "Interface": "bmc.kepler.Systems.NetworkPort",
+                            "Destination": {
+                                "MACAddress": "MACAddress"
                             }
                         }
                     ]
@@ -3561,8 +3613,8 @@
                         },
                         {
                             "Type": "Property",
-                            "Path": "${Statements/GetNetworkPortPath()}",
-                            "Interface": "bmc.kepler.Systems.NetworkPort.Metrics",
+                            "Path": "${Statements/GetNpuPortPath()}",
+                            "Interface": "bmc.kepler.UnifiedBus.Port.Metrics",
                             "Destination": {
                                 "RXDiscards": "RXDiscards",
                                 "RXFrames": "RXFrames",
@@ -3615,7 +3667,7 @@
                             "Path": "/bmc/kepler/Systems/${Uri/systemid}/Processors/CPU",
                             "Interface": "bmc.kepler.Systems.Processor.ProcessorMetrics",
                             "Destination": {
-                                "BandwidthPercent": "BandwidthPercent"  
+                                "BandwidthPercent": "BandwidthPercent"
                             }
                         }
                     ]

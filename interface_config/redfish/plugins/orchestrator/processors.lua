@@ -16,7 +16,10 @@ local BIT_ECC_DEFAULT <const> = '{"AggregateTotalCount": 0, "Count": 0, "Info": 
 local BIT_ISOLATED_DEFAULT <const> = '{"Count": 0, "Info": null}'
 local PCIECARD_INTERFACE <const> = 'bmc.kepler.Systems.PCIeDevices.PCIeCard'
 local PROPERTY_INTERFACE <const> = 'bmc.kepler.Object.Properties'
+local NETWORPORT_METRICES_INTERFACE <const> = 'bmc.kepler.Systems.NetworkPort.Metrics'
+local NPU_PORT_METRICES_INTERFACE <const> = 'bmc.kepler.UnifiedBus.Port.Metrics'
 local INVALID_PATH <const> = ''
+local DEFAULT_PORT_INFO_DEFAULT_VALUE <const> = 0XFFFFFFFF
 
 function m.format_identification(processor_id, processor_id_str)
     if processor_id_str then
@@ -371,7 +374,7 @@ function m.get_network_port_path(npu_port_id, npu_name, systemid)
             goto continue
         end
         port_list = mdb.get_sub_objects(bus, path .. '/Ports', 'bmc.kepler.Systems.NetworkPort.RelatedItems')
-        -- 根据网口RelatedItems接口下ProcessorPorts属性，1 NpuName，2 Processor的Port口 3 Processor的IO die
+        -- 根据网口RelatedItems接口下ProcessorPorts属性，1 NpuName，2 Processor的Port口ID 3 Processor的IO die
         for port_path, port in pairs(port_list) do
             for _, processor_port in pairs(port.ProcessorPorts) do
                 if processor_port[1] == npu_name and processor_port[2] == npu_port_id then
@@ -410,49 +413,107 @@ function m.get_npu_network_ports(npu_name, systemid)
     return network_ports_list
 end
 
-function m.get_npu_network_ports_rxframes(ports_path)
-    local port_obj
-    local rx_frames = null
-    for _, port_path in pairs(ports_path) do
-        port_obj = mdb.get_object(bus, port_path, 'bmc.kepler.Systems.NetworkPort.Metrics')
-        if port_obj and tonumber(port_obj.RxFrames) and tonumber(port_obj.RxFrames) ~= 4294967295 then
-            if rx_frames == null then
-                rx_frames = 0
-            end
-            rx_frames = rx_frames + tonumber(port_obj.RxFrames)
+function m.get_npu_network_port_path(npu_name, network_adapter_list)
+    local port_list
+    for path, network_adapter in pairs(network_adapter_list) do
+        -- 根据Model 过滤目标网卡
+        if not network_adapter.Model or not string.match(network_adapter.Model, 'NPU') then
+            goto continue
         end
+        port_list = mdb.get_sub_objects(bus, path .. '/Ports', 'bmc.kepler.Systems.NetworkPort.RelatedItems')
+        -- 根据网口RelatedItems接口下ProcessorPorts属性，1 NpuName，2 Processor的Port口 3 Processor的IO die
+        for port_path, port in pairs(port_list) do
+            for _, processor_port in pairs(port.ProcessorPorts) do
+                if processor_port[1] == npu_name then
+                    return port_path
+                end
+            end
+        end
+        ::continue::
     end
-    return rx_frames
 end
 
-function m.get_npu_network_ports_txframes(ports_path)
-    local port_obj
-    local tx_frames = null
-    for _, port_path in pairs(ports_path) do
-        port_obj = mdb.get_object(bus, port_path, 'bmc.kepler.Systems.NetworkPort.Metrics')
-        if port_obj and tonumber(port_obj.TxFrames) and tonumber(port_obj.TxFrames) ~= 4294967295 then
-            if tx_frames == null then
-                tx_frames = 0
-            end
-            tx_frames = tx_frames + tonumber(port_obj.TxFrames)
-        end
-    end
-    return tx_frames
+function m.get_npu_network_port_with_ethernet(npu_name, systemid)
+    -- 先查找符合预期的网卡Path
+    local network_adapter_path = string.format('/bmc/kepler/Systems/%s/NetworkAdapters', systemid)
+    local network_adapter_list = mdb.get_sub_objects(bus, network_adapter_path, 'bmc.kepler.Systems.NetworkAdapter')
+    return self.get_npu_network_port_path(npu_name, network_adapter_list)
 end
 
-function m.get_npu_network_ports_packet_drop(ports_path)
-    local port_obj
-    local packet_drop = null
+function m.get_npu_network_ports_rxframes(ports_path, npu_path)
+    local interface = NETWORPORT_METRICES_INTERFACE
+    if string.match(ports_path[1], npu_path) then
+        interface = NPU_PORT_METRICES_INTERFACE
+    end
+
+    local rx_frames = 0
+    local has_valid_data = false
     for _, port_path in pairs(ports_path) do
-        port_obj = mdb.get_object(bus, port_path, 'bmc.kepler.Systems.NetworkPort.Metrics')
-        if port_obj and tonumber(port_obj.PacketsDropped) then
-            if packet_drop == null then
-                packet_drop = 0
-            end
-            packet_drop = packet_drop + tonumber(port_obj.PacketsDropped)
+        local port_obj = mdb.get_object(bus, port_path, interface)
+        local frames = tonumber(port_obj and port_obj.RXFrames)
+        if frames and frames ~= DEFAULT_PORT_INFO_DEFAULT_VALUE then
+            rx_frames = rx_frames + frames
+            has_valid_data = true
         end
     end
-    return packet_drop
+
+    return has_valid_data and rx_frames or null
+end
+
+function m.get_npu_network_ports_txframes(ports_path, npu_path)
+    local interface = NETWORPORT_METRICES_INTERFACE
+    if string.match(ports_path[1], npu_path) then
+        interface = NPU_PORT_METRICES_INTERFACE
+    end
+
+    local tx_frames = 0
+    local has_valid_data = false
+    for _, port_path in pairs(ports_path) do
+        local port_obj = mdb.get_object(bus, port_path, interface)
+        local frames = tonumber(port_obj and port_obj.TXFrames)
+        if frames and frames ~= DEFAULT_PORT_INFO_DEFAULT_VALUE then
+            tx_frames = tx_frames + frames
+            has_valid_data = true
+        end
+    end
+
+    return has_valid_data and tx_frames or null
+end
+
+function m.get_npu_network_ports_packet_drop(ports_path, npu_path)
+    local interface = NETWORPORT_METRICES_INTERFACE
+    if string.match(ports_path[1], npu_path) then
+        interface = NPU_PORT_METRICES_INTERFACE
+    end
+
+    local packet_drop = 0
+    local has_valid_data = false
+    if interface == NPU_PORT_METRICES_INTERFACE then
+        for _, port_path in pairs(ports_path) do
+            local port_obj = mdb.get_object(bus, port_path, interface)
+            local rx_discards = tonumber(port_obj and port_obj.RXDiscards)
+            local tx_discards = tonumber(port_obj and port_obj.TXDiscards)
+            if rx_discards and rx_discards ~= DEFAULT_PORT_INFO_DEFAULT_VALUE then
+                packet_drop = packet_drop + rx_discards
+                has_valid_data = true
+            end
+            if tx_discards and tx_discards ~= DEFAULT_PORT_INFO_DEFAULT_VALUE then
+                packet_drop = packet_drop + tx_discards
+                has_valid_data = true
+            end
+        end
+    else
+        for _, port_path in pairs(ports_path) do
+            local port_obj = mdb.get_object(bus, port_path, interface)
+            local dropped = tonumber(port_obj and port_obj.PacketsDropped)
+            if dropped and dropped ~= DEFAULT_PORT_INFO_DEFAULT_VALUE then
+                packet_drop = packet_drop + dropped
+                has_valid_data = true
+            end
+        end
+    end
+
+    return has_valid_data and packet_drop or null
 end
 
 return m
