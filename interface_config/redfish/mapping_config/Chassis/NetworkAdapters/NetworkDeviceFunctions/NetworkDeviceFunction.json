@@ -129,10 +129,18 @@
                         "Name": "${Uri/networkdevicefunctionid}",
                         "NetDevFuncCapabilities":"${Statements/GetNetDevFuncCapabilities()}",
                         "NetDevFuncType":"${Statements/GetNetDevFuncType()}",
+                        "DeviceEnabled": "${Statements/GetDeviceEnabled()}",
+                        "Status":{
+                            "State": "Enabled",
+                            "Health":"${Statements/GetHealth()}"
+                        },
                         "Ethernet":{
                             "MACAddress":"${ProcessingFlow[7]/Destination/MACAddress}",
                             "PermanentMACAddress":"${ProcessingFlow[7]/Destination/PermanentMACAddress}",
-                            "VLAN":"${Statements/GetVlan()}"
+                            "VLAN":"${Statements/GetVlan()}",
+                            "EthernetInterfaces": {
+                                "@odata.id":"${Statements/GetEthernetInterfaces()}"
+                            }
                         },
                         "FibreChannel":{
                             "PermanentWWPN":"${ProcessingFlow[8]/Destination/PermanentWWPN}",
@@ -144,7 +152,8 @@
                         "Links": {
                             "PhysicalNetworkPortAssignment":{
                                 "@odata.id":"/redfish/v1/Chassis/${Uri/chassisid}/NetworkAdapters/${ProcessingFlow[2]/Destination/ID}/Ports/${Uri/networkdevicefunctionid}"
-                            }
+                            },
+                            "PCIeFunction": "${Statements/GetPCIeFunction()}"
                         },
                         "Metrics": {
                                 "@odata.id":"/redfish/v1/Chassis/${Uri/chassisid}/NetworkAdapters/${ProcessingFlow[2]/Destination/ID}/NetworkDeviceFunctions/${Uri/networkdevicefunctionid}/Metrics"
@@ -282,6 +291,56 @@
                                     "Formula": "Chassis/NetworkAdapters/get_network_vlan.lua"
                                 }
                             ]
+                        },
+                        "GetHealth": {
+                            "Input": [
+                                "${ProcessingFlow[7]/Destination/PortID}",
+                                "${ProcessingFlow[9]/Destination/ObjectIdentifier[4]}"
+                            ],
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.networkdevicefunction.get_port_components(Input[1], Input[2])"
+                                }
+                            ]
+                        },
+                        "GetPCIeFunction": {
+                            "Input": "${ProcessingFlow[10]/Destination/ObjectIdentifier[4]}",
+                            "Steps": [
+                                {
+                                    "Type": "Plugin",
+                                    "Formula": "orchestrator.networkdevicefunction.get_pciefunction(Uri.chassisid, ProcessingFlow[11].Destination.Members, Input)"
+                                }
+                            ]
+                        },
+                        "GetEthernetInterfaces": {
+                            "Steps": [
+                               {
+                                    "Type": "Script",
+                                    "Formula": "return '/redfish/v1/Systems/'.. Uri.chassisid .. '/EthernetInterfaces/' .. Uri.networkadapterid .. 'Port' .. (ProcessingFlow[7].Destination.PortID + 1)"
+                                }
+                            ]
+                        },
+                        "GetDeviceEnabled": {
+                            "Input": "${ProcessingFlow[7]/Destination/InterfaceEnabled}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": false
+                                        },
+                                        {
+                                            "Case": 1,
+                                            "To": true
+                                        },
+                                        {
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
                         }
                     },
                     "ProcessingFlow": [
@@ -364,7 +423,8 @@
                                 "PortID": "PortID",
                                 "NetDevFuncType": "NetDevFuncType",
                                 "MACAddress": "MACAddress",
-                                "PermanentMACAddress": "PermanentMACAddress"
+                                "PermanentMACAddress": "PermanentMACAddress",
+                                "InterfaceEnabled": "InterfaceEnabled"
                             }
                         },
                         {
@@ -376,6 +436,33 @@
                                 "PermanentWWPN":"PermanentWWPN",
                                 "WWPN":"WWPN",
                                 "WWNN":"WWNN"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[3]/Destination/Path}",
+                            "Interface": "bmc.kepler.Object.Properties",
+                            "Destination": {
+                                "ObjectIdentifier": "ObjectIdentifier"
+                            }
+                        },
+                        {
+                            "Type": "Property",
+                            "Path": "${ProcessingFlow[1]/Destination/Path}",
+                            "Interface": "bmc.kepler.Object.Properties",
+                            "Destination": {
+                                "ObjectIdentifier": "ObjectIdentifier"
+                            }
+                        },
+                        {
+                            "Type": "List",
+                            "Path": "/bmc/kepler/Systems/${Uri/chassisid}/PCIeDevices",
+                            "Interface": "bmc.kepler.Systems.PCIeDevices.PCIeCard",
+                            "Params": [
+                                2
+                            ],
+                            "Destination": {
+                                "Members": "Members"
                             }
                         }
                     ]
