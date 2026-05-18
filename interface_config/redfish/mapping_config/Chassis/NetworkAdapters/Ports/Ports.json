@@ -146,6 +146,13 @@
                                 "SystemName": "${ProcessingFlow[6]/Destination/SystemName}"
                             }
                         },
+                        "LinkConfiguration":{
+                            "AutoSpeedNegotiationCapable": "${Statements/GetAutoSpeedNegotiationCapable()}",
+                            "AutoSpeedNegotiationEnabled": "${Statements/GetAutoSpeedNegotiationEnabled()}"
+                        },
+                        "LinkState": "${Statements/GetLinkState()}",
+                        "PortId": "${Statements/GetPortId()}",
+                        "PortProtocol": "${Statements/GetPortProtocol()}",
                         "Metrics": {
                             "@odata.id": "/redfish/v1/Chassis/${Uri/chassisid}/NetworkAdapters/${ProcessingFlow[2]/Destination/ID}/Ports/${Uri/portid}/Metrics"
                         },
@@ -258,6 +265,14 @@
                                 }
                             ]
                         },
+                        "GetPortId": {
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "return ProcessingFlow[5].Destination.PortID + 1"
+                                }
+                            ]
+                        },
                         "ConvertSpeedToGbps": {
                             "Input": "${ProcessingFlow[5]/Destination/SpeedMbps}",
                             "Steps": [
@@ -327,6 +342,15 @@
                                 }
                             ]
                         },
+                        "GetLinkState": {
+                            "Input": "${ProcessingFlow[5]/Destination/LinkState}",
+                            "Steps": [
+                                {
+                                    "Type": "Script",
+                                    "Formula": "if Input ~= '' then return Input else return lua_nil end"
+                                }
+                            ]
+                        },
                         "GetHealth": {
                             "Input": [
                                 "${ProcessingFlow[5]/Destination/PortID}",
@@ -336,6 +360,81 @@
                                 {
                                     "Type": "Plugin",
                                     "Formula": "orchestrator.ports.get_port_components(Input[1], Input[2])"
+                                }
+                            ]
+                        },
+                        "GetPortProtocol": {
+                            "Input": "${ProcessingFlow[5]/Destination/NetDevFuncType}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 1,
+                                            "To": "Ethernet"
+                                        },
+                                        {
+                                            "Case": 2,
+                                            "To": "FC"
+                                        },
+                                        {
+                                            "Case": 4,
+                                            "To": "iSCSI"
+                                        },
+                                        {
+                                            "Case": 8,
+                                            "To": "FCoE"
+                                        },
+                                        {
+                                            "Case": 32,
+                                            "To": "InfiniBand"
+                                        },
+                                        {
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetAutoSpeedNegotiationEnabled": {
+                            "Input": "${ProcessingFlow[5]/Destination/AutoSpeedNegotiation}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": false
+                                        },
+                                        {
+                                            "Case": 1,
+                                            "To": true
+                                        },
+                                        {
+                                            "To": null
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "GetAutoSpeedNegotiationCapable": {
+                            "Input": "${ProcessingFlow[5]/Destination/AutoSpeedNegotiationCapable}",
+                            "Steps": [
+                                {
+                                    "Type": "Switch",
+                                    "Formula": [
+                                        {
+                                            "Case": 0,
+                                            "To": false
+                                        },
+                                        {
+                                            "Case": 1,
+                                            "To": true
+                                        },
+                                        {
+                                            "To": null
+                                        }
+                                    ]
                                 }
                             ]
                         }
@@ -403,7 +502,10 @@
                                 "LLDPEnabled": "LLDPEnabled",
                                 "NetDevFuncType": "NetDevFuncType",
                                 "MediumType": "MediumType",
-                                "PortID": "PortID"
+                                "PortID": "PortID",
+                                "LinkState": "LinkState",
+                                "AutoSpeedNegotiation": "AutoSpeedNegotiation",
+                                "AutoSpeedNegotiationCapable": "AutoSpeedNegotiationCapable"
                             }
                         },
                         {
